@@ -40,7 +40,7 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
 ## In action
 
 <p align="center">
-  <img src="screenshots/brew-demo.gif" width="360" alt="Meraki+ in the simulator: the boilers heat up, the BREW page, tap START, pre-infusion, extraction with weight, time, pressure and flow, the shot result, then the illustrated back-flush cleaning cycle">
+  <img src="screenshots/brew-demo.gif" width="360" alt="Meraki+ in the simulator: the start-up splash, the boilers heat up, the BREW page, tap START, pre-infusion, extraction with shot time, weight, pressure and flow, the shot result, then the illustrated back-flush cleaning cycle">
 </p>
 
 From the simulator, sped up. Every page and setting: [docs/ui-guide.md](docs/ui-guide.md).
