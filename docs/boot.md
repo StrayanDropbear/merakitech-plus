@@ -360,7 +360,9 @@ truth; document the version change in the md5 table).
 7. **B boot with our UI = no stock sleep control:** merakiplus v6 has keep-awake (word1=0 every 30 s) and
    controls sleep itself; on a B boot the stock UI's sleep logic is not active. Expected behavior, but
    noted.
-8. **Root telnet open to the LAN** (FINDINGS §6.6) — unchanged by this deliverable; hardening is still
+8. **Root telnet open to the LAN** (FINDINGS §6.6) — unchanged by this deliverable. Since REMOTE ACCESS, Meraki+ keeps
+   telnet closed while it runs and the launcher starts it again before a stock fallback
+   ([remote-access.md](remote-access.md)); while the stock UI runs it is open, and isolating the machine is still
    recommended.
 
 ---

@@ -1274,6 +1274,195 @@ static void net_start(ms_t now,int enable){
     net_log("net-vagt startet (" MERAKIPLUS_VERSION "): %s; ssid length %d, password length %d",NC_TXT[net.cfg],net.ssid_n,(int)strlen(net.psk));   /* "net-vagt startet" stays: tools/merakiplus.py greps the net log for it */
 }
 
+/* ====================================================================== */
+/* ================= REMOTE ACCESS: telnet only when opened on the screen = */
+/* ====================================================================== */
+/* The display's firmware starts an unauthenticated root shell on port 23 at every boot: /etc/init.d/rcS runs "telnetd -l sh", and
+ * the last line of /etc/profile (run by init's serial-console shell, the one that runs /customer/demo.sh) runs "busybox telnetd&",
+ * which fails while port 23 is taken. Nothing respawns it (inittab respawns only the console shell). The root file system is a ramfs
+ * (rootfstype=ramfs), so this cannot be changed on flash — every boot opens telnet again. It is the display's ONLY listening socket
+ * (read-only probe, Gen 1, display build 1.1.1-70; docs/remote-access.md).
+ * While Meraki+ runs, telnet is CLOSED unless the user opens it on the screen (SYSTEM › REMOTE ACCESS, RA_OPEN_MS):
+ *   - every RA_PROBE_MS, any telnetd that is not the one we opened gets SIGTERM — but NEVER while a session is connected to port 23
+ *     (the installer that just started this build talks through the old one; it is closed once the session ends). In a slot-B boot
+ *     the first probe runs before the net watchdog's first step, so Wi-Fi comes up with port 23 already closed;
+ *   - OPEN starts our own "telnetd -F -l /bin/sh" (the vendor's shell, a clean environment, none of our fds) for RA_OPEN_MS. At the
+ *     deadline it is closed — unless a session is connected: then one more minute at a time, at most RA_MAX_MS after OPEN. The
+ *     installer leaves RA_CLOSE_REQ when it is done: closed as soon as no session is connected. CLOSE NOW closes everything at once;
+ *   - its pid + deadlines live in RA_STATE (tmpfs), so an exec-reload into a new release or a watchdog restart keeps the window;
+ *   - Meraki+ hands back the stock behaviour when it stops being the UI: an orderly exit (SWITCH TO ORIGINAL NOW, run.sh mode, the
+ *     watchdog's kill -TERM) starts "telnetd -l sh" again when none is running, and the launcher does the same before it falls back
+ *     to the stock UI. Recovery therefore works as before: no Meraki+, no closed telnet.
+ * Signals go to telnetd processes only (cmdline argv0 "telnetd", or "busybox telnetd"). Read-only mode (MERAKIPLUS_READONLY), a test
+ * root (MERAKIPLUS_ROOT) and MERAKIPLUS_NOREMOTE=1 leave telnet alone. Log lines go to the net log (RA_LOG_TAG). */
+#define RA_STATE     "/tmp/merakiplus_remote"         /* pid=<n> until=<ms> cap=<ms> (CLOCK_MONOTONIC, system-wide) */
+#define RA_CLOSE_REQ "/tmp/merakiplus_remote.close"   /* the installer: close as soon as no session is connected */
+#define RA_BIN       "/bin/busybox"                   /* run as argv0 "telnetd" (busybox picks the applet by argv0) */
+#define RA_OPEN_MS   (15*60*1000)
+#define RA_EXTEND_MS (60*1000)                        /* a session still connected at the deadline: one more minute at a time … */
+#define RA_MAX_MS    (60*60*1000)                     /* … but never more than an hour after OPEN */
+#define RA_PROBE_MS  1000
+#define RA_MAXT      8
+enum { RA_OFF=0, RA_CLOSED, RA_OPEN, RA_INUSE };      /* not managed / closed / our window / an old telnetd held by a session */
+typedef struct { int n, pid[RA_MAXT], sessions; } RaProbe;
+static struct { int on, pid, held; ms_t until, cap, t_probe; int n_stop, n_open, n_close, n_restore, n_extend; RaProbe p; char evt[120]; } ra;
+static void ra_log(const char*fmt,...){
+    char m[120]; va_list ap; va_start(ap,fmt); vsnprintf(m,sizeof m,fmt,ap); va_end(ap);
+    snprintf(ra.evt,sizeof ra.evt,"%s",m);
+#ifdef DEVICE_RT
+    FILE*f=fopen(rp(NET_LOG),"a");
+    if(f){ time_t t=time(NULL); struct tm tmv; gmtime_r(&t,&tmv); char ts[32]; strftime(ts,sizeof ts,"%Y-%m-%dT%H:%M:%SZ",&tmv);
+        ms_t up=now_ms(); fprintf(f,"%s up=%lld.%03d merakiplus[%d] REMOTE %s\n",ts,(long long)(up/1000),(int)(up%1000),(int)getpid(),m); fclose(f); }
+#endif
+}
+#ifdef DEVICE_RT
+static int ra_is_telnetd(const char*cmd,int n){                  /* cmd = /proc/<pid>/cmdline (NUL-separated, n bytes) */
+    const char*a=strrchr(cmd,'/'); a=a?a+1:cmd;
+    if(!strcmp(a,"telnetd")) return 1;
+    size_t l=strlen(cmd); return !strcmp(a,"busybox")&&(int)l+1<n&&!strcmp(cmd+l+1,"telnetd");
+}
+static void rh_probe(RaProbe*p){
+    static char t[16384]; memset(p,0,sizeof *p);
+    DIR*d=opendir("/proc");
+    if(d){ struct dirent*de;
+        while((de=readdir(d))){
+            if(de->d_name[0]<'1'||de->d_name[0]>'9') continue;
+            char pp[64],b[200]; snprintf(pp,sizeof pp,"/proc/%.20s/cmdline",de->d_name);
+            int k=net_slurp(pp,b,sizeof b); if(k<=0) continue;            /* zombies and kernel threads have no cmdline */
+            if(ra_is_telnetd(b,k)&&p->n<RA_MAXT) p->pid[p->n++]=atoi(de->d_name);
+        }
+        closedir(d); }
+    int k=net_slurp("/proc/net/tcp",t,sizeof t);                       /* "sl: local:port remote:port st ..." — ESTABLISHED (01) on local port 23 */
+    for(char*l=k>0?strchr(t,'\n'):NULL;l;l=strchr(l,'\n')){ l++; unsigned lp=0,st=0; if(sscanf(l,"%*d: %*x:%x %*x:%*x %x",&lp,&st)==2&&lp==23&&st==1) p->sessions++; }
+}
+/* own=1: our window "telnetd -F -l /bin/sh" (foreground: the pid is the listener); own=0: the vendor's "telnetd -l sh" (it daemonizes) */
+static int rh_spawn(int own){
+    fflush(stdout); fflush(stderr);
+    pid_t c=fork(); if(c<0) return -1;
+    if(c==0){
+        setsid(); if(chdir("/")!=0){}
+        int nul=open("/dev/null",O_RDWR); if(nul>=0){ dup2(nul,0); dup2(nul,1); dup2(nul,2); }
+        for(int fd=3;fd<1024;fd++) close(fd);
+        signal(SIGINT,SIG_DFL); signal(SIGTERM,SIG_DFL); signal(SIGHUP,SIG_DFL); signal(SIGPIPE,SIG_DFL);
+        char*const env[]={(char*)"PATH=/bin:/sbin:/usr/bin:/usr/sbin",(char*)"HOME=/",NULL};
+        char*const ao[]={(char*)"telnetd",(char*)"-F",(char*)"-l",(char*)"/bin/sh",NULL}, *const av[]={(char*)"telnetd",(char*)"-l",(char*)"sh",NULL};
+        execve(RA_BIN,own?ao:av,env);
+        _exit(127);
+    }
+    if(!own){ int st=0; while(waitpid(c,&st,0)<0&&errno==EINTR){} return (WIFEXITED(st)&&WEXITSTATUS(st)==0)?1:-1; }
+    return (int)c;
+}
+static void rh_kill(int pid){ kill(pid,SIGTERM); }
+static void rh_reap(int pid){ if(pid>0) waitpid(pid,NULL,WNOHANG); }   /* our child (an exec-reload keeps it); after a watchdog restart init reaps it */
+static int rh_load(int*pid,ms_t*until,ms_t*cap){
+    char b[160]; int fd=open(rp(RA_STATE),O_RDONLY); if(fd<0) return 0;
+    int k=(int)read(fd,b,sizeof b-1); close(fd); if(k<=0) return 0; b[k]=0;
+    long long u=0,c=0; int p=0; if(sscanf(b,"pid=%d until=%lld cap=%lld",&p,&u,&c)!=3) return 0;
+    *pid=p; *until=(ms_t)u; *cap=(ms_t)c; return 1;
+}
+static void rh_save(int pid,ms_t until,ms_t cap){
+    char path[420],tmp[440],b[160]; snprintf(path,sizeof path,"%s",rp(RA_STATE));
+    if(pid<=0){ unlink(path); return; }
+    snprintf(tmp,sizeof tmp,"%s.tmp",path); int n=snprintf(b,sizeof b,"pid=%d until=%lld cap=%lld\n",pid,(long long)until,(long long)cap);
+    if(write_all(tmp,b,n,0)&&rename(tmp,path)==0) return;
+    unlink(tmp);
+}
+static int rh_req(void){ return access(rp(RA_CLOSE_REQ),F_OK)==0; }
+static void rh_req_clear(void){ unlink(rp(RA_CLOSE_REQ)); }
+#else
+/* MODEL (SIM + preview/selftest): telnetd processes as a pid list, the sessions as a number, RA_STATE / RA_CLOSE_REQ in memory.
+ * As on the device, a second listener cannot bind port 23: our telnetd started while another runs ends at once. */
+static struct { int pid[RA_MAXT], n, sessions, pid_next, fail, n_kill, n_vendor, req, st_pid; ms_t st_until, st_cap; } rm;
+static void rm_reset(int vendor){ memset(&rm,0,sizeof rm); rm.pid_next=700; if(vendor){ rm.pid[0]=512; rm.n=1; } }
+static void rh_probe(RaProbe*p){ memset(p,0,sizeof *p); for(int k=0;k<rm.n;k++) p->pid[p->n++]=rm.pid[k]; p->sessions=rm.n?rm.sessions:0; }
+static int rh_spawn(int own){
+    if(rm.fail) return -1;
+    if(!own){ rm.n_vendor++; if(!rm.n&&rm.n<RA_MAXT) rm.pid[rm.n++]=600+rm.n_vendor; return 1; }
+    int pid=rm.pid_next++; if(!rm.n) rm.pid[rm.n++]=pid;              /* port 23 taken: it ends at once */
+    return pid;
+}
+static void rh_kill(int pid){ for(int k=0;k<rm.n;k++) if(rm.pid[k]==pid){ rm.pid[k]=rm.pid[--rm.n]; rm.n_kill++; return; } }
+static void rh_reap(int pid){ (void)pid; }
+static int rh_load(int*pid,ms_t*until,ms_t*cap){ if(rm.st_pid<=0) return 0; *pid=rm.st_pid; *until=rm.st_until; *cap=rm.st_cap; return 1; }
+static void rh_save(int pid,ms_t until,ms_t cap){ rm.st_pid=pid>0?pid:0; rm.st_until=until; rm.st_cap=cap; }
+static int rh_req(void){ return rm.req; }
+static void rh_req_clear(void){ rm.req=0; }
+#endif
+static void ra_save(void){ rh_save(ra.pid,ra.until,ra.cap); }
+static int ra_has(const RaProbe*p,int pid){ for(int k=0;k<p->n;k++) if(p->pid[k]==pid) return 1; return 0; }
+static int ra_state(void){ return !ra.on?RA_OFF:(ra.pid?RA_OPEN:(ra.p.n?RA_INUSE:RA_CLOSED)); }
+static int ra_left_s(ms_t now){ return ra.pid?(int)((ra.until-now+999)/1000>0?(ra.until-now+999)/1000:0):0; }
+static void ra_close_ours(const char*why){
+    if(!ra.pid) return;
+    rh_kill(ra.pid); rh_reap(ra.pid); ra_log("closed (%s): telnetd pid %d stopped",why,ra.pid);
+    for(int k=0;k<ra.p.n;k++) if(ra.p.pid[k]==ra.pid){ ra.p.pid[k]=ra.p.pid[--ra.p.n]; break; }
+    ra.pid=0; ra.n_close++; ra_save();
+}
+static void ra_step(ms_t now){
+    if(!ra.on||now<ra.t_probe) return;
+    ra.t_probe=now+RA_PROBE_MS;
+    if(ra.pid) rh_reap(ra.pid);
+    rh_probe(&ra.p);
+    if(ra.pid&&!ra_has(&ra.p,ra.pid)){ ra_log("our telnetd pid %d has ended",ra.pid); ra.pid=0; ra_save(); }
+    int held=0;
+    for(int k=0;k<ra.p.n;k++){
+        int pid=ra.p.pid[k]; if(pid==ra.pid) continue;
+        if(ra.p.sessions){ held=1; continue; }                          /* never cut a connected session (e.g. the installer that started us) */
+        rh_kill(pid); ra.n_stop++; ra_log("telnetd pid %d stopped: remote access is closed unless opened on the screen",pid);
+    }
+    if(held&&!ra.held) ra_log("a telnetd we did not open has %d session(s) connected: it is stopped when they end",ra.p.sessions);
+    ra.held=held;
+    if(!held&&!ra.pid) ra.p.n=0;                                       /* the ones just stopped are gone */
+    if(ra.pid){
+        if(rh_req()&&!ra.p.sessions){ ra_close_ours("the installer is done"); rh_req_clear(); }
+        else if(now>=ra.until){
+            if(ra.p.sessions&&now<ra.cap){ ra.until=now+RA_EXTEND_MS>ra.cap?ra.cap:now+RA_EXTEND_MS; ra.n_extend++; ra_save();
+                ra_log("time is up, but %d session(s) connected: open until %lld s",ra.p.sessions,(long long)(ra.until/1000)); }
+            else ra_close_ours(ra.p.sessions?"one hour after OPEN":"time is up");
+        }
+    } else if(rh_req()) rh_req_clear();                                /* nothing of ours is open: a stale request */
+}
+/* OPEN (SYSTEM › REMOTE ACCESS): returns 1 = open (or kept open for another RA_OPEN_MS), 0 = could not */
+static int ra_open(ms_t now){
+    if(!ra.on) return 0;
+    if(ra.pid){ ra.until=now+RA_OPEN_MS; if(ra.cap<ra.until) ra.cap=now+RA_MAX_MS; ra_save(); ra_log("kept open for %d more min (telnetd pid %d)",RA_OPEN_MS/60000,ra.pid); return 1; }
+    ra.t_probe=0; ra_step(now);                                        /* a stray firmware telnetd without a session is stopped first */
+    if(ra.pid) return 1;
+    if(ra.p.n) return 0;                                               /* port 23 is held by a telnetd with a session (RA_INUSE) */
+    int pid=rh_spawn(1);
+    if(pid<=0){ ra_log("OPEN failed: telnetd could not be started (%s)",strerror(errno)); return 0; }
+    rh_req_clear();
+    ra.pid=pid; ra.until=now+RA_OPEN_MS; ra.cap=now+RA_MAX_MS; ra.n_open++; ra.p.n=0; ra.p.pid[ra.p.n++]=pid; ra.t_probe=now+RA_PROBE_MS; ra_save();
+    ra_log("OPEN for %d min from the screen: telnetd pid %d (-F -l /bin/sh)",RA_OPEN_MS/60000,pid);
+    return 1;
+}
+/* CLOSE NOW: ours and any other telnetd, sessions or not (the user decided at the machine) */
+static void ra_close(void){
+    if(!ra.on) return;
+    ra_close_ours("CLOSE NOW on the screen");
+    rh_probe(&ra.p);
+    for(int k=0;k<ra.p.n;k++){ rh_kill(ra.p.pid[k]); ra.n_stop++; ra_log("telnetd pid %d stopped (CLOSE NOW on the screen)",ra.p.pid[k]); }
+    ra.p.n=0; ra.held=0; rh_req_clear();
+}
+/* Meraki+ stops being the UI: leave telnet as the stock UI has it (a running telnetd keeps running; none -> "telnetd -l sh") */
+static void ra_restore(void){
+    if(!ra.on) return;
+    rh_probe(&ra.p);
+    if(!ra.p.n){ if(rh_spawn(0)>0){ ra.n_restore++; ra_log("handing over to the stock UI: telnetd started again as the firmware does (telnetd -l sh)"); }
+                 else ra_log("handing over to the stock UI: telnetd could NOT be started again (%s)",strerror(errno)); }
+    else ra_log("handing over to the stock UI: telnetd pid %d keeps running",ra.p.pid[0]);
+    ra.pid=0; ra_save(); rh_req_clear();
+}
+static void ra_init(ms_t now,int enable){
+    memset(&ra,0,sizeof ra); ra.on=enable;
+    if(!enable) return;
+    int pid=0; ms_t u=0,c=0;
+    if(rh_load(&pid,&u,&c)&&pid>0){                                    /* an exec-reload / watchdog restart: the window stays */
+        ra.pid=pid; ra.cap=c>now+RA_MAX_MS?now+RA_MAX_MS:c; ra.until=u>ra.cap?ra.cap:u;
+        ra_log("start (" MERAKIPLUS_VERSION "): the window opened before this start stays (telnetd pid %d, %d s left)",pid,ra_left_s(now));
+    } else ra_log("start (" MERAKIPLUS_VERSION "): telnet is closed unless opened in SYSTEM > REMOTE ACCESS");
+}
+
 
 /* ====================================================================== */
 /* ================= PRODUCT NAME + I18N (v6.3) ========================= */
@@ -1688,6 +1877,33 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_UPD_I_SUB, K0, "INSTALLED %s", "INSTALLERET %s") \
  X(TX_UPD_I_NONOTES, KNOTE, "NOTES: SEE THE RELEASE ON GITHUB", "NOTER: SE UDGIVELSEN PÅ GITHUB") \
  X(TX_UPD_I_MORE, KST, "+%d MORE · CHANGELOG", "+%d MERE · ÆNDRINGSLOG") \
+ /* SYSTEM › REMOTE ACCESS (docs/remote-access.md): telnet is closed unless opened here for RA_OPEN_MS */ \
+ X(TX_RA_ROW, K0, "REMOTE ACCESS", "FJERNADGANG") \
+ X(TX_RA_V_CLOSED, K0, "CLOSED", "LUKKET") \
+ X(TX_RA_V_OPEN, K0, "OPEN %d MIN", "ÅBEN %d MIN") \
+ X(TX_RA_V_INUSE, K0, "IN USE", "I BRUG") \
+ X(TX_RA_V_OFF, K0, "AS STOCK", "SOM STOCK") \
+ X(TX_RA_TITLE, K0, "REMOTE ACCESS", "FJERNADGANG") \
+ X(TX_RA_SUB, K0, "TELNET · PORT 23", "TELNET · PORT 23") \
+ X(TX_RA_H_CLOSED, K0, "CLOSED", "LUKKET") \
+ X(TX_RA_H_OPEN, K0, "OPEN", "ÅBEN") \
+ X(TX_RA_H_OFF, K0, "NOT MANAGED", "IKKE STYRET") \
+ X(TX_RA_S_CLOSED, KST, "NO ONE CAN CONNECT FROM THE NETWORK", "INGEN KAN FORBINDE FRA NETVÆRKET") \
+ X(TX_RA_S_LEFT, KST, "CLOSES IN %d:%02d", "LUKKER OM %d:%02d") \
+ X(TX_RA_S_LEFTN, KST, "%d CONNECTED · %d:%02d LEFT", "%d AKTIVE · %d:%02d TILBAGE") \
+ X(TX_RA_S_INUSE, KST, "IN USE · CLOSES WHEN THE SESSION ENDS", "I BRUG · LUKKER NÅR SESSIONEN SLUTTER") \
+ X(TX_RA_S_OFF, KST, "READ-ONLY MODE · TELNET IS LEFT ALONE", "SKRIVEBESKYTTET · TELNET RØRES IKKE") \
+ X(TX_RA_N_CLOSED, KNOTE, "FOR THE INSTALLER ON A COMPUTER", "TIL INSTALLEREN PÅ EN COMPUTER") \
+ X(TX_RA_N_OPEN, KNOTE, "ANYONE ON YOUR NETWORK HAS FULL ACCESS", "ALLE PÅ DIT NETVÆRK HAR FULD ADGANG") \
+ X(TX_RA_F1_CLOSED, KF1, "CLOSED WHILE " PRODUCT " RUNS", "LUKKET MENS " PRODUCT " KØRER") \
+ X(TX_RA_F2_CLOSED, KF2, "%d MIN AT A TIME", "%d MIN AD GANGEN") \
+ X(TX_RA_F1_OPEN, KF1, "OPEN WHILE A SESSION RUNS", "ÅBEN MENS EN SESSION KØRER") \
+ X(TX_RA_F2_OPEN, KF2, "THE INSTALLER CLOSES IT", "INSTALLEREN LUKKER DEN") \
+ X(TX_RA_B_OPEN, KBTN, "OPEN", "ÅBN") \
+ X(TX_RA_B_CLOSE, KBTN, "CLOSE NOW", "LUK NU") \
+ X(TX_T_RA_OPEN, KT, "REMOTE ACCESS OPEN · %d MIN", "FJERNADGANG ÅBEN · %d MIN") \
+ X(TX_T_RA_CLOSED, KT, "REMOTE ACCESS CLOSED", "FJERNADGANG LUKKET") \
+ X(TX_T_RA_FAIL, KT, "COULD NOT OPEN REMOTE ACCESS", "KUNNE IKKE ÅBNE FJERNADGANG") \
  /* v6.27: SYSTEM › UPDATES › CHANGELOG — the notes of every release this build knows, the installed ones marked */ \
  X(TX_PG_LOG, KTITLE, "CHANGELOG", "ÆNDRINGSLOG") \
  X(TX_LOG_B, KBTNW, "CHANGELOG", "ÆNDRINGSLOG") \
@@ -4467,7 +4683,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* v6.2: system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN };   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* OTA phase 3: X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE };   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* OTA phase 3: X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_edit=0, x_orig=0, x_from_switch=0, x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
 /* device hooks for BOOT.md §9.2 step 1: release UART/touch/fb BEFORE stock is started; reacquire them on failure */
@@ -4489,7 +4705,7 @@ static void toast_show(const char*m,uint32_t col,ms_t now){
  * Every setting of SET[] is in exactly one of the two tables — except the WATER SENSOR (read-only word 40), which the WATER page shows
  * as its live line instead of as a row that looks like a setting (the selftest checks both). */
 enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, SEC_NFC, NSEC };   /* SEC_NFC: only while a reader answers (or NFC TAGS is OFF) */
-enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN };   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD (OTA phase 3): the UPDATES entry, after DIAGNOSTICS */
+enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE };   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD (OTA phase 3): the UPDATES entry, after DIAGNOSTICS */
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 20
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
@@ -4524,6 +4740,7 @@ static int rows_get(int pg,Row*r){
         r[n].kind=RK_DIAG; r[n++].a=0;
         r[n].kind=RK_UPD; r[n++].a=0;                  /* OTA phase 3: below DIAGNOSTICS, so the five v6.17 rows stay where they were */
         r[n].kind=RK_CLEAN; r[n++].a=0;                /* issue #25: the back-flush cleaning cycle — last, for the same reason */
+        r[n].kind=RK_REMOTE; r[n++].a=0;               /* remote access (telnet) — last, for the same reason */
     }
     return n;
 }
@@ -4788,7 +5005,7 @@ static void detail_close(ms_t now){
 static int upd_lock_tx(int install);
 static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);
 static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r);
-static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : 0))); }
+static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : 0)))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static void sys_open(int x,ms_t now){
@@ -5048,6 +5265,13 @@ static uint32_t upd_summary(char*o,size_t n){
     if(upd_avail()){ snprintf(v,sizeof v,"V%s",upd.version); snprintf(o,n,TR(TX_UPD_S_AVAIL),v); return C_ACC; }
     snprintf(o,n,"%s",MERAKIPLUS_VERSION); return C_TXT3;          /* "V6.27" */
 }
+/* SYSTEM › REMOTE ACCESS: the row's value (returns its colour) */
+static uint32_t ra_summary(char*o,size_t n,ms_t now){
+    int st=ra_state();
+    if(st==RA_OPEN){ snprintf(o,n,TR(TX_RA_V_OPEN),(ra_left_s(now)+59)/60); return C_WARN; }
+    if(st==RA_INUSE){ snprintf(o,n,"%s",TR(TX_RA_V_INUSE)); return C_WARN; }
+    snprintf(o,n,"%s",TR(st==RA_OFF?TX_RA_V_OFF:TX_RA_V_CLOSED)); return C_TXT3;
+}
 /* the result of the last check, for the UPDATES view's status line */
 static void upd_last_text(char*o,size_t n){
     if(!upd.t_check){ snprintf(o,n,"%s",TR(TX_UPD_NEVER)); return; }
@@ -5126,6 +5350,12 @@ static void sys_confirm(ms_t now){
         dte_save(1,now);
     } else if(xsel==X_CLEAN){                        /* START / AGAIN: arm (the lever starts the pump) */
         clean_confirm(now);
+    } else if(xsel==X_REMOTE){                       /* OPEN (RA_OPEN_MS) / CLOSE NOW */
+        int st=ra_state();
+        if(st==RA_OPEN||st==RA_INUSE){ ra_close(); toast_show(TR(TX_T_RA_CLOSED),C_OK,now); }
+        else if(st==RA_CLOSED){ char b[64]; if(ra_open(now)){ snprintf(b,sizeof b,TR(TX_T_RA_OPEN),RA_OPEN_MS/60000); toast_show(b,C_WARN,now); }
+                                else toast_show(TR(TX_T_RA_FAIL),C_ERR,now); }
+        static_dirty=1;
     }
 }
 /* v6.8: the REVERT button on HOME has been removed. The same way out exists on SYSTEM: "SWITCH TO ORIGINAL NOW" is, in run.sh
@@ -5295,6 +5525,7 @@ static void activate(int t,ms_t now){
         else if(r[k].kind==RK_X) sys_open(r[k].a,now);                 /* system action (SYSTEM > STOCK UI) */
         else if(r[k].kind==RK_UPD) sys_open(X_UPD,now);                /* OTA phase 3: SYSTEM > UPDATES */
         else if(r[k].kind==RK_CLEAN) clean_open(now);                  /* issue #25: SYSTEM > CLEANING */
+        else if(r[k].kind==RK_REMOTE) sys_open(X_REMOTE,now);          /* SYSTEM > REMOTE ACCESS */
         else nav_open(PG_DIAG,now);
         return;
     }
@@ -7140,13 +7371,15 @@ static void draw_list(ms_t now){
     if(page==PG_GRIND) h=hi(hi(gs_sig(h,now),tagl.on?tagl.card.gs:-1),tagl.on?bean_age(tagl.card.rd):-1);                                  /* the grind size ruler */
     int wman=page==PG_WATER&&n==0; if(wman) h=hi(h,100+wd_why());      /* v6.22: the manual-only WATER page */
     char ups[32]; uint32_t upc=upd_summary(ups,sizeof ups);
+    char ras[32]; uint32_t rac=ra_summary(ras,sizeof ras,now);
+    if(page==PG_SYS) h=hi(hs(h,ras),(int)rac);
     if(page==PG_SYS){ char sm[40]; h=hi(hi(hi(h,bs.flag*8+bs.lock),switch_locked()),switch_mode()); for(int q=0;q<NSEC;q++){ sec_summary(q,sm,sizeof sm); h=hs(h,sm); } h=hi(hs(h,dgs),(int)dgc); h=hi(hs(h,ups),(int)upc); }
     Rect vr=R(60,LIST_VY0,360,vy1-LIST_VY0);
     if(W_begin(W_LIST,vr,h)){
         char b[40]; int c0=-1,c1=-1;
         for(int k=0;k<n;k++){
             int y=row_y0(page,k)-sc;
-            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
+            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN&&rw[k].kind!=RK_REMOTE){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
             if(y+ROW_H<LIST_VY0||y>vy1) continue;
             int pr=(k==prow);
             if(rw[k].kind==RK_SET){
@@ -7188,6 +7421,11 @@ static void draw_list(ms_t now){
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
                 text_at(94,y+18,TR(TX_CL_ROW),F_S,C_TXT,255);
                 { char cv[40]; int due=clean_row_text(cv,sizeof cv); text_r(366,y+20,cv,F_XS,due?C_WARN:C_TXT3,255); }
+                text_at(380,y+19,">",F_XS,C_TXT3,255);
+            } else if(rw[k].kind==RK_REMOTE){ /* remote access: CLOSED / OPEN · 14 MIN / IN USE */
+                rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+                text_at(94,y+18,TR(TX_RA_ROW),F_S,C_TXT,255);
+                text_r(366,y+20,ras,F_XS,rac,255);
                 text_at(380,y+19,">",F_XS,C_TXT3,255);
             } else {                          /* v6.17: the DIAGNOSTICS entry (advanced) w. the machine's status */
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
@@ -7400,6 +7638,20 @@ static void sys_text(SysT*t){
             t->ok=TR(TX_CL_B_START); t->cancel=TR(TX_B_BACK); t->l1=TR(TX_CL_F_PREP1); t->l2=TR(TX_CL_F_PREP2);
             { static char lv[64]; char ag[40]; if(clean_age_text(ag,sizeof ag)){ snprintf(lv,sizeof lv,TR(TX_CL_F_LAST),ag); t->l2=lv; } }   /* a known last run replaces the monthly advice */
         }
+    } else if(xsel==X_REMOTE){                      /* SYSTEM › REMOTE ACCESS: CLOSED -> OPEN (RA_OPEN_MS) -> CLOSE NOW */
+        static char sv_[64],f2[64]; int st=ra_state(), left=ra_left_s(now_ms_ui);
+        t->title=TR(TX_RA_TITLE); t->sub=TR(TX_RA_SUB); t->cancel=TR(TX_B_BACK);
+        if(st==RA_OFF){ t->hero=TR(TX_RA_H_OFF); t->status=TR(TX_RA_S_OFF); t->note=""; t->l1=""; t->l2=""; return; }
+        if(st==RA_CLOSED){
+            t->hero=TR(TX_RA_H_CLOSED); t->status=TR(TX_RA_S_CLOSED); t->c_status=C_OK; t->note=TR(TX_RA_N_CLOSED); t->ok=TR(TX_RA_B_OPEN);
+            snprintf(f2,sizeof f2,TR(TX_RA_F2_CLOSED),RA_OPEN_MS/60000); t->l1=TR(TX_RA_F1_CLOSED); t->l2=f2;
+        } else {
+            t->hero=TR(TX_RA_H_OPEN); t->ok=TR(TX_RA_B_CLOSE); t->note=TR(TX_RA_N_OPEN); t->c_note=C_WARN; t->c_status=C_ACC;
+            if(st==RA_INUSE) t->status=TR(TX_RA_S_INUSE);
+            else if(ra.p.sessions){ snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFTN),ra.p.sessions,left/60,left%60); t->status=sv_; }
+            else { snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFT),left/60,left%60); t->status=sv_; }
+            t->l1=TR(TX_RA_F1_OPEN); t->l2=TR(TX_RA_F2_OPEN);
+        }
     } else {   /* X_EXIT */
         t->title=TR(TX_Y_EXIT_TITLE); t->sub=TR(TX_Y_EXIT_SUB); t->ok=TR(TX_B_EXIT); t->cancel=TR(TX_B_BACK);
         t->note=TR(TX_Y_EXIT_NOTE); t->c_note=C_TXT3;
@@ -7514,7 +7766,7 @@ static void draw_sys(ms_t now){
     } else {
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
-        uint32_t hc=lock?C_TXT2:(xsel==X_CLEAN&&cln.st==CL_DONE?C_OK:C_TXT);
+        uint32_t hc=lock?C_TXT2:(xsel==X_CLEAN&&cln.st==CL_DONE?C_OK:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT));
         /* issue #25: the cleaning view shows what happens under its hero — armed: a lever knob sliding to the right; then one dot per pump pulse */
         int cl=xsel==X_CLEAN, kx=0, ka=255, hy=cl?164:173; uint32_t ch=0;
         if(cl&&(cln.st==CL_ARMING||cln.st==CL_ARMED)){ float p=(float)((now-cln.t_st)%1600)/1600.f; kx=(int)lroundf(96*ease_io(clampf(p/0.55f,0,1))); ka=p>0.85f?(int)(255*(1-p)/0.15f)&~15:255; ch=(uint32_t)(kx*256+ka); }
@@ -7576,8 +7828,8 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
-        else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
     if(xsel==X_UPD&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+8),hi(hi(H0,pressed(T_LOG)),ui_lang))){   /* v6.27: SYSTEM › UPDATES › CHANGELOG */
@@ -8690,7 +8942,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     } else if(view==V_SYS){
         static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean"};
         jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,7)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -8917,6 +9169,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         else if(!strcmp(name,"updates")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_UPD,now); }   /* OTA phase 3 */
         else if(!strcmp(name,"log")){ log_enter(X_UPD,0,now); }   /* v6.27: SYSTEM › UPDATES › CHANGELOG */
         else if(!strcmp(name,"clean")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); clean_open(now); }          /* issue #25: SYSTEM > CLEANING */
+        else if(!strcmp(name,"remote")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_REMOTE,now); }   /* SYSTEM > REMOTE ACCESS */
         else ok=0;
         jb(&j,"{\"ok\":%s,\"page\":\"%s\"",ok?"true":"false",sim_page_key());
     }
@@ -9008,7 +9261,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 static const char*const SECK[]={"sec_display","sec_clock","sec_schedule","sec_stock","sec_nfc"};
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":"switch_now"))))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":"switch_now"))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -9150,10 +9403,12 @@ static int net_cli(int argc,char**argv){
 }
 #define NET_CLI(argc,argv) if(argc>1) return net_cli(argc,argv);
 #define NET_ENABLED (!getenv("MERAKIPLUS_NONET")&&!sysroot[0])      /* under a test root (MERAKIPLUS_ROOT) the real network is not touched */
+#define RA_ENABLED (!ro_mode&&!sysroot[0]&&!getenv("MERAKIPLUS_NOREMOTE"))   /* remote access: telnet is closed unless opened on the screen */
 #endif
 #ifdef SIM_RT
 #define NET_CLI(argc,argv) (void)argc; (void)argv;
 #define NET_ENABLED sim_net_on
+#define RA_ENABLED 1                                                 /* the model (no processes) */
 #endif
 int main(int argc,char**argv){
     signal(SIGINT,onsig); signal(SIGTERM,onsig);
@@ -9183,6 +9438,7 @@ int main(int argc,char**argv){
 #endif
     SIM_START
     ms_t t0=now_ms();
+    ra_init(t0,RA_ENABLED); ra_step(t0);   /* remote access: the firmware's telnetd is stopped BEFORE the net watchdog's first step */
     net_start(t0,NET_ENABLED);             /* v6.7: wifi at startup + self-heal (first evaluation in the first loop iteration) */
     proto_keepawake(t0,1);                 /* power=1 + word1=0 (awake) */
 #ifdef DEVICE_RT
@@ -9212,6 +9468,7 @@ int main(int argc,char**argv){
 #ifdef DEVICE_RT
         ota_reload_step(now);              /* v6.21: exec-reload into a newly installed release, when idle */
 #endif
+        ra_step(now);                      /* remote access: one /proc pass per second (stray telnetd, the window's deadline) */
         net_step(now);                     /* v6.7: non-blocking; does nothing between two probes */
 #ifdef DEVICE_RT
         boot_push_step(now);
@@ -9240,6 +9497,7 @@ int main(int argc,char**argv){
     fflush(stdout); fflush(stderr);
     if(clean_live()&&ufd>=0&&!ro_mode){     /* issue #25: killed while the cleaning cycle was armed / running — never leave word 20 = 1 behind (best effort, no ACK wait) */
         uint16_t z=0; uint8_t b[16]; int n=build_write(b,20,&z,1); uart_send(b,n); uart_flush(); }
+    ra_restore();                          /* remote access: Meraki+ stops being the UI -> telnet as the firmware has it */
     SIM_EXIT
     if(ufd>=0) close(ufd);
     if(ifd>=0){ INP_UNGRAB close(ifd); }
@@ -9292,6 +9550,7 @@ static void sim_run(ms_t ms){
         snd_tick(sim_now);                 /* v6.18: the sound engine (the preview build only logs) */
         upd_step(sim_now);                 /* OTA phase 3 (the selftest's fake updater) */
         nfc_step(sim_now);                 /* CoffeeSense NFC (events injected by the selftest) */
+        ra_step(sim_now);                  /* remote access (the model) */
         sim_last=ui_frame(sim_now);
     }
 }
@@ -9315,6 +9574,7 @@ static void sim_reset(void){
     memset(&pw,0,sizeof pw); pw.kbd_ok=1; snprintf(pw.node,sizeof pw.node,"%s · %s",INP_KBD,KBD_NAME); bl_is_off=0; ka_next=0;   /* v6.14: the button node as on the device */
     nm_reset(0); memset(&net,0,sizeof net); net.on=1; net.cfg_logged=-1; nh_probe(&net.p,sim_now,1); net.state=NS_UP; net.booted=net.was_up=net.gw_seen=1;   /* v6.7: healthy stack (DIAGNOSE: 841 / 192.168.1.100 / UP) */
     memset(&snd,0,sizeof snd); snd_uptime_ovr=86400;               /* v6.18: the sound engine restarts; the display has been up for a day (no cold boot) */
+    rm_reset(0); ra_init(sim_now,1); ra_step(sim_now);              /* remote access: closed, no telnetd */
 }
 static void tick_brew(ms_t t){
     if(t<300){ reg[33]=0x0101; reg[51]=2; reg[52]=0; reg[39]=0; }
@@ -10980,7 +11240,7 @@ static void st_v617(void){
       st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
       tap(240,row_y0(PG_SYS,kb)-(int)scroll[PG_SYS]+25); st_settle(); int x1=view==V_SYS&&xsel==X_BOOTUI; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,kb+1)-(int)scroll[PG_SYS]+25); st_settle(); int x2=view==V_SYS&&xsel==X_SWITCH; tap(CX,57); st_settle();
-      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+3;   /* issue #25: + CLEANING */
+      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+4;   /* issue #25: + CLEANING; + REMOTE ACCESS */
       tap(240,row_y0(PG_SYS,nsec_vis())+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
       st_check("SYSTEM: BOOT UI and SWITCH TO ORIGINAL NOW open from STOCK UI; a tap on the open header closes the section again; the DIAGNOSTICS row opens DIAGNOSTICS, whose chevron leads back to SYSTEM and from there to HOME",x1&&x2&&cl&&dg&&bs1&&page==PG_HOME&&wq.n==0&&txq_len==0);
       st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
@@ -11648,6 +11908,82 @@ static void cl_open(void){                                   /* HOME -> gear -> 
     st_home(); wq.sim_ack=1; last_tx_len=0; cl_lever=0; cl_t0=-1; sim_tick=tick_clean;
     tap(CX,GEAR_Y); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(100);
     tap(240,row_y0(PG_SYS,row_find(PG_SYS,RK_CLEAN,0))-(int)scroll[PG_SYS]+25); st_settle(); toast.dur=0; toast.msg[0]=0;
+}
+/* ---- remote access (docs/remote-access.md): telnet closed unless opened on the screen; the model has no processes ---- */
+static int ra_txt_fits(void){
+    int ok=1; SysT t; int keep=view, kx=xsel; view=V_SYS; xsel=X_REMOTE;
+    for(int st=0;st<4;st++) for(int ses=0;ses<3;ses+=2){
+        memset(&ra,0,sizeof ra); ra.on=st!=RA_OFF; if(st==RA_OPEN){ ra.pid=700; ra.until=now_ms_ui+RA_MAX_MS; } if(st==RA_INUSE){ ra.p.n=1; ra.p.pid[0]=512; } ra.p.sessions=ses;
+        sys_text(&t);
+        LAY(text_wf(t.title,F_S),2*ring_half(78,20),"title",t.title); LAY(text_wf(t.sub,F_XS),2*ring_half(106,11),"subline",t.sub);
+        LAY(text_wf(t.hero,sys_hero_font(t.hero)),2*ring_half(151,44),"hero",t.hero);
+        if(t.status) LAY(text_wf(t.status,F_XS),KB[KST].maxw,"status (field 360 px)",t.status);
+        LAY(text_wf(t.note,F_XS),KB[KNOTE].maxw,"note (field 400 px)",t.note);
+        LAY(text_wf(t.l1,F_XS),KB[KF1].maxw,"footer 1",t.l1); LAY(text_wf(t.l2,F_XS),2*chord_half(416,11)-12,"footer 2",t.l2);
+        if(t.ok) LAY(text_wf(t.ok,F_XS),104,"button",t.ok); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
+        char v[32]; ra_summary(v,sizeof v,now_ms_ui); LAY(94+text_wf(TR(TX_RA_ROW),F_S)+14+text_wf(v,F_XS),366,"REMOTE ACCESS row (name + value)",v);
+    }
+    view=keep; xsel=kx; return ok;
+}
+static void st_remote(void){
+    printf("== selftest: remote access — telnet is closed unless opened in SYSTEM > REMOTE ACCESS (docs/remote-access.md) ==\n");
+    ms_t t0;
+    /* ---- start: the firmware's telnetd (rcS) ---- */
+    sim_reset(); rm_reset(1); t0=sim_now; ra_init(t0,1); ra_step(t0);
+    int a=rm.n==0&&rm.n_kill==1&&ra.n_stop==1&&ra_state()==RA_CLOSED&&!rm.st_pid;
+    rm.pid[rm.n++]=513; ra_step(t0+RA_PROBE_MS/2); int b0=rm.n==1; ra_step(t0+RA_PROBE_MS); int b=b0&&rm.n==0&&rm.n_kill==2;   /* /etc/profile's "busybox telnetd&" after demo.sh */
+    st_check("start: the firmware's telnetd (no session) is stopped at the first probe; the second one /etc/profile starts after demo.sh is stopped at the next probe (once a second); state CLOSED, no window, nothing saved",a&&b);
+    sim_reset(); rm_reset(1); rm.sessions=1; t0=sim_now; ra_init(t0,1); ra_step(t0);
+    int h1=rm.n==1&&!rm.n_kill&&ra.held&&ra_state()==RA_INUSE; ra_step(t0+5*RA_PROBE_MS); int h2=rm.n==1&&!rm.n_kill;
+    rm.sessions=0; ra_step(t0+6*RA_PROBE_MS); int h3=rm.n==0&&rm.n_kill==1&&ra_state()==RA_CLOSED;
+    st_check("a telnetd we did not open is NEVER stopped while a session is connected (the installer that just started this build): IN USE; stopped at the first probe after the session ends",h1&&h2&&h3);
+    /* ---- OPEN from the screen ---- */
+    sim_reset(); memset(&wq,0,sizeof wq); txq_len=0; nav_open(PG_SYS,sim_now); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(100);
+    int kr=row_find(PG_SYS,RK_REMOTE,0), yr=(int)(row_y0(PG_SYS,kr)-scroll[PG_SYS]); char v[32]; ra_summary(v,sizeof v,sim_now);
+    int r1=kr==page_rows(PG_SYS)-1&&yr>=LIST_VY0&&yr+ROW_H<=LIST_VY1&&!strcmp(v,TR(TX_RA_V_CLOSED));
+    tap(240,yr+25); st_settle(); SysT x; sys_text(&x);
+    int r2=view==V_SYS&&xsel==X_REMOTE&&x.hero==TR(TX_RA_H_CLOSED)&&x.ok==TR(TX_RA_B_OPEN)&&x.cancel==TR(TX_B_BACK)&&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL;
+    st_check("SYSTEM > REMOTE ACCESS is the last row (in view once scrolled) and says CLOSED; it opens the view: CLOSED, OPEN | BACK",r1&&r2);
+    tap(310,316); st_settle(); sys_text(&x); ra_summary(v,sizeof v,sim_now); char w[32]; snprintf(w,sizeof w,TR(TX_RA_V_OPEN),RA_OPEN_MS/60000); char tw[64]; snprintf(tw,sizeof tw,TR(TX_T_RA_OPEN),RA_OPEN_MS/60000);
+    int o1=ra_state()==RA_OPEN&&ra.pid>=700&&rm.n==1&&rm.pid[0]==ra.pid&&ra.n_open==1&&rm.st_pid==ra.pid&&rm.st_until==ra.until&&ra.until-sim_now>RA_OPEN_MS-2000&&ra.until-sim_now<=RA_OPEN_MS&&ra.cap-ra.until>=RA_MAX_MS-RA_OPEN_MS-2000;
+    int o2=x.hero==TR(TX_RA_H_OPEN)&&x.ok==TR(TX_RA_B_CLOSE)&&x.c_note==C_WARN&&!strcmp(v,w)&&!strcmp(toast.msg,tw)&&view==V_SYS&&xsel==X_REMOTE&&wq.n==0&&txq_len==0;
+    st_check("OPEN: our telnetd starts, pid + deadline + one-hour cap saved (RA_STATE); OPEN, CLOSE NOW, the warning note, the row says OPEN 15 MIN, a toast; the view stays; no frame",o1&&o2);
+    /* ---- the deadline ---- */
+    t0=sim_now; ms_t u=ra.until; int pid=ra.pid;
+    ra_step(u-1); int d1=ra_state()==RA_OPEN; ra.t_probe=0; ra_step(u); int d2=ra_state()==RA_CLOSED&&rm.n==0&&!rm.st_pid&&ra.n_close==1;
+    st_check("the deadline: open until RA_OPEN_MS, then our telnetd is stopped and RA_STATE removed",d1&&d2);
+    sim_reset(); ra_open(sim_now); pid=ra.pid; u=ra.until; rm.sessions=1; ra_step(u);
+    int e1=ra.pid==pid&&ra.until==u+RA_EXTEND_MS&&rm.st_until==ra.until&&ra.n_extend==1;
+    ms_t c=ra.cap; for(ms_t tt=u;tt<c;tt+=RA_EXTEND_MS) ra_step(tt); int e2=ra.pid==pid; ra_step(c); int e3=ra_state()==RA_CLOSED&&rm.n==0;
+    st_check("a session is connected at the deadline: one more minute at a time — but closed one hour after OPEN even with a session",e1&&e2&&e3);
+    /* ---- the installer's close request ---- */
+    sim_reset(); ra_open(sim_now); pid=ra.pid; rm.sessions=1; rm.req=1; ra_step(sim_now+RA_PROBE_MS); int q1=ra.pid==pid&&rm.req;
+    rm.sessions=0; ra_step(sim_now+2*RA_PROBE_MS); int q2=ra_state()==RA_CLOSED&&!rm.req;
+    sim_reset(); rm.req=1; ra_step(sim_now+RA_PROBE_MS); int q3=!rm.req&&ra_state()==RA_CLOSED;
+    st_check("the installer's close request (RA_CLOSE_REQ): kept while its session is connected, closed as soon as it ends; a stale request without a window is dropped",q1&&q2&&q3);
+    /* ---- exec-reload / watchdog restart keep the window ---- */
+    sim_reset(); ra_open(sim_now); pid=ra.pid; u=ra.until; c=ra.cap; ra_init(sim_now+5000,1); ra_step(sim_now+5000);
+    int x1=ra.pid==pid&&ra.until==u&&ra.cap==c&&rm.n==1&&!rm.n_kill;
+    rm.st_until=sim_now+10*RA_MAX_MS; rm.st_cap=sim_now+10*RA_MAX_MS; ra_init(sim_now,1); int x2=ra.cap<=sim_now+RA_MAX_MS&&ra.until<=ra.cap;
+    rm_reset(0); rm.st_pid=pid; rm.st_until=u; rm.st_cap=c; ra_init(sim_now,1); ra_step(sim_now); int x3=!ra.pid&&ra_state()==RA_CLOSED&&!rm.st_pid;
+    st_check("an exec-reload / a watchdog restart adopts the open window from RA_STATE (same pid and deadline, nothing stopped); a saved deadline is never longer than an hour; a saved pid that is no longer telnetd is dropped",x1&&x2&&x3);
+    /* ---- CLOSE NOW ---- */
+    sim_reset(); sys_open(X_REMOTE,sim_now); st_settle(); tap(310,316); st_settle(); rm.sessions=1; tap(310,316); st_settle(); sys_text(&x);
+    int z1=ra_state()==RA_CLOSED&&rm.n==0&&!rm.st_pid&&!strcmp(toast.msg,TR(TX_T_RA_CLOSED))&&x.hero==TR(TX_RA_H_CLOSED)&&view==V_SYS;
+    sim_reset(); rm_reset(1); rm.sessions=1; ra_step(sim_now+RA_PROBE_MS); sys_open(X_REMOTE,sim_now); st_settle(); sys_text(&x); int z2=ra_state()==RA_INUSE&&x.ok==TR(TX_RA_B_CLOSE)&&x.status==TR(TX_RA_S_INUSE)&&!ra_open(sim_now);
+    tap(310,316); st_settle(); int z3=ra_state()==RA_CLOSED&&rm.n==0;
+    st_check("CLOSE NOW stops our telnetd even with a session connected; a telnetd held by a session shows IN USE (OPEN is not possible, CLOSE NOW is) and CLOSE NOW stops it too",z1&&z2&&z3);
+    /* ---- handing over to the stock UI ---- */
+    sim_reset(); rm_reset(0); ra_init(sim_now,1); ra_restore(); int s1=rm.n_vendor==1&&rm.n==1&&!rm.st_pid;
+    sim_reset(); ra_open(sim_now); pid=ra.pid; ra_restore(); int s2=rm.n_vendor==0&&rm.n==1&&rm.pid[0]==pid&&!rm.st_pid&&!ra.pid;
+    ra_init(sim_now,1); ra_step(sim_now+RA_PROBE_MS); int s3=rm.n==0;
+    st_check("handing over to the stock UI (exit, SWITCH TO ORIGINAL NOW): telnetd -l sh is started again when none runs; a running one is kept and RA_STATE dropped — a later Meraki+ treats it as foreign and stops it",s1&&s2&&s3);
+    /* ---- not managed ---- */
+    sim_reset(); rm_reset(1); ra_init(sim_now,0); ra_step(sim_now+RA_PROBE_MS); ra_restore(); sys_open(X_REMOTE,sim_now); st_settle(); sys_text(&x); ra_summary(v,sizeof v,sim_now);
+    int n1=rm.n==1&&!rm.n_kill&&!rm.n_vendor&&ra_state()==RA_OFF&&sys_locked()&&sys_one()&&x.hero==TR(TX_RA_H_OFF)&&!strcmp(v,TR(TX_RA_V_OFF))&&hit_test(310,316,sim_now)!=T_SAVE&&!ra_open(sim_now);
+    st_check("not managed (read-only mode, a test root, MERAKIPLUS_NOREMOTE): telnet is left exactly as it is; the view says NOT MANAGED with BACK only",n1);
+    for(int lg=0;lg<NLANG;lg++){ lang_set(lg); st_check(stl("REMOTE ACCESS view and row: every state's texts fit (title, hero, status with 2 sessions, note, footers, buttons, row value)"),ra_txt_fits()); }
+    lang_set(pv_lang); sim_reset();
 }
 static void st_clean(void){
     printf("== selftest: issue #25 — the back-flush cleaning cycle (SYSTEM > CLEANING: word 20 arms, the lever starts, the controller runs 29 s) ==\n");
@@ -13142,10 +13478,10 @@ static int selftest(const char*cfgsrc){
       /* v6.17: SYSTEM > STOCK UI. Closed: 5 rows (4 sections + DIAGNOSTICS), no scrolling. A tap on the STOCK UI header opens it and
        * brings it to the top; BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows. */
       mock_boot_b(root); page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0;
-      int closed=page_rows(PG_SYS)==nsec_vis()+3&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=2*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;   /* issue #25: + CLEANING last (two rows of scrolling) */   /* OTA phase 3: + UPDATES below DIAGNOSTICS (one row of scrolling) */
+      int closed=page_rows(PG_SYS)==nsec_vis()+4&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=3*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_find(PG_SYS,RK_REMOTE,0)==nsec_vis()+3&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;   /* + REMOTE ACCESS last (three rows of scrolling) */   /* issue #25: + CLEANING last (two rows of scrolling) */   /* OTA phase 3: + UPDATES below DIAGNOSTICS (one row of scrolling) */
       activate(T_ROW0+SEC_STOCK,tn); ns=row_find(PG_SYS,RK_X,X_BOOTUI);
       int yb=(int)(row_y0(PG_SYS,ns)-scroll[PG_SYS])+25, ys=(int)(row_y0(PG_SYS,ns+1)-scroll[PG_SYS])+25;
-      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25; less than two rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
+      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25) + REMOTE ACCESS (at most three rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
@@ -13170,6 +13506,7 @@ static int selftest(const char*cfgsrc){
     st_ota3(dir);                      /* OTA phase 3: SYSTEM › UPDATES */
     st_log(dir);                       /* v6.27: SYSTEM › UPDATES › CHANGELOG */
     st_clean();                        /* issue #25: the back-flush cleaning cycle */
+    st_remote();                       /* remote access: telnet closed unless opened on the screen */
     st_cleanrem(dir);                  /* issue #25: the cleaning reminder */
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
     for(int lg=0;lg<NLANG;lg++){ int ok=1; SysT t; view=V_SYS; lang_set(lg);
@@ -13747,6 +14084,11 @@ int main(int argc,char**argv){
     sim_reset(); PV_UPD12(); log_enter(X_UPD,0,sim_now); sim_run(600); dump(out,"173_changelog_available");
     sim_reset(); PV_UPD12(); log_enter(X_UPD,0,sim_now); scroll[PG_LOG]=scroll_max(PG_LOG); static_dirty=1; sim_run(600); dump(out,"174_changelog_bottom");
     sim_reset(); PV_UPD12(); page=PG_SYS; sim_run(300); sys_open(X_UPDI,sim_now); sim_run(600); dump(out,"175_updates_install_more");
+    /* remote access (docs/remote-access.md): the row, CLOSED, OPEN with a session, IN USE */
+    sim_reset(); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(600); dump(out,"176_system_remote_row");
+    sim_reset(); page=PG_SYS; sim_run(300); sys_open(X_REMOTE,sim_now); sim_run(600); dump(out,"177_remote_closed");
+    sim_reset(); page=PG_SYS; sim_run(300); ra_open(sim_now); rm.sessions=1; ra.until=sim_now+(14*60+32)*1000+1200; sys_open(X_REMOTE,sim_now); sim_run(1200); dump(out,"178_remote_open");
+    sim_reset(); rm_reset(1); rm.sessions=1; page=PG_SYS; sim_run(1200); sys_open(X_REMOTE,sim_now); sim_run(600); dump(out,"179_remote_in_use");
     memset(&upd,0,sizeof upd); ota.pend[0]=0; view=V_MAIN; page=PG_HOME; xsel=-1;
 #undef PV_UPD12
     return 0;
