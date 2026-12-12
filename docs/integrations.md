@@ -651,7 +651,7 @@ of what the installer pushes.
 
 | Risk | Detail | Mitigation |
 |---|---|---|
-| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
+| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. Meraki+ closes telnet while it runs ([remote-access.md](remote-access.md)), but the stock UI opens it again, and anyone who got in once may have read the file. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
 | **Plain MQTT** | In phase 1 the password and data cross your network unencrypted, because the device has no TLS a helper can rely on. | Same as above; do not reuse a password. Phase 3 adds TLS with a pinned broker certificate, using the TLS client planned for the updater ([ota-plan.md](ota-plan.md)), with no dependence on the clock. |
 | **Setup channel** | The configuration is pushed over the same unencrypted channel the installer uses. | Nothing new; stated in the tool's output. |
 | **Data on the broker** | Retained records show when coffee is made. Home Assistant keeps history. | Local only; documented. `mqtt --disable --clear` publishes empty retained messages to remove them. |
@@ -660,7 +660,8 @@ of what the installer pushes.
 | **Wrong clock** | Timestamps can be wrong after a power cut. | `clock_ok`, `seq` and `uptime_s`; consumers may stamp on arrival. |
 | **Flash wear or a full flash** | Journal writes. | Caps in §8; a failed write disables the journal for the session and shows a diagnostics line; brewing is unaffected. |
 
-Out of scope: closing the manufacturer's telnet, and the security of Secure Link, which belongs to its authors.
+Out of scope: the manufacturer's telnet (Meraki+ closes it while it runs, [remote-access.md](remote-access.md)), and the
+security of Secure Link, which belongs to its authors.
 
 ## 11. Versioning, Gen 1 and Gen 2
 

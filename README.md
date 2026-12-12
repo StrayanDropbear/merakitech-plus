@@ -71,8 +71,12 @@ obligation to provide support.** Read the whole section. Only continue if you un
 9. **The machine's network security is poor out of the box.** The display runs an **open root
    telnet server without a password** on port 23 (that is how Meraki+ is installed — Meraki+ does not
    open it, it is already there). Anyone on your network can therefore take full control of the
-   display. **Put the machine on a separate IoT network/VLAN and block access from outside.**
-   Meraki+ does not close this hole.
+   display. **While Meraki+ runs, it keeps this server closed** and opens it only for 15 minutes when
+   you tap *SYSTEM → REMOTE ACCESS → OPEN* (not yet verified on a machine). Whenever the **stock UI**
+   runs, telnet is open as before: every boot without `--persist`, after a revert, after the
+   automatic fallback to the stock UI. The firmware cannot be changed to close it for good. **Put the
+   machine on a separate IoT network/VLAN and block access from outside** either way. See
+   [docs/remote-access.md](docs/remote-access.md).
 10. **Reverse engineering and legality.** The protocol documentation was produced by reverse
     engineering a machine owned by the author, for the purpose of interoperability. Whether — and to
     what extent — this is legal depends on the law of your country (e.g. Article 6 of the EU
@@ -168,6 +172,10 @@ available to go back to.
 - **Changelog on the machine (v6.27)** — *SYSTEM → UPDATES → CHANGELOG* is a scrollable list of what changed in each
   release, newest first, built into the UI (nothing is downloaded). The release that runs and the other releases on the
   machine are marked; a release CHECK NOW found is listed first with its signed notes ([details](docs/ui-guide.md), §25).
+- **Telnet closed while Meraki+ runs (not yet verified on a machine)** — the display's open root shell (port 23) is
+  stopped once the installer has disconnected. *SYSTEM → REMOTE ACCESS → OPEN* opens it for 15 minutes when you want to
+  install, update or revert from a computer. The stock UI opens it again as before
+  ([details and limits](docs/remote-access.md)).
 - **DIAGNOSTICS** (advanced, behind SYSTEM — or one tap on HOME's error line) — connection, error codes
   E1–E3, version, controller firmware, boot slot, network status, raw counters.
 - **English and Danish** (switch under *SYSTEM → DISPLAY · SOUND → UI LANGUAGE*).
@@ -407,16 +415,26 @@ times as you like.
 in effect in the original UI — that is intended. Meraki+ takes a backup before every change in
 `/new_customer/merakiplus/cfgbak/` (only deleted with `--purge`).
 
-**Cannot reach the display over the network?** Unplug the machine for 10 s and plug it back in.
-Without `--persist` the machine starts the original UI. With `--persist`: see the manual procedure in
+**Cannot reach the display over the network?** If Meraki+ is on the screen, open *SYSTEM → REMOTE
+ACCESS* and tap OPEN: Meraki+ keeps telnet closed while it runs. Otherwise unplug the machine for 10 s
+and plug it back in. Without `--persist` the machine starts the original UI. With `--persist`: see the manual procedure in
 [docs/boot.md §5.2](docs/boot.md).
 
 ## Security and OTA
 
 - **Telnet:** out of the box, the display module has an open root shell (telnet, port 23, no
-  password). Put the machine on a **guest/IoT network**, do not allow inbound connections from
-  outside, and consider restricting port 23 to your own computer in the router. This is a
-  vulnerability in the manufacturer's firmware — report it to the manufacturer, not to this project.
+  password). **While Meraki+ runs, it stops that server** (never while a session is connected, so
+  the installer finishes first) and starts it only when you tap *SYSTEM → REMOTE ACCESS → OPEN*.
+  It then stays open for 15 minutes, longer while a session is still connected, at most an hour.
+  When Meraki+ hands over to the stock UI, it starts the vendor's telnet again, so revert and
+  recovery work as before. The stock UI always leaves telnet open, and the firmware's boot scripts
+  live in RAM and cannot be changed. With `--persist`, telnet is therefore closed all the time
+  except during the first seconds of a boot, before Wi-Fi is up; without it, only from the moment
+  you start Meraki+. Put the machine on a **guest/IoT network**, do not allow inbound connections
+  from outside, and consider restricting port 23 to your own computer in the router. This is a
+  vulnerability in the manufacturer's firmware — report it to the manufacturer, not to this
+  project. Details, limits and the one recovery case that gets worse (a Meraki+ that freezes
+  without crashing): [docs/remote-access.md](docs/remote-access.md).
 - **Vendor OTA:** the manufacturer's updates are downloaded unencrypted/unsigned and installed into
   the slot that is *not* running, after which the boot flag is switched. Consequences: an OTA can
   **overwrite Meraki+ in slot B**, **remove the gesture line** in `demo.sh` or **switch the boot
@@ -458,7 +476,7 @@ Without `--persist` the machine starts the original UI. With `--persist`: see th
   not legal advice: [docs/nfc-plan.md §6.4](docs/nfc-plan.md#64-why-this-design-legal-and-hygiene-rationale)).
   A tag can only set dose, brew temperature and yield within the editor's ranges, never starts anything and never
   writes `config.json`. *SYSTEM › COFFEESENSE › NFC TAGS = OFF* switches the reader off.
-- **Meraki+ itself** opens no new network ports. Apart from the opt-in update check above it contacts no
+- **Meraki+ itself** opens no new network ports (REMOTE ACCESS starts the display's own telnet server, nothing else). Apart from the opt-in update check above it contacts no
   servers; its other network function is bringing up the display's Wi-Fi at boot from slot B (the same
   configuration the stock UI uses; the password is never logged).
 - Found a security bug in Meraki+'s own code? See [SECURITY.md](SECURITY.md).

@@ -48,6 +48,41 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
   UI's colour roles, drawn by the UI's own anti-aliasing; `tools/gen_illus_h.py` builds `src/merakiplus_illus.h`
   (`--check` verifies it is current).
 
+## Unreleased — telnet closed while Meraki+ runs
+**The display's open root shell (telnet, port 23) is closed while Meraki+ runs. You open it from the screen for 15 minutes
+when you need it.** Not yet verified on a machine. Details: [docs/remote-access.md](docs/remote-access.md),
+[docs/ui-guide.md](docs/ui-guide.md) §29.
+### On the machine
+- Telnet closed while Meraki+ runs
+- REMOTE ACCESS on the screen opens it
+- Open for 15 min, then closes
+- The stock UI opens it as before
+### Added
+- **Telnet is stopped while Meraki+ runs.** Once a second, Meraki+ stops any telnetd it did not start itself, but never
+  while a session is connected to port 23. The installer that started Meraki+ therefore finishes first, and its telnet
+  closes when it disconnects. In a slot-B boot the first check runs before Wi-Fi is up. The firmware starts telnet at
+  every boot from a RAM file system, so it cannot be closed for good.
+- **SYSTEM › REMOTE ACCESS** (the last row of SYSTEM). OPEN starts the display's own busybox telnetd for 15 minutes. While
+  a session is connected, the window is extended a minute at a time, at most 1 hour after OPEN. CLOSE NOW stops every
+  telnetd at once. The window survives a reload into a new release or a restart, but not a power cycle. Read-only mode
+  leaves telnet alone (*AS STOCK*).
+- **Recovery is kept.** When Meraki+ exits in order (SWITCH TO ORIGINAL NOW, run.sh mode, SIGTERM), it starts the
+  vendor's `telnetd -l sh` again if none runs. The launcher (version 2) does the same before it falls back to the stock
+  UI.
+- **Installer:** after an install, it asks Meraki+ to close telnet as soon as the installer has disconnected, and says
+  so. If port 23 refuses the connection, `install.sh` and `--scan` now tell you to open REMOTE ACCESS on the screen.
+### Known limits
+- Whenever the stock UI runs, telnet is open, as before: every boot without `--persist`, after a revert, after the stock
+  fallback.
+- A Meraki+ that freezes without crashing now leaves no telnet. With `--persist` that holds after every power cycle, until
+  the freeze is gone.
+### Tests
+- UI self-test **758 / 0** in English and Danish, with a new section *remote access*. Previews 176–179.
+- `tests/test_launcher.py`: the stock fallback restores telnet only when none runs, and `--dry` starts nothing.
+- `tests/test_installer.py` scenario `remote_access`.
+- `sim/selftest.py`, all 81 end-to-end scenarios (`ia_navigation` counts the new row), the switcher test and
+  `tests/hygiene.py` pass.
+
 ## Unreleased — brew temperature like the stock UI
 **Brew temperature like the stock UI: the same number, the same range.**
 **Hardware status:** verified on a Gen 1, 230 V machine (stock 1.1.1-69, controller V5.1.4): Meraki+ and the stock UI show
