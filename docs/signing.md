@@ -207,7 +207,8 @@ A dedicated clone that you update only after reading the diff (or a separate mac
    3. resolves the commit: the tag's commit if the tag exists, else the draft's target, which must be a full SHA on
       `origin/main` whose `VERSION` equals the tag;
    4. **review**: the commit list and diffstat since the last signed release, with every changed **trust anchor**
-      (`.github/`, `install.sh`, `revert.sh`, `build.sh`, `tools/merakiplus.py`, `tools/sign_release.py`, `keys/`,
+      (`.github/`, `install.sh`, `revert.sh`, `install.cmd`, `revert.cmd`, `build.sh`, `tools/merakiplus.py`,
+      `tools/make_pyz.py`, `tools/sign_release.py`, `keys/`,
       `src/merakiplus_upd_keys.h`, `tests/hygiene.py`, `tests/check_bins.py`, `bin/`) flagged — read those diffs
       line by line; then the three key copies at that commit against your key pin (any difference: refused unless
       `--accept-key-change`); then **you type the first 12 characters of the commit** to confirm what you reviewed;
@@ -215,7 +216,8 @@ A dedicated clone that you update only after reading the diff (or a separate mac
    6. compares byte for byte: every reproducible binary (the list in `tests/check_bins.py`, which includes the
       deterministically trimmed `grab_shim.so` from this change on) = fresh build = committed `bin/` = downloaded asset;
       the macOS SIM (Mach-O, not reproducible) = committed `bin/`; the WAVs = `audio/` (and `tools/gen_audio.py --check`
-      ran in the build); `MD5SUMS` / `SHA256SUMS` = recomputed from the downloads. Any unknown asset stops it;
+      ran in the build); `merakiplus-installer.pyz` = `tools/make_pyz.py` run at the commit (a byte-reproducible zip of
+      `tools/merakiplus.py`); `MD5SUMS` / `SHA256SUMS` = recomputed from the downloads. Any unknown asset stops it;
    7. writes `manifest.json`; CI's `manifest.unsigned.json` must be identical in assets / release / platform / commit;
    8. signs with OpenSSL (**it asks for the passphrase on the terminal**; type it, nothing is stored);
    9. verifies the signature with the keys pinned in `tools/merakiplus.py` (not with the key file) and with the device

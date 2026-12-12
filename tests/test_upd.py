@@ -346,7 +346,7 @@ def run(work, arm):
     check("published assets = files + MD5SUMS + SHA256SUMS + manifest.unsigned.json",
           sorted(pub_assets) == sorted(files + ["MD5SUMS", "SHA256SUMS", "manifest.unsigned.json"]), pub_assets)
     check("every published binary/sound/notes file is one sign_release.py knows how to verify",
-          all(f in sr.COMMITTED_ONLY or f in mp.AUDIO_MD5 or f in st.BIN_ASSETS or f in (sr.NOTES, sr.NOTICES) for f in files))
+          all(f in sr.COMMITTED_ONLY or f in mp.AUDIO_MD5 or f in st.BIN_ASSETS or f in (sr.NOTES, sr.NOTICES, sr.PYZ) for f in files))
     check("release.yml publishes THIRD-PARTY-NOTICES (BearSSL / Zig std / musl, MIT) with the binaries, and the sign tool "
           "compares it with the file at the commit", sr.NOTICES in files and "cp THIRD-PARTY-NOTICES dist/" in wf
           and "THIRD-PARTY-NOTICES@commit == asset" in (ROOT / "tools/sign_release.py").read_text())
