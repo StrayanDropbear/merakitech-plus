@@ -138,8 +138,8 @@ available to go back to.
   The stop commands are the same as the controller's own, with confirmation once the controller
   reports the stop.
 - **One page per function** — tap the grind / brew / water / steam icon to see that function's live values
-  and settings and a labelled **HOLD TO START**; the icons on HOME show what they will do (*18.5 G*, *36 G*, …).
-- **Live brew view** — the shot time as the big number, weight in the cup, flow and a **pressure estimate** (≈bar); a
+  and settings, with a **START** button (one tap: opening the page was the choice); the icons on HOME show what they will do (*18.5 G*, *36 G*, …).
+- **Live brew view** — the shot time as the big number, weight in the cup, flow in g/s, the ratio and a **pressure estimate** (≈bar); a
   calm graph (median + EMA) and a weight dead band, so the numbers do not flicker.
 - **Steam while you brew** (v6.20) — during a shot, hold **HOLD·STEAM** next to STOP BREW to start the
   milk steam at the same time. The controller runs both, keeps its own heater limits (only one heater at a
@@ -153,7 +153,7 @@ available to go back to.
   *SYSTEM → DIAGNOSTICS → CONTROLLER* ([details](docs/water-dosing-compat.md)).
 - **Center-hold gesture (optional, `--gesture`)** — hold one finger in the middle of the stock UI's
   screen for 5 seconds to switch to Meraki+ without a reboot (works from the first boot after
-  installation). To go back: *gear → SYSTEM → STOCK UI → SWITCH TO ORIGINAL NOW*.
+  installation). To go back: *SYSTEM → STOCK UI → SWITCH TO ORIGINAL NOW*.
 - **The power button** is honored — but see the [hardware limitation](#the-power-button-hardware-limitation).
 - **Clock, planned pre-heat and auto off** — the time on HOME (12/24 h as in the stock UI), a daily /
   weekday / one-time **pre-heat** that wakes the machine through the controller's own alarm, and
@@ -369,15 +369,15 @@ else. `revert.sh` requires a clone of the repository; the one-file installer can
 
 | What | How |
 |---|---|
-| **Start an activity** | **Hold** one of the four icons (grind · brew · water · steam) for ~0.7 s — the number under the icon is what it will do. Or **tap** the icon to open its page and hold **HOLD TO START** there. |
+| **Start an activity** | **Hold** one of the four icons (grind · brew · water · steam) for ~0.7 s — the number under the icon is what it will do. Or **tap** the icon to open its page and tap **START** there. |
 | **Stop an activity** | Tap the big red **STOP** button (*STOP WATER / STOP BREW / STOP GRIND / STOP STEAM*). Green message = the controller has confirmed the stop. Yellow/red message = try again. Auto-stop at the target weight works as in the stock UI. |
 | **Hot water** | *WATER MODE = AUTO* (controller > 5.1.2): stops by itself at the *HOT WATER* weight. *MANUAL* — and always on an older controller (the WATER page then says *MANUAL HOT WATER* and has no weight rows) — runs until you tap **STOP WATER**; there is no time limit, exactly as in the stock UI. |
-| **Get around** | **Tap an icon** = that function's page (GRIND · BREW · WATER · STEAM: live values + its settings). **Tap the gear** = SYSTEM (DISPLAY · CLOCK · SCHEDULE · STOCK UI · DIAGNOSTICS; tap a section to open it). **Back** = the arrow at the top of every page, or swipe right. |
+| **Get around** | **Tap an icon** = that function's page (GRIND · BREW · WATER · STEAM: live values + its settings). **Pull down** on HOME (or tap the handle at its top edge) = SYSTEM, which comes down with your finger (DISPLAY · CLOCK · SCHEDULE · STOCK UI · DIAGNOSTICS; tap a section to open it); push it back up to close it. **Back** = the arrow at the top of every page, or swipe right — the page moves with your finger, and letting go before half way changes nothing. |
 | **Change a setting** | Open the function's page (or SYSTEM) → tap the row → `−`/`+` (hold to go fast) → **SAVE**. Swipe down or tap the arrow at the top to cancel. |
-| **Language** | *gear → DISPLAY → UI LANGUAGE* (English/Danish; the DISPLAY row shows the current language). The stock UI's language is set separately (*STOCK UI → STOCK LANG.*). |
-| **Back to the original UI now** | *gear → STOCK UI → SWITCH TO ORIGINAL NOW* (no reboot). |
+| **Language** | *SYSTEM → DISPLAY → UI LANGUAGE* (English/Danish; the DISPLAY row shows the current language). The stock UI's language is set separately (*STOCK UI → STOCK LANG.*). |
+| **Back to the original UI now** | *SYSTEM → STOCK UI → SWITCH TO ORIGINAL NOW* (no reboot). |
 | **To Meraki+ from the original UI** | With `--gesture`: hold **one finger still in the middle of the screen for 5 s** and release (active from the first boot after installation, because the gesture switcher is started by `demo.sh`). Without it: run `./install.sh --ip ADDR` again. |
-| **What starts at boot** | *gear → STOCK UI → BOOT UI* (takes effect at the next boot), or `--persist` / `./revert.sh`. |
+| **What starts at boot** | *SYSTEM → STOCK UI → BOOT UI* (takes effect at the next boot), or `--persist` / `./revert.sh`. |
 | **Something is wrong** | HOME says what (*BREW BOILER SENSOR FAULT*, *NO CONNECTION TO THE MACHINE*); tap the line under it (*TAP FOR DETAILS*) for DIAGNOSTICS. |
 
 ### Clock and pre-heat
@@ -642,7 +642,7 @@ From the simulator (the same code as on the machine):
 | ![](screenshots/home-ready-en.png) | ![](screenshots/page-brew.png) | ![](screenshots/brew-extraction.png) |
 | HOME, ready (English) | The BREW page (tap the cup icon) | Brewing (STOP BREW · HOLD·STEAM) |
 | ![](screenshots/steam.png) | ![](screenshots/settings-system.png) | ![](screenshots/system-schedule.png) |
-| Steam | SYSTEM (the gear) | SYSTEM › SCHEDULE |
+| Steam | SYSTEM (pull down on HOME) | SYSTEM › SCHEDULE |
 | ![](screenshots/setting-brew-temp.png) | ![](screenshots/diagnostics.png) | ![](screenshots/home-ready-da.png) |
 | Brew temperature | DIAGNOSTICS | HOME (Danish UI) |
 | ![](screenshots/system-sound.png) | | |
