@@ -74,7 +74,8 @@ Assistant ([design](docs/integrations.md), [#6](https://github.com/thomasgrastei
   120 V machines, stock display builds `1.1.1-69` and `1.1.1-70`, controller firmware `V5.1.4` and
   `V4.0.6`; who checked what, and what to report: [docs/compatibility.md](docs/compatibility.md). The
   installer checks the display and stops without changes if it does not match.
-- A computer on the same network with macOS or Linux (Windows: WSL), `bash`, `python3` ≥ 3.8 and `git`.
+- A computer on the same network: macOS or Linux with `bash`, `python3` ≥ 3.8 and `git`; Windows needs
+  only [Python](https://www.python.org/downloads/windows/) ≥ 3.8 ([below](#windows)).
 
 ## Quick install
 
@@ -88,11 +89,17 @@ git checkout "$(git describe --tags --abbrev=0 origin/main)"   # the latest sign
 ./install.sh --ip 192.168.1.50           # install and start Meraki+ (no reboot)
 ```
 
-Keep the machine idle while you install. Add `--persist` to start Meraki+ at every boot, and
+Not sure about the options? `./install.sh` without any starts a guided mode with a menu. Keep the
+machine idle while you install. Add `--persist` to start Meraki+ at every boot, and
 `--gesture` to switch from the stock UI by holding a finger in the middle of the screen for 5 s.
 Run the installer again to update; while Meraki+ runs, first open *SYSTEM › REMOTE ACCESS* (it
 keeps telnet closed). Options, what each step does and troubleshooting:
 [docs/install.md](docs/install.md).
+
+<a id="windows"></a>**On Windows:** double-click `merakiplus-installer.pyz` from the
+[latest release](https://github.com/thomasgrastein/merakitech-plus/releases/latest) (releases after
+v6.27), or run the steps above in PowerShell with `.\install.cmd` and `.\revert.cmd`. Typing
+`./install.sh` there only flashes a window ([details](docs/install.md#windows)).
 
 ## Usage
 

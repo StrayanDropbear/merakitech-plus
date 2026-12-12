@@ -92,6 +92,22 @@ Details: [docs/ui-guide.md](docs/ui-guide.md) §4.1, [docs/dev/PARITY.md](docs/d
 - Issue #37: two new self-test checks (time hero + WEIGHT stat during pre-infusion and extraction, not during grind / water;
   the yield is back at DONE / on the result); the concurrent-steam, dead band and signed-tare checks read the brew weight
   from the WEIGHT stat field.
+### Installer
+- **Easier install on Windows** (and anywhere without git): every release carries **`merakiplus-installer.pyz`**, the
+  installer in one file (a zip of `tools/merakiplus.py`, built by `tools/make_pyz.py`). With Python 3.8+ it runs by a
+  double-click on Windows, or `python3 merakiplus-installer.pyz` elsewhere. It is byte-reproducible, listed in the signed
+  manifest, and `tools/sign_release.py` rebuilds it from the release commit and compares it before signing.
+- **Guided mode:** the installer without options (`./install.sh`, `install.cmd`, the `.pyz`, a double-click) asks for
+  the display's address or — only if the user chooses it — searches the network, shows what is installed in plain
+  words, then offers install / update, check and remove in a menu (arrow keys or numbers) that comes back after each
+  action. Options are plain questions, the output is plain steps (every detail is in the log), the command it runs is
+  shown, and on Windows the window waits for Enter before it closes.
+- **`--scan` finds displays on Wi-Fi:** it waited 0.6 s per address, too short for a display in Wi-Fi power save; now
+  4 s, with the addresses checked in parallel (about 10 s for a /24).
+- **Windows:** `install.cmd` / `revert.cmd` run the installer from PowerShell or the Command Prompt. Typing `./install.sh`
+  there opened the script in another window that closed at once, hiding every message. `.gitattributes` keeps the `.sh`
+  scripts LF in a Windows clone (bash in WSL / Git Bash fails on CRLF).
+- Hints such as "run ./revert.sh" name the way the installer was started (`.pyz`, `install.cmd` or `install.sh`).
 
 ## [6.27] — 2026-12-09
 **Boilers that show when they are ready, the back-flush cleaning cycle with a monthly reminder, the net weight for

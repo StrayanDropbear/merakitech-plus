@@ -11,6 +11,36 @@ releases is a development build and is refused unless you pass `--allow-unsigned
 ([Security and OTA](../README.md#security-and-ota)); its `bin/` still holds the last release's
 binaries, so build and pin it yourself first ([CONTRIBUTING.md](../CONTRIBUTING.md), item 4).
 
+Run `./install.sh` without options for the **guided mode**: it asks for the display's address (or searches your
+network for it), shows what is installed, and offers install / update, check and remove in a menu, with the options as
+plain questions and the command it runs shown. It returns to the menu after each action.
+
+## Windows
+
+**The easy way:** install [Python](https://www.python.org/downloads/windows/) (3.8 or newer), download
+**`merakiplus-installer.pyz`** from the [latest release](https://github.com/thomasgrastein/merakitech-plus/releases/latest)
+(releases after v6.27) and **double-click it**. It runs the guided mode in a window that stays open until you press
+Enter. It is the same installer as `install.sh`, in one file: it installs the release it came with, and checks every
+file against the pinned hashes and the release's signed manifest. (The same file works on macOS and Linux:
+`python3 merakiplus-installer.pyz`, with or without options — `python3 merakiplus-installer.pyz install --ip 192.168.1.50`.)
+
+**With git:** run the README's steps in **PowerShell**, with `.\install.cmd` instead of `./install.sh` (and
+`.\revert.cmd` instead of `./revert.sh`) — same options, same installer; without options it is the guided mode:
+
+```powershell
+git clone https://github.com/thomasgrastein/merakitech-plus.git
+cd merakitech-plus
+git checkout (git describe --tags --abbrev=0 origin/main)   # the latest release tag (a signed release)
+
+.\install.cmd --scan
+.\install.cmd --ip 192.168.1.50 --dry-run
+.\install.cmd --ip 192.168.1.50
+```
+
+Typing `./install.sh` in PowerShell or the Command Prompt does **not** work: Windows hands the file to another program
+in a new window, which closes again at once — so you see a window flash and no output. (Inside WSL, `./install.sh`
+works as on Linux.)
+
 ## What the installer does
 
 1. **Checks the display (read-only)** — fingerprint (A/B layout, ARMv7, slot B mounted), what is
@@ -62,7 +92,17 @@ from v6.16 or earlier to the current directory layout automatically, and an upda
 older keeps the running version as the rollback target. Nothing is lost; `--dry-run` shows the steps.
 
 <details>
-<summary><b>Installing without git (curl) — not recommended</b></summary>
+<summary><b>Installing without git</b></summary>
+
+**The one-file installer** (releases after v6.27): download `merakiplus-installer.pyz` from the
+[latest release](https://github.com/thomasgrastein/merakitech-plus/releases/latest) and run it with Python 3.8+ —
+double-click on Windows, `python3 merakiplus-installer.pyz` elsewhere (without options: the guided mode; `install`,
+`revert`, `status` with the same options as above). It is a zip of `tools/merakiplus.py` at the release, listed in the
+release's **signed manifest**: to check the file itself before you run it, download `manifest.json` and `manifest.sig`
+next to it and run `python3 tools/merakiplus.py verify-release --partial DIR` from a clone (or compare its SHA-256 with
+`SHA256SUMS`). Logs go to `merakiplus-logs/` next to it.
+
+**curl — not recommended:**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/thomasgrastein/merakitech-plus/main/install.sh | bash -s -- --ip 192.168.1.50
@@ -71,9 +111,9 @@ curl -fsSL https://raw.githubusercontent.com/thomasgrastein/merakitech-plus/main
 The script installs the **latest published release**: it looks up that release tag on GitHub and fetches the
 installer and the binaries from the tag, never from a branch; the binaries are then checked against the pinned
 hashes and the release's signed manifest. The installer itself is not verified by anything but GitHub's TLS, and you
-cannot read it before it runs. **Prefer `git clone`** of a release tag, read the script, and run `--dry-run` first.
-`MERAKIPLUS_REF` may name another release tag (`v6.23`) or a full commit SHA, nothing else. `revert.sh` requires a
-clone of the repository.
+cannot read it before it runs. **Prefer `git clone`** of a release tag (or the one-file installer above), read the
+script, and run `--dry-run` first. `MERAKIPLUS_REF` may name another release tag (`v6.23`) or a full commit SHA, nothing
+else. `revert.sh` requires a clone of the repository; the one-file installer can revert too.
 </details>
 
 ## Remove Meraki+ (revert)
@@ -107,6 +147,15 @@ and plug it back in. Without `--persist` the machine starts the original UI. Wit
 The machine must be switched on and on the same network. If Meraki+ is running, telnet is closed: open
 *SYSTEM › REMOTE ACCESS* and tap OPEN ([remote-access.md](remote-access.md)). Check the IP address in your
 router, try `./install.sh --scan`, and check that your computer is not on a guest network that isolates devices.
+</details>
+
+<details><summary><b>Windows: <code>./install.sh</code> just flashes a window that closes again</b></summary>
+
+Windows cannot run `.sh` files itself, so it opens them in a separate window that closes as soon as the script ends —
+taking any output or error with it. Double-click **`merakiplus-installer.pyz`** from the latest release instead, or
+use `.\install.cmd` (and `.\revert.cmd`) in PowerShell with the same options: see [Windows](#windows). Both need
+Python 3.8 or newer from python.org; if Windows asks which app should open the `.pyz`, or `install.cmd` says Python is missing,
+install Python and try again (for `install.cmd`: in a new PowerShell window).
 </details>
 
 <details><summary><b>"This does not look like a MerakiTech/Sanbon display"</b></summary>
