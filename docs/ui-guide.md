@@ -49,6 +49,12 @@ detail) as well as the last frame before a runtime switch. From v6.17 the steppe
 footer lines; its status line shows *CHANGED · WAS …*, *SAVING…*, the zone's place names, or — on an
 untouched editor with ≥ 20 steps — *HOLD - OR + TO GO FAST*.
 
+**The splash** shows the machine itself — a front view in the cleaning guide's line style (`src/illus/machine.ill`, §28.1):
+grinder, brew head with its display, steam column, the ribbed base — above *MERAKI+* and the version (e.g. *V6.27*); when
+config.json could not be read, *· CONFIG MISSING* in amber. One motion, like the stock UI: the picture eases up 10 px while
+it fades in, its display lights in crema, then the text fades in (settled after ~1.1 s); after 1.5 s the cross-fade to HOME.
+Before: the bean icon, the wordmark, *ADVANCED BREWING INTERFACE* and *V6.x · CONFIG LOADED* inside a progress ring.
+
 **HOME per phase** — the hero number and the gauge change meaning, so the most important value is
 always the largest:
 
@@ -734,8 +740,8 @@ HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, 
 
 ### 28.1 The illustrations' format
 
-Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`), one drawing
-operation per line: `box 200 130`; `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
+Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the splash's
+`machine`), one drawing operation per line: `box 200 130` (the splash's machine: `box 240 190`, shown at scale 1.3); `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
 starts animation group N with its pivot. Paths use `M`/`L`/`Q`/`C`/`Z` and elliptical arcs `E`/`e` (`cx,cy,rx,ry,a0,a1`).
 Parts that turn in depth are not flat paths: `x ID OX OY K TH0` draws part ID from a small 3D model of the set, seen from the
 pictures' one camera (30° to the right, 21° down), at `TH0` + its group's rotation (and with its group's alpha) — 1 the

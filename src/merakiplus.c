@@ -1324,7 +1324,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_U_C, K0, "°C", "°C") \
  X(TX_U_F, K0, "°F", "°F") \
  X(TX_TAGLINE, KSPL, "ADVANCED BREWING INTERFACE", "AVANCERET BRYGGE-INTERFACE") \
- X(TX_SPL_CFG_OK, K0, "CONFIG LOADED", "CONFIG INDLÆST") \
  X(TX_SPL_CFG_MISSING, K0, "CONFIG MISSING", "CONFIG MANGLER") \
  X(TX_PG_SYSTEM, KTITLE, "SYSTEM", "SYSTEM") \
  X(TX_PG_DIAG, KTITLE, "DIAGNOSTICS", "DIAGNOSE") \
@@ -4665,8 +4664,8 @@ static void ill3_draw(int id,float ox,float oy,float k,float th,float x,float y,
         case 6: ill3_spoon(t,0); break; case 7: ill3_spoon(t,1); break; default: return; }
     ill_draw(ill3_buf,x,y,s,NULL,fade);
 }
-enum { ILL_BASKET=0, ILL_DETERGENT, ILL_LOCK, ILL_LEVER, ILL_FLUSH, ILL_RINSE, ILL_BRUSH };   /* = ILL_NAMES in tools/gen_illus_h.py */
-_Static_assert(ILL_BRUSH+1==ILL_N,"ILL_* ids and tools/gen_illus_h.py's ILL_NAMES must match");
+enum { ILL_BASKET=0, ILL_DETERGENT, ILL_LOCK, ILL_LEVER, ILL_FLUSH, ILL_RINSE, ILL_BRUSH, ILL_MACHINE };   /* = ILL_NAMES in tools/gen_illus_h.py */
+_Static_assert(ILL_MACHINE+1==ILL_N,"ILL_* ids and tools/gen_illus_h.py's ILL_NAMES must match");
 static const char* ill_src(int id){
 #ifdef MERAKIPLUS_PREVIEW
     static char*ovr[ILL_N]; static int tried[ILL_N]; const char*d=getenv("MERAKIPLUS_ILL_DIR");   /* preview only: draw the .ill drafts in a directory */
@@ -6844,8 +6843,7 @@ static void home_model(ms_t now){
 /* gauge targets for the current view (called per frame AND before the snapshot on transitions) */
 static void arc_targets(ms_t now){
     if(view==V_SPLASH){
-        float t=clampf((now-ui_start)/(float)(SPLASH_MS-250),0,1);
-        garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.mark=-1; garc.f_t=garc.f_d=ease_io(t); parc.vis=0; ui_anim=1;
+        garc.vis=0; parc.vis=0; ui_anim=1;               /* the splash animates its picture; no ring (before: a progress ring that filled in 1.25 s) */
     } else if(view==V_DETAIL){
         const Setting*s=&SET[sel]; float span=(float)(s->hi-s->lo);
         garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;
@@ -8460,19 +8458,29 @@ static void log_close(ms_t now){
     boot_poll(now); view=V_SYS; xsel=x; x_edit=x_orig=bs.flag; garc.f_d=0; go_page(PG_SYS,-1,now);
 }
 
-/* ================= boot splash ================= */
-#define SPLASH_W 300
-static void splash_status(char*b,size_t n){ snprintf(b,n,MERAKIPLUS_VERSION " · %s",TR(cfg_ok?TX_SPL_CFG_OK:TX_SPL_CFG_MISSING)); }
+/* ================= boot splash =================
+ * The machine (src/illus/machine.ill, a front elevation) above the wordmark and one line: the version, + CONFIG MISSING when
+ * config.json could not be read. One motion, like the stock UI's: the picture eases up SPL_RISE px while it fades in, then its
+ * display lights (group 1), then the text fades in. Done at ~1.1 s; at SPLASH_MS the existing cross-fade to HOME.
+ * Before: the bean icon, the wordmark, a tagline and VERSION · CONFIG LOADED inside a progress ring. */
+#define SPLASH_W 300            /* the text's width budget (layout check) */
+#define SPL_S 1.3f              /* the picture's scale: 240 x 190 units -> 312 x 247 px */
+#define SPL_Y 48                /* its top at rest */
+#define SPL_RISE 10
+#define SPL_WM_Y 318            /* the wordmark's top */
+#define SPL_ST_Y 362            /* the status line */
+static void splash_status(char*b,size_t n){ if(cfg_ok) snprintf(b,n,"%s",MERAKIPLUS_VERSION); else snprintf(b,n,MERAKIPLUS_VERSION " · %s",TR(TX_SPL_CFG_MISSING)); }
 static void draw_splash(ms_t now){
-    float t=(now-ui_start)/(float)SPLASH_MS; int q=(int)(t*30);
-    if(W_begin(W_SPL,R(CX-SPLASH_W/2,140,SPLASH_W,200),hi(hi(H0,q),ui_lang))){
-        int a=(int)(255*clampf(t*3,0,1));
-        float y=4*(1-ease_out(clampf(t*2.2f,0,1)));
-        float iw=text_wf(IC_BEAN,F_ICL); text_at(CX-iw/2,152+(int)y,IC_BEAN,F_ICL,C_ACC,a);
-        brand_c(CX,204+(int)y,F_XL,C_TXT,a);                       /* wordmark: MERAKI + "+" badge */
-        int a2=(int)(255*clampf(t*3-0.6f,0,1)); char b[96];
-        text_c(CX,270,TR(TX_TAGLINE),F_XS,C_TXT2,a2);
-        splash_status(b,sizeof b); text_c(CX,296,b,F_XS,cfg_ok?C_TXT3:C_WARN,a2);
+    ms_t e=now-ui_start; if(e<0) e=0; if(e>SPLASH_MS) e=SPLASH_MS; float t=e/(float)SPLASH_MS;
+    if(W_begin(W_SPL,R(CX-170,SPL_Y-4,340,SPL_ST_Y+30-(SPL_Y-4)),hi(hi(hi(H0,(int)(e>1150?1150:e)/33),ui_lang),cfg_ok))){   /* still after 1.15 s */
+        const char*src=ill_src(ILL_MACHINE); float bw,bh; ill_box(src,&bw,&bh);
+        float u=ease_out(clampf(t/0.5f,0,1));
+        IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
+        g[1].a=ease_io(clampf((t-0.30f)/0.30f,0,1));                                     /* the display lights */
+        ill_draw(src,CX-bw*SPL_S/2,SPL_Y+SPL_RISE*(1-u),SPL_S,g,(int)(255*u));
+        int a=(int)(255*ease_io(clampf((t-0.42f)/0.30f,0,1))); char b[96];
+        brand_c(CX,SPL_WM_Y,F_L,C_TXT,a);                                                /* wordmark: MERAKI + "+" badge */
+        splash_status(b,sizeof b); text_c(CX,SPL_ST_Y,b,F_XS,cfg_ok?C_TXT3:C_WARN,a);
         W_end();
     }
 }
@@ -9532,7 +9540,9 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
 #define LT_R(nm,x,y,w,h) jb(&j,"%s{\"name\":\"%s\",\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d}",c++?",":"",nm,(x)+(w)/2,(y)+(h)/2,w,h)
         if(view==V_DETAIL||view==V_SYS){
             int locked=(view==V_SYS)?sys_locked():((SET[sel].flags&SF_LOCK)!=0);
-            if(view==V_SYS&&xsel==X_CLEAN&&clean_live()) LT_R(cln.st==CL_RUN||cln.st==CL_REST?"stop":"cancel",170,284,140,64);   /* issue #25 */
+            if(view==V_SYS&&xsel==X_CLEAN){ int one=sys_one(); Rect r=stop_hit(one?1:2,0);                                   /* issue #25: the action dock, as hit_test */
+                LT_R(clean_live()?(cln.st==CL_RUN||cln.st==CL_REST?"stop":"cancel"):one?"back":"cancel",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0);
+                if(!one){ r=stop_hit(2,1); LT_R("save",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }
             else if(locked) LT_R("back",170,284,140,64);
             else if(view==V_SYS&&xsel==X_UPDI){ LT_R("next_start",CX-4-UPD_BTN_W,284,UPD_BTN_W,64); LT_R("install_now",CX+4,284,UPD_BTN_W,64); }   /* OTA phase 3 */
             else if(view==V_SYS&&xsel==X_DATE){ static const char*const WN[3]={"wheel_day","wheel_month","wheel_year"}; for(int k=0;k<3;k++) LT_R(WN[k],WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208); LT_R("only_now",CX-132,346,130,54); LT_R("save_to_tag",CX+2,346,130,54); }
@@ -12925,6 +12935,28 @@ static int gs_accent_px(void){ int n=0; uint32_t ac=ph_hi(PH_GRIND); for(int y=G
 static void gs_page(int lg,int g,uint16_t w75){   /* the GRIND page in language lg, reference calibration, word 37 = g, word 75 = w75 */
     sim_reset(); lang_set(lg); PV_GRIND_CAL(g); reg[75]=w75; page=PG_GRIND; static_dirty=1; force_all=1; sim_run(600);
 }
+/* ============================ boot splash: the machine, the wordmark, the version ============================ */
+static int spl_px(int x0,int y0,int x1,int y1,int acc){   /* the last frame's pixels in the rect that are crema (acc) / bright text (else) */
+    int n=0; uint32_t ac=C_ACC;
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ if(acc) n+=gs_px_is(x,y,ac,28); else { uint32_t q=sim_last[y*W+x]; n+=((q>>16)&255)>150&&((q>>8)&255)>150&&(q&255)>150; } }
+    return n;
+}
+static void st_splash(void){
+    printf("== selftest: boot splash (the machine eases in, its display lights, then MERAKI+ and the version; no ring) ==\n");
+    int kok=cfg_ok; char b[96];
+    cfg_ok=1; splash_status(b,sizeof b); int s1=!strcmp(b,MERAKIPLUS_VERSION);
+    cfg_ok=0; splash_status(b,sizeof b); int s2=strstr(b,MERAKIPLUS_VERSION)==b&&strstr(b,TR(TX_SPL_CFG_MISSING))!=NULL; cfg_ok=kok;
+    st_check("splash line: the version only (before: VERSION · CONFIG LOADED); CONFIG MISSING (amber) when config.json could not be read",s1&&s2);
+    sim_reset(); view=V_SPLASH; ui_start=sim_now; static_dirty=1; force_all=1; sim_run(100);
+    int ring0=!garc.vis, scr0=spl_px(200,40,280,110,1), wm0=spl_px(160,SPL_WM_Y,320,SPL_WM_Y+28,0);
+    sim_run(1200);
+    int ring1=!garc.vis, scr1=spl_px(200,40,280,110,1), wm1=spl_px(160,SPL_WM_Y,320,SPL_WM_Y+28,0), sp=view==V_SPLASH, body=spl_px(100,120,380,300,0);
+    sim_run(SPLASH_MS); int home=view==V_MAIN&&page==PG_HOME;
+    if(!(ring0&&ring1&&scr0==0&&scr1>300&&wm0==0&&wm1>150&&body>300&&sp&&home)) printf("     ring %d/%d screen %d -> %d wordmark %d -> %d machine %d splash %d home %d\n",ring0,ring1,scr0,scr1,wm0,wm1,body,sp,home);
+    st_check("splash: no ring; at 0.1 s the display is dark and no text yet; at 1.3 s the machine is drawn, its screen lit in crema, MERAKI+ shown; then HOME",
+             ring0&&ring1&&scr0==0&&scr1>300&&wm0==0&&wm1>150&&body>300&&sp&&home);
+    sim_reset();
+}
 static void st_grind_size(void){
     printf("== selftest: grinder size ruler (GRIND page: word 37, read-only; scale 1..30, or 0..40 when word 75 != 0xFFFF and word 75 - word 65 >= 100 — MCU 0x181E) ==\n");
     int kl=ui_lang, ok=1; uint32_t ac=ph_hi(PH_GRIND);
@@ -13859,7 +13891,7 @@ static int selftest(const char*cfgsrc){
       for(int k=0;k<4;k++){ char sb[96]; snprintf(sb,sizeof sb,TR(TX_H_STARTING),TR(ACT_NAME[k])); LAY(text_wf(sb,F_XS),KB[KSUB].maxw,"HOME subline",sb); }
       LAY(hypotf(brand_wf(F_XS)/2,(float)(CY-HOME_BRAND_Y)),196.5f-4,"HOME title line (must lie within the progress ring r 196.5)",PRODUCT);
       LAY(HOME_BRAND_Y+(int)FS[F_XS].cap+8,76,"HOME title line (clear of the phase chip y 76)",PRODUCT);
-      LAY(brand_wf(F_XL),SPLASH_W-8,"splash wordmark",PRODUCT);
+      LAY(brand_wf(F_L),SPLASH_W-8,"splash wordmark",PRODUCT);
       { int kok=cfg_ok; char sb[96]; for(cfg_ok=0;cfg_ok<2;cfg_ok++){ splash_status(sb,sizeof sb); LAY(text_wf(sb,F_XS),SPLASH_W-8,"splash status",sb); } cfg_ok=kok; }
       st_check(stl("HOME + splash: stat labels, chart texts, buttons, 'STARTING …', title line and wordmark fit"),ok);
       xsel=-1; view=V_MAIN; }
@@ -13993,6 +14025,7 @@ static int selftest(const char*cfgsrc){
     st_v624();                         /* v6.24 */
     st_bean();                         /* v6.25: bean container (work_sta bit 8) */
     st_grind_size();                   /* the grinder size ruler (GRIND page) */
+    st_splash();                       /* the boot splash (the machine, no ring) */
     st_result();                       /* issue #15: the persistent shot result */
     st_bean_home(dir);                      /* the bean on HOME, the grind range, the roast date */
     st_nfc(dir);                       /* CoffeeSense NFC read: tag events -> tag recipe, bean card, DIAGNOSTICS */
@@ -14068,7 +14101,7 @@ int main(int argc,char**argv){
     printf("preview language: %s (%s)\n",LANG_CODE[pv_lang],STR[pv_lang][TX_UL_EN+pv_lang]);
     if(getenv("MERAKIPLUS_PV_RESULT_ONLY")){ pv_result_scenes(out); return 0; }   /* issue #15: only the result scenes (dev loop) */
 
-    sim_reset(); view=V_SPLASH; ui_start=sim_now; sim_run(900); dump(out,"00_splash");
+    sim_reset(); view=V_SPLASH; ui_start=sim_now; sim_run(1300); dump(out,"00_splash");
     sim_reset(); sim_run(1500); dump(out,"01_home_ready");
     sim_reset(); reg[40]=612; reg[41]=612; reg[42]=431; reg[47]=884; reg[62]=60; reg[63]=30; sim_run(1500); dump(out,"02_home_heating");
     sim_reset(); sim_run(400); sim_tick=tick_grind; sim_t0=sim_now; sim_run(6600); dump(out,"03_home_grind");

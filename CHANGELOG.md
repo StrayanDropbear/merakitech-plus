@@ -13,7 +13,7 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
 - Cleaning steps now illustrated
 - Pull down from the top for SYSTEM
 - Swipes follow; START is one tap
-- No READY or HEATING tag
+- New splash; no READY/HEATING tag
 ### Changed
 - **STOP / HOLD STEAM while something runs** sit in the action dock, the gauge's open bottom (y 392..432; one pill
   156 × 40, two pills 124 × 40 with 10 px between them). Before, the 54 px pills at y 342 reached into the weight ring,
@@ -40,6 +40,9 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
   rinsing the blind basket and brushing the shower screen. PREPARE and DONE step through their pictures every 3 s, with
   the step's number and dots. Under each picture: what to do, then one line of context. *DONE* has a green check.
 - **STOP in the running cleaning cycle** is the same red pill as on HOME (before: crema).
+- **The splash shows the machine:** a front view in the cleaning pictures' line style above *MERAKI+* and the version; it
+  eases in (the picture rises while it fades in, its display lights, then the text) and has no ring. *CONFIG LOADED* and
+  the tagline are gone; *CONFIG MISSING* still shows, in amber.
 ### Added
 - **Illustration format:** `src/illus/*.ill`, small text vector files (fills, round strokes, arcs, animation groups) in the
   UI's colour roles, drawn by the UI's own anti-aliasing; `tools/gen_illus_h.py` builds `src/merakiplus_illus.h`
