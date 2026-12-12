@@ -899,6 +899,25 @@ printf '%s\n' 'import sys; print("TOOL ARGS:", " ".join(sys.argv[1:]))' > "$out"
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ============================================================ remote access (docs/remote-access.md)
+def remote_access(srv, root):
+    rc, out = run(srv, root, "install")
+    req = root / mp.RA_CLOSE_REQ.lstrip("/")
+    check("remote access: a successful install leaves the close request (Meraki+ closes telnet once this session ends)",
+          rc == 0 and req.exists() and "SYSTEM > REMOTE ACCESS" in out, out[-500:])
+    req.unlink()
+    rc, out = run(srv, root, "install", "--dry-run")
+    check("remote access: a dry run leaves no close request", rc == 0 and not req.exists())
+    import socket as _s
+    s = _s.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()      # nothing listens there: refused
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = mp.main(["status", "--ip", "127.0.0.1", "--port", str(port), "--log", str(root.parent / "t.log")])
+    out = buf.getvalue()
+    check("remote access: a refused port 23 says how to open it on the display (SYSTEM > REMOTE ACCESS), exit 1",
+          rc == 1 and "refuses telnet" in out and "SYSTEM > REMOTE ACCESS" in out and "OPEN" in out, out[-400:])
+
+
 if __name__ == "__main__":
     install_sh_bootstrap()
     scenario("fresh machine running stock from slot A", "stock_a", stock_a)
@@ -920,5 +939,6 @@ if __name__ == "__main__":
     scenario("2: signed release manifest (signed by default, tamper, wrong key, downgrade, --allow-unsigned)", "stock_a",
              signed_install)
     scenario("2b: development builds (--allow-unsigned) and --ref validation", "stock_a", dev_build_and_refs)
+    scenario("remote access: close request after install, a refused port explains REMOTE ACCESS", "stock_a", remote_access)
     print(f"\nINSTALLER TESTS: {'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL: ' + ', '.join(FAILS)}")
     sys.exit(1 if FAILS else 0)

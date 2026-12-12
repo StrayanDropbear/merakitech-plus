@@ -26,8 +26,7 @@
 | Hot water stopped | SYSTEM › DISPLAY · SOUND | |
 </details>
 
-Meraki+ replaces the UI program on the display of the **MerakiTech Gen 1** (and, per a community
-report, **Gen 2**). It speaks the same protocol as the stock UI and leaves the controller's firmware
+Meraki+ replaces the UI program on the display of the **MerakiTech Gen 1** and **Gen 2**. It speaks the same protocol as the stock UI and leaves the controller's firmware
 alone. It installs into the display's spare slot B over your network, so the original UI in slot A
 is never touched and `./revert.sh` brings it back.
 
@@ -59,6 +58,8 @@ From the simulator, sped up. Every page and setting: [docs/ui-guide.md](docs/ui-
 - A CoffeeSense tag is applied once per tap; stock re-applies a tag left on the reader every 200 ms,
   overwriting your edits.
 - Updates are signed and roll back by themselves; vendor updates are unsigned.
+- The display's passwordless root telnet is closed while Meraki+ runs, and opened from the screen
+  for 15 min when you need it (not yet verified on a machine); stock leaves it open.
 
 **Still needs the stock UI:** grind by time, presets, more than one pre-heat time, Wi-Fi and time
 zone setup, languages other than English and Danish, and service functions (calibration, draining,
@@ -69,10 +70,10 @@ Assistant ([design](docs/integrations.md), [#6](https://github.com/thomasgrastei
 
 ## Requirements
 
-- A MerakiTech Gen 1 or Gen 2 with the round touch display, on your Wi-Fi. Tested against controller
-  firmware V5.1.4 and stock app 1.1.1-69; other versions are untested
-  ([#26](https://github.com/thomasgrastein/merakitech-plus/issues/26)). The installer checks the
-  display and stops without changes if it does not match.
+- A MerakiTech Gen 1 or Gen 2 with the round touch display, on your Wi-Fi. Confirmed on 230 V and
+  120 V machines, stock display builds `1.1.1-69` and `1.1.1-70`, controller firmware `V5.1.4` and
+  `V4.0.6`; who checked what, and what to report: [docs/compatibility.md](docs/compatibility.md). The
+  installer checks the display and stops without changes if it does not match.
 - A computer on the same network with macOS or Linux (Windows: WSL), `bash`, `python3` ≥ 3.8 and `git`.
 
 ## Quick install
@@ -89,7 +90,8 @@ git checkout "$(git describe --tags --abbrev=0 origin/main)"   # the latest sign
 
 Keep the machine idle while you install. Add `--persist` to start Meraki+ at every boot, and
 `--gesture` to switch from the stock UI by holding a finger in the middle of the screen for 5 s.
-Run the installer again to update. Options, what each step does and troubleshooting:
+Run the installer again to update; while Meraki+ runs, first open *SYSTEM › REMOTE ACCESS* (it
+keeps telnet closed). Options, what each step does and troubleshooting:
 [docs/install.md](docs/install.md).
 
 ## Usage
@@ -114,13 +116,15 @@ Settings you saved stay in effect in the stock UI; how to undo them: [docs/insta
 ## Security and OTA
 
 - **Isolate the machine.** The display ships with an open, passwordless root telnet on port 23.
-  Put it on a separate IoT network and block access from outside.
+  Meraki+ closes it while it runs (*SYSTEM › REMOTE ACCESS* opens it for 15 min), but the stock UI
+  opens it again ([docs/remote-access.md](docs/remote-access.md)). Put the machine on a separate IoT
+  network and block access from outside.
 - **Vendor updates can overwrite Meraki+.** To keep it, block `oss.sanbontft.com` in your router or
   DNS. The installer and Meraki+ detect a vendor update and tell you.
 - **Releases are signed** offline by the maintainer (Ed25519, key `26f673cde8584ba0`), and the
   installer and the on-display updater refuse anything unsigned, modified or older
   ([docs/signing.md](docs/signing.md)).
-- **Meraki+ opens no ports** and contacts no servers except GitHub when you tap CHECK NOW.
+- **Meraki+ opens no new ports** (REMOTE ACCESS starts the display's own telnet) and contacts no servers except GitHub when you tap CHECK NOW.
 - **The CoffeeSense key is not in this repository.** The NFC helper finds it in the stock program on
   your machine at run time and keeps it in memory only ([why](docs/nfc-plan.md#64-why-this-design-legal-and-hygiene-rationale)).
 - Security bugs in Meraki+: [SECURITY.md](SECURITY.md), not a public issue.
@@ -134,6 +138,7 @@ launcher that rolls a failing version back ([docs/boot.md](docs/boot.md)).
 
 **Docs:** [UI guide](docs/ui-guide.md) · [Install](docs/install.md) · [Safety](docs/safety.md) ·
 [Protocol](docs/protocol.md) · [Register map](docs/registermap.md) · [Boot](docs/boot.md) ·
+[Compatibility](docs/compatibility.md) · [Remote access](docs/remote-access.md) ·
 [Updates](docs/ota-plan.md) · [Signing](docs/signing.md) · [Releases](docs/release-process.md) ·
 [NFC](docs/nfc-plan.md) · [Simulator](sim/README.md) · [all docs](docs/)
 

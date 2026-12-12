@@ -46,8 +46,12 @@ obligation to provide support.** Read all of it. Only continue if you understand
 9. **The machine's network security is poor out of the box.** The display runs an **open root
    telnet server without a password** on port 23 (that is how Meraki+ is installed — Meraki+ does not
    open it, it is already there). Anyone on your network can therefore take full control of the
-   display. **Put the machine on a separate IoT network/VLAN and block access from outside.**
-   Meraki+ does not close this hole.
+   display. **While Meraki+ runs, it keeps this server closed** and opens it only for 15 minutes when
+   you tap *SYSTEM → REMOTE ACCESS → OPEN* (not yet verified on a machine). Whenever the **stock UI**
+   runs, telnet is open as before: every boot without `--persist`, after a revert, after the
+   automatic fallback to the stock UI. The firmware cannot be changed to close it for good. **Put the
+   machine on a separate IoT network/VLAN and block access from outside** either way. See
+   [docs/remote-access.md](docs/remote-access.md).
 10. **Reverse engineering and legality.** The protocol documentation was produced by reverse
     engineering a machine owned by the author, for the purpose of interoperability. Whether — and to
     what extent — this is legal depends on the law of your country (e.g. Article 6 of the EU

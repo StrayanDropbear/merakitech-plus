@@ -1065,6 +1065,195 @@ static void net_start(ms_t now,int enable){
     net_log("net-vagt startet (" MERAKIPLUS_VERSION "): %s; ssid length %d, password length %d",NC_TXT[net.cfg],net.ssid_n,(int)strlen(net.psk));   /* "net-vagt startet" stays: tools/merakiplus.py greps the net log for it */
 }
 
+/* ====================================================================== */
+/* ================= REMOTE ACCESS: telnet only when opened on the screen = */
+/* ====================================================================== */
+/* The display's firmware starts an unauthenticated root shell on port 23 at every boot: /etc/init.d/rcS runs "telnetd -l sh", and
+ * the last line of /etc/profile (run by init's serial-console shell, the one that runs /customer/demo.sh) runs "busybox telnetd&",
+ * which fails while port 23 is taken. Nothing respawns it (inittab respawns only the console shell). The root file system is a ramfs
+ * (rootfstype=ramfs), so this cannot be changed on flash — every boot opens telnet again. It is the display's ONLY listening socket
+ * (read-only probe, Gen 1, display build 1.1.1-70; docs/remote-access.md).
+ * While Meraki+ runs, telnet is CLOSED unless the user opens it on the screen (SYSTEM › REMOTE ACCESS, RA_OPEN_MS):
+ *   - every RA_PROBE_MS, any telnetd that is not the one we opened gets SIGTERM — but NEVER while a session is connected to port 23
+ *     (the installer that just started this build talks through the old one; it is closed once the session ends). In a slot-B boot
+ *     the first probe runs before the net watchdog's first step, so Wi-Fi comes up with port 23 already closed;
+ *   - OPEN starts our own "telnetd -F -l /bin/sh" (the vendor's shell, a clean environment, none of our fds) for RA_OPEN_MS. At the
+ *     deadline it is closed — unless a session is connected: then one more minute at a time, at most RA_MAX_MS after OPEN. The
+ *     installer leaves RA_CLOSE_REQ when it is done: closed as soon as no session is connected. CLOSE NOW closes everything at once;
+ *   - its pid + deadlines live in RA_STATE (tmpfs), so an exec-reload into a new release or a watchdog restart keeps the window;
+ *   - Meraki+ hands back the stock behaviour when it stops being the UI: an orderly exit (SWITCH TO ORIGINAL NOW, run.sh mode, the
+ *     watchdog's kill -TERM) starts "telnetd -l sh" again when none is running, and the launcher does the same before it falls back
+ *     to the stock UI. Recovery therefore works as before: no Meraki+, no closed telnet.
+ * Signals go to telnetd processes only (cmdline argv0 "telnetd", or "busybox telnetd"). Read-only mode (MERAKIPLUS_READONLY), a test
+ * root (MERAKIPLUS_ROOT) and MERAKIPLUS_NOREMOTE=1 leave telnet alone. Log lines go to the net log (RA_LOG_TAG). */
+#define RA_STATE     "/tmp/merakiplus_remote"         /* pid=<n> until=<ms> cap=<ms> (CLOCK_MONOTONIC, system-wide) */
+#define RA_CLOSE_REQ "/tmp/merakiplus_remote.close"   /* the installer: close as soon as no session is connected */
+#define RA_BIN       "/bin/busybox"                   /* run as argv0 "telnetd" (busybox picks the applet by argv0) */
+#define RA_OPEN_MS   (15*60*1000)
+#define RA_EXTEND_MS (60*1000)                        /* a session still connected at the deadline: one more minute at a time … */
+#define RA_MAX_MS    (60*60*1000)                     /* … but never more than an hour after OPEN */
+#define RA_PROBE_MS  1000
+#define RA_MAXT      8
+enum { RA_OFF=0, RA_CLOSED, RA_OPEN, RA_INUSE };      /* not managed / closed / our window / an old telnetd held by a session */
+typedef struct { int n, pid[RA_MAXT], sessions; } RaProbe;
+static struct { int on, pid, held; ms_t until, cap, t_probe; int n_stop, n_open, n_close, n_restore, n_extend; RaProbe p; char evt[120]; } ra;
+static void ra_log(const char*fmt,...){
+    char m[120]; va_list ap; va_start(ap,fmt); vsnprintf(m,sizeof m,fmt,ap); va_end(ap);
+    snprintf(ra.evt,sizeof ra.evt,"%s",m);
+#ifdef DEVICE_RT
+    FILE*f=fopen(rp(NET_LOG),"a");
+    if(f){ time_t t=time(NULL); struct tm tmv; gmtime_r(&t,&tmv); char ts[32]; strftime(ts,sizeof ts,"%Y-%m-%dT%H:%M:%SZ",&tmv);
+        ms_t up=now_ms(); fprintf(f,"%s up=%lld.%03d merakiplus[%d] REMOTE %s\n",ts,(long long)(up/1000),(int)(up%1000),(int)getpid(),m); fclose(f); }
+#endif
+}
+#ifdef DEVICE_RT
+static int ra_is_telnetd(const char*cmd,int n){                  /* cmd = /proc/<pid>/cmdline (NUL-separated, n bytes) */
+    const char*a=strrchr(cmd,'/'); a=a?a+1:cmd;
+    if(!strcmp(a,"telnetd")) return 1;
+    size_t l=strlen(cmd); return !strcmp(a,"busybox")&&(int)l+1<n&&!strcmp(cmd+l+1,"telnetd");
+}
+static void rh_probe(RaProbe*p){
+    static char t[16384]; memset(p,0,sizeof *p);
+    DIR*d=opendir("/proc");
+    if(d){ struct dirent*de;
+        while((de=readdir(d))){
+            if(de->d_name[0]<'1'||de->d_name[0]>'9') continue;
+            char pp[64],b[200]; snprintf(pp,sizeof pp,"/proc/%.20s/cmdline",de->d_name);
+            int k=net_slurp(pp,b,sizeof b); if(k<=0) continue;            /* zombies and kernel threads have no cmdline */
+            if(ra_is_telnetd(b,k)&&p->n<RA_MAXT) p->pid[p->n++]=atoi(de->d_name);
+        }
+        closedir(d); }
+    int k=net_slurp("/proc/net/tcp",t,sizeof t);                       /* "sl: local:port remote:port st ..." — ESTABLISHED (01) on local port 23 */
+    for(char*l=k>0?strchr(t,'\n'):NULL;l;l=strchr(l,'\n')){ l++; unsigned lp=0,st=0; if(sscanf(l,"%*d: %*x:%x %*x:%*x %x",&lp,&st)==2&&lp==23&&st==1) p->sessions++; }
+}
+/* own=1: our window "telnetd -F -l /bin/sh" (foreground: the pid is the listener); own=0: the vendor's "telnetd -l sh" (it daemonizes) */
+static int rh_spawn(int own){
+    fflush(stdout); fflush(stderr);
+    pid_t c=fork(); if(c<0) return -1;
+    if(c==0){
+        setsid(); if(chdir("/")!=0){}
+        int nul=open("/dev/null",O_RDWR); if(nul>=0){ dup2(nul,0); dup2(nul,1); dup2(nul,2); }
+        for(int fd=3;fd<1024;fd++) close(fd);
+        signal(SIGINT,SIG_DFL); signal(SIGTERM,SIG_DFL); signal(SIGHUP,SIG_DFL); signal(SIGPIPE,SIG_DFL);
+        char*const env[]={(char*)"PATH=/bin:/sbin:/usr/bin:/usr/sbin",(char*)"HOME=/",NULL};
+        char*const ao[]={(char*)"telnetd",(char*)"-F",(char*)"-l",(char*)"/bin/sh",NULL}, *const av[]={(char*)"telnetd",(char*)"-l",(char*)"sh",NULL};
+        execve(RA_BIN,own?ao:av,env);
+        _exit(127);
+    }
+    if(!own){ int st=0; while(waitpid(c,&st,0)<0&&errno==EINTR){} return (WIFEXITED(st)&&WEXITSTATUS(st)==0)?1:-1; }
+    return (int)c;
+}
+static void rh_kill(int pid){ kill(pid,SIGTERM); }
+static void rh_reap(int pid){ if(pid>0) waitpid(pid,NULL,WNOHANG); }   /* our child (an exec-reload keeps it); after a watchdog restart init reaps it */
+static int rh_load(int*pid,ms_t*until,ms_t*cap){
+    char b[160]; int fd=open(rp(RA_STATE),O_RDONLY); if(fd<0) return 0;
+    int k=(int)read(fd,b,sizeof b-1); close(fd); if(k<=0) return 0; b[k]=0;
+    long long u=0,c=0; int p=0; if(sscanf(b,"pid=%d until=%lld cap=%lld",&p,&u,&c)!=3) return 0;
+    *pid=p; *until=(ms_t)u; *cap=(ms_t)c; return 1;
+}
+static void rh_save(int pid,ms_t until,ms_t cap){
+    char path[420],tmp[440],b[160]; snprintf(path,sizeof path,"%s",rp(RA_STATE));
+    if(pid<=0){ unlink(path); return; }
+    snprintf(tmp,sizeof tmp,"%s.tmp",path); int n=snprintf(b,sizeof b,"pid=%d until=%lld cap=%lld\n",pid,(long long)until,(long long)cap);
+    if(write_all(tmp,b,n,0)&&rename(tmp,path)==0) return;
+    unlink(tmp);
+}
+static int rh_req(void){ return access(rp(RA_CLOSE_REQ),F_OK)==0; }
+static void rh_req_clear(void){ unlink(rp(RA_CLOSE_REQ)); }
+#else
+/* MODEL (SIM + preview/selftest): telnetd processes as a pid list, the sessions as a number, RA_STATE / RA_CLOSE_REQ in memory.
+ * As on the device, a second listener cannot bind port 23: our telnetd started while another runs ends at once. */
+static struct { int pid[RA_MAXT], n, sessions, pid_next, fail, n_kill, n_vendor, req, st_pid; ms_t st_until, st_cap; } rm;
+static void rm_reset(int vendor){ memset(&rm,0,sizeof rm); rm.pid_next=700; if(vendor){ rm.pid[0]=512; rm.n=1; } }
+static void rh_probe(RaProbe*p){ memset(p,0,sizeof *p); for(int k=0;k<rm.n;k++) p->pid[p->n++]=rm.pid[k]; p->sessions=rm.n?rm.sessions:0; }
+static int rh_spawn(int own){
+    if(rm.fail) return -1;
+    if(!own){ rm.n_vendor++; if(!rm.n&&rm.n<RA_MAXT) rm.pid[rm.n++]=600+rm.n_vendor; return 1; }
+    int pid=rm.pid_next++; if(!rm.n) rm.pid[rm.n++]=pid;              /* port 23 taken: it ends at once */
+    return pid;
+}
+static void rh_kill(int pid){ for(int k=0;k<rm.n;k++) if(rm.pid[k]==pid){ rm.pid[k]=rm.pid[--rm.n]; rm.n_kill++; return; } }
+static void rh_reap(int pid){ (void)pid; }
+static int rh_load(int*pid,ms_t*until,ms_t*cap){ if(rm.st_pid<=0) return 0; *pid=rm.st_pid; *until=rm.st_until; *cap=rm.st_cap; return 1; }
+static void rh_save(int pid,ms_t until,ms_t cap){ rm.st_pid=pid>0?pid:0; rm.st_until=until; rm.st_cap=cap; }
+static int rh_req(void){ return rm.req; }
+static void rh_req_clear(void){ rm.req=0; }
+#endif
+static void ra_save(void){ rh_save(ra.pid,ra.until,ra.cap); }
+static int ra_has(const RaProbe*p,int pid){ for(int k=0;k<p->n;k++) if(p->pid[k]==pid) return 1; return 0; }
+static int ra_state(void){ return !ra.on?RA_OFF:(ra.pid?RA_OPEN:(ra.p.n?RA_INUSE:RA_CLOSED)); }
+static int ra_left_s(ms_t now){ return ra.pid?(int)((ra.until-now+999)/1000>0?(ra.until-now+999)/1000:0):0; }
+static void ra_close_ours(const char*why){
+    if(!ra.pid) return;
+    rh_kill(ra.pid); rh_reap(ra.pid); ra_log("closed (%s): telnetd pid %d stopped",why,ra.pid);
+    for(int k=0;k<ra.p.n;k++) if(ra.p.pid[k]==ra.pid){ ra.p.pid[k]=ra.p.pid[--ra.p.n]; break; }
+    ra.pid=0; ra.n_close++; ra_save();
+}
+static void ra_step(ms_t now){
+    if(!ra.on||now<ra.t_probe) return;
+    ra.t_probe=now+RA_PROBE_MS;
+    if(ra.pid) rh_reap(ra.pid);
+    rh_probe(&ra.p);
+    if(ra.pid&&!ra_has(&ra.p,ra.pid)){ ra_log("our telnetd pid %d has ended",ra.pid); ra.pid=0; ra_save(); }
+    int held=0;
+    for(int k=0;k<ra.p.n;k++){
+        int pid=ra.p.pid[k]; if(pid==ra.pid) continue;
+        if(ra.p.sessions){ held=1; continue; }                          /* never cut a connected session (e.g. the installer that started us) */
+        rh_kill(pid); ra.n_stop++; ra_log("telnetd pid %d stopped: remote access is closed unless opened on the screen",pid);
+    }
+    if(held&&!ra.held) ra_log("a telnetd we did not open has %d session(s) connected: it is stopped when they end",ra.p.sessions);
+    ra.held=held;
+    if(!held&&!ra.pid) ra.p.n=0;                                       /* the ones just stopped are gone */
+    if(ra.pid){
+        if(rh_req()&&!ra.p.sessions){ ra_close_ours("the installer is done"); rh_req_clear(); }
+        else if(now>=ra.until){
+            if(ra.p.sessions&&now<ra.cap){ ra.until=now+RA_EXTEND_MS>ra.cap?ra.cap:now+RA_EXTEND_MS; ra.n_extend++; ra_save();
+                ra_log("time is up, but %d session(s) connected: open until %lld s",ra.p.sessions,(long long)(ra.until/1000)); }
+            else ra_close_ours(ra.p.sessions?"one hour after OPEN":"time is up");
+        }
+    } else if(rh_req()) rh_req_clear();                                /* nothing of ours is open: a stale request */
+}
+/* OPEN (SYSTEM › REMOTE ACCESS): returns 1 = open (or kept open for another RA_OPEN_MS), 0 = could not */
+static int ra_open(ms_t now){
+    if(!ra.on) return 0;
+    if(ra.pid){ ra.until=now+RA_OPEN_MS; if(ra.cap<ra.until) ra.cap=now+RA_MAX_MS; ra_save(); ra_log("kept open for %d more min (telnetd pid %d)",RA_OPEN_MS/60000,ra.pid); return 1; }
+    ra.t_probe=0; ra_step(now);                                        /* a stray firmware telnetd without a session is stopped first */
+    if(ra.pid) return 1;
+    if(ra.p.n) return 0;                                               /* port 23 is held by a telnetd with a session (RA_INUSE) */
+    int pid=rh_spawn(1);
+    if(pid<=0){ ra_log("OPEN failed: telnetd could not be started (%s)",strerror(errno)); return 0; }
+    rh_req_clear();
+    ra.pid=pid; ra.until=now+RA_OPEN_MS; ra.cap=now+RA_MAX_MS; ra.n_open++; ra.p.n=0; ra.p.pid[ra.p.n++]=pid; ra.t_probe=now+RA_PROBE_MS; ra_save();
+    ra_log("OPEN for %d min from the screen: telnetd pid %d (-F -l /bin/sh)",RA_OPEN_MS/60000,pid);
+    return 1;
+}
+/* CLOSE NOW: ours and any other telnetd, sessions or not (the user decided at the machine) */
+static void ra_close(void){
+    if(!ra.on) return;
+    ra_close_ours("CLOSE NOW on the screen");
+    rh_probe(&ra.p);
+    for(int k=0;k<ra.p.n;k++){ rh_kill(ra.p.pid[k]); ra.n_stop++; ra_log("telnetd pid %d stopped (CLOSE NOW on the screen)",ra.p.pid[k]); }
+    ra.p.n=0; ra.held=0; rh_req_clear();
+}
+/* Meraki+ stops being the UI: leave telnet as the stock UI has it (a running telnetd keeps running; none -> "telnetd -l sh") */
+static void ra_restore(void){
+    if(!ra.on) return;
+    rh_probe(&ra.p);
+    if(!ra.p.n){ if(rh_spawn(0)>0){ ra.n_restore++; ra_log("handing over to the stock UI: telnetd started again as the firmware does (telnetd -l sh)"); }
+                 else ra_log("handing over to the stock UI: telnetd could NOT be started again (%s)",strerror(errno)); }
+    else ra_log("handing over to the stock UI: telnetd pid %d keeps running",ra.p.pid[0]);
+    ra.pid=0; ra_save(); rh_req_clear();
+}
+static void ra_init(ms_t now,int enable){
+    memset(&ra,0,sizeof ra); ra.on=enable;
+    if(!enable) return;
+    int pid=0; ms_t u=0,c=0;
+    if(rh_load(&pid,&u,&c)&&pid>0){                                    /* an exec-reload / watchdog restart: the window stays */
+        ra.pid=pid; ra.cap=c>now+RA_MAX_MS?now+RA_MAX_MS:c; ra.until=u>ra.cap?ra.cap:u;
+        ra_log("start (" MERAKIPLUS_VERSION "): the window opened before this start stays (telnetd pid %d, %d s left)",pid,ra_left_s(now));
+    } else ra_log("start (" MERAKIPLUS_VERSION "): telnet is closed unless opened in SYSTEM > REMOTE ACCESS");
+}
+
 
 /* ====================================================================== */
 /* ================= PRODUCT NAME + I18N ========================= */
@@ -1479,6 +1668,33 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_UPD_I_SUB, K0, "INSTALLED %s", "INSTALLERET %s") \
  X(TX_UPD_I_NONOTES, KNOTE, "NOTES: SEE THE RELEASE ON GITHUB", "NOTER: SE UDGIVELSEN PÅ GITHUB") \
  X(TX_UPD_I_MORE, KST, "+%d MORE · CHANGELOG", "+%d MERE · ÆNDRINGSLOG") \
+ /* SYSTEM › REMOTE ACCESS (docs/remote-access.md): telnet is closed unless opened here for RA_OPEN_MS */ \
+ X(TX_RA_ROW, K0, "REMOTE ACCESS", "FJERNADGANG") \
+ X(TX_RA_V_CLOSED, K0, "CLOSED", "LUKKET") \
+ X(TX_RA_V_OPEN, K0, "OPEN %d MIN", "ÅBEN %d MIN") \
+ X(TX_RA_V_INUSE, K0, "IN USE", "I BRUG") \
+ X(TX_RA_V_OFF, K0, "AS STOCK", "SOM STOCK") \
+ X(TX_RA_TITLE, K0, "REMOTE ACCESS", "FJERNADGANG") \
+ X(TX_RA_SUB, K0, "TELNET · PORT 23", "TELNET · PORT 23") \
+ X(TX_RA_H_CLOSED, K0, "CLOSED", "LUKKET") \
+ X(TX_RA_H_OPEN, K0, "OPEN", "ÅBEN") \
+ X(TX_RA_H_OFF, K0, "NOT MANAGED", "IKKE STYRET") \
+ X(TX_RA_S_CLOSED, KST, "NO ONE CAN CONNECT FROM THE NETWORK", "INGEN KAN FORBINDE FRA NETVÆRKET") \
+ X(TX_RA_S_LEFT, KST, "CLOSES IN %d:%02d", "LUKKER OM %d:%02d") \
+ X(TX_RA_S_LEFTN, KST, "%d CONNECTED · %d:%02d LEFT", "%d AKTIVE · %d:%02d TILBAGE") \
+ X(TX_RA_S_INUSE, KST, "IN USE · CLOSES WHEN THE SESSION ENDS", "I BRUG · LUKKER NÅR SESSIONEN SLUTTER") \
+ X(TX_RA_S_OFF, KST, "READ-ONLY MODE · TELNET IS LEFT ALONE", "SKRIVEBESKYTTET · TELNET RØRES IKKE") \
+ X(TX_RA_N_CLOSED, KNOTE, "FOR THE INSTALLER ON A COMPUTER", "TIL INSTALLEREN PÅ EN COMPUTER") \
+ X(TX_RA_N_OPEN, KNOTE, "ANYONE ON YOUR NETWORK HAS FULL ACCESS", "ALLE PÅ DIT NETVÆRK HAR FULD ADGANG") \
+ X(TX_RA_F1_CLOSED, KF1, "CLOSED WHILE " PRODUCT " RUNS", "LUKKET MENS " PRODUCT " KØRER") \
+ X(TX_RA_F2_CLOSED, KF2, "%d MIN AT A TIME", "%d MIN AD GANGEN") \
+ X(TX_RA_F1_OPEN, KF1, "OPEN WHILE A SESSION RUNS", "ÅBEN MENS EN SESSION KØRER") \
+ X(TX_RA_F2_OPEN, KF2, "THE INSTALLER CLOSES IT", "INSTALLEREN LUKKER DEN") \
+ X(TX_RA_B_OPEN, KBTN, "OPEN", "ÅBN") \
+ X(TX_RA_B_CLOSE, KBTN, "CLOSE NOW", "LUK NU") \
+ X(TX_T_RA_OPEN, KT, "REMOTE ACCESS OPEN · %d MIN", "FJERNADGANG ÅBEN · %d MIN") \
+ X(TX_T_RA_CLOSED, KT, "REMOTE ACCESS CLOSED", "FJERNADGANG LUKKET") \
+ X(TX_T_RA_FAIL, KT, "COULD NOT OPEN REMOTE ACCESS", "KUNNE IKKE ÅBNE FJERNADGANG") \
  /* SYSTEM › UPDATES › CHANGELOG: the notes of every release this build knows, the installed ones marked */ \
  X(TX_PG_LOG, KTITLE, "CHANGELOG", "ÆNDRINGSLOG") \
  X(TX_LOG_B, KBTNW, "CHANGELOG", "ÆNDRINGSLOG") \
@@ -1700,7 +1916,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_TAG_NONE, K0, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
  X(TX_TAG_HOLD, KNOTE, "HOLD A COFFEESENSE TAG TO THE READER", "HOLD ET COFFEESENSE-TAG TIL LÆSEREN") \
  X(TX_TAG_RECIPE, KST, "%s → %s · %s", "%s → %s · %s") \
- X(TX_TAG_RECIPE_SET, KST, "%s → %s · %s (SET %s)", "%s → %s · %s (SAT %s)") \
  X(TX_TAG_GRINDER, KNOTE, "GRINDER %d", "KVÆRN %d") \
  X(TX_TAG_NOGRIND, KNOTE, "NO GRINDER SETTING", "INGEN KVÆRN-INDSTILLING") \
  X(TX_TAG_RANGE, KNOTE, "%s · OUT OF RANGE, NOT SET", "%s · UDEN FOR OMRÅDE, IKKE SAT") \
@@ -2295,7 +2510,11 @@ static Setting SET[NSET]={
  [S_GRINDW]   ={"autoGrindWeight",    TX_SL_GRINDW,    TX_U_G,   0,1,   10, 309,  1, 1,K_NUM, 0,         M_W4,  0,                      180, 309,TX_SN_GRINDW,0},
  [S_GRINDMODE]={"grindMode",          TX_SL_GRINDMODE, TX_NONE,  0,1,    1,   2,  1, 0,K_ENUM,OPT_GRINDM,M_W2,  0,                        1,   2,TX_SN_GRINDMODE,0},
  [S_BREWW]    ={"autobrewWeight",     TX_SL_BREWW,     TX_U_G,   1,1,  100, 990, 10,-1,K_NUM, 0,         M_W23, 0,                      360, 990,TX_SN_BREWW,0},
- [S_BREWT]    ={"brewTemper",         TX_SL_BREWT,     TX_U_C,   1,1,  850, 960, 10, 1,K_NUM, 0,         M_W11, SF_TEMP10,              870, 960,TX_SN_BREWT,0},
+ /* BREW TEMP: the stock UI shows word 11 + 5.0 °C and stores what the owner picks - 5.0 °C (page_brew_temper: onClick stores
+  * roller x 10 - 50, onEnter shows word 11 + 50; the same in stock 1.1.1-69 and 1.1.1-70). Its roller is 85..96 °C, so the stored
+  * range is 800..910 and the stock default 870 reads 92 °C. min/max/def are stored (word 11) units; BREW_SHOW_OFS10 is added
+  * wherever the set temperature is SHOWN. Up to v6.27 this row was 850..960 shown without the offset. */
+ [S_BREWT]    ={"brewTemper",         TX_SL_BREWT,     TX_U_C,   1,1,  800, 910, 10, 1,K_NUM, 0,         M_W11, SF_TEMP10,              870, 910,TX_SN_BREWT,0},
  [S_PISW]     ={"preInfusionSwitch",  TX_SL_PISW,      TX_NONE,  1,1,    0,   1,  1, 0,K_ENUM,OPT_OFFON, M_W112,0,                        0,   1,TX_SN_PISW,0},
  [S_PITIME]   ={"preInfusionTime",    TX_SL_PITIME,    TX_U_S,   1,1,    5,  15,  1, 0,K_NUM, 0,         M_W113,SF_EST,                  15,  60,TX_SN_PITIME,TX_SH_EST},
  [S_PIPRESS]  ={"preInfusionPressure",TX_SL_PIPRESS,   TX_U_BAR, 1,1,    3,   4,  1, 0,K_NUM, 0,         M_W112,0,                        4,   4,TX_SN_PIPRESS,0},
@@ -4251,7 +4470,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN };   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE };   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_edit=0, x_orig=0, x_from_switch=0, x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
 /* device hooks for docs/boot.md §9.2 step 1: release UART/touch/fb BEFORE stock is started; reacquire them on failure */
@@ -4273,7 +4492,7 @@ static void toast_show(const char*m,uint32_t col,ms_t now){
  * Every setting of SET[] is in exactly one of the two tables — except the WATER SENSOR (read-only word 40), which the WATER page shows
  * as its live line instead of as a row that looks like a setting (the selftest checks both). */
 enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, SEC_NFC, NSEC };   /* SEC_NFC: only while a reader answers (or NFC TAGS is OFF) */
-enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN };   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
+enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE };   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 20
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
@@ -4308,6 +4527,7 @@ static int rows_get(int pg,Row*r){
         r[n].kind=RK_DIAG; r[n++].a=0;
         r[n].kind=RK_UPD; r[n++].a=0;                  /* below DIAGNOSTICS, so the five older rows keep their positions */
         r[n].kind=RK_CLEAN; r[n++].a=0;                /* issue #25: the back-flush cleaning cycle — last, for the same reason */
+        r[n].kind=RK_REMOTE; r[n++].a=0;               /* remote access (telnet) — last, for the same reason */
     }
     return n;
 }
@@ -4362,6 +4582,7 @@ static void fmt_fix(char*b,size_t n,int v,int dec){
     else if(dec==-1) snprintf(b,n,"%d",(v+(v<0?-5:5))/10);
     else snprintf(b,n,"%d",v);
 }
+#define BREW_SHOW_OFS10 50      /* the brew SET temperature is shown as word 11 + 5.0 °C, like the stock UI (see SET[S_BREWT]); sensors are not */
 static void fmt_t10(char*b,size_t n,int v10,int dec){   /* temperature in 0.1 °C -> text in the selected unit */
     if(!use_c()) v10=v10*9/5+320;
     fmt_fix(b,n,v10,dec?1:-1);
@@ -4373,7 +4594,7 @@ static void set_fmt(int i,int v,char*b,size_t n){
     if(s->kind==K_ENUM){ if(v>=s->min&&v<=s->max) snprintf(b,n,"%s",TR(s->opts[v-s->min])); else snprintf(b,n,"(%d)",v); return; }
     if(s->flags&SF_HHMM){ fmt_hm(b,n,v/60,v%60,1); return; }
     if(i==S_TZ&&v>=0&&v<TZ_N){ snprintf(b,n,"%s",TZT[v].utc); return; }                 /* the stock label "UTC+01:00" */
-    if(s->flags&SF_TEMP10){ fmt_t10(b,n,v,1); return; }
+    if(s->flags&SF_TEMP10){ fmt_t10(b,n,v+(i==S_BREWT?BREW_SHOW_OFS10:0),1); return; }
     if(s->flags&SF_TEMP1){ fmt_t10(b,n,v*10,0); return; }
     fmt_fix(b,n,v,s->dec);
 }
@@ -4397,7 +4618,7 @@ static int steam_brew_ok(ms_t now){
  * ready (the owner's call; the stock UI only reports it). "Ready" is the stock UI's:
  *   brew  : word 40 >= brew set temp (word 11) - 2.0 °C — the same test as phase_raw's HEATING UP, so the chip, the icon ring and the guard
  *           agree. The controller keeps heating past it, to word 11 + BREW_BOIL_OFS10 (water-dosing-compat.md §1.5), so the boiler reads
- *           ~99.5 °C at 87.0 °C: the water cools that much on its way to the group.
+ *           ~99.5 °C at word 11 = 870 (shown as 92.0 °C, BREW_SHOW_OFS10): the water cools on its way to the group.
  *   steam : the controller's own heat stage, word 63 = 100 (s boiler >= steam target - 10 °C, the target by steam gear 120/125/130/135 °C;
  *           audio.md §1.5) — the stock UI's "pre-heat complete" test. Without word 63 yet: word 47 against the same threshold.
  * The ring under each icon fills from RDY_BASE10 to the ready threshold (display only). */
@@ -4571,7 +4792,7 @@ static void detail_close(ms_t now){
 static int upd_lock_tx(int install);
 static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);
 static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r);
-static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : 0))); }
+static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : 0)))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static void sys_open(int x,ms_t now){
@@ -4831,6 +5052,13 @@ static uint32_t upd_summary(char*o,size_t n){
     if(upd_avail()){ snprintf(v,sizeof v,"V%s",upd.version); snprintf(o,n,TR(TX_UPD_S_AVAIL),v); return C_ACC; }
     snprintf(o,n,"%s",MERAKIPLUS_VERSION); return C_TXT3;          /* "V6.27" */
 }
+/* SYSTEM › REMOTE ACCESS: the row's value (returns its colour) */
+static uint32_t ra_summary(char*o,size_t n,ms_t now){
+    int st=ra_state();
+    if(st==RA_OPEN){ snprintf(o,n,TR(TX_RA_V_OPEN),(ra_left_s(now)+59)/60); return C_WARN; }
+    if(st==RA_INUSE){ snprintf(o,n,"%s",TR(TX_RA_V_INUSE)); return C_WARN; }
+    snprintf(o,n,"%s",TR(st==RA_OFF?TX_RA_V_OFF:TX_RA_V_CLOSED)); return C_TXT3;
+}
 /* the result of the last check, for the UPDATES view's status line */
 static void upd_last_text(char*o,size_t n){
     if(!upd.t_check){ snprintf(o,n,"%s",TR(TX_UPD_NEVER)); return; }
@@ -4909,6 +5137,12 @@ static void sys_confirm(ms_t now){
         dte_save(1,now);
     } else if(xsel==X_CLEAN){                        /* START / AGAIN: arm (the lever starts the pump) */
         clean_confirm(now);
+    } else if(xsel==X_REMOTE){                       /* OPEN (RA_OPEN_MS) / CLOSE NOW */
+        int st=ra_state();
+        if(st==RA_OPEN||st==RA_INUSE){ ra_close(); toast_show(TR(TX_T_RA_CLOSED),C_OK,now); }
+        else if(st==RA_CLOSED){ char b[64]; if(ra_open(now)){ snprintf(b,sizeof b,TR(TX_T_RA_OPEN),RA_OPEN_MS/60000); toast_show(b,C_WARN,now); }
+                                else toast_show(TR(TX_T_RA_FAIL),C_ERR,now); }
+        static_dirty=1;
     }
 }
 /* The way out to the stock UI is on SYSTEM: "SWITCH TO ORIGINAL NOW" is, in run.sh mode, a plain exit (run.sh SIGCONTs; the
@@ -5074,6 +5308,7 @@ static void activate(int t,ms_t now){
         else if(r[k].kind==RK_X) sys_open(r[k].a,now);                 /* system action (SYSTEM > STOCK UI) */
         else if(r[k].kind==RK_UPD) sys_open(X_UPD,now);                /* SYSTEM > UPDATES */
         else if(r[k].kind==RK_CLEAN) clean_open(now);                  /* issue #25: SYSTEM > CLEANING */
+        else if(r[k].kind==RK_REMOTE) sys_open(X_REMOTE,now);          /* SYSTEM > REMOTE ACCESS */
         else nav_open(PG_DIAG,now);
         return;
     }
@@ -5787,15 +6022,14 @@ static void tag_meta(char*o,size_t n,const NfcCard*c){             /* 1200 M · 
     o[0]=0; size_t l=0;
     for(int k=0;k<4;k++){ if(!p[k]) continue; int w=snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",p[k]); if(w<0||(size_t)w>=n-l) break; l+=(size_t)w; }
 }
-/* recipe line: "18.0 G → 36 G · 92° (SET 87.0°)"; a field the tag does not carry is "–" */
+/* recipe line: "18.0 G → 36 G · 92°"; a field the tag does not carry is "–". The tag's temperature is the number the BREW TEMP row shows
+ * (both are word 11 + 5.0 °C, like the stock UI), so there is no second "(SET …)" number as up to v6.27. */
 static void tag_recipe(char*o,size_t n,const NfcCard*c){
-    char d[16]="-", y[16]="-", t[16]="-", s[16]="";
+    char d[16]="-", y[16]="-", t[16]="-";
     if(c->pw>=0) snprintf(d,sizeof d,"%d.%d %s",c->pw/10,c->pw%10,TR(TX_U_G));
     if(c->bw>=0) snprintf(y,sizeof y,"%d %s",c->bw,TR(TX_U_G));
     if(c->bt>=0) snprintf(t,sizeof t,"%d\xC2\xB0",c->bt);
-    int bv=tag_cfgval(c,1);
-    if(tag_ok(c,1)){ snprintf(s,sizeof s,"%d.%d\xC2\xB0",bv/10,bv%10); snprintf(o,n,TR(TX_TAG_RECIPE_SET),d,y,t,s); }
-    else snprintf(o,n,TR(TX_TAG_RECIPE),d,y,t);
+    snprintf(o,n,TR(TX_TAG_RECIPE),d,y,t);
 }
 /* the note line: the first field that was skipped (amber), else the grinder recommendation. Returns the colour. */
 static uint32_t tag_note(char*o,size_t n,const NfcCard*c){
@@ -5950,7 +6184,7 @@ static void sr_model(HomeM*m,ms_t now){
         fmt_fix(a,sizeof a,sres.dose10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
         if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(sres.pk));
         else { float pb=p_bar(sres.pk); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }
-        fmt_t10(a,sizeof a,sres.brewt10,1); snprintf(m->svv[2],16,"%s°",a);
+        fmt_t10(a,sizeof a,sres.brewt10+BREW_SHOW_OFS10,1); snprintf(m->svv[2],16,"%s°",a);   /* brewt10 = word 11 as captured */
     } else if(wg){                                                     /* grind / hot water: the weight as the hero, TIME · TARGET · SIZE|BOILER */
         snprintf(m->label,sizeof m->label,"%s",TR(k==SRK_GRIND?TX_H_DOSE:TX_H_CUP));
         fmt_fix(m->hero,sizeof m->hero,sres.yield10,1); m->unit=TR(TX_U_G);
@@ -6082,7 +6316,7 @@ static void home_model(ms_t now){
             else if(clk_now(&lt)){ fmt_hm(m->hero,sizeof m->hero,lt.tm_hour,lt.tm_min,0); m->clk=1; } else m->brand=1; }
         else { int bt=hero_v(ph<<8|40,reg[40],set,now);           /* conditioned boiler temperature */
                fmt_t10(m->hero,sizeof m->hero,bt,1); m->gf=clampf((bt-200)/1000.f,0,1); m->gmark=clampf((set-200)/1000.f,0,1); }
-        m->unit=m->scale?TR(TX_U_G):(m->clk?(SET[S_TIMEMODE].val?"":TR(lt.tm_hour>=12?TX_PM:TX_AM)):(m->brand?"":t_unit())); fmt_t10(a,sizeof a,set,1);
+        m->unit=m->scale?TR(TX_U_G):(m->clk?(SET[S_TIMEMODE].val?"":TR(lt.tm_hour>=12?TX_PM:TX_AM)):(m->brand?"":t_unit())); fmt_t10(a,sizeof a,set+BREW_SHOW_OFS10,1);
         if(m->clk) snprintf(m->label,sizeof m->label,TR(TX_H_DATE),TR(WD_TX[lt.tm_wday%7]),lt.tm_mday,TR(TX_MO_JAN+clampi(lt.tm_mon,0,11)));
         else if(m->brand) m->label[0]=0;
         else if(m->scale) snprintf(m->label,sizeof m->label,"%s",TR(TX_H_SCALE));
@@ -6916,13 +7150,15 @@ static void draw_list(ms_t now){
     if(page==PG_GRIND) h=hi(hi(gs_sig(h,now),tagl.on?tagl.card.gs:-1),tagl.on?bean_age(tagl.card.rd):-1);                                  /* the grind size ruler */
     int wman=page==PG_WATER&&n==0; if(wman) h=hi(h,100+wd_why());      /* the manual-only WATER page */
     char ups[32]; uint32_t upc=upd_summary(ups,sizeof ups);
+    char ras[32]; uint32_t rac=ra_summary(ras,sizeof ras,now);
+    if(page==PG_SYS) h=hi(hs(h,ras),(int)rac);
     if(page==PG_SYS){ char sm[40]; h=hi(hi(hi(h,bs.flag*8+bs.lock),switch_locked()),switch_mode()); for(int q=0;q<NSEC;q++){ sec_summary(q,sm,sizeof sm); h=hs(h,sm); } h=hi(hs(h,dgs),(int)dgc); h=hi(hs(h,ups),(int)upc); }
     Rect vr=R(60,LIST_VY0,360,vy1-LIST_VY0);
     if(W_begin(W_LIST,vr,h)){
         char b[40]; int c0=-1,c1=-1;
         for(int k=0;k<n;k++){
             int y=row_y0(page,k)-sc;
-            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
+            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN&&rw[k].kind!=RK_REMOTE){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
             if(y+ROW_H<LIST_VY0||y>vy1) continue;
             int pr=(k==prow);
             if(rw[k].kind==RK_SET){
@@ -6964,6 +7200,11 @@ static void draw_list(ms_t now){
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
                 text_at(94,y+18,TR(TX_CL_ROW),F_S,C_TXT,255);
                 { char cv[40]; int due=clean_row_text(cv,sizeof cv); text_r(366,y+20,cv,F_XS,due?C_WARN:C_TXT3,255); }
+                text_at(380,y+19,">",F_XS,C_TXT3,255);
+            } else if(rw[k].kind==RK_REMOTE){ /* remote access: CLOSED / OPEN · 14 MIN / IN USE */
+                rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+                text_at(94,y+18,TR(TX_RA_ROW),F_S,C_TXT,255);
+                text_r(366,y+20,ras,F_XS,rac,255);
                 text_at(380,y+19,">",F_XS,C_TXT3,255);
             } else {                          /* the DIAGNOSTICS entry (advanced) w. the machine's status */
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
@@ -7173,6 +7414,20 @@ static void sys_text(SysT*t){
             t->ok=TR(TX_CL_B_START); t->cancel=TR(TX_B_BACK); t->l1=TR(TX_CL_F_PREP1); t->l2=TR(TX_CL_F_PREP2);
             { static char lv[64]; char ag[40]; if(clean_age_text(ag,sizeof ag)){ snprintf(lv,sizeof lv,TR(TX_CL_F_LAST),ag); t->l2=lv; } }   /* a known last run replaces the monthly advice */
         }
+    } else if(xsel==X_REMOTE){                      /* SYSTEM › REMOTE ACCESS: CLOSED -> OPEN (RA_OPEN_MS) -> CLOSE NOW */
+        static char sv_[64],f2[64]; int st=ra_state(), left=ra_left_s(now_ms_ui);
+        t->title=TR(TX_RA_TITLE); t->sub=TR(TX_RA_SUB); t->cancel=TR(TX_B_BACK);
+        if(st==RA_OFF){ t->hero=TR(TX_RA_H_OFF); t->status=TR(TX_RA_S_OFF); t->note=""; t->l1=""; t->l2=""; return; }
+        if(st==RA_CLOSED){
+            t->hero=TR(TX_RA_H_CLOSED); t->status=TR(TX_RA_S_CLOSED); t->c_status=C_OK; t->note=TR(TX_RA_N_CLOSED); t->ok=TR(TX_RA_B_OPEN);
+            snprintf(f2,sizeof f2,TR(TX_RA_F2_CLOSED),RA_OPEN_MS/60000); t->l1=TR(TX_RA_F1_CLOSED); t->l2=f2;
+        } else {
+            t->hero=TR(TX_RA_H_OPEN); t->ok=TR(TX_RA_B_CLOSE); t->note=TR(TX_RA_N_OPEN); t->c_note=C_WARN; t->c_status=C_ACC;
+            if(st==RA_INUSE) t->status=TR(TX_RA_S_INUSE);
+            else if(ra.p.sessions){ snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFTN),ra.p.sessions,left/60,left%60); t->status=sv_; }
+            else { snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFT),left/60,left%60); t->status=sv_; }
+            t->l1=TR(TX_RA_F1_OPEN); t->l2=TR(TX_RA_F2_OPEN);
+        }
     } else {   /* X_EXIT */
         t->title=TR(TX_Y_EXIT_TITLE); t->sub=TR(TX_Y_EXIT_SUB); t->ok=TR(TX_B_EXIT); t->cancel=TR(TX_B_BACK);
         t->note=TR(TX_Y_EXIT_NOTE); t->c_note=C_TXT3;
@@ -7287,7 +7542,7 @@ static void draw_sys(ms_t now){
     } else {
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
-        uint32_t hc=lock?C_TXT2:(xsel==X_CLEAN&&cln.st==CL_DONE?C_OK:C_TXT);
+        uint32_t hc=lock?C_TXT2:(xsel==X_CLEAN&&cln.st==CL_DONE?C_OK:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT));
         /* issue #25: the cleaning view shows what happens under its hero — armed: a lever knob sliding to the right; then one dot per pump pulse */
         int cl=xsel==X_CLEAN, kx=0, ka=255, hy=cl?164:173; uint32_t ch=0;
         if(cl&&(cln.st==CL_ARMING||cln.st==CL_ARMED)){ float p=(float)((now-cln.t_st)%1600)/1600.f; kx=(int)lroundf(96*ease_io(clampf(p/0.55f,0,1))); ka=p>0.85f?(int)(255*(1-p)/0.15f)&~15:255; ch=(uint32_t)(kx*256+ka); }
@@ -7349,8 +7604,8 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
-        else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
     if(xsel==X_UPD&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+8),hi(hi(H0,pressed(T_LOG)),ui_lang))){   /* SYSTEM › UPDATES › CHANGELOG */
@@ -8463,7 +8718,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     } else if(view==V_SYS){
         static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean"};
         jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,7)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -8690,6 +8945,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         else if(!strcmp(name,"updates")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_UPD,now); }
         else if(!strcmp(name,"log")){ log_enter(X_UPD,0,now); }   /* SYSTEM › UPDATES › CHANGELOG */
         else if(!strcmp(name,"clean")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); clean_open(now); }          /* issue #25: SYSTEM > CLEANING */
+        else if(!strcmp(name,"remote")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_REMOTE,now); }   /* SYSTEM > REMOTE ACCESS */
         else ok=0;
         jb(&j,"{\"ok\":%s,\"page\":\"%s\"",ok?"true":"false",sim_page_key());
     }
@@ -8781,7 +9037,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 static const char*const SECK[]={"sec_display","sec_clock","sec_schedule","sec_stock","sec_nfc"};
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":"switch_now"))))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":"switch_now"))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -8923,10 +9179,12 @@ static int net_cli(int argc,char**argv){
 }
 #define NET_CLI(argc,argv) if(argc>1) return net_cli(argc,argv);
 #define NET_ENABLED (!getenv("MERAKIPLUS_NONET")&&!sysroot[0])      /* under a test root (MERAKIPLUS_ROOT) the real network is not touched */
+#define RA_ENABLED (!ro_mode&&!sysroot[0]&&!getenv("MERAKIPLUS_NOREMOTE"))   /* remote access: telnet is closed unless opened on the screen */
 #endif
 #ifdef SIM_RT
 #define NET_CLI(argc,argv) (void)argc; (void)argv;
 #define NET_ENABLED sim_net_on
+#define RA_ENABLED 1                                                 /* the model (no processes) */
 #endif
 int main(int argc,char**argv){
     signal(SIGINT,onsig); signal(SIGTERM,onsig);
@@ -8956,6 +9214,7 @@ int main(int argc,char**argv){
 #endif
     SIM_START
     ms_t t0=now_ms();
+    ra_init(t0,RA_ENABLED); ra_step(t0);   /* remote access: the firmware's telnetd is stopped BEFORE the net watchdog's first step */
     net_start(t0,NET_ENABLED);             /* wifi at startup + self-heal (first evaluation in the first loop iteration) */
     proto_keepawake(t0,1);                 /* power=1 + word1=0 (awake) */
 #ifdef DEVICE_RT
@@ -8985,6 +9244,7 @@ int main(int argc,char**argv){
 #ifdef DEVICE_RT
         ota_reload_step(now);              /* exec-reload into a newly installed release, when idle */
 #endif
+        ra_step(now);                      /* remote access: one /proc pass per second (stray telnetd, the window's deadline) */
         net_step(now);                     /* non-blocking; does nothing between two probes */
 #ifdef DEVICE_RT
         boot_push_step(now);
@@ -9013,6 +9273,7 @@ int main(int argc,char**argv){
     fflush(stdout); fflush(stderr);
     if(clean_live()&&ufd>=0&&!ro_mode){     /* issue #25: killed while the cleaning cycle was armed / running — never leave word 20 = 1 behind (best effort, no ACK wait) */
         uint16_t z=0; uint8_t b[16]; int n=build_write(b,20,&z,1); uart_send(b,n); uart_flush(); }
+    ra_restore();                          /* remote access: Meraki+ stops being the UI -> telnet as the firmware has it */
     SIM_EXIT
     if(ufd>=0) close(ufd);
     if(ifd>=0){ INP_UNGRAB close(ifd); }
@@ -9065,6 +9326,7 @@ static void sim_run(ms_t ms){
         snd_tick(sim_now);                 /* the sound engine (the preview build only logs) */
         upd_step(sim_now);                 /* OTA phase 3 (the selftest's fake updater) */
         nfc_step(sim_now);                 /* CoffeeSense NFC (events injected by the selftest) */
+        ra_step(sim_now);                  /* remote access (the model) */
         sim_last=ui_frame(sim_now);
     }
 }
@@ -9088,6 +9350,7 @@ static void sim_reset(void){
     memset(&pw,0,sizeof pw); pw.kbd_ok=1; snprintf(pw.node,sizeof pw.node,"%s · %s",INP_KBD,KBD_NAME); bl_is_off=0; ka_next=0;   /* the button node as on the device */
     nm_reset(0); memset(&net,0,sizeof net); net.on=1; net.cfg_logged=-1; nh_probe(&net.p,sim_now,1); net.state=NS_UP; net.booted=net.was_up=net.gw_seen=1;   /* healthy stack (DIAGNOSE: 841 / 192.168.1.100 / UP) */
     memset(&snd,0,sizeof snd); snd_uptime_ovr=86400;               /* the sound engine restarts; the display has been up for a day (no cold boot) */
+    rm_reset(0); ra_init(sim_now,1); ra_step(sim_now);              /* remote access: closed, no telnetd */
 }
 static void tick_brew(ms_t t){
     if(t<300){ reg[33]=0x0101; reg[51]=2; reg[52]=0; reg[39]=0; }
@@ -9402,7 +9665,7 @@ static int st_fixture(const char*path,int brew_temp,int with_brew){
     return put_bytes(path,b,n);
 }
 /* independent vectors (computed outside the program, own CRC): stock's boot push for the fixture config */
-#define BPV_A "aa 55 06 01 1e 00 00 02 00 00 00 ac 00 3c 00 00 00 00 00 00 00 00 00 00 00 a2 03 00 00 3c 00 02 00 3c 00 00 00 dc 05 00 00 00 00 00 00 00 00 00 00 a4 01 00 00 58 02 00 00 00 00 00 00 00 00 00 00 88 89"
+#define BPV_A "aa 55 06 01 1e 00 00 02 00 00 00 ac 00 3c 00 00 00 00 00 00 00 00 00 00 00 84 03 00 00 3c 00 02 00 3c 00 00 00 dc 05 00 00 00 00 00 00 00 00 00 00 a4 01 00 00 58 02 00 00 00 00 00 00 00 00 00 00 e1 8b"
 #define BPV_B "aa 55 06 70 03 03 00 00 09 3c 00 e8 da"        /* word 113 lo byte = 0 (stock's captured boot push); CRC computed outside the program */
 /* ... and for the shipped config (870 / 185 / 1 / 3 / 400 / 360 / 650) */
 #define BPV_A_REAL "aa 55 06 01 1e 00 00 01 00 00 00 b9 00 3c 00 00 00 00 00 00 00 00 00 00 00 66 03 00 00 3c 00 03 00 3c 00 00 00 90 01 00 00 00 00 00 00 00 00 00 00 68 01 00 00 8a 02 00 00 00 00 00 00 00 00 00 00 62 3e"
@@ -9416,10 +9679,10 @@ static void st_bootpush_device(const char*cfgsrc){
     st_bp_reset(); boot_push_start(1); st_status(0x0101,T); boot_push_step(T); wq_step(T);
     st_check("artifacts/config.json: sub1 len30 on the wire = independent vector (… 66 03 … b9 00 … 62 3e), 67 bytes",bp.state==BP_A&&hexeq(last_tx,last_tx_len,BPV_A_REAL)&&txq_len==67);
     /* --- fixture --- */
-    int fxok=st_fixture(fx,930,1); snprintf(cfg_path,sizeof cfg_path,"%s",fx); settings_load();
+    int fxok=st_fixture(fx,900,1); snprintf(cfg_path,sizeof cfg_path,"%s",fx); settings_load();
     { uint16_t a[30],p[3]; boot_push_words(a,p);
-      static const uint16_t ea[30]={0,2,0,172,60,0,0,0,0,0,930,0,60,2,60,0,1500,0,0,0,0,0,420,0,600,0,0,0,0,0};
-      st_check("fixture config loaded; words 1..30 = 0,2,0,172,60,…,930,0,60,2,60,0,1500,…,420,0,600,0…; words 112..114 = 0003 0900 60 (v6.7: the breakTime byte is 0 in the boot push)",
+      static const uint16_t ea[30]={0,2,0,172,60,0,0,0,0,0,900,0,60,2,60,0,1500,0,0,0,0,0,420,0,600,0,0,0,0,0};
+      st_check("fixture config loaded; words 1..30 = 0,2,0,172,60,…,900,0,60,2,60,0,1500,…,420,0,600,0…; words 112..114 = 0003 0900 60 (v6.7: the breakTime byte is 0 in the boot push)",
                fxok&&cfg_ok&&boot_push_cfg_ok()&&!memcmp(a,ea,sizeof ea)&&p[0]==0x0003&&p[1]==0x0900&&p[2]==60); }
     /* --- the guard waits until work_sta is known --- */
     st_bp_reset(); boot_push_start(1); boot_push_step(T);
@@ -9440,8 +9703,8 @@ static void st_bootpush_device(const char*cfgsrc){
     st_ack_last(T+60); boot_push_step(T+61);
     st_check("ACK (0x86 w/ echo) -> sub112 len3 = independent vector (… 03 00 00 09 3c 00 e8 da) -> ACK -> done: OK / OK, 0 retransmits, 0 failures, 0 blocks",
              a1&&b1&&bp.state==BP_DONE&&bp.rb==BPR_OK&&bp.runs==1&&wq.n==0&&wq.n_ok==2&&wq.n_retx==0&&wq.n_fail==0&&wq.n_block==0&&txq_len==15+67+13);
-    st_check("controller mirror after ACK = config: word 11 = 930, word 4 = 172, word 2 = 2, word 14 = 2, word 17 = 1500, word 23 = 420, word 25 = 600, words 112..114 = 0003 0900 60",
-             reg[11]==930&&reg[4]==172&&reg[2]==2&&reg[14]==2&&reg[17]==1500&&reg[23]==420&&reg[25]==600&&reg[112]==0x0003&&reg[113]==0x0900&&reg[114]==60&&reg[5]==60&&reg[30]==0);
+    st_check("controller mirror after ACK = config: word 11 = 900, word 4 = 172, word 2 = 2, word 14 = 2, word 17 = 1500, word 23 = 420, word 25 = 600, words 112..114 = 0003 0900 60",
+             reg[11]==900&&reg[4]==172&&reg[2]==2&&reg[14]==2&&reg[17]==1500&&reg[23]==420&&reg[25]==600&&reg[112]==0x0003&&reg[113]==0x0900&&reg[114]==60&&reg[5]==60&&reg[30]==0);
     { ms_t t=T+70; for(int k=0;k<5000;k++){ t+=2; rx_feed(NULL,0,t); wq_step(t); boot_push_step(t); }
       st_check("the boot push is sent ONCE: 10 s later nothing new has been sent",bp.state==BP_DONE&&bp.runs==1&&txq_len==15+67+13&&wq.n==0); }
     { uint32_t c0,c1; const char*s0=bp_text(0,&c0),*s1=bp_text(1,&c1);
@@ -9480,14 +9743,14 @@ static void st_bootpush_device(const char*cfgsrc){
     boot_push_step(T); wq_step(T); blk&=hexeq(last_tx,last_tx_len,BPV_B); st_ack_last(T+25); boot_push_step(T+26);
     st_check("fixture w/ brewTemper=1200: sub1 len30 REJECTED by the frame policy (BLOK +1, 0 bytes), sub112 len3 sent and ACKed",blk&&bp.state==BP_DONE&&bp.rb==BPR_OK);
     { uint32_t c0; st_check("DIAGNOSE: BOOT-PUSH 1-30 = AFVIST / REJECTED (amber)",bp_text(0,&c0)==TR(TX_DV_BP_BLOCKED)&&c0==C_WARN); }
-    SET[S_BREWT].val=930; boot_push_resave();                                             /* the user has corrected the value with a SAVE */
+    SET[S_BREWT].val=900; boot_push_resave();                                             /* the user has corrected the value with a SAVE */
     { int rs=bp.state==BP_WAIT_A&&!bp.guard; boot_push_step(T+100); wq_step(T+100); rs&=hexeq(last_tx,last_tx_len,BPV_A); st_ack_last(T+125); boot_push_step(T+126);
       boot_push_step(T+126); wq_step(T+126); st_ack_last(T+150); boot_push_step(T+151);
       st_check("after a SAVE that brings config into spec: the push is repeated — sub1 len30 (now = the vector) + sub112 len3, both ACKed",rs&&bp.state==BP_DONE&&bp.ra==BPR_OK&&bp.rb==BPR_OK&&bp.runs==2&&wq.n_block==1);
       boot_push_resave(); st_check("a completed push (OK / OK) is NOT repeated by a later SAVE",bp.state==BP_DONE&&bp.runs==2); }
     st_fixture(fx,0,0); settings_load(); st_bp_reset(); boot_push_start(1); st_status(0x0101,T); boot_push_step(T);
     st_check("fixture without brewTemper: NO CONFIG — nothing is sent (no guessed value to the controller)",bp.state==BP_DONE&&bp.ra==BPR_NOCFG&&bp.rb==BPR_NOCFG&&wq.n==0&&txq_len==0);
-    st_fixture(fx,930,1); settings_load(); st_bp_reset(); ro_mode=1; boot_push_start(1); st_status(0x0101,T); boot_push_step(T); int ro=wq.n==0&&txq_len==0&&bp.ra==BPR_NONE; ro_mode=0;
+    st_fixture(fx,900,1); settings_load(); st_bp_reset(); ro_mode=1; boot_push_start(1); st_status(0x0101,T); boot_push_step(T); int ro=wq.n==0&&txq_len==0&&bp.ra==BPR_NONE; ro_mode=0;
     st_bp_reset(); bp_on=0; boot_push_resave(); st_status(0x0101,T); boot_push_step(T); int off=bp.state==BP_OFF&&wq.n==0&&txq_len==0; uint32_t c0; off&=(bp_text(0,&c0)==TR(TX_DV_BP_OFF));
     st_check("MERAKIPLUS_READONLY: nothing is sent; MERAKIPLUS_NOBOOTPUSH (not started): nothing is sent, DIAGNOSE shows FRA / OFF",ro&&off);
     /* --- clean up: restore the real config --- */
@@ -10452,13 +10715,13 @@ static void st_v611(void){
       st_check("the gear on HOME opens SYSTEM (no frame); v6.17: there are no invisible edge zones any more (a tap at the left / right edge does nothing)",a&&e1&&c); }
     /* ---- (6) empty-state hint + subline ---- */
     sim_reset(); sim_run(1500); home_model(sim_now);
-    { int a=!hm.hint1[0]&&hm.hint2==NULL&&!cst.active; char t[40]; fmt_t10(t,sizeof t,870,1); snprintf(b,sizeof b,TR(TX_H_SET_TO),t);
+    { int a=!hm.hint1[0]&&hm.hint2==NULL&&!cst.active; char t[40]; fmt_t10(t,sizeof t,870+BREW_SHOW_OFS10,1); snprintf(b,sizeof b,TR(TX_H_SET_TO),t);
       int s1=!strcmp(hm.sub,b)&&sub_font(&hm)==F_S;
       reg[35]=1; sim_run(400); home_model(sim_now); int e=act.ph==PH_ERROR&&strstr(hm.hint1,"E2")&&!strstr(hm.sub,"E2")&&!strcmp(hm.sub,TR(TX_ER_E2_BREW)); reg[35]=0;
       sim_link=0; sim_run(3000); home_model(sim_now); int o=act.ph==PH_OFFLINE&&!strcmp(hm.hint1,TR(TX_C_DIAGREF))&&!strcmp(hm.sub,TR(TX_H_NORESP)); sim_link=1; sim_run(400);
       reg[1]=1; sim_run(400); home_model(sim_now); int z=act.ph==PH_SLEEP&&!hm.hint1[0]&&!strcmp(hm.sub,TR(TX_H_WAKING)); reg[1]=0; sim_run(400);
       printf("       ready: (no hint) · subline '%s' (F_S %d) · error '%s' / '%s' · offline '%s' / '%s'\n",b,s1,TR(TX_ER_E2_BREW),TR(TX_C_ERRCODE),TR(TX_H_NORESP),TR(TX_C_DIAGREF));
-      st_check("HOME idle: the chart field is EMPTY when a start is possible (the icons' readiness rings say it; v6.17-v6.25: 'HOLD = START · TAP = SETTINGS'); the subline is 'BREWS AT 87.0°' in F_S",a&&s1);
+      st_check("HOME idle: the chart field is EMPTY when a start is possible (the icons' readiness rings say it; v6.17-v6.25: 'HOLD = START · TAP = SETTINGS'); the subline is 'BREWS AT 92.0°' (word 11 = 870, shown + 5.0 °C like the stock UI) in F_S",a&&s1&&!strcmp(t,use_c()?"92.0":"197.6"));
       st_check("error: the subline is plain language (no E code); the code is shown dimmed in the chart field with a reference to DIAGNOSE · offline: 'NO CONNECTION TO THE MACHINE' + DIAGNOSE reference · asleep: 'WAKING UP…'",e&&o&&z); }
     { sim_reset(); reg[33]=0x1307; sim_run(1500); home_model(sim_now); int a=cst.active;
       st_check("the hint is shown only in the empty chart (during a brew the curve is drawn as before)",a&&act.ph==PH_EXT); }
@@ -10515,8 +10778,8 @@ static void st_ready(void){
       int pr=fabsf(boiler_prog(0)-(612-RDY_BASE10)/(float)(reg[11]-BREW_RDY_BELOW10-RDY_BASE10))<0.01f&&fabsf(boiler_prog(1)-(884-RDY_BASE10)/(float)(steam_rdy10()-RDY_BASE10))<0.01f;
       printf("       heating: hero '%s' · labels '%s' '%s' '%s' · rings %.2f / %.2f\n",hm.hero,hm.alab[ACT_BREW],hm.alab[ACT_WATER],hm.alab[ACT_STEAM],boiler_prog(0),boiler_prog(1));
       st_check("HOME while heating: the clock stays the hero, the brew boiler temperature is ONE stat (BREW) and nowhere else (the icons keep their targets, dimmed); the ring = (temp - 20 °C) / (ready point - 20 °C); no hold hint",lab&&pr); }
-    fmt_t10(t1,sizeof t1,reg[11]+BREW_BOIL_OFS10,1); fmt_t10(t2,sizeof t2,reg[11],1); snprintf(b,sizeof b,TR(TX_H_HEATING_TO),t1,t2);
-    st_check("HEATING UP: the sub-line says where the boiler is heading (word 11 + 12.5 °C) and what the coffee gets ('HEATING TO 99.5° · BREWS AT 87.0°')",!strcmp(hm.sub,b));
+    fmt_t10(t1,sizeof t1,reg[11]+BREW_BOIL_OFS10,1); fmt_t10(t2,sizeof t2,reg[11]+BREW_SHOW_OFS10,1); snprintf(b,sizeof b,TR(TX_H_HEATING_TO),t1,t2);
+    st_check("HEATING UP: the sub-line says where the boiler is heading (word 11 + 12.5 °C) and the set temperature as the stock UI shows it, word 11 + 5.0 °C ('HEATING TO 99.5° · BREWS AT 92.0°')",!strcmp(hm.sub,b));
     { st_home(); sim_run(600); home_model(sim_now); struct tm lt; clk_now(&lt); char c[24]; fmt_hm(c,sizeof c,lt.tm_hour,lt.tm_min,0);
       snprintf(b,sizeof b,TR(TX_H_DATE),TR(WD_TX[lt.tm_wday]),lt.tm_mday,TR(TX_MO_JAN+lt.tm_mon));
       int rc=hm.clk&&!hm.brand&&!strcmp(hm.hero,c)&&!strcmp(hm.label,b)&&!st_has(hm.unit,"C");
@@ -10752,7 +11015,7 @@ static void st_v617(void){
       st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
       tap(240,row_y0(PG_SYS,kb)-(int)scroll[PG_SYS]+25); st_settle(); int x1=view==V_SYS&&xsel==X_BOOTUI; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,kb+1)-(int)scroll[PG_SYS]+25); st_settle(); int x2=view==V_SYS&&xsel==X_SWITCH; tap(CX,57); st_settle();
-      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+3;   /* issue #25: + CLEANING */
+      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+4;   /* issue #25: + CLEANING; + REMOTE ACCESS */
       tap(240,row_y0(PG_SYS,nsec_vis())+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
       st_check("SYSTEM: BOOT UI and SWITCH TO ORIGINAL NOW open from STOCK UI; a tap on the open header closes the section again; the DIAGNOSTICS row opens DIAGNOSTICS, whose chevron leads back to SYSTEM and from there to HOME",x1&&x2&&cl&&dg&&bs1&&page==PG_HOME&&wq.n==0&&txq_len==0);
       st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
@@ -11421,6 +11684,82 @@ static void cl_open(void){
     tap(CX,GEAR_Y); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(100);
     tap(240,row_y0(PG_SYS,row_find(PG_SYS,RK_CLEAN,0))-(int)scroll[PG_SYS]+25); st_settle(); toast.dur=0; toast.msg[0]=0;
 }
+/* ---- remote access (docs/remote-access.md): telnet closed unless opened on the screen; the model has no processes ---- */
+static int ra_txt_fits(void){
+    int ok=1; SysT t; int keep=view, kx=xsel; view=V_SYS; xsel=X_REMOTE;
+    for(int st=0;st<4;st++) for(int ses=0;ses<3;ses+=2){
+        memset(&ra,0,sizeof ra); ra.on=st!=RA_OFF; if(st==RA_OPEN){ ra.pid=700; ra.until=now_ms_ui+RA_MAX_MS; } if(st==RA_INUSE){ ra.p.n=1; ra.p.pid[0]=512; } ra.p.sessions=ses;
+        sys_text(&t);
+        LAY(text_wf(t.title,F_S),2*ring_half(78,20),"title",t.title); LAY(text_wf(t.sub,F_XS),2*ring_half(106,11),"subline",t.sub);
+        LAY(text_wf(t.hero,sys_hero_font(t.hero)),2*ring_half(151,44),"hero",t.hero);
+        if(t.status) LAY(text_wf(t.status,F_XS),KB[KST].maxw,"status (field 360 px)",t.status);
+        LAY(text_wf(t.note,F_XS),KB[KNOTE].maxw,"note (field 400 px)",t.note);
+        LAY(text_wf(t.l1,F_XS),KB[KF1].maxw,"footer 1",t.l1); LAY(text_wf(t.l2,F_XS),2*chord_half(416,11)-12,"footer 2",t.l2);
+        if(t.ok) LAY(text_wf(t.ok,F_XS),104,"button",t.ok); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
+        char v[32]; ra_summary(v,sizeof v,now_ms_ui); LAY(94+text_wf(TR(TX_RA_ROW),F_S)+14+text_wf(v,F_XS),366,"REMOTE ACCESS row (name + value)",v);
+    }
+    view=keep; xsel=kx; return ok;
+}
+static void st_remote(void){
+    printf("== selftest: remote access — telnet is closed unless opened in SYSTEM > REMOTE ACCESS (docs/remote-access.md) ==\n");
+    ms_t t0;
+    /* ---- start: the firmware's telnetd (rcS) ---- */
+    sim_reset(); rm_reset(1); t0=sim_now; ra_init(t0,1); ra_step(t0);
+    int a=rm.n==0&&rm.n_kill==1&&ra.n_stop==1&&ra_state()==RA_CLOSED&&!rm.st_pid;
+    rm.pid[rm.n++]=513; ra_step(t0+RA_PROBE_MS/2); int b0=rm.n==1; ra_step(t0+RA_PROBE_MS); int b=b0&&rm.n==0&&rm.n_kill==2;   /* /etc/profile's "busybox telnetd&" after demo.sh */
+    st_check("start: the firmware's telnetd (no session) is stopped at the first probe; the second one /etc/profile starts after demo.sh is stopped at the next probe (once a second); state CLOSED, no window, nothing saved",a&&b);
+    sim_reset(); rm_reset(1); rm.sessions=1; t0=sim_now; ra_init(t0,1); ra_step(t0);
+    int h1=rm.n==1&&!rm.n_kill&&ra.held&&ra_state()==RA_INUSE; ra_step(t0+5*RA_PROBE_MS); int h2=rm.n==1&&!rm.n_kill;
+    rm.sessions=0; ra_step(t0+6*RA_PROBE_MS); int h3=rm.n==0&&rm.n_kill==1&&ra_state()==RA_CLOSED;
+    st_check("a telnetd we did not open is NEVER stopped while a session is connected (the installer that just started this build): IN USE; stopped at the first probe after the session ends",h1&&h2&&h3);
+    /* ---- OPEN from the screen ---- */
+    sim_reset(); memset(&wq,0,sizeof wq); txq_len=0; nav_open(PG_SYS,sim_now); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(100);
+    int kr=row_find(PG_SYS,RK_REMOTE,0), yr=(int)(row_y0(PG_SYS,kr)-scroll[PG_SYS]); char v[32]; ra_summary(v,sizeof v,sim_now);
+    int r1=kr==page_rows(PG_SYS)-1&&yr>=LIST_VY0&&yr+ROW_H<=LIST_VY1&&!strcmp(v,TR(TX_RA_V_CLOSED));
+    tap(240,yr+25); st_settle(); SysT x; sys_text(&x);
+    int r2=view==V_SYS&&xsel==X_REMOTE&&x.hero==TR(TX_RA_H_CLOSED)&&x.ok==TR(TX_RA_B_OPEN)&&x.cancel==TR(TX_B_BACK)&&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL;
+    st_check("SYSTEM > REMOTE ACCESS is the last row (in view once scrolled) and says CLOSED; it opens the view: CLOSED, OPEN | BACK",r1&&r2);
+    tap(310,316); st_settle(); sys_text(&x); ra_summary(v,sizeof v,sim_now); char w[32]; snprintf(w,sizeof w,TR(TX_RA_V_OPEN),RA_OPEN_MS/60000); char tw[64]; snprintf(tw,sizeof tw,TR(TX_T_RA_OPEN),RA_OPEN_MS/60000);
+    int o1=ra_state()==RA_OPEN&&ra.pid>=700&&rm.n==1&&rm.pid[0]==ra.pid&&ra.n_open==1&&rm.st_pid==ra.pid&&rm.st_until==ra.until&&ra.until-sim_now>RA_OPEN_MS-2000&&ra.until-sim_now<=RA_OPEN_MS&&ra.cap-ra.until>=RA_MAX_MS-RA_OPEN_MS-2000;
+    int o2=x.hero==TR(TX_RA_H_OPEN)&&x.ok==TR(TX_RA_B_CLOSE)&&x.c_note==C_WARN&&!strcmp(v,w)&&!strcmp(toast.msg,tw)&&view==V_SYS&&xsel==X_REMOTE&&wq.n==0&&txq_len==0;
+    st_check("OPEN: our telnetd starts, pid + deadline + one-hour cap saved (RA_STATE); OPEN, CLOSE NOW, the warning note, the row says OPEN 15 MIN, a toast; the view stays; no frame",o1&&o2);
+    /* ---- the deadline ---- */
+    t0=sim_now; ms_t u=ra.until; int pid=ra.pid;
+    ra_step(u-1); int d1=ra_state()==RA_OPEN; ra.t_probe=0; ra_step(u); int d2=ra_state()==RA_CLOSED&&rm.n==0&&!rm.st_pid&&ra.n_close==1;
+    st_check("the deadline: open until RA_OPEN_MS, then our telnetd is stopped and RA_STATE removed",d1&&d2);
+    sim_reset(); ra_open(sim_now); pid=ra.pid; u=ra.until; rm.sessions=1; ra_step(u);
+    int e1=ra.pid==pid&&ra.until==u+RA_EXTEND_MS&&rm.st_until==ra.until&&ra.n_extend==1;
+    ms_t c=ra.cap; for(ms_t tt=u;tt<c;tt+=RA_EXTEND_MS) ra_step(tt); int e2=ra.pid==pid; ra_step(c); int e3=ra_state()==RA_CLOSED&&rm.n==0;
+    st_check("a session is connected at the deadline: one more minute at a time — but closed one hour after OPEN even with a session",e1&&e2&&e3);
+    /* ---- the installer's close request ---- */
+    sim_reset(); ra_open(sim_now); pid=ra.pid; rm.sessions=1; rm.req=1; ra_step(sim_now+RA_PROBE_MS); int q1=ra.pid==pid&&rm.req;
+    rm.sessions=0; ra_step(sim_now+2*RA_PROBE_MS); int q2=ra_state()==RA_CLOSED&&!rm.req;
+    sim_reset(); rm.req=1; ra_step(sim_now+RA_PROBE_MS); int q3=!rm.req&&ra_state()==RA_CLOSED;
+    st_check("the installer's close request (RA_CLOSE_REQ): kept while its session is connected, closed as soon as it ends; a stale request without a window is dropped",q1&&q2&&q3);
+    /* ---- exec-reload / watchdog restart keep the window ---- */
+    sim_reset(); ra_open(sim_now); pid=ra.pid; u=ra.until; c=ra.cap; ra_init(sim_now+5000,1); ra_step(sim_now+5000);
+    int x1=ra.pid==pid&&ra.until==u&&ra.cap==c&&rm.n==1&&!rm.n_kill;
+    rm.st_until=sim_now+10*RA_MAX_MS; rm.st_cap=sim_now+10*RA_MAX_MS; ra_init(sim_now,1); int x2=ra.cap<=sim_now+RA_MAX_MS&&ra.until<=ra.cap;
+    rm_reset(0); rm.st_pid=pid; rm.st_until=u; rm.st_cap=c; ra_init(sim_now,1); ra_step(sim_now); int x3=!ra.pid&&ra_state()==RA_CLOSED&&!rm.st_pid;
+    st_check("an exec-reload / a watchdog restart adopts the open window from RA_STATE (same pid and deadline, nothing stopped); a saved deadline is never longer than an hour; a saved pid that is no longer telnetd is dropped",x1&&x2&&x3);
+    /* ---- CLOSE NOW ---- */
+    sim_reset(); sys_open(X_REMOTE,sim_now); st_settle(); tap(310,316); st_settle(); rm.sessions=1; tap(310,316); st_settle(); sys_text(&x);
+    int z1=ra_state()==RA_CLOSED&&rm.n==0&&!rm.st_pid&&!strcmp(toast.msg,TR(TX_T_RA_CLOSED))&&x.hero==TR(TX_RA_H_CLOSED)&&view==V_SYS;
+    sim_reset(); rm_reset(1); rm.sessions=1; ra_step(sim_now+RA_PROBE_MS); sys_open(X_REMOTE,sim_now); st_settle(); sys_text(&x); int z2=ra_state()==RA_INUSE&&x.ok==TR(TX_RA_B_CLOSE)&&x.status==TR(TX_RA_S_INUSE)&&!ra_open(sim_now);
+    tap(310,316); st_settle(); int z3=ra_state()==RA_CLOSED&&rm.n==0;
+    st_check("CLOSE NOW stops our telnetd even with a session connected; a telnetd held by a session shows IN USE (OPEN is not possible, CLOSE NOW is) and CLOSE NOW stops it too",z1&&z2&&z3);
+    /* ---- handing over to the stock UI ---- */
+    sim_reset(); rm_reset(0); ra_init(sim_now,1); ra_restore(); int s1=rm.n_vendor==1&&rm.n==1&&!rm.st_pid;
+    sim_reset(); ra_open(sim_now); pid=ra.pid; ra_restore(); int s2=rm.n_vendor==0&&rm.n==1&&rm.pid[0]==pid&&!rm.st_pid&&!ra.pid;
+    ra_init(sim_now,1); ra_step(sim_now+RA_PROBE_MS); int s3=rm.n==0;
+    st_check("handing over to the stock UI (exit, SWITCH TO ORIGINAL NOW): telnetd -l sh is started again when none runs; a running one is kept and RA_STATE dropped — a later Meraki+ treats it as foreign and stops it",s1&&s2&&s3);
+    /* ---- not managed ---- */
+    sim_reset(); rm_reset(1); ra_init(sim_now,0); ra_step(sim_now+RA_PROBE_MS); ra_restore(); sys_open(X_REMOTE,sim_now); st_settle(); sys_text(&x); ra_summary(v,sizeof v,sim_now);
+    int n1=rm.n==1&&!rm.n_kill&&!rm.n_vendor&&ra_state()==RA_OFF&&sys_locked()&&sys_one()&&x.hero==TR(TX_RA_H_OFF)&&!strcmp(v,TR(TX_RA_V_OFF))&&hit_test(310,316,sim_now)!=T_SAVE&&!ra_open(sim_now);
+    st_check("not managed (read-only mode, a test root, MERAKIPLUS_NOREMOTE): telnet is left exactly as it is; the view says NOT MANAGED with BACK only",n1);
+    for(int lg=0;lg<NLANG;lg++){ lang_set(lg); st_check(stl("REMOTE ACCESS view and row: every state's texts fit (title, hero, status with 2 sessions, note, footers, buttons, row value)"),ra_txt_fits()); }
+    lang_set(pv_lang); sim_reset();
+}
 static void st_clean(void){
     printf("== selftest: issue #25 — the back-flush cleaning cycle (SYSTEM > CLEANING: word 20 arms, the lever starts, the controller runs 29 s) ==\n");
     SysT x; int sk[2];
@@ -11913,7 +12252,7 @@ static void st_result(void){
     st_check("after the old 8 s DONE (phase READY) HOME still shows the RESULT: chip 'DONE · 16:35', hero = the yield, 'DONE IN 28.x S · 1:2.0', the ring = yield vs. target",
              act.ph==PH_READY&&sres.vis&&hm.res&&!strcmp(hm.hero,"36.6")&&hm.unit==TR(TX_U_G)&&st_has(hm.chip,"16:35")&&st_has(hm.sub,"1:2.0")&&st_has(hm.sub,"28.")&&
              fabsf(hm.gf-clampf(366/(float)sv(S_BREWW)/1.15f,0,1))<1e-4f&&fabsf(hm.gmark-1/1.15f)<1e-4f&&!hm.pvis);
-    { float pb=p_bar(pk); snprintf(a,sizeof a,"%.1f",pb); fmt_t10(b,sizeof b,reg_seen[11]?reg[11]:sv(S_BREWT),1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);
+    { float pb=p_bar(pk); snprintf(a,sizeof a,"%.1f",pb); fmt_t10(b,sizeof b,(reg_seen[11]?reg[11]:sv(S_BREWT))+BREW_SHOW_OFS10,1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);   /* shown like the set temperature: word 11 + 5.0 °C */
       reg[51]=60; reg[52]=0; reg[39]=12; sim_run(400); home_model(sim_now);       /* the idle machine: ~0.7 bar, flow 0, cup gone */
       float live=p_bar((float)reg[51]); char lv[16]; snprintf(lv,sizeof lv,"%.1f",live);
       st_check("stats = the SHOT's (DOSE · ≈BAR · BREW TEMP): ≈BAR is the highest pressure held 2 s in the brew (not the start spike, not the live 0.7); later cup lift / live values change nothing",
@@ -12204,9 +12543,9 @@ static void st_nfc(const char*dir){
              !strcmp(wire,"4:188 11:880")&&sv(S_GRINDW)==188&&sv(S_BREWT)==880&&sv(S_BREWW)==360&&reg[4]==188&&reg[11]==880);
     st_check("NFC: the tag recipe is a layer in merakiplus's own presets file ([tag] src/d/bt/bw + the card's c.* lines); config.json is NOT written (md5 + write counter unchanged)",
              pf&&tagl.on&&tagl.base[0]==g0&&tagl.base[1]==t0&&tagl.base[2]==y0&&!strcmp(m0,m1)&&cfg_writes==cw0);
-    { SysT t; sys_text(&t); char rx[80]; snprintf(rx,sizeof rx,TR(TX_TAG_RECIPE_SET),"18.8 G","36 G","93\xC2\xB0","88.0\xC2\xB0"); 
-      st_check("NFC: the bean card opens (EXAMPLE ROASTER · recipe 18.8 G → 36 G · 93° (SET 88.0°) · IN RANGE with the dial at 12) with CLEAR | DONE and the roast date button, no toast over the card",
-               view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_APPLIED&&!strcmp(t.sub,"EXAMPLE ROASTER")&&!strcmp(t.status,rx)&&!strcmp(t.hero,TR(TX_GR_OK))&&!strcmp(t.ok,TR(TX_GR_DONE))&&!strcmp(t.cancel,TR(TX_TAG_B_CLEAR))&&!toast.dur&&!tagl.card.rd&&hit_test(CX,BC_DY+17,sim_now)==T_DATE&&hit_test(CX-66,BC_BY+20,sim_now)==T_ALT&&hit_test(CX+66,BC_BY+20,sim_now)==T_SAVE); }
+    { SysT t; sys_text(&t); char rx[80]; snprintf(rx,sizeof rx,TR(TX_TAG_RECIPE),"18.8 G","36 G","93\xC2\xB0"); char bv[24]; set_fmt(S_BREWT,sv(S_BREWT),bv,sizeof bv);
+      st_check("NFC: the bean card opens (EXAMPLE ROASTER · recipe 18.8 G → 36 G · 93°, the number the BREW TEMP row then shows (93.0, word 11 = 880) · IN RANGE with the dial at 12) with CLEAR | DONE and the roast date button, no toast over the card",
+               view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_APPLIED&&!strcmp(t.sub,"EXAMPLE ROASTER")&&!strcmp(t.status,rx)&&(!use_c()||!strcmp(bv,"93.0"))&&sv(S_BREWT)==880&&!strcmp(t.hero,TR(TX_GR_OK))&&!strcmp(t.ok,TR(TX_GR_DONE))&&!strcmp(t.cancel,TR(TX_TAG_B_CLEAR))&&!toast.dur&&!tagl.card.rd&&hit_test(CX,BC_DY+17,sim_now)==T_DATE&&hit_test(CX-66,BC_BY+20,sim_now)==T_ALT&&hit_test(CX+66,BC_BY+20,sim_now)==T_SAVE); }
     { uint16_t a[30],p[3]; boot_push_words(a,p); memset(&wq,0,sizeof wq); wq.sim_ack=1; act_push(ACT_GRIND); int gd=wq.n==1&&wq.q[0].w[1]==188; wq.n=0; act_push(ACT_BREW);
       int bt=0; for(int i=0;i<wq.n;i++) if(wq.q[i].sub==5&&wq.q[i].w[6]==880) bt=1; wq.n=0;
       st_check("NFC: everything that pushes uses the tag's values — the GRIND start frame (dose 188), the BREW start frame (word 11 = 880) and the boot push",gd&&bt&&a[3]==188&&a[10]==880&&a[22]==360); }
@@ -12231,10 +12570,10 @@ static void st_nfc(const char*dir){
       st_check("NFC: after a UI restart (stored [tag] layer restored, fresh helper) the FIRST tap of that tag shows the bean card (no \"rest\" = a real arrival; the controller already has the values -> no frame); a second tap shows it again; config.json untouched",
                rl&&c1&&c2&&!strcmp(m0,m1)&&cfg_writes==cw0); }
     na=nfc.n_apply;
-    /* (6) out of range: tag 85 °C -> 800 < 850 (BREW TEMP min) is SKIPPED (not clamped); dose + yield apply */
-    st_nfc_wait(0); nfc.t_pid=-100000; txq_len=0; st_csl(ln,sizeof ln,"0badc0de",150,85,40,-1,"Low Temp"); nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
-    { SysT t; sys_text(&t); char nx[80],f[24]; snprintf(f,sizeof f,"%s 85\xC2\xB0",TR(TX_TAG_F_TEMP)); snprintf(nx,sizeof nx,TR(TX_TAG_RANGE),f);
-      st_check("NFC: a value outside the editor's range is skipped, not clamped (85 °C -> 800 < 850): only sub4=150 and sub23=400; BREW TEMP keeps the previous value; the card says TEMP 85° · OUT OF RANGE, NOT SET (amber)",
+    /* (6) out of range: tag 84 °C -> 790 < 800 (BREW TEMP min, the stock roller starts at 85 °C) is SKIPPED (not clamped); dose + yield apply */
+    st_nfc_wait(0); nfc.t_pid=-100000; txq_len=0; st_csl(ln,sizeof ln,"0badc0de",150,84,40,-1,"Low Temp"); nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+    { SysT t; sys_text(&t); char nx[80],f[24]; snprintf(f,sizeof f,"%s 84\xC2\xB0",TR(TX_TAG_F_TEMP)); snprintf(nx,sizeof nx,TR(TX_TAG_RANGE),f);
+      st_check("NFC: a value outside the editor's range is skipped, not clamped (84 °C -> 790 < 800): only sub4=150 and sub23=400; BREW TEMP keeps the previous value; the card says TEMP 84° · OUT OF RANGE, NOT SET (amber)",
                !strcmp(wire,"4:150 23:400")&&sv(S_BREWT)==880&&sv(S_GRINDW)==150&&sv(S_BREWW)==400&&!strcmp(t.note,nx)&&t.c_note==C_WARN&&tagl.base[1]==t0&&tagl.base[0]==g0); }
     /* (7) nothing usable at all -> card only (no APPLY/CLEAR), toast, no frame */
     sys_close(sim_now); tr.type=0; txq_len=0; st_csl(ln,sizeof ln,"deadbeef",310,102,100,101,"Too Much"); nfc_line(ln,sim_now); sim_run(400); st_nfc_wire(wire,sizeof wire);
@@ -12527,7 +12866,7 @@ static int selftest(const char*cfgsrc){
     st_check("REJECTED: stock's sub2 len2 with word3=1 (grind mode + start)",rej(2,(uint16_t[2]){1,1},2,0,WJ_TRIG));
     st_check("REJECTED: service words — word1=1 (sleep/drain), word0=0 (power off) WITHOUT power-off intent (v6.14: WJ_TRIG), word8=1 (self-test)",rej(1,W1(1),1,0,WJ_RANGE)&&rej(0,W1(0),1,0,WJ_TRIG)&&rej(8,W1(1),1,0,WJ_RANGE));
     st_check("REJECTED: service words — word28/29=1 (drain), word21=1; word19=1 (manual water) WITHOUT the manual-water intent (v6.22: WJ_TRIG); word20=1 (back-flush) WITHOUT the cleaning intent (issue #25: WJ_TRIG) and word20=2 even with it",rej(20,W1(1),1,0,WJ_TRIG)&&rej(20,W1(2),1,I_CLEAN,WJ_RANGE)&&rej(28,W1(1),1,0,WJ_RANGE)&&rej(29,W1(1),1,0,WJ_RANGE)&&rej(19,W1(1),1,0,WJ_TRIG)&&rej(21,W1(1),1,0,WJ_RANGE));
-    st_check("REJECTED: values out of spec — temp 1200/840, group 110, milk 710, dose 310/9",rej(11,W1(1200),1,0,WJ_RANGE)&&rej(11,W1(840),1,0,WJ_RANGE)&&rej(114,W1(110),1,0,WJ_RANGE)&&rej(25,W1(710),1,0,WJ_RANGE)&&rej(4,W1(310),1,0,WJ_RANGE)&&rej(4,W1(9),1,0,WJ_RANGE));
+    st_check("REJECTED: values out of spec — temp 1200/920/790 (the stock roller ends at 96 °C = 910 and starts at 85 °C = 800), group 110, milk 710, dose 310/9",rej(11,W1(1200),1,0,WJ_RANGE)&&rej(11,W1(920),1,0,WJ_RANGE)&&rej(11,W1(790),1,0,WJ_RANGE)&&rej(114,W1(110),1,0,WJ_RANGE)&&rej(25,W1(710),1,0,WJ_RANGE)&&rej(4,W1(310),1,0,WJ_RANGE)&&rej(4,W1(9),1,0,WJ_RANGE));
     st_check("REJECTED: values out of spec — water 250/5100, brew weight 95/1000, level 0/5, mode 0/3",rej(17,W1(250),1,0,WJ_RANGE)&&rej(17,W1(5100),1,0,WJ_RANGE)&&rej(23,W1(95),1,0,WJ_RANGE)&&rej(23,W1(1000),1,0,WJ_RANGE)&&rej(14,W1(0),1,0,WJ_RANGE)&&rej(14,W1(5),1,0,WJ_RANGE)&&rej(2,W1(0),1,0,WJ_RANGE)&&rej(2,W1(3),1,0,WJ_RANGE));
     st_check("REJECTED: word112 with pressure 5 / switch byte 2; word113 with time 4; recipe word 13 != 60",rej(112,(uint16_t[2]){0x0105,0x0605},2,0,WJ_RANGE)&&rej(112,(uint16_t[2]){0x0204,0x0605},2,0,WJ_RANGE)&&rej(113,W1(0x0405),1,0,WJ_RANGE)&&rej(13,W1(340),1,0,WJ_RANGE));
     st_check("rejected frames are counted (DIAGNOSE 'BLK') and nothing is queued",wq.n_block>nb0+30&&wq.n==0);
@@ -12615,7 +12954,7 @@ static int selftest(const char*cfgsrc){
     { int ok=1; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(set_oor(s)){ printf("     %s=%d outside %d..%d\n",s->key,s->val,s->lo,s->hi); ok=0; } if(!(s->flags&SF_SENSOR)&&!s->loaded){ printf("     %s missing from config\n",s->key); ok=0; } }
       st_check("all config values are loaded and within the spec limits",ok); }
     { int ok=1; view=V_DETAIL;
-      sel=S_BREWT; edit_val=960; edit_step(1,1); ok&=edit_val==960; edit_val=850; edit_step(-1,1); ok&=edit_val==850; edit_val=856; edit_step(-1,1); ok&=edit_val==850; edit_val=856; edit_step(1,1); ok&=edit_val==860;
+      sel=S_BREWT; edit_val=910; edit_step(1,1); ok&=edit_val==910; edit_val=800; edit_step(-1,1); ok&=edit_val==800; edit_val=856; edit_step(-1,1); ok&=edit_val==840; edit_val=856; edit_step(1,1); ok&=edit_val==860;
       sel=S_HOTW; edit_val=400; edit_step(1,1); ok&=edit_val==500; edit_step(1,5); ok&=edit_val==1000; edit_val=5000; edit_step(1,5); ok&=edit_val==5000; edit_val=300; edit_step(-1,5); ok&=edit_val==300;
       sel=S_GRINDW; edit_val=309; edit_step(1,1); ok&=edit_val==309; edit_val=10; edit_step(-1,1); ok&=edit_val==10; edit_val=185; edit_step(1,1); ok&=edit_val==186;
       sel=S_BREWW; edit_val=360; edit_step(1,1); ok&=edit_val==370; edit_val=990; edit_step(1,1); ok&=edit_val==990;
@@ -12691,17 +13030,27 @@ static int selftest(const char*cfgsrc){
       ok&=cfg_set_int("brewTemper",990)&&cfg_set_int("headTemper",90)&&cfg_set_int("preInfusionTime",20)&&cfg_set_int("preInfusionPressure",6)&&cfg_set_int("grindMode",0)&&cfg_set_int("language",11);
       st_check("test copy with brewTemper=990, headTemper=90, preInfusionTime=20, pressure=6, grindMode=0, language=11",ok);
       settings_load(); char vb[24];
-      st_check("a proven limit is NOT widened: brewTemper 990 is marked out of spec (850..960)",set_oor(&SET[S_BREWT])&&SET[S_BREWT].hi==960);
+      st_check("a proven limit is NOT widened: brewTemper 990 is marked out of spec (800..910)",set_oor(&SET[S_BREWT])&&SET[S_BREWT].hi==910);
       st_check("an estimated max is widened to the stock-saved value: group temp 90 (<= 100), pre-inf. time 20 (<= 60)",!set_oor(&SET[S_HEADT])&&SET[S_HEADT].hi==90&&!set_oor(&SET[S_PITIME])&&SET[S_PITIME].hi==20);
       set_fmt(S_GRINDMODE,sv(S_GRINDMODE),vb,sizeof vb); int e1=!strcmp(vb,"(0)"); set_fmt(S_LANG,sv(S_LANG),vb,sizeof vb);
       st_check("an enum outside the table is shown as a raw number — no lookup outside the name table",e1&&!strcmp(vb,"(11)")&&set_oor(&SET[S_GRINDMODE])&&set_oor(&SET[S_LANG])&&set_oor(&SET[S_PIPRESS]));
       sim_ready(9000); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE;
       const char*g=act_guard(ACT_BREW,9000); st_check("activity start blocked: CONFIG OUT OF SPEC",g&&g==TR(TX_G_OOR)&&act_guard(ACT_STEAM,9000)==g);
       st_check("the frame policy rejects the brew block even if the UI guard is bypassed",!act_push(ACT_BREW)&&wq_rej==WJ_RANGE&&wq.n==0);
-      view=V_DETAIL; sel=S_BREWT; edit_val=sv(S_BREWT); edit_step(-1,1); int e3=edit_val==960; edit_val=sv(S_BREWT); edit_step(1,1); e3&=edit_val==960; sel=-1; view=V_MAIN;
-      st_check("the stepper brings an out-of-spec value into the interval (990 -> 960)",e3);
+      view=V_DETAIL; sel=S_BREWT; edit_val=sv(S_BREWT); edit_step(-1,1); int e3=edit_val==910; edit_val=sv(S_BREWT); edit_step(1,1); e3&=edit_val==910; sel=-1; view=V_MAIN;
+      st_check("the stepper brings an out-of-spec value into the interval (990 -> 910)",e3);
       ok=cfg_set_int("headTemper",120); settings_load();
       st_check("an estimate above the cap is not widened: group temp 120 > 100 is out of spec",ok&&set_oor(&SET[S_HEADT])&&SET[S_HEADT].hi==80);
+      /* BREW TEMP is stored 5.0 °C below what the stock UI (and Meraki+) shows: 830 is the stock UI's 88 °C, a valid setting */
+      { char o2[400], e[24]; snprintf(o2,sizeof o2,"%s/brewt.json",dir); int k=copy_file(cfgsrc,o2); snprintf(cfg_path,sizeof cfg_path,"%s",o2);
+        k&=cfg_set_int("brewTemper",830); settings_load(); set_fmt(S_BREWT,sv(S_BREWT),vb,sizeof vb); fmt_t10(e,sizeof e,880,1);
+        sim_ready(9000); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE;
+        int in=k&&sv(S_BREWT)==830&&!set_oor(&SET[S_BREWT])&&!strcmp(vb,e)&&(!use_c()||!strcmp(vb,"88.0"))&&act_guard(ACT_BREW,9000)!=TR(TX_G_OOR);
+        k=cfg_set_int("brewTemper",800); settings_load(); set_fmt(S_BREWT,sv(S_BREWT),vb,sizeof vb); fmt_t10(e,sizeof e,850,1); int lo=k&&!set_oor(&SET[S_BREWT])&&!strcmp(vb,e);
+        k=cfg_set_int("brewTemper",910); settings_load(); set_fmt(S_BREWT,sv(S_BREWT),vb,sizeof vb); fmt_t10(e,sizeof e,960,1); int hi=k&&!set_oor(&SET[S_BREWT])&&!strcmp(vb,e);
+        k=cfg_set_int("brewTemper",920); settings_load(); int over=k&&set_oor(&SET[S_BREWT]);
+        k=cfg_set_int("brewTemper",790); settings_load(); int under=k&&set_oor(&SET[S_BREWT]);
+        st_check("BREW TEMP like the stock UI: config 830 is in spec, shown as 88.0° and does not block a start; 800 / 910 are the ends (shown 85.0° / 96.0°); 920 (allowed up to v6.27) and 790 are out of spec",in&&lo&&hi&&over&&under); }
       strcpy(cfg_bakdir,keepb); snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); settings_load(); }
     printf("== selftest: boot slot + BOOT UI flag (mock root) ==\n");
     char root[360]; snprintf(root,sizeof root,"%s/root",dir); snprintf(sysroot,sizeof sysroot,"%s",root);
@@ -12883,10 +13232,10 @@ static int selftest(const char*cfgsrc){
       /* SYSTEM > STOCK UI. A tap on the STOCK UI header opens it and brings it to the top; BOOT UI and
        * SWITCH TO ORIGINAL NOW are its first two rows. */
       mock_boot_b(root); page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0;
-      int closed=page_rows(PG_SYS)==nsec_vis()+3&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=2*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;
+      int closed=page_rows(PG_SYS)==nsec_vis()+4&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=3*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_find(PG_SYS,RK_REMOTE,0)==nsec_vis()+3&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;
       activate(T_ROW0+SEC_STOCK,tn); ns=row_find(PG_SYS,RK_X,X_BOOTUI);
       int yb=(int)(row_y0(PG_SYS,ns)-scroll[PG_SYS])+25, ys=(int)(row_y0(PG_SYS,ns+1)-scroll[PG_SYS])+25;
-      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25; less than two rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
+      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25) + REMOTE ACCESS (at most three rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
@@ -12911,6 +13260,7 @@ static int selftest(const char*cfgsrc){
     st_ota3(dir);
     st_log(dir);
     st_clean();                        /* issue #25 */
+    st_remote();
     st_cleanrem(dir);                  /* issue #25 */
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
     for(int lg=0;lg<NLANG;lg++){ int ok=1; SysT t; view=V_SYS; lang_set(lg);
@@ -13480,6 +13830,11 @@ int main(int argc,char**argv){
     sim_reset(); PV_UPD12(); log_enter(X_UPD,0,sim_now); sim_run(600); dump(out,"173_changelog_available");
     sim_reset(); PV_UPD12(); log_enter(X_UPD,0,sim_now); scroll[PG_LOG]=scroll_max(PG_LOG); static_dirty=1; sim_run(600); dump(out,"174_changelog_bottom");
     sim_reset(); PV_UPD12(); page=PG_SYS; sim_run(300); sys_open(X_UPDI,sim_now); sim_run(600); dump(out,"175_updates_install_more");
+    /* remote access (docs/remote-access.md): the row, CLOSED, OPEN with a session, IN USE */
+    sim_reset(); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(600); dump(out,"176_system_remote_row");
+    sim_reset(); page=PG_SYS; sim_run(300); sys_open(X_REMOTE,sim_now); sim_run(600); dump(out,"177_remote_closed");
+    sim_reset(); page=PG_SYS; sim_run(300); ra_open(sim_now); rm.sessions=1; ra.until=sim_now+(14*60+32)*1000+1200; sys_open(X_REMOTE,sim_now); sim_run(1200); dump(out,"178_remote_open");
+    sim_reset(); rm_reset(1); rm.sessions=1; page=PG_SYS; sim_run(1200); sys_open(X_REMOTE,sim_now); sim_run(600); dump(out,"179_remote_in_use");
     memset(&upd,0,sizeof upd); ota.pend[0]=0; view=V_MAIN; page=PG_HOME; xsel=-1;
 #undef PV_UPD12
     return 0;

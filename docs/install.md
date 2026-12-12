@@ -53,6 +53,10 @@ The installer is **idempotent**: run it again to update to a new version, or to 
 after a reboot (without `--persist` the machine starts the original UI at boot). A log is saved in
 `logs/`. Status without changing anything: `python3 tools/merakiplus.py status --ip ADDR`.
 
+**Meraki+ keeps telnet closed while it runs.** To update, revert or check status while it is on the screen, first
+open *SYSTEM › REMOTE ACCESS* and tap OPEN (15 minutes); the installer closes it again when it is done
+([remote-access.md](remote-access.md)).
+
 **Updating from an old release?** Running `./install.sh` (or `./revert.sh`) again migrates an install
 from v6.16 or earlier to the current directory layout automatically, and an update from v6.20 or
 older keeps the running version as the rollback target. Nothing is lost; `--dry-run` shows the steps.
@@ -91,16 +95,18 @@ in effect in the original UI — that is intended. Meraki+ takes a backup before
 Meraki+'s first save, `config.json.bak` the file before the latest save. To undo saved settings, copy one of them back over
 `/customer/config.json` and restart the machine (the original UI reads the file only when it starts).
 
-**Cannot reach the display over the network?** Unplug the machine for 10 s and plug it back in.
-Without `--persist` the machine starts the original UI. With `--persist`: see the manual procedure in
+**Cannot reach the display over the network?** If Meraki+ is on the screen, open *SYSTEM › REMOTE
+ACCESS* and tap OPEN: Meraki+ keeps telnet closed while it runs. Otherwise unplug the machine for 10 s
+and plug it back in. Without `--persist` the machine starts the original UI. With `--persist`: see the manual procedure in
 [boot.md §5.2](boot.md).
 
 ## Troubleshooting
 
 <details><summary><b>"Cannot reach …:23"</b></summary>
 
-The machine must be switched on and on the same network. Check the IP address in your router, try
-`./install.sh --scan`, and check that your computer is not on a guest network that isolates devices.
+The machine must be switched on and on the same network. If Meraki+ is running, telnet is closed: open
+*SYSTEM › REMOTE ACCESS* and tap OPEN ([remote-access.md](remote-access.md)). Check the IP address in your
+router, try `./install.sh --scan`, and check that your computer is not on a guest network that isolates devices.
 </details>
 
 <details><summary><b>"This does not look like a MerakiTech/Sanbon display"</b></summary>
@@ -151,7 +157,7 @@ and what to check: [mains-voltage.md](mains-voltage.md).
 Yes, according to a community report (v6.23, [issue #1](https://github.com/thomasgrastein/merakitech-plus/issues/1)).
 Hardware verification is still Gen 1 only, so some messages may differ (for example the water-tank error bits,
 awaiting Gen 2 values in issue #1). Run `--dry-run` first; the installer stops without changes if the display is not
-recognized. Please share your result (and your *DIAGNOSTICS → CONTROLLER* version) in an issue.
+recognized. Please share your result in an issue — what to include: [compatibility.md](compatibility.md).
 </details>
 
 ## What goes where on the display
