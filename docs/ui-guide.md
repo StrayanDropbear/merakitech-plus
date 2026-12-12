@@ -57,10 +57,10 @@ always the largest:
 | READY / HEATING UP | **the clock** (v6.27; 12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 92.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 92.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) — v6.27; before: group, steam, weight (39) |
 | ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (v6.27: the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) — v6.27; before: group, steam, weight (39) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
-| PRE-INFUSION / EXTRACTION | weight in the cup (word 39), label *IN THE CUP*, sub-line *STOPS AT 36.0 G* (v6.17: the target is stated once) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | time, ≈bar, flow (52) |
+| PRE-INFUSION / EXTRACTION | **the shot time** since the brew start (pre-infusion included), label *TIME* / *TID*, sub-line *STOPS AT 36.0 G* (v6.17: the target is stated once). Unreleased (issue #37): the weight stops the shot by itself, the time is what tells you to grind finer or coarser; up to v6.26 the hero was the weight in the cup (word 39) under *IN THE CUP* | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | **weight** (39, conditioned + dead band), ≈bar, flow (52) — up to v6.26: time, ≈bar, flow |
 | HOT WATER | weight (39) | weight / target | time, flow, boiler |
 | STEAM | milk temp (word 48) | 20–80 °C, marker = target | time, boiler (word 47), level |
-| DONE (8 s) — a short wand purge | final value | as for the activity | "DONE IN x S" |
+| DONE (8 s) — a short wand purge | final value (a brew: the yield again — or straight to its result, §24) | as for the activity | "DONE IN x S" |
 | **SHOT RESULT** (after a brew; persistent, §24) | the yield, frozen (label *IN THE CUP*), chip *DONE · 16:34* + ✕ | yield / target, marker = target | dose, ≈bar (held), brew temp — or *STEAM / WATER x S* in the third field |
 | **GRIND RESULT** (persistent, §24) | the dose on the grind scale (word 38), frozen (label *DOSE*) | weight / target, marker = target | time, target, grind size |
 | **WATER RESULT** (persistent, §24) | the dispensed weight, frozen (label *IN THE CUP*) | weight / target (manual: no marker) | time, target (or *MAN.*), boiler |
@@ -185,7 +185,7 @@ in the stock UI, and correct `max` in the two SF_EST rows.
 | Field | Decision | Rationale (spec) |
 |---|---|---|
 | hot water **temperature** | **live line on the WATER page** (v6.1–v6.16: a read-only sensor row), not a setting | The stock UI has no setpoint: the temperature shown is the e-boiler's measured value (word 40, `hotWaterTemperUpdate` 0x112c9c). It is shown where you would look for it — at the top of the WATER page |
-| `breakTime` | **locked**, the value is shown | The MCU recipe 0x1E10 copies `preInfusionTime` into the low byte of word113 before the timing `word13 + word113_lo` is computed — the separate pause value is always replaced. An editor would be a button with no effect. The value is still packed into word113 lo, so the frames are identical to the stock UI's |
+| `breakTime` | **locked**, the value is shown | The MCU recipe 0x1E10 copies `preInfusionTime` into the low byte of word113, and brew-ctl uses that byte as the pre-infusion length — the separate pause value is always replaced. An editor would be a button with no effect. The value is still packed into word113 lo, so the frames are identical to the stock UI's |
 | `brewMode` | **removed** | vestigial: `get/setExtractModeValue` has 0 callers |
 | `sleepMode`, `sleepModeSetting` | **removed** | no editor in the stock UI (the setters have 0 callers); sleep timing is hard-coded (~600 s screensaver / ~1800 s power-off). merakiplus keeps the machine awake itself (§7.1) |
 | `theme` | not exposed | the field does not exist in `config.json`, and `getTheme` has **0 callers** in `demo_v9` (`grep -c '<getTheme>' demo_v9.dis` = 1, only the definition) — a saved value would never be read. In addition, merakiplus never adds keys |
@@ -216,7 +216,7 @@ VALUE"*), and the first tap on −/+ brings it into range.
 | 3 | `sleepMode`/`sleepModeSetting` without an editor, timing hard-coded | removed |
 | 4 | word112 = `(switch<<8)\|pressure`, word113 = `(time<<8)\|pause`, word114 = `headTemper` in whole °C (MCU ×10) | `pack112`/`pack113` match exactly — tested for all combinations + 5 byte vectors (§10) |
 | 5 | MCU 0x1E10 only handles pressures 3 and 4; other values are ignored | range 3..4; the frame policy rejects word112 with any other pressure |
-| 6 | word13 = 60 at boot, overwritten by 0x1E10 (340/440 at 120 V, word15 = 300/350 at 220 V) | merakiplus sends word13/15 = 60 as observed and does not otherwise touch them; the policy rejects other values |
+| 6 | word13 = 60 (brew time limit, s) and word15 = 60 at boot; the controller does not change them (0x1E10 writes its pre-infusion targets to RAM, not to these words — PARITY §4) | merakiplus sends word13/15 = 60 as observed and does not otherwise touch them; the policy rejects other values |
 | 7 | `breakTime` is overwritten by the MCU | locked (§4.5). Before BREW, word113 is only compared on the **high byte**, otherwise the mirror (e.g. `0606` after a brew) would trigger an unnecessary re-sync every time |
 | 8 | A boot push exists: `fuart_thread` sends `sub1 len30` + `sub112 len3` | the reload semantics in §5 have been corrected |
 | 9 | Trigger words 3/6/9/26/27/30 must be 0 in normal blocks; word30 = 1 reboots the MCU | §7a |
@@ -637,8 +637,8 @@ so the face keeps its layout when the boiler gets ready. Asleep, error, missing 
 **Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): ≥ 2.0 g for 0.4 s → the hero
 is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen; < 1.0 g for 1.5 s → back to the clock. A
 short bump does not switch. A shot's result still has priority; dismissing it with the cup on the scale shows the cup's weight.
-The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM — WEIGHT is gone (the weight is the
-hero during a brew, grind and hot water).
+The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM — WEIGHT is gone at rest (the weight is the
+hero during a grind and hot water, and the first stat field during a brew).
 
 **No chart at rest.** The chart field between the sub-line and the stats is empty at rest: no dashed baseline and no ticks for
 the controller's maintenance pulses. It still carries an error / offline / config hint or the planned pre-heat, and the chart

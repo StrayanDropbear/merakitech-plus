@@ -3,10 +3,11 @@
 All notable changes to Meraki+. Details (with evidence, frames and test figures) are in
 [docs/dev/UI_v6.md](docs/dev/UI_v6.md) under *CHANGES-v6.x*. All dates are 2026.
 
-## [Unreleased]
+## Unreleased — brew temperature like the stock UI
 **Brew temperature like the stock UI: the same number, the same range.**
-**Hardware status:** not yet verified on a machine. Read from the stock display program (builds 1.1.1-69 and 1.1.1-70);
-one owner's machine agrees (a stored 830 that the stock UI shows as 88 °C).
+**Hardware status:** verified on a Gen 1, 230 V machine (stock 1.1.1-69, controller V5.1.4): Meraki+ and the stock UI show
+the same brew temperature. Read from the stock display program (builds 1.1.1-69 and 1.1.1-70); a 120 V owner's machine on
+1.1.1-70 agrees (a stored 830 that the stock UI shows as 88 °C).
 ### On the machine
 - Brew temp reads like the stock UI
 - Your brew temp now reads 5 higher
@@ -37,10 +38,26 @@ Details: [docs/ui-guide.md](docs/ui-guide.md) §4.1, [docs/dev/PARITY.md](docs/d
   shown but its temperature is not set.
 - No frame, write band or guard changed. The frame policy's range for word 11 follows the setting (800..910).
 #### Tests
-- UI self-test **743 / 0** in English and Danish; `sim/selftest.py` 208 / 0; all 81 end-to-end scenarios pass; the
+- UI self-test **745 / 0** in English and Danish (merged with the shot-time change below); `sim/selftest.py` 208 / 0; all
+  81 end-to-end scenarios pass; the
   settings matrix scenario regenerated from the corrected `sim/fixtures/parity_spec.json`.
 - On the machine (Gen 1, 230 V, stock `1.1.1-69`, controller `V5.1.4`): BREW TEMP, HOME, the shot result and the stock
   UI all show the same brew temperature.
+
+## Unreleased — shot time while brewing
+**While brewing, the big number is the shot time.** Display only: no new frame, no new string. Built on v6.27. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) (HOME per phase).
+### On the machine
+- Brewing: shot time is the big number
+### Changed
+- **Brewing shows the shot time as the hero** ([#37](https://github.com/thomasgrastein/merakitech-plus/issues/37)): during
+  pre-infusion and extraction the big number is the time since the brew start (*TIME* / *TID*, in S). The weight stops the
+  shot by itself (*STOPS AT 36.0 G* stays as the sub-line), so it moves to the first stat field: WEIGHT · ≈BAR · FLOW (with
+  steam on top: WEIGHT · ≈BAR · MILK). The gauge, the inner weight/target ring and the chart are unchanged. When the shot
+  ends, the yield is the hero again (DONE and the shot result). Grind and hot water keep the weight as the hero.
+### Tests
+- Issue #37: two new self-test checks (time hero + WEIGHT stat during pre-infusion and extraction, not during grind / water;
+  the yield is back at DONE / on the result); the concurrent-steam, dead band and signed-tare checks read the brew weight
+  from the WEIGHT stat field.
 
 ## [6.27] — 2026-12-09
 **Boilers that show when they are ready, the back-flush cleaning cycle with a monthly reminder, the net weight for
