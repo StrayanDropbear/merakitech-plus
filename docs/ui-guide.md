@@ -720,3 +720,38 @@ Self-test section *cleaning cycle* (policy, full cycle, AGAIN, arm timeout, leve
 order, a stale arm, the refusals, no ACK, layout in both languages) and *cleaning reminder* (the file, 29 / 30 days, the
 HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, layout); scenarios `backflush_clean`,
 `backflush_stop` and `backflush_reminder`; previews 163–171.
+
+## 29. Remote access (unreleased)
+
+*SYSTEM › REMOTE ACCESS* (the last row of SYSTEM, below CLEANING) controls the display's root telnet server on port 23.
+While Meraki+ runs, the server is **closed**: Meraki+ stops the vendor's telnetd, though never while a session is
+connected. OPEN starts it for 15 minutes. Why, how, and what it does not cover: [remote-access.md](remote-access.md).
+**Not yet verified on a machine.**
+
+The row's value is *CLOSED*, *OPEN 12 MIN* (amber, the minutes left), *IN USE* (amber) or *AS STOCK* (grey, cannot be
+opened).
+
+| State | Screen | Buttons |
+|---|---|---|
+| **Closed** | *CLOSED* · *NO ONE CAN CONNECT FROM THE NETWORK* · *FOR THE INSTALLER ON A COMPUTER*; footer *CLOSED WHILE MERAKI+ RUNS* · *15 MIN AT A TIME* | BACK · **OPEN** |
+| **Open** | *OPEN* (amber) · *CLOSES IN 14:32*, or with a session *1 CONNECTED · 14:32 LEFT* · *ANYONE ON YOUR NETWORK HAS FULL ACCESS*; footer *OPEN WHILE A SESSION RUNS* · *THE INSTALLER CLOSES IT* | BACK · **CLOSE NOW** |
+| **In use** | *OPEN* (amber) · *IN USE · CLOSES WHEN THE SESSION ENDS*. The vendor's telnetd is still held by a session, usually the installer that started this build. | BACK · **CLOSE NOW** |
+| **As stock** | *NOT MANAGED* · *READ-ONLY MODE · TELNET IS LEFT ALONE* (read-only mode, a test root, `MERAKIPLUS_NOREMOTE=1`) | BACK |
+
+**Rules.**
+
+- **OPEN** starts `telnetd -F -l /bin/sh` (busybox, a clean environment) and shows the toast *REMOTE ACCESS OPEN ·
+  15 MIN*. If another telnetd is still held by a session, nothing is started, and the view shows *IN USE*.
+- **At the deadline**, the server is stopped. If a session is connected then, one more minute is added at a time, up to
+  1 hour after OPEN.
+- **CLOSE NOW** stops every telnetd at once, including any session in progress.
+- **The installer** leaves `/tmp/merakiplus_remote.close` behind after an install. The window then closes as soon as no
+  session is connected.
+- **The window survives** a reload into a new release and a restart (`/tmp/merakiplus_remote`). It does not survive a
+  power cycle; after one, telnet is closed again.
+- **When Meraki+ exits in order**, it starts the vendor's `telnetd -l sh` again if none is running. The launcher does
+  the same before it starts the stock UI.
+
+Self-test section *remote access*: the start-up stop and the late `/etc/profile` copy, a held session, the row and the
+view, OPEN, the deadline, the extension and the cap, the close request, a reload, CLOSE NOW, IN USE, the restore, and
+*AS STOCK*, with the layout checked in both languages. Previews 176–179.
