@@ -11,10 +11,8 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
 - Buttons clear of rings and chart
 - Flow in g/s, target ratio shown
 - Cleaning steps now illustrated
-- Red STOP in cleaning too
-- START on a page: one tap
-- Pull down for SYSTEM
-- Swipes follow your finger
+- Pull down from the top for SYSTEM
+- Swipes follow; START is one tap
 - No READY or HEATING tag
 ### Changed
 - **STOP / HOLD STEAM while something runs** sit in the action dock, the gauge's open bottom (y 392..432; one pill
@@ -46,6 +44,62 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
 - **Illustration format:** `src/illus/*.ill`, small text vector files (fills, round strokes, arcs, animation groups) in the
   UI's colour roles, drawn by the UI's own anti-aliasing; `tools/gen_illus_h.py` builds `src/merakiplus_illus.h`
   (`--check` verifies it is current).
+
+## Unreleased — brew temperature like the stock UI
+**Brew temperature like the stock UI: the same number, the same range.**
+**Hardware status:** verified on a Gen 1, 230 V machine (stock 1.1.1-69, controller V5.1.4): Meraki+ and the stock UI show
+the same brew temperature. Read from the stock display program (builds 1.1.1-69 and 1.1.1-70); a 120 V owner's machine on
+1.1.1-70 agrees (a stored 830 that the stock UI shows as 88 °C).
+### On the machine
+- Brew temp reads like the stock UI
+- Your brew temp now reads 5 higher
+- Same heat in the cup as before
+- Stock 85-89 no longer blocks starts
+- Above 96: pick a new brew temp
+
+### Brew temperature
+**BREW TEMP is now shown and limited exactly like the stock UI. Nothing changes in the cup for a value both accept.**
+Details: [docs/ui-guide.md](docs/ui-guide.md) §4.1, [docs/dev/PARITY.md](docs/dev/PARITY.md) (setting 4).
+#### Fixed
+- **The number.** The stock UI stores the brew temperature 5.0 °C below what it shows (it stores roller × 10 − 50 and
+  shows the stored value + 5.0 °C). Meraki+ showed the stored value, so the same setting read 5 °C lower than on the
+  stock UI: the stock default was *87.0°* in Meraki+ and 92 °C on stock. Meraki+ now adds the 5.0 °C wherever the set
+  temperature is shown: the BREW TEMP row and editor, *BREWS AT 92.0°* / *HEATING TO 99.5° · BREWS AT 92.0°* on HOME, and
+  BREW TEMP in the shot result. Your stored value and what the controller gets do not change — only the number does.
+  Measured temperatures (boiler, group) are unchanged.
+- **The range.** The stock roller is 85–96 °C, which is 800..910 stored. Meraki+ accepted 850..960. A stock setting of
+  85–89 °C was therefore reported as *CONFIG OUT OF SPEC* and blocked every start until it was raised (reported by an owner
+  on stock 1.1.1-70; it happens on 1.1.1-69 too). It is now accepted and shown as on stock.
+- **The top end.** 92.0–96.0 in Meraki+ up to v6.27 sent 920..960 to the controller — up to 5 °C hotter than the stock
+  brew-temperature page can set. BREW TEMP now ends at 96.0 = 910. **If you had saved 92.0 or more in an earlier version,**
+  the row is *OUT OF SPEC* after the update and starts are blocked until you open BREW TEMP and pick a value (96.0 is the
+  highest; your old 92.0 is now called 97.0 and is no longer offered).
+#### Changed
+- **CoffeeSense tags:** a tag's temperature is the number BREW TEMP shows, so the bean card says *18.8 G → 36 G · 93°*
+  without the *(SET 88.0°)* it used to add. Tags from 85 to 96 °C are applied (before: 90 to 101); a tag above 96 °C is
+  shown but its temperature is not set.
+- No frame, write band or guard changed. The frame policy's range for word 11 follows the setting (800..910).
+#### Tests
+- UI self-test **745 / 0** in English and Danish (merged with the shot-time change below); `sim/selftest.py` 208 / 0; all
+  81 end-to-end scenarios pass; the
+  settings matrix scenario regenerated from the corrected `sim/fixtures/parity_spec.json`.
+- On the machine (Gen 1, 230 V, stock `1.1.1-69`, controller `V5.1.4`): BREW TEMP, HOME, the shot result and the stock
+  UI all show the same brew temperature.
+
+## Unreleased — shot time while brewing
+**While brewing, the big number is the shot time.** Display only: no new frame, no new string. Built on v6.27. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) (HOME per phase).
+### On the machine
+- Brewing: shot time is the big number
+### Changed
+- **Brewing shows the shot time as the hero** ([#37](https://github.com/thomasgrastein/merakitech-plus/issues/37)): during
+  pre-infusion and extraction the big number is the time since the brew start (*TIME* / *TID*, in S). The weight stops the
+  shot by itself (*STOPS AT 36.0 G* stays as the sub-line), so it moves to the first stat field: WEIGHT · ≈BAR · FLOW (with
+  steam on top: WEIGHT · ≈BAR · MILK). The gauge, the inner weight/target ring and the chart are unchanged. When the shot
+  ends, the yield is the hero again (DONE and the shot result). Grind and hot water keep the weight as the hero.
+### Tests
+- Issue #37: two new self-test checks (time hero + WEIGHT stat during pre-infusion and extraction, not during grind / water;
+  the yield is back at DONE / on the result); the concurrent-steam, dead band and signed-tare checks read the brew weight
+  from the WEIGHT stat field.
 
 ## [6.27] — 2026-12-09
 **Boilers that show when they are ready, the back-flush cleaning cycle with a monthly reminder, the net weight for
