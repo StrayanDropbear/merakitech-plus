@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """merakiplus.py — install / revert / inspect Meraki+ on a MerakiTech Gen1/Gen2 display.
 
-Normally used through ./install.sh and ./revert.sh. Python 3.8+, standard library only.
+Normally used through ./install.sh and ./revert.sh (Windows: install.cmd / revert.cmd), or as the one-file
+merakiplus-installer.pyz of a release (tools/make_pyz.py). Python 3.8+, standard library only.
+Without arguments it runs in guided mode: it finds the display and asks what to do (for a double-click).
 
     merakiplus.py status  --ip ADDR            read-only overview (safe)
     merakiplus.py scan                          find the display on your /24 (telnet fingerprint)
@@ -57,9 +59,11 @@ import os
 import pathlib
 import random
 import re
+import shutil
 import socket
 import sys
 import tempfile
+import textwrap
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -68,6 +72,20 @@ VERSION = "6.27"
 REPO = "thomasgrastein/merakitech-plus"
 RAW_BASE = "https://raw.githubusercontent.com/" + REPO + "/{ref}/bin/{name}"
 RAW_AUDIO = "https://raw.githubusercontent.com/" + REPO + "/{ref}/audio/{name}"
+# Running from merakiplus-installer.pyz (tools/make_pyz.py) instead of a git clone: there is no local bin/ then (the
+# files come from the v<VERSION> tag, as in a standalone install.sh), the log goes next to the .pyz, and the hints
+# name the .pyz.
+ZIPAPP = pathlib.Path(__file__).parent.is_file()
+
+
+def run_cmd(cmd):
+    """How the user runs `cmd` (install / revert / status) where they started this installer — for hints."""
+    py = "py" if os.name == "nt" else "python3"
+    if ZIPAPP:
+        return f"{py} {pathlib.Path(__file__).parent.name} {cmd}"
+    if cmd == "status":
+        return f"{py} " + os.path.join("tools", "merakiplus.py") + " status"
+    return f".\\{cmd}.cmd" if os.name == "nt" else f"./{cmd}.sh"
 
 # md5 of the shipped device binaries in bin/ (kept in sync with bin/MD5SUMS by CI).
 BIN_MD5 = {
@@ -188,7 +206,7 @@ def legacy_migrate(dev, o, st, rewrite_guard):
     lg = st["legacy"]
     if not lg["dir"] and not (lg["guard"] and rewrite_guard):
         return False
-    o.step(f"Migrating an install from before the rename ({LEGACY_DIR} -> {OURDIR})")
+    o.step(f"Migrating an install from before the rename ({LEGACY_DIR} -> {OURDIR})", brief="Updating an older Meraki+ install")
     if lg["dir"]:
         old, new = dev.d(LEGACY_DIR), dev.d(OURDIR)
         if not dev.exists(OURDIR):
@@ -227,7 +245,7 @@ def legacy_migrate(dev, o, st, rewrite_guard):
         new_sh = "".join(out).encode("utf-8", "surrogateescape")
         dev.push(new_sh, DEMO_SH, mode="755")
         if not dev.dry and dev.read(DEMO_SH) != new_sh:
-            raise Abort("demo.sh read-back differs from what was written — run ./revert.sh now")
+            raise Abort(f"demo.sh read-back differs from what was written — run {run_cmd('revert')} now")
         o.ok("demo.sh: the old guard line now points at " + BOOTDIR)
     return True
 # END legacy-compat
@@ -248,28 +266,53 @@ def sha256b(b):
 
 
 # ============================================================ console helpers
+def width():
+    """Usable text width: the window, at most 80 columns (comfortable to read), at least 40."""
+    return max(40, min(shutil.get_terminal_size((80, 24)).columns - 1, 80))
+
+
+def fit(text):
+    """Wrap each line of `text` to width(), keeping its indent (a terminal would break it anywhere)."""
+    out = []
+    for ln in text.split("\n"):
+        ind = ln[:len(ln) - len(ln.lstrip())]
+        tag = re.match(r"\[[^\]]{1,8}\]\s+", ln.lstrip())            # "[!]  " / "[3/8] ": wrapped lines go under the text
+        out.append(textwrap.fill(ln.strip(), width(), initial_indent=ind,
+                                 subsequent_indent=ind + " " * (len(tag.group(0)) if tag else 0),
+                                 break_long_words=False, break_on_hyphens=False) if ln.strip() else "")
+    return "\n".join(out)
+
+
 class Out:
-    def __init__(self, logfile=None, verbose=False):
+    """Console + log. brief (guided mode, --brief): the console gets only the plain-language lines (steps, warnings,
+    questions, the result); every detail still goes to the log."""
+    def __init__(self, logfile=None, verbose=False, brief=False):
         self.logf = open(logfile, "a", encoding="utf-8") if logfile else None
-        self.verbose = verbose
+        self.verbose, self.brief = verbose, brief
 
     def _log(self, s):
         if self.logf:
             self.logf.write(datetime.datetime.now().strftime("%H:%M:%S ") + s + "\n")
             self.logf.flush()
 
-    def say(self, s=""):
-        print(s, flush=True)
+    def say(self, s="", brief=None):
+        """brief: what brief mode shows instead — None: nothing (log only), True: the same line, a str: that line.
+        Brief lines are wrapped to the window (a terminal wraps them anywhere otherwise)."""
+        show = brief if self.brief and brief is not True else s
+        if show is not None:
+            print(fit(show) if self.brief else show, flush=True)
         self._log(s)
 
-    def step(self, s):
-        self.say("\n==> " + s)
+    def step(self, s, brief=None):
+        """s: "3/8 Technical title"; brief: the same step in plain words (brief mode: "  [3/8] Plain words")."""
+        num = s.split(" ", 1)[0]
+        self.say("\n==> " + s, brief=None if not brief else f"  [{num}] {brief}" if "/" in num else f"  {brief}")
 
     def ok(self, s):
         self.say("  [ok] " + s)
 
     def warn(self, s):
-        self.say("  [!]  " + s)
+        self.say("  [!]  " + s, brief=True)
 
     def debug(self, s):
         self._log(s)
@@ -277,9 +320,14 @@ class Out:
             print("      " + s.replace("\n", "\n      "), flush=True)
 
 
+GUIDED_KEYS = None          # guided mode: True/False (arrow keys or not) — confirm() asks with a menu then
+
+
 def confirm(question, assume_yes):
     if assume_yes:
         return True
+    if GUIDED_KEYS is not None:
+        return choose(question.strip(), ["Yes, go ahead", "No, stop here"], GUIDED_KEYS) == 0
     try:
         tty = sys.stdin if sys.stdin.isatty() else open("/dev/tty")
     except OSError:
@@ -333,7 +381,7 @@ class Device:
             self.sock = socket.create_connection((self.host, self.port), timeout=8)
         except OSError as e:
             raise Abort(f"Cannot reach {self.host}:{self.port} ({e}). Is the machine on, on the same "
-                        f"network, and is the IP right? Try: ./install.sh --scan")
+                        f"network, and is the IP right? Try: {run_cmd('install')} --scan")
         self.sock.settimeout(0.4)
         banner, t0 = b"", time.time()
         while time.time() - t0 < 1.2:
@@ -557,7 +605,7 @@ class Device:
             raise Abort(f"Copy to {tmp} has md5 {got}, expected {want_md5}; {dest} left untouched.")
         self.sh(f"mv -f {tmp} {self.d(dest)} && sync")
         if self.md5(dest) != want_md5:
-            raise Abort(f"{dest} has the wrong md5 after rename — run revert.sh.")
+            raise Abort(f"{dest} has the wrong md5 after rename — run {run_cmd('revert')}.")
 
 
 # ============================================================ binaries
@@ -573,7 +621,8 @@ def get_binary(name, args, out, sub="bin"):
     cands = []
     if getattr(args, "bin_dir", None):                           # a downloaded release: binaries + WAVs side by side
         cands.append(pathlib.Path(args.bin_dir) / name)
-    cands.append(repo_root() / sub / name)
+    if not ZIPAPP:
+        cands.append(repo_root() / sub / name)
     for p in cands:
         if p.is_file():
             data = p.read_bytes()
@@ -1133,7 +1182,7 @@ def print_status(o, st):
         o.say("  vendor update      : DETECTED")
         for t in st["vendor"]:
             o.say("    - " + t)
-        o.say("    -> run ./install.sh again with the options you used before (--persist / --gesture);")
+        o.say(f"    -> run {run_cmd('install')} again with the options you used before (--persist / --gesture);")
         o.say("       backups and settings are kept. Block the vendor update server in your router to avoid repeats.")
     else:
         o.say("  vendor update      : no traces")
@@ -1224,7 +1273,9 @@ def activate_meraki(dev, o, st, want_md5, want_exe, reload_wait):
         return None
     if reloadable:
         pid = procs[0][0]
-        o.say(f"  exec-reload: the running Meraki+ (pid {pid}) restarts itself into the new release as soon as the machine")
+        o.say(f"  exec-reload: the running Meraki+ (pid {pid}) restarts itself into the new release as soon as the machine",
+              brief=f"  Meraki+ switches to the new version as soon as the machine is idle on its home screen (up to "
+                    f"{reload_wait} s) …")
         o.say("  is idle on HOME (same PID — the watchdog never sees a gap; never during an activity)")
         dev.w(f"touch {dev.d(RELOAD)}")
         t_end = time.time() + reload_wait
@@ -1237,7 +1288,7 @@ def activate_meraki(dev, o, st, want_md5, want_exe, reload_wait):
             time.sleep(1)
         if live_exe(dev, pid):
             o.warn(f"Meraki+ did not restart within {reload_wait} s — the machine is busy or not on HOME.")
-            o.say("  The new version starts by itself when the machine is idle on HOME, or at the next power-on.")
+            o.say("  The new version starts by itself when the machine is idle on HOME, or at the next power-on.", brief=True)
             return None
         o.warn("the running Meraki+ ended instead of reloading — waiting for the watchdog")
         pid, _ = find_new(dev, is_b_family, [pid], 15)
@@ -1263,7 +1314,7 @@ def health_fail(why, ip, trial_note=""):
     raise Abort(f"HEALTH CHECK FAILED: {why}\n"
                 + (f"  {trial_note}\n" if trial_note else "") +
                 f"  Go back to the stock UI now:\n"
-                f"      ./revert.sh --ip {ip}\n"
+                f"      {run_cmd('revert')} --ip {ip}\n"
                 f"  and please open an issue with the log file.")
 
 
@@ -1273,7 +1324,7 @@ def verify_running(dev, o, pid, want_md5, want_exe, ip, trial_note=""):
         health_fail(f"Meraki+ (pid {pid}) stopped right after it was started", ip, trial_note)
     if exe != want_exe:
         raise Abort(f"pid {pid} runs {exe}, not {want_exe} (the launcher chose another release — see "
-                    f"./install.sh status and {OTA_LOG})")
+                    f"{run_cmd('status')} and {OTA_LOG})")
     live = dev.md5(f"/proc/{pid}/exe")
     if live != want_md5:
         raise Abort(f"The running binary has md5 {live}, expected {want_md5}")
@@ -1315,7 +1366,8 @@ def health_check(dev, o, pid, seconds, ip, trial_note=""):
         health_fail(why, ip, trial_note)
     limit = seconds + (30 if seconds >= 20 else 3)
     o.say(f"  health check: waiting up to {limit} s for Meraki+ (pid {pid}) to report healthy "
-          f"(running, controller answering) …")
+          f"(running, controller answering) …",
+          brief=f"  Waiting until Meraki+ runs and talks to the coffee machine (up to {limit} s) …")
     boot = dev.sh(f"cat {dev.d(BOOT_ID)} 2>/dev/null; true", check=False)[1].strip()
     t0, step = time.time(), (5 if seconds >= 20 else 1)
     while True:
@@ -1346,14 +1398,14 @@ def health_check(dev, o, pid, seconds, ip, trial_note=""):
 
 # ============================================================ install
 def cmd_install(dev, o, args):
-    o.step("1/8 Checking the display (read-only)")
+    o.step("1/8 Checking the display (read-only)", brief="Checking the display")
     st = inspect(dev)
     print_status(o, st)
     require_device(st)
     if not st["procs"]:
         o.warn("no UI process running right now (the watchdog usually restarts one within a second)")
 
-    o.step("2/8 Getting and verifying the Meraki+ files")
+    o.step("2/8 Getting and verifying the Meraki+ files", brief="Getting the Meraki+ files and checking their signature")
     merakiplus = get_binary("merakiplus", args, o)
     check_arm_elf(merakiplus, "merakiplus")
     want = BIN_MD5["merakiplus"]
@@ -1386,8 +1438,10 @@ def cmd_install(dev, o, args):
     if st["b_free_kb"] is not None and st["b_free_kb"] < need_kb:
         raise Abort(f"Only {st['b_free_kb']} KB free on /new_customer — need about {need_kb} KB. Nothing was changed.")
 
-    o.say("")
-    o.say("  Meraki+ will replace the display's touch UI. The coffee machine's own controller is not")
+    o.say("", brief=True)
+    o.say("  Meraki+ will replace the display's touch UI. The coffee machine's own controller is not",
+          brief="  Meraki+ replaces the display's touch screen program; the coffee machine itself is not changed. "
+                "Make sure the machine is idle: not brewing, steaming, grinding or dispensing water.")
     o.say("  changed. Make sure the machine is IDLE: not brewing, steaming, grinding or dispensing water.")
     if not dev.dry and not confirm("  Machine is idle and you accept the risks described in the README?", args.yes):
         raise Abort("Cancelled by user. Nothing was changed.")
@@ -1405,7 +1459,7 @@ def cmd_install(dev, o, args):
             o.ok("old builds removed")
         else:
             o.say(f"  {len(st['stray'])} old Meraki+ build(s) in {OURDIR} kept (see status; safe to delete by hand)")
-    o.step("3/8 Backups (only taken once; never overwritten)")
+    o.step("3/8 Backups (only taken once; never overwritten)", brief="Backing up the original program")
     dev.w(f"mkdir -p {dev.d(BOOTDIR)}")
     if st["bak_b"] or st["bak_b_absent"]:
         o.ok("slot-B backup already exists — kept as is")
@@ -1443,14 +1497,14 @@ def cmd_install(dev, o, args):
         o.ok("boot state recorded (used by revert and by vendor-update detection)")
 
 
-    o.step(f"4/8 Release directory {REL_DIR}/{rel}")
+    o.step(f"4/8 Release directory {REL_DIR}/{rel}", brief="Copying Meraki+ to the display")
     ota = dict(st["ota"])
     if not ota:
         old = migrate_flat(dev, o, st, rel)
         ota = {"current": old, "previous": "", "pending": "", "tries": "0", "last": ""}
     install_release(dev, o, rel, files, man)
 
-    o.step("5/8 The launcher (/new_customer/demo_v9) and the release state")
+    o.step("5/8 The launcher (/new_customer/demo_v9) and the release state", brief="Setting up how Meraki+ is started")
     new_ota = dict(ota)
     if ota.get("current") == rel and not ota.get("pending"):
         o.ok(f"{rel} is already the committed release")
@@ -1471,7 +1525,7 @@ def cmd_install(dev, o, args):
         dev.w(f"rm -f {dev.d(STAGE)} && sync")
         o.ok(f"{STAGE} removed (replaced by the release directory)")
 
-    o.step("6/8 Optional parts")
+    o.step("6/8 Optional parts", brief="Applying your choices")
     if extra:
         install_switcher(dev, o, st, extra)
     if args.gesture:
@@ -1483,20 +1537,20 @@ def cmd_install(dev, o, args):
             o.ok("boot flag already set: Meraki+ starts at every boot")
         else:
             dev.w(f"touch {dev.d(FLAG)} && sync")
-            o.ok("boot flag set: Meraki+ starts at every boot (undo: ./revert.sh, or BOOT-UI in Meraki+ settings)")
+            o.ok(f"boot flag set: Meraki+ starts at every boot (undo: {run_cmd('revert')}, or BOOT-UI in Meraki+ settings)")
     elif st["flag"]:
         o.warn("the boot flag was ALREADY set before this install, so the machine boots slot B = Meraki+")
     else:
         o.say("  --persist not given: after a power cycle the machine starts the stock UI again")
 
-    o.step("7/8 Activating Meraki+ now (no reboot)")
+    o.step("7/8 Activating Meraki+ now (no reboot)", brief="Starting Meraki+")
     if args.no_activate:
         o.say("  --no-activate given: the new version starts at the next power-on (or the next start of the launcher)")
         pid = None
     else:
         pid = activate_meraki(dev, o, inspect(dev) if not dev.dry else st, want, rel_exe, args.reload_wait)
 
-    o.step("8/8 Verifying")
+    o.step("8/8 Verifying", brief="Checking that Meraki+ runs")
     prev = new_ota.get("current") or "the stock UI"
     trial_note = (f"Meraki+ {VERSION} stays on TRIAL: if it never becomes healthy, the launcher goes back to {prev} "
                   f"by itself after 3 failed starts." if new_ota.get("pending") == rel else "")
@@ -1505,7 +1559,7 @@ def cmd_install(dev, o, args):
             raise Abort("slot B does not hold the launcher (md5 changed unexpectedly)")
         for n, b in files:
             if dev.md5(f"{REL_DIR}/{rel}/{n}") != md5b(b):
-                raise Abort(f"{REL_DIR}/{rel}/{n} has the wrong md5 — run ./revert.sh")
+                raise Abort(f"{REL_DIR}/{rel}/{n} has the wrong md5 — run {run_cmd('revert')}")
         if dev.md5(A_EXE) != st["a_md5"]:
             raise Abort("slot A binary changed — this must never happen; please open an issue")
         o.ok("slot A untouched; launcher and release directory verified")
@@ -1513,12 +1567,14 @@ def cmd_install(dev, o, args):
         verify_running(dev, o, pid, want, rel_exe, args.ip, trial_note)
         health_check(dev, o, pid, args.health_seconds, args.ip, trial_note)
         commit_release(dev, o, rel)
-    o.say("")
-    o.say(f"Done. Meraki+ {VERSION} is " + ("installed (dry-run: nothing was changed)" if dev.dry else
-          "healthy and running" if pid else
-          "installed as a trial; it starts by itself (idle HOME, or the next power-on)") + ".")
-    o.say("  Check on the screen: the gear on HOME -> SYSTEM shows 'MERAKI+ V" + VERSION + "' under its title.")
-    o.say(f"  Undo everything:     ./revert.sh --ip {args.ip}")
+    o.say("", brief=True)
+    done = f"Done. Meraki+ {VERSION} is " + ("installed (dry-run: nothing was changed)" if dev.dry else
+                                            "healthy and running" if pid else
+                                            "installed as a trial; it starts by itself (idle HOME, or the next power-on)") + "."
+    o.say(done, brief="  " + done)
+    o.say("  Check on the screen: the gear on HOME -> SYSTEM shows 'MERAKI+ V" + VERSION + "' under its title.", brief=True)
+    o.say(f"  Undo everything:     {run_cmd('revert')} --ip {args.ip}",
+          brief="  To remove it again: run this installer and choose 'Remove Meraki+'.")
 
 
 def install_release(dev, o, name, files, man, src=None):
@@ -1603,7 +1659,7 @@ def install_launcher(dev, o, st, boot):
             o.ok("launcher selftest on the display: " + out.strip().splitlines()[-1])
     dev.w(f"mv -f {dev.d(LAUNCHER_NEW)} {dev.d(B_EXE)} && sync")
     if not dev.dry and dev.md5(B_EXE) != want:
-        raise Abort(f"{B_EXE} has the wrong md5 after the rename — run ./revert.sh")
+        raise Abort(f"{B_EXE} has the wrong md5 after the rename — run {run_cmd('revert')}")
     o.ok(f"{B_EXE} is now the launcher (md5 {want}); the previous program in slot B is in the backups")
 
 
@@ -1669,15 +1725,16 @@ def install_guard(dev, o):
     if not dev.dry:
         back = dev.read(DEMO_SH)
         if back != new:
-            raise Abort("demo.sh read-back differs from what was written — run ./revert.sh now")
+            raise Abort(f"demo.sh read-back differs from what was written — run {run_cmd('revert')} now")
     o.ok("demo.sh: one guard line added (starts the gesture switcher at boot)")
-    o.say("  note: the gesture becomes active from the next power-on (the switcher and the touch-grab")
+    o.say("  note: the gesture becomes active from the next power-on (the switcher and the touch-grab",
+          brief="  The gesture works from the next time the machine is switched on.")
     o.say("        shim for the stock UI are started by demo.sh at boot)")
 
 
 # ============================================================ revert
 def cmd_revert(dev, o, args):
-    o.step("1/6 Checking the display (read-only)")
+    o.step("1/6 Checking the display (read-only)", brief="Checking the display")
     st = inspect(dev)
     print_status(o, st)
     require_device(st)
@@ -1685,7 +1742,7 @@ def cmd_revert(dev, o, args):
                and not any(is_b_family(e) for _, e in st["procs"]) and not st["state"]
                and not st["rels"] and not st["ota"] and not st["launcher"])
     if nothing and not args.purge:
-        o.say("\nMeraki+ is not installed here — nothing to revert.")
+        o.say("\nMeraki+ is not installed here — nothing to revert.", brief="\n  Meraki+ is not installed here — nothing to remove.")
         return
     if not dev.dry and not confirm("  Revert this display to the stock UI now?", args.yes):
         raise Abort("Cancelled by user. Nothing was changed.")
@@ -1695,7 +1752,7 @@ def cmd_revert(dev, o, args):
     def at(path):         # --dry-run: a pending migration has not moved the file yet
         return legacy_path(path) if dev.dry and st["legacy"]["dir"] and not dev.exists(path) else path
 
-    o.step("2/6 Switching the running UI back to stock (no reboot)")
+    o.step("2/6 Switching the running UI back to stock (no reboot)", brief="Switching back to the original screen")
     running_ours = [p for p, e in st["procs"] if (e == B_EXE and st["b_ours"]) or (is_b_family(e) and e != B_EXE)]
     if running_ours:
         if dev.dry:
@@ -1706,7 +1763,7 @@ def cmd_revert(dev, o, args):
     else:
         o.ok("Meraki+ is not the running UI")
 
-    o.step("3/6 Restoring /customer/demo.sh")
+    o.step("3/6 Restoring /customer/demo.sh", brief="Restoring the original start script")
     if st["guard_lines"]:
         cur = dev.read(DEMO_SH)
         stripped = b"".join(l for l in cur.splitlines(keepends=True)
@@ -1723,13 +1780,13 @@ def cmd_revert(dev, o, args):
     else:
         o.ok("demo.sh has no Meraki+ line")
 
-    o.step("4/6 Removing the gesture switcher")
+    o.step("4/6 Removing the gesture switcher", brief="Removing the gesture")
     if st["switcher_pids"]:
         dev.w("kill " + " ".join(map(str, st["switcher_pids"])) + " 2>/dev/null; true")
     dev.w(f"rm -f {dev.d(SWITCHER)} {dev.d(SHIM)} {dev.d(BOOTDIR + '/tinj_hold')} {dev.d(BOOTDIR + '/fbpage')}; sync")
     o.ok("switcher stopped and removed (if it was there)")
 
-    o.step("5/6 Restoring slot B and the boot flag")
+    o.step("5/6 Restoring slot B and the boot flag", brief="Restoring the original program")
     restored_vendor = False
     if st["bak_b"]:
         bmd5 = dev.md5(at(BAK_B))
@@ -1762,9 +1819,9 @@ def cmd_revert(dev, o, args):
               f"the sound player were removed")
     dev.w(f"rm -f {dev.d(HMARK)} {dev.d(RELOAD)} {dev.d(LAUNCH_VOL)}")
 
-    o.step("6/6 Verifying")
+    o.step("6/6 Verifying", brief="Checking the result")
     if dev.dry:
-        o.say("\nDry-run finished: nothing was changed.")
+        o.say("\nDry-run finished: nothing was changed.", brief=True)
         return
     end = inspect(dev)
     print_status(o, end)
@@ -1774,7 +1831,8 @@ def cmd_revert(dev, o, args):
         raise Abort("demo.sh / switcher not fully removed — see the status above")
     if any((e == B_EXE and end["b_ours"]) or (is_b_family(e) and e != B_EXE) for _, e in end["procs"]):
         raise Abort("Meraki+ is still running")
-    o.say("\nDone. The display runs the stock UI; Meraki+ is removed.")
+    o.say("\nDone. The display runs the stock UI; Meraki+ is removed.",
+          brief="\n  Done. Meraki+ is removed; the display shows the original screen again.")
 
 
 # ============================================================ scan / status
@@ -1787,35 +1845,43 @@ def local_ipv4():
         s.close()
 
 
-def cmd_scan(o, args):
-    net = ipaddress.ip_network(args.subnet, strict=False) if args.subnet else \
-        ipaddress.ip_network(local_ipv4() + "/24", strict=False)
-    o.say(f"Scanning {net} for an open telnet port (23) …")
+def local_net(subnet=None):
+    return ipaddress.ip_network(subnet or local_ipv4() + "/24", strict=False)
 
-    def probe(ip):
-        try:
-            socket.create_connection((str(ip), 23), timeout=0.6).close()
-            return str(ip)
-        except OSError:
-            return None
-    with ThreadPoolExecutor(64) as ex:
-        hits = [h for h in ex.map(probe, net.hosts()) if h]
-    found = []
-    for ip in hits:
-        dev = Device(ip, 23, Out())
-        try:
-            dev.connect()
-            st_fp = dev.sh(f"[ -f {A_EXE} ] && [ -f {DEMO_SH} ] && [ -d {B_DIR} ] && echo FP_OK", timeout=8,
-                           check=False)[1]
-            if "FP_OK" in st_fp:
-                found.append(ip)
-                o.say(f"  {ip}: MerakiTech/Sanbon display")
-            else:
-                o.say(f"  {ip}: telnet, but not a MerakiTech display")
-        except Abort:
-            o.say(f"  {ip}: telnet, no usable shell")
-        finally:
-            dev.close()
+
+def probe_display(ip, port=23, timeout=4.0):
+    """'ok' = a MerakiTech display, 'other' = telnet but something else, 'noshell' = telnet without a usable shell,
+    None = no answer. The timeout is generous: a display on Wi-Fi in power save can take seconds to answer."""
+    try:
+        socket.create_connection((ip, port), timeout=timeout).close()
+    except OSError:
+        return None
+    dev = Device(ip, port, Out())
+    try:
+        dev.connect()
+        fp = dev.sh(f"[ -f {A_EXE} ] && [ -f {DEMO_SH} ] && [ -d {B_DIR} ] && echo FP_OK", timeout=8, check=False)[1]
+        return "ok" if "FP_OK" in fp else "other"
+    except Abort:
+        return "noshell"
+    finally:
+        dev.close()
+
+
+def find_displays(net):
+    """Every address in `net` that answers on port 23 -> probe_display's verdict (parallel; up to ~10 s)."""
+    hosts = [str(h) for h in net.hosts()]
+    with ThreadPoolExecutor(128) as ex:          # 128, not 254: macOS allows 256 open files by default
+        return {ip: r for ip, r in zip(hosts, ex.map(probe_display, hosts)) if r}
+
+
+def cmd_scan(o, args):
+    net = local_net(args.subnet)
+    o.say(f"Scanning {net} for an open telnet port (23), up to 10 s …")
+    hits = find_displays(net)
+    for ip, r in hits.items():
+        o.say(f"  {ip}: " + {"ok": "MerakiTech/Sanbon display", "other": "telnet, but not a MerakiTech display",
+                             "noshell": "telnet, no usable shell"}[r])
+    found = [ip for ip, r in hits.items() if r == "ok"]
     if not found:
         raise Abort("No display found. Is the machine switched on and on the same Wi-Fi/LAN?")
     return found
@@ -1833,7 +1899,221 @@ def resolve_ip(o, args):
     raise Abort("Give the display's address with --ip ADDR (or use --scan).")
 
 
+def print_summary(o, st, ip):
+    """status in plain words (guided mode); the full table is `status` without --brief."""
+    ours = [e for _, e in st["procs"] if (e == B_EXE and st["b_ours"]) or (is_b_family(e) and e != B_EXE)]
+    ver = st["ota"].get("current", "").split("-")[0]
+    installed = bool(ver or st["b_ours"] or st["launcher"])
+    o.say("", brief=True)
+    o.say("  Display          : " + ("a MerakiTech display" if st["fingerprint"] else "NOT a MerakiTech display"), brief=True)
+    o.say("  Meraki+          : " + (f"installed (version {ver})" if ver else "installed" if installed else
+                                    "not installed"), brief=True)
+    o.say("  On the screen now: " + ("Meraki+" if ours else "the original screen" if st["procs"] else
+                                    "nothing (it restarts within seconds)"), brief=True)
+    o.say("  At power-on      : " + ("Meraki+ starts" if st["flag"] else "the original screen starts"), brief=True)
+    o.say("  Gesture          : " + ("installed" if st["guard_lines"] else "not installed"), brief=True)
+    if st["vendor"]:
+        o.warn("the manufacturer updated the display — install Meraki+ again (your settings are kept)")
+
+
+# ============================================================ guided mode (no arguments: a double-click)
+def ask(question, default=""):
+    """One typed answer; `default` when the user just presses Enter."""
+    return input(question).strip() or default
+
+
+def keys_work():
+    """Arrow keys can be read here: a real terminal (Windows console, or a POSIX tty with termios)."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()) or os.environ.get("TERM") == "dumb":
+        return False
+    try:
+        if os.name == "nt":
+            import msvcrt  # noqa: F401
+        else:
+            import termios  # noqa: F401
+            import tty  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def read_key():
+    """One key press: 'up', 'down', 'enter', or the character. Ctrl+C -> KeyboardInterrupt, Ctrl+D -> EOFError."""
+    if os.name == "nt":
+        import msvcrt
+        c = msvcrt.getwch()
+        if c in ("\x00", "\xe0"):                                # arrow keys come as two characters
+            return {"H": "up", "P": "down"}.get(msvcrt.getwch(), "")
+    else:
+        import select
+        import termios
+        import tty
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+        try:
+            tty.setraw(fd)
+            c = os.read(fd, 1).decode(errors="replace")
+            if c == "\x1b":                                      # an escape sequence: the rest is already there
+                seq = ""
+                while len(seq) < 8 and select.select([fd], [], [], 0.05)[0]:
+                    seq += os.read(fd, 1).decode(errors="replace")
+                return {"[A": "up", "[B": "down", "OA": "up", "OB": "down"}.get(seq, "")
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    if c == "\x03":
+        raise KeyboardInterrupt
+    if c == "\x04":
+        raise EOFError
+    return "enter" if c in ("\r", "\n") else c
+
+
+def style(s, sgr, on):
+    """s in a terminal style (1 bold, 2 dim) when `on` (a real terminal); plain otherwise."""
+    return f"\x1b[{sgr}m{s}\x1b[0m" if on else s
+
+
+def choose(question, options, keys):
+    """The index of one of `options`. keys: arrow keys + Enter (or the number); otherwise a typed number.
+    An option is one line: wider than the window, it would break the redraw (it is cut to fit)."""
+    print()
+    print(style(fit("  " + question), "1", keys))
+    n = len(options)
+    options = [o if len(o) <= width() - 7 else o[:width() - 8] + "…" for o in options]
+    if not keys:
+        for i, opt in enumerate(options, 1):
+            print(f"    {i}  {opt}")
+        while True:
+            a = ask("  Type a number: ")
+            if a.isdigit() and 1 <= int(a) <= n:
+                return int(a) - 1
+    print(style("  (arrow keys and Enter, or the number)", "2", keys))
+    sel = 0
+
+    def draw(first=False):
+        out = "" if first else f"\x1b[{n}F"                     # back to the first option line
+        for i, opt in enumerate(options):
+            line = f"  {'>' if i == sel else ' '} {i + 1}  {opt}"
+            out += "\x1b[2K" + (f"\x1b[7m{line}\x1b[0m" if i == sel else line) + "\n"
+        sys.stdout.write(out)
+        sys.stdout.flush()
+    draw(True)
+    while True:
+        k = read_key()
+        if k in ("up", "down"):
+            sel = (sel + (1 if k == "down" else -1)) % n
+        elif k.isdigit() and 1 <= int(k) <= n:
+            sel = int(k) - 1
+            draw()
+            return sel
+        elif k == "enter":
+            return sel
+        else:
+            continue
+        draw()
+
+
+def guided_ip(keys):
+    """The display's address, the way the user chooses: type it (checked), or search the local network — only with
+    their consent, since that knocks on every address. Failing either, the same choice again. None = Quit."""
+    question = "How should the installer find your coffee machine?"
+    while True:
+        c = choose(question, ["Type its address (your router's app or web page lists it)",
+                              "Search this network for it (about 10 seconds)", "Quit"], keys)
+        question = "What now?"
+        if c == 2:
+            return None
+        if c == 0:
+            ip = ask("  Address (like 192.168.1.50): ")
+            try:
+                ip = str(ipaddress.IPv4Address(ip))
+            except ValueError:
+                print(f"  '{ip}' is not an address like 192.168.1.50.")
+                continue
+            print(f"  Checking {ip} …")
+            r = probe_display(ip)
+            if r == "ok":
+                print("  That is your coffee machine's display.")
+                return ip
+            print(fit({None: f"  No answer from {ip}. Check the address and that the machine is switched on.",
+                       "other": f"  {ip} answers, but it is not a MerakiTech display.",
+                       "noshell": f"  {ip} answers, but not like a MerakiTech display."}[r]))
+            continue
+        print("\n" + fit("  Looking for your coffee machine on this network (up to 10 seconds) …"))
+        try:
+            hits = find_displays(local_net())
+        except OSError as e:
+            print(fit(f"  Cannot search this network ({e})."))
+            hits = {}
+        found = [ip for ip, r in hits.items() if r == "ok"]
+        if len(found) == 1:
+            print(f"  Found it: {found[0]}")
+            return found[0]
+        if found:
+            i = choose("Found more than one. Which one is it?", found + ["None of these"], keys)
+            if i < len(found):
+                return found[i]
+        else:
+            print(fit("  Not found. Is the machine switched on and on the same Wi-Fi as this computer?"))
+
+
+def guided(extra=None, keys=None):
+    """No arguments — a double-click on merakiplus-installer.pyz or install.cmd: find the display (typed, or searched
+    for with the user's consent), show its state, then
+    a menu that comes back after every action until Quit. Each action is exactly what the options would do, with the
+    output in plain words (--brief; every detail is in the log); the installer still asks before it changes anything.
+    extra: {command: more options} (tests: the mock display); keys: arrow-key menus (default: when the terminal can do
+    them)."""
+    global GUIDED_KEYS
+    keys = keys_work() if keys is None else keys
+    GUIDED_KEYS, extra = keys, extra or {}
+    if os.name == "nt":
+        os.system("")                    # turns on the console's escape codes (the menu's highlight) on Windows 10+
+    rc = 0
+    try:
+        title = f"Meraki+ {VERSION} installer"
+        print("\n  " + style(title, "1", keys) + "\n  " + "─" * len(title) + "\n")
+        print("  Before you start, make sure the coffee machine is:")
+        print("    • switched on")
+        print("    • idle: not brewing, steaming, grinding or dispensing water")
+        print("    • on the same network (Wi-Fi) as this computer")
+        print(f"\n  You use Meraki+ at your own risk. Read more in the README:\n  https://github.com/{REPO}")
+        ip = guided_ip(keys)
+        if ip is None:
+            return 0
+        rc = main(["status", "--ip", ip, "--brief"] + extra.get("status", []))
+        while True:
+            c = choose("What do you want to do?", ["Install or update Meraki+", "Check the display again",
+                                                   "Remove Meraki+ (back to the original screen)", "Quit"], keys)
+            if c == 3:
+                return rc
+            cmd = ("install", "status", "revert")[c]
+            argv = [cmd, "--ip", ip]
+            if cmd == "install":
+                if choose("What should start when the machine is switched on? (With the original screen, you "
+                          "get Meraki+ with the gesture or by running this installer again.)",
+                          ["The original screen", "Meraki+"], keys) == 1:
+                    argv.append("--persist")
+                if choose("Add the gesture? With it, holding one finger still in the middle of the original screen "
+                          "for 5 seconds switches to Meraki+.", ["Yes", "No"], keys) == 0:
+                    argv.append("--gesture")
+            print("\n" + style(fit(f"  (The same as: {run_cmd(cmd)} {' '.join(argv[1:])})"), "2", keys) + "\n")
+            rc = main(argv + ["--brief"] + extra.get(cmd, []))
+    except (KeyboardInterrupt, EOFError):
+        print("\nCancelled.")
+        return 130
+    finally:
+        GUIDED_KEYS = None
+        if os.name == "nt":              # a double-click: the window would close with the result in it
+            try:
+                input("\nPress Enter to close this window.")
+            except (KeyboardInterrupt, EOFError):
+                pass
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if not argv:
+        return guided()
     ap = argparse.ArgumentParser(prog="merakiplus", description="Meraki+ installer for MerakiTech Gen1/Gen2 displays")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -1847,6 +2127,7 @@ def main(argv=None):
         p.add_argument("--verbose", "-v", action="store_true", help="print every device command")
         p.add_argument("--log", help="log file (default: logs/merakiplus-<time>.log)")
         p.add_argument("--test-prefix", help=argparse.SUPPRESS)      # mock device (tests/)
+        p.add_argument("--brief", action="store_true", help=argparse.SUPPRESS)   # guided mode: plain-language output
     p = sub.add_parser("install", help="install / update Meraki+ in slot B and start it")
     common(p)
     p.add_argument("--slot", default="B", choices=["B"], help="target slot (only B is supported)")
@@ -1884,9 +2165,10 @@ def main(argv=None):
 
     logfile = None
     if args.cmd in ("install", "revert"):
-        logfile = args.log or str(repo_root() / "logs" / datetime.datetime.now().strftime("merakiplus-%Y%m%d-%H%M%S.log"))
+        logdir = pathlib.Path(__file__).parent.parent / "merakiplus-logs" if ZIPAPP else repo_root() / "logs"
+        logfile = args.log or str(logdir / datetime.datetime.now().strftime("merakiplus-%Y%m%d-%H%M%S.log"))
         pathlib.Path(logfile).parent.mkdir(parents=True, exist_ok=True)
-    o = Out(logfile, getattr(args, "verbose", False))
+    o = Out(logfile, getattr(args, "verbose", False), getattr(args, "brief", False))
     dev = None
     try:
         if args.cmd == "scan":
@@ -1904,29 +2186,35 @@ def main(argv=None):
         dev = Device(ip, args.port, o, dry=args.dry_run, prefix=args.test_prefix or "")
         dev.connect()
         if args.cmd == "status":
-            print_status(o, inspect(dev))
+            if args.brief:
+                print_summary(o, inspect(dev), ip)
+            else:
+                print_status(o, inspect(dev))
         elif args.cmd == "install":
             if args.dry_run:
-                o.say("DRY-RUN: reads only, nothing on the display will be changed.")
+                o.say("DRY-RUN: reads only, nothing on the display will be changed.", brief=True)
             cmd_install(dev, o, args)
         elif args.cmd == "revert":
             if args.dry_run:
-                o.say("DRY-RUN: reads only, nothing on the display will be changed.")
+                o.say("DRY-RUN: reads only, nothing on the display will be changed.", brief=True)
             cmd_revert(dev, o, args)
         if logfile:
-            o.say(f"Log: {logfile}")
+            o.say(f"Log: {logfile}", brief=f"\n  Details are in the log: {logfile}")
         return 0
     except Abort as e:
-        o.say(f"\nSTOPPED: {e}")
+        o.say(f"\nSTOPPED: {e}", brief=f"\n  STOPPED: {e}")
         if dev is not None and dev.changed:
-            o.say(f"Slot A (the stock UI) is never modified. To get back to a clean stock state: ./revert.sh --ip {args.ip}")
+            o.say(f"Slot A (the stock UI) is never modified. To get back to a clean stock state: {run_cmd('revert')} --ip {args.ip}",
+                  brief="  The original program was not touched. To get back to it: run this installer and choose "
+                        "'Remove Meraki+'.")
         elif dev is not None:
-            o.say("Nothing on the display was changed.")
+            o.say("Nothing on the display was changed.", brief="  Nothing on the display was changed.")
         if logfile:
-            o.say(f"Log: {logfile}")
+            o.say(f"Log: {logfile}", brief=f"  Details are in the log: {logfile}")
         return 1
     except KeyboardInterrupt:
-        o.say("\nInterrupted. Every step is atomic; run ./install.sh again or ./revert.sh to get a clean state.")
+        o.say(f"\nInterrupted. Every step is atomic; run {run_cmd('install')} again or {run_cmd('revert')} to get a clean state.",
+              brief=True)
         return 130
     finally:
         if dev:

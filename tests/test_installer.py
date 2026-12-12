@@ -900,6 +900,138 @@ printf '%s\n' 'import sys; print("TOOL ARGS:", " ".join(sys.argv[1:]))' > "$out"
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def guided_mode(srv, root):
+    """No arguments (a double-click on the .pyz / install.cmd): menu -> find the display -> questions -> the same install
+    the options would run, in plain words (--brief; details only in the log), then back to the menu. Menus are answered
+    by number here (no terminal: keys=False); the installer's own "are you sure" is --yes in `extra`."""
+    import builtins
+    common = ["--port", str(srv.port), "--test-prefix", str(root), "--yes", "--log", str(root.parent / "test.log")]
+    extra = {"status": common, "revert": common, "install": common + ["--bin-dir", str(ROOT / "bin"),
+                                                                     "--health-seconds", "2", "--allow-unsigned"]}
+    saved = builtins.input, mp.find_displays, mp.probe_display
+
+    def guided(answers, hits, more=extra, probe=None):
+        asked, feed = [], list(answers)
+
+        def fake_input(q=""):
+            asked.append(q)
+            if not feed:
+                raise EOFError
+            return feed.pop(0)
+        def no_scan(net):
+            raise AssertionError("searched the network without being asked")
+        builtins.input = fake_input
+        mp.find_displays = no_scan if hits is None else lambda net: dict(hits)          # hits None: must not search
+        mp.probe_display = probe or (lambda ip, port=23, timeout=4.0: "ok" if ip == "127.0.0.1" else None)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = mp.guided(more, keys=False)
+        finally:
+            builtins.input, mp.find_displays, mp.probe_display = saved
+        return rc, buf.getvalue(), asked, feed
+
+    found = {"127.0.0.1": "ok", "127.0.0.9": "other"}
+    try:
+        before = tree_digest(root)
+        rc, out, asked, left = guided(["2", "4"], found)
+        check("guided: search (chosen) finds the display, shows its state in plain words right away, Quit leaves it "
+              "untouched; "
+              "no 'press Enter' outside Windows",
+              rc == 0 and "Found it: 127.0.0.1" in out and "Meraki+          : not installed" in out
+              and "At power-on      : the original screen starts" in out and "slot A binary" not in out
+              and tree_digest(root) == before and not left and not any("Press Enter" in q for q in asked), out[-700:])
+        rc, out, asked, _ = guided(["2", "2", "2", "4"], found)
+        check("guided: the menu comes back after each action (Check twice, then Quit)",
+              rc == 0 and out.count("Display          : a MerakiTech display") == 3
+              and out.count("What do you want to do?") == 3 and tree_digest(root) == before, out[-700:])
+        rc, out, asked, _ = guided(["2", "1", "2", "2", "2", "4"], found)
+        after = out.split("Done. Meraki+", 1)[-1]
+        check("guided: install, Meraki+ at power-on (--persist), no gesture; back to the menu, Check shows it installed",
+              rc == 0 and [e for _, e in ui(root)] == [REL_EXE] and (root / "customer/new").exists()
+              and mp.GUARD_KEY not in (root / "customer/demo.sh").read_text() and "What do you want to do?" in after
+              and "Meraki+          : installed (version" in after and "At power-on      : Meraki+ starts" in after,
+              out[-900:])
+        check("guided: the install output is plain words — steps, the result; no hashes or paths (they are in the log)",
+              "[1/8] Checking the display" in out and "[8/8] Checking that Meraki+ runs" in out and "Done. Meraki+" in out
+              and "[ok]" not in out and "md5" not in out and "/new_customer" not in out
+              and "md5" in (root.parent / "test.log").read_text(), out)
+        check("guided: it shows the command it ran (the same options)",
+              "(The same as: ./install.sh --ip 127.0.0.1 --persist)" in out, out[:1200])
+        rc, out, asked, _ = guided(["2", "1", "not-an-ip", "1", "192.0.2.9", "1", "127.0.0.1", "3", "4"], {})
+        check("guided: nothing found -> type the address; a wrong one and one that does not answer are explained and "
+              "asked again; then Remove", rc == 0 and "Not found" in out and "not an address like" in out
+              and "No answer from 192.0.2.9" in out and "Meraki+ is removed" in out
+              and REL_EXE not in [e for _, e in ui(root)] and not (root / "customer/new").exists(), out[-900:])
+        before = tree_digest(root)
+        rc, out, asked, _ = guided(["2", "2", "3"], {})
+        check("guided: search again searches again; Quit there stops with nothing changed",
+              rc == 0 and out.count("Looking for your coffee machine") == 2 and tree_digest(root) == before, out[-500:])
+        rc, out, asked, _ = guided(["2", "9", "x", "1", "4"], {"127.0.0.1": "ok", "127.0.0.2": "ok"})
+        check("guided: two displays -> pick one (wrong numbers are asked again)",
+              rc == 0 and "Found more than one" in out and "Display          : a MerakiTech display" in out, out[-500:])
+        rc, out, asked, _ = guided(["1", "127.0.0.1", "4"], None)
+        check("guided: never searches the network unless asked — typing the address is enough",
+              rc == 0 and "Looking for your coffee machine" not in out and "That is your coffee machine" in out
+              and "Display          : a MerakiTech display" in out, out[-600:])
+        rc, out, asked, _ = guided(["3"], None)
+        check("guided: Quit at the first question: exit 0, nothing searched", rc == 0 and "Looking for" not in out, out[-300:])
+        rc, out, asked, _ = guided([], found)
+        check("guided: input closed (EOF) -> cancelled cleanly", rc == 130 and "Cancelled." in out, (rc, out[-300:]))
+    finally:
+        builtins.input, mp.find_displays, mp.probe_display = saved
+
+
+def pyz(srv, root):
+    """merakiplus-installer.pyz (tools/make_pyz.py): byte-reproducible, runs as the same CLI, uses no local bin/ (it is
+    not a clone), writes its log next to itself and names itself in its hints."""
+    import shutil
+    import subprocess
+    import make_pyz
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="merakiplus-pyz-"))
+    try:
+        a, b = tmp / "a" / make_pyz.NAME, tmp / "b" / make_pyz.NAME
+        a.parent.mkdir()
+        b.parent.mkdir()
+        make_pyz.build(a)
+        make_pyz.build(b)
+        check("pyz: two builds are byte-identical (sign_release.py rebuilds and compares it)", a.read_bytes() == b.read_bytes())
+        import zipfile
+        with zipfile.ZipFile(a) as z:
+            check("pyz: holds exactly __main__.py + tools/merakiplus.py (unchanged)",
+                  sorted(z.namelist()) == ["__main__.py", "merakiplus.py"]
+                  and z.read("merakiplus.py") == (ROOT / "tools/merakiplus.py").read_bytes())
+        r = subprocess.run([sys.executable, str(a), "install", "--help"], capture_output=True, text=True, timeout=60)
+        check("pyz: runs the same CLI (install --help, default --ref = this release)",
+              r.returncode == 0 and f"(default v{mp.VERSION}" in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+        probe = ("import sys; sys.path.insert(0, sys.argv[1]); import merakiplus as m; "
+                 "print(m.ZIPAPP, m.run_cmd('revert'), sep='|')")
+        r = subprocess.run([sys.executable, "-c", probe, str(a)], capture_output=True, text=True, timeout=60)
+        check("pyz: knows it is the zipapp; hints name the .pyz", r.stdout.strip() == f"True|python3 {make_pyz.NAME} revert",
+              r.stdout + r.stderr)
+        check("clone: hints name ./revert.sh", not mp.ZIPAPP and mp.run_cmd("revert") == "./revert.sh")
+        rc, out = run(srv, root, "install")
+        check("pyz: (install from the clone first)", rc == 0, out[-300:])
+        r = subprocess.run([sys.executable, str(a), "revert", "--ip", "127.0.0.1", "--port", str(srv.port),
+                            "--test-prefix", str(root), "--yes"], capture_output=True, text=True, timeout=300)
+        logs = list((a.parent / "merakiplus-logs").glob("merakiplus-*.log"))
+        check("pyz: revert against the display works (Meraki+ no longer runs)",
+              r.returncode == 0 and REL_EXE not in [e for _, e in ui(root)], r.stdout[-500:] + r.stderr[-300:])
+        check("pyz: log file written next to the .pyz", len(logs) == 1, list(a.parent.iterdir()))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def install_sh_guided():
+    """./install.sh without options starts the guided mode (it used to print a usage line and exit 2)."""
+    import subprocess
+    r = subprocess.run(["bash", str(ROOT / "install.sh")], input="3\n", capture_output=True, text=True, timeout=60)
+    check("install.sh without options: guided mode (asks how to find the machine, by number without a terminal; "
+          "3 = Quit: exit 0, nothing searched)",
+          r.returncode == 0 and "How should the installer find your coffee machine?" in r.stdout
+          and "Looking for" not in r.stdout, r.stdout + r.stderr)
+
+
 if __name__ == "__main__":
     install_sh_bootstrap()
     scenario("fresh machine running stock from slot A", "stock_a", stock_a)
@@ -921,5 +1053,8 @@ if __name__ == "__main__":
     scenario("2: signed release manifest (signed by default, tamper, wrong key, downgrade, --allow-unsigned)", "stock_a",
              signed_install)
     scenario("2b: development builds (--allow-unsigned) and --ref validation", "stock_a", dev_build_and_refs)
+    scenario("guided mode (no arguments: double-click)", "stock_a", guided_mode)
+    scenario("one-file installer (merakiplus-installer.pyz)", "stock_a", pyz)
+    install_sh_guided()
     print(f"\nINSTALLER TESTS: {'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL: ' + ', '.join(FAILS)}")
     sys.exit(1 if FAILS else 0)

@@ -71,7 +71,8 @@ On the push to `main` that the merge creates, [`release.yml`](../.github/workflo
 
 1. checks that `VERSION` is stable and newer than the latest published release (otherwise it does nothing),
 2. re-runs the build + test gate and the `bin/` drift check from a **cold** zig cache,
-3. creates the **draft** release `vX.Y` with the committed `bin/` builds, the sounds, `MD5SUMS`, `SHA256SUMS` and
+3. creates the **draft** release `vX.Y` with the committed `bin/` builds, the sounds, the one-file installer
+   `merakiplus-installer.pyz` (`tools/make_pyz.py`), `MD5SUMS`, `SHA256SUMS` and
    `manifest.unsigned.json`, targeting the merge commit. A draft is not public and creates no tag.
 
 CI never changes an existing release: if a draft or a published release for the version exists, the run says so and
