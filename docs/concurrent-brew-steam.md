@@ -126,7 +126,7 @@ stop. Neither stop touches the other's bits.
 ## 6. Meraki+ before v6.20 (`src/merakiplus.c`)
 
 * `act_guard()` (`/* ---- activity guards */`): `if(phase_active(phase_raw(now))) return TR(TX_G_BUSY);`. So a steam start during a brew
-  became the toast *ACTIVITY IN PROGRESS* and **no frame was sent**. The same guard blocked a brew start during steam. The feature-page HOLD TO START
+  became the toast *ACTIVITY IN PROGRESS* and **no frame was sent**. The same guard blocked a brew start during steam. The feature-page start button
   and the HOME icon both went through `act_request()`.
 * If both ran anyway (the wand path, or a write from elsewhere), Meraki+ already handled it. `phase_main()` kept brew as the main
   activity, `steam_track()` classified AUTO/WAND, and `stop_btns()` showed **STOP BREW + STOP STEAM** side by side. HOME showed the STEAM·AUTO chip

@@ -103,10 +103,10 @@ v6.27), or run the steps above in PowerShell with `.\install.cmd` and `.\revert.
 
 ## Usage
 
-- **Start:** hold an icon for ~0.7 s, or tap it for its page and settings.
+- **Start:** hold an icon for ~0.7 s, or tap it to open its page and tap START.
 - **Stop:** tap the red STOP button.
-- **Settings:** tap a row, `−` / `+`, SAVE. The gear opens SYSTEM.
-- **Back to the stock UI:** *gear → STOCK UI → SWITCH TO ORIGINAL NOW*.
+- **Settings:** tap a row, `−` / `+`, SAVE. Pull down on HOME for SYSTEM.
+- **Back to the stock UI:** *SYSTEM → STOCK UI → SWITCH TO ORIGINAL NOW*.
 - **Something wrong:** tap the line under the error on HOME for DIAGNOSTICS.
 
 The power button cuts the display's power after ~0.8 s, as with the stock UI, so switching on is a

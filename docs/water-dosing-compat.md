@@ -324,7 +324,7 @@ Strings (EN / DA): see [ui-guide.md §21](ui-guide.md#21-hot-water-dosing-gate--
 ### 11.3 Tests
 
 UI selftest **582 checks** in EN and DA, also on ARMv7 (section *v6.22 water dosing gate*: parser table, gate table
-including copy / empty / not-polled, manual frames byte for byte, policy rejects, the HOLD TO START → run → STOP path with
+including copy / empty / not-polled, manual frames byte for byte, policy rejects, the START → run → STOP path with
 120 s of silence, config untouched, MANUAL mode on V5.1.4, scale-fault stop once, DIAGNOSTICS texts, pixel budgets).
 Also: sim selftest 204/0; full E2E 51/51 EN and 51/51 DA; quick E2E 5/5; installer suite 140/140; launcher tests;
 switcher 55/0; hygiene and bin/ drift OK. Built with zig 0.17.1 (see the CHANGELOG entry for 6.22).

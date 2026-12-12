@@ -2,6 +2,51 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## Unreleased — UI polish, illustrated cleaning guide
+**Buttons that stay clear of the gauge, a brew that reads like a recipe, and a cleaning cycle that shows what to do on the
+machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-guide.md](docs/ui-guide.md) §3, §18.2,
+§28.
+### On the machine
+- Buttons clear of rings and chart
+- Flow in g/s, target ratio shown
+- Cleaning steps now illustrated
+- Pull down from the top for SYSTEM
+- Swipes follow; START is one tap
+- New splash; no READY/HEATING tag
+### Changed
+- **STOP / HOLD STEAM while something runs** sit in the action dock, the gauge's open bottom (y 392..432; one pill
+  156 × 40, two pills 124 × 40 with 10 px between them). Before, the 54 px pills at y 342 reached into the weight ring,
+  its ticks and the chart.
+- **START on a feature page is a tap** (before: HOLD TO START, a 650 ms hold). Opening the page is the deliberate step.
+  It starts on release with the same frames as the HOME icon's hold; a drag that begins on it starts nothing. HOME's
+  icons and HOLD·STEAM keep the hold.
+- **SYSTEM hangs above HOME:** pull down anywhere above the icons (or tap the handle at the top edge) and it comes down
+  with the finger; push it up from its bottom handle or its header and it goes back. The gear at the bottom is gone.
+- **Drags move what they hold:** the swipe back and a header pulled down carry the view with the finger, over the real
+  screen it returns to; let go short of half way and nothing changes (an editor keeps its value). Taps that change the
+  page use the same motion. A flicked list keeps going and slows down. The ring on every touch is gone.
+- **HOME at rest has no phase chip** (before: *READY* / *HEATING UP*): each icon's ring already shows its boiler's
+  readiness and the sub-line says where the boiler heats to. Errors, offline, sleep and the result keep their chip.
+- **HOME while something runs and on a result** uses a compact grid: hero, sub-line, stats and chart no longer touch; the
+  chart has no caption row (the ≈BAR label has the pressure area's colour). Each stat's unit is small and grey.
+- **FLOW is grams per second** in the cup (the slope of the weight over the chart's last second); before, the flow meter's
+  raw count.
+- **The brew's sub-line states the ratio:** *STOPS AT 36.0 G · 1:1.9* (target ÷ the shot's dose — its measured grind,
+  else GRIND DOSE).
+- **SYSTEM › CLEANING** is led by line drawings of the machine, drawn from its manual and photos in one camera: the blind
+  basket going in, a teaspoon of detergent, locking in the portafilter (front-left to straight forward), the extract lever
+  moving right, a cut-away of the back-flush (water down while the pump runs, back up through the screen in the pause),
+  rinsing the blind basket and brushing the shower screen. PREPARE and DONE step through their pictures every 3 s, with
+  the step's number and dots. Under each picture: what to do, then one line of context. *DONE* has a green check.
+- **STOP in the running cleaning cycle** is the same red pill as on HOME (before: crema).
+- **The splash shows the machine:** a front view in the cleaning pictures' line style above *MERAKI+* and the version; it
+  eases in (the picture rises while it fades in, its display lights, then the text) and has no ring. *CONFIG LOADED* and
+  the tagline are gone; *CONFIG MISSING* still shows, in amber.
+### Added
+- **Illustration format:** `src/illus/*.ill`, small text vector files (fills, round strokes, arcs, animation groups) in the
+  UI's colour roles, drawn by the UI's own anti-aliasing; `tools/gen_illus_h.py` builds `src/merakiplus_illus.h`
+  (`--check` verifies it is current).
+
 ## Unreleased — telnet closed while Meraki+ runs
 **The display's open root shell (telnet, port 23) is closed while Meraki+ runs. You open it from the screen for 15 minutes
 when you need it.** Not yet verified on a machine. Details: [docs/remote-access.md](docs/remote-access.md),
