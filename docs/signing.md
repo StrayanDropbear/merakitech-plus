@@ -46,6 +46,10 @@ The public key is [`keys/merakiplus-release.pub`](../keys/merakiplus-release.pub
 The files use the same format as OpenBSD `signify` (`untrusted comment:` line + base64 of `"Ed"` ‖ 8-byte key
 number ‖ key or signature); the key number is the first 8 bytes of SHA-256(public key).
 
+**Trust root.** A signature can only be checked with a key you already trust. The first download of the installer
+trusts GitHub and this repository; a clone you keep (and update only to release tags you choose) keeps its own pinned
+key and is not affected by later changes to the repository.
+
 ---
 
 ## 2. The manifest (format 1)
