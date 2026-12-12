@@ -146,6 +146,9 @@ OTA_HEALTHY = OTA_DIR + "/healthy"                      # written by a UI on tri
 OTA_LOG = OTA_DIR + "/launch.log"                       # the launcher's events (rollbacks, fallbacks)
 HMARK = "/tmp/merakiplus_healthy"                       # the UI's healthy marker (boot_id + pid), every start
 RELOAD = RELOAD_MARK                                    # ask the running UI to exec the launcher when idle
+RA_CLOSE_REQ = "/tmp/merakiplus_remote.close"           # remote access: Meraki+ closes telnet once our session has ended
+RA_HINT = ("Meraki+ keeps telnet closed while it runs. On the display open SYSTEM > REMOTE ACCESS and tap OPEN "
+           "(it stays open for 15 minutes), then run this again.")
 LAUNCH_VOL = "/tmp/merakiplus_launch"                   # the launcher's per-boot counters
 BOOT_ID = "/proc/sys/kernel/random/boot_id"
 LAUNCHER_NEW = B_DIR + "/.demo_v9.launcher"             # the uploaded launcher, selftested before the rename
@@ -379,6 +382,8 @@ class Device:
     def connect(self):
         try:
             self.sock = socket.create_connection((self.host, self.port), timeout=8)
+        except ConnectionRefusedError:
+            raise Abort(f"{self.host} is on the network, but it refuses telnet (port {self.port} is closed). {RA_HINT}")
         except OSError as e:
             raise Abort(f"Cannot reach {self.host}:{self.port} ({e}). Is the machine on, on the same "
                         f"network, and is the IP right? Try: {run_cmd('install')} --scan")
@@ -1567,6 +1572,8 @@ def cmd_install(dev, o, args):
         verify_running(dev, o, pid, want, rel_exe, args.ip, trial_note)
         health_check(dev, o, pid, args.health_seconds, args.ip, trial_note)
         commit_release(dev, o, rel)
+    if not dev.dry:                                               # remote access: closed as soon as this session ends
+        dev.sh(f"touch {dev.d(RA_CLOSE_REQ)}", check=False)
     o.say("", brief=True)
     done = f"Done. Meraki+ {VERSION} is " + ("installed (dry-run: nothing was changed)" if dev.dry else
                                             "healthy and running" if pid else
@@ -1575,6 +1582,11 @@ def cmd_install(dev, o, args):
     o.say("  Check on the screen: the gear on HOME -> SYSTEM shows 'MERAKI+ V" + VERSION + "' under its title.", brief=True)
     o.say(f"  Undo everything:     {run_cmd('revert')} --ip {args.ip}",
           brief="  To remove it again: run this installer and choose 'Remove Meraki+'.")
+    if not dev.dry:
+        o.say("  Remote access (telnet) closes when this installer disconnects. To connect again later, open",
+              brief="  Meraki+ now keeps telnet closed. Before this installer can reach the display again (check, "
+                    "update or remove), open SYSTEM > REMOTE ACCESS on the display and tap OPEN.")
+        o.say("  SYSTEM > REMOTE ACCESS on the display first.")
 
 
 def install_release(dev, o, name, files, man, src=None):
@@ -1851,9 +1863,13 @@ def local_net(subnet=None):
 
 def probe_display(ip, port=23, timeout=4.0):
     """'ok' = a MerakiTech display, 'other' = telnet but something else, 'noshell' = telnet without a usable shell,
-    None = no answer. The timeout is generous: a display on Wi-Fi in power save can take seconds to answer."""
+    'refused' = on the network, port 23 closed (any computer — or a display running Meraki+, which keeps telnet closed
+    unless SYSTEM > REMOTE ACCESS is open), None = no answer. The timeout is generous: a display on Wi-Fi in power save
+    can take seconds to answer."""
     try:
         socket.create_connection((ip, port), timeout=timeout).close()
+    except ConnectionRefusedError:
+        return "refused"
     except OSError:
         return None
     dev = Device(ip, port, Out())
@@ -1871,7 +1887,7 @@ def find_displays(net):
     """Every address in `net` that answers on port 23 -> probe_display's verdict (parallel; up to ~10 s)."""
     hosts = [str(h) for h in net.hosts()]
     with ThreadPoolExecutor(128) as ex:          # 128, not 254: macOS allows 256 open files by default
-        return {ip: r for ip, r in zip(hosts, ex.map(probe_display, hosts)) if r}
+        return {ip: r for ip, r in zip(hosts, ex.map(probe_display, hosts)) if r not in (None, "refused")}
 
 
 def cmd_scan(o, args):
@@ -1883,7 +1899,7 @@ def cmd_scan(o, args):
                              "noshell": "telnet, no usable shell"}[r])
     found = [ip for ip, r in hits.items() if r == "ok"]
     if not found:
-        raise Abort("No display found. Is the machine switched on and on the same Wi-Fi/LAN?")
+        raise Abort("No display found. Is the machine switched on and on the same Wi-Fi/LAN? If it runs Meraki+: " + RA_HINT)
     return found
 
 
@@ -2035,6 +2051,9 @@ def guided_ip(keys):
                 print("  That is your coffee machine's display.")
                 return ip
             print(fit({None: f"  No answer from {ip}. Check the address and that the machine is switched on.",
+                       "refused": f"  {ip} is on the network, but telnet is closed. If it is your coffee machine and "
+                                  "runs Meraki+: open SYSTEM > REMOTE ACCESS on the display and tap OPEN, then try "
+                                  "again.",
                        "other": f"  {ip} answers, but it is not a MerakiTech display.",
                        "noshell": f"  {ip} answers, but not like a MerakiTech display."}[r]))
             continue
@@ -2053,7 +2072,8 @@ def guided_ip(keys):
             if i < len(found):
                 return found[i]
         else:
-            print(fit("  Not found. Is the machine switched on and on the same Wi-Fi as this computer?"))
+            print(fit("  Not found. Is the machine switched on and on the same Wi-Fi as this computer? If it runs "
+                      "Meraki+: open SYSTEM > REMOTE ACCESS on the display and tap OPEN first."))
 
 
 def guided(extra=None, keys=None):
@@ -2076,6 +2096,7 @@ def guided(extra=None, keys=None):
         print("    • switched on")
         print("    • idle: not brewing, steaming, grinding or dispensing water")
         print("    • on the same network (Wi-Fi) as this computer")
+        print("    • if it already runs Meraki+: SYSTEM > REMOTE ACCESS is open (tap OPEN)")
         print(f"\n  You use Meraki+ at your own risk. Read more in the README:\n  https://github.com/{REPO}")
         ip = guided_ip(keys)
         if ip is None:

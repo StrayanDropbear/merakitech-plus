@@ -13,9 +13,13 @@
 
 **Meraki+** is an open-source replacement UI for the round 480×480 touch display of the
 **MerakiTech Gen 1** espresso machine, and confirmed running on **Gen 2** too (community report — see
-[Requirements](#requirements)). It
+[Compatibility](#compatibility)). It
 runs in the display's *slot B* using the manufacturer's own A/B mechanism, so the original software
 in *slot A* is never touched, and you can always go back to it with a single command: `./revert.sh`.
+
+**Confirmed working on:** Gen 1 and Gen 2 · 230 V and 120 V machines · stock display builds `1.1.1-69` and
+`1.1.1-70` · controller firmware `V5.1.4` and `V4.0.6`. Which machine was checked with which versions, by whom, and
+what is not confirmed yet: [Compatibility](#compatibility).
 
 ---
 
@@ -67,8 +71,12 @@ obligation to provide support.** Read the whole section. Only continue if you un
 9. **The machine's network security is poor out of the box.** The display runs an **open root
    telnet server without a password** on port 23 (that is how Meraki+ is installed — Meraki+ does not
    open it, it is already there). Anyone on your network can therefore take full control of the
-   display. **Put the machine on a separate IoT network/VLAN and block access from outside.**
-   Meraki+ does not close this hole.
+   display. **While Meraki+ runs, it keeps this server closed** and opens it only for 15 minutes when
+   you tap *SYSTEM → REMOTE ACCESS → OPEN* (not yet verified on a machine). Whenever the **stock UI**
+   runs, telnet is open as before: every boot without `--persist`, after a revert, after the
+   automatic fallback to the stock UI. The firmware cannot be changed to close it for good. **Put the
+   machine on a separate IoT network/VLAN and block access from outside** either way. See
+   [docs/remote-access.md](docs/remote-access.md).
 10. **Reverse engineering and legality.** The protocol documentation was produced by reverse
     engineering a machine owned by the author, for the purpose of interoperability. Whether — and to
     what extent — this is legal depends on the law of your country (e.g. Article 6 of the EU
@@ -89,6 +97,7 @@ By downloading, installing or using Meraki+ you confirm that you have read and a
 
 - [What is Meraki+?](#what-is-meraki)
 - [Features](#features)
+- [Compatibility](#compatibility)
 - [Requirements](#requirements)
 - [Quick install](#quick-install)
 - [Usage](#usage)
@@ -120,7 +129,7 @@ available to go back to.
   numbers, hold-to-start (650 ms) on GRIND / BREW / WATER / STEAM, so nothing starts by accident.
 - **Boiler readiness** — a ring around BREW, WATER and STEAM fills as their boiler heats; a start waits
   until that boiler is ready (the same ready point as the stock UI), and the screen says what the
-  coffee gets (*BREWS AT 87.0°*) while the boiler itself runs ~12.5 °C hotter.
+  coffee gets (*BREWS AT 92.0°*, the same number as the stock UI) while the boiler itself runs hotter.
 - **Settings parity with the stock UI** — brew temperature, pre-infusion, auto weight, steam, hot
   water, brightness, sound, language, time and more (24 config rows on 3 pages, plus Meraki+'s own UI language, pre-heat and auto-off rows), with the same limits
   as stock, saved in the stock format (so the stock UI reads them afterwards) and with a backup
@@ -163,18 +172,66 @@ available to go back to.
 - **Changelog on the machine (v6.27)** — *SYSTEM → UPDATES → CHANGELOG* is a scrollable list of what changed in each
   release, newest first, built into the UI (nothing is downloaded). The release that runs and the other releases on the
   machine are marked; a release CHECK NOW found is listed first with its signed notes ([details](docs/ui-guide.md), §25).
+- **Telnet closed while Meraki+ runs (not yet verified on a machine)** — the display's open root shell (port 23) is
+  stopped once the installer has disconnected. *SYSTEM → REMOTE ACCESS → OPEN* opens it for 15 minutes when you want to
+  install, update or revert from a computer. The stock UI opens it again as before
+  ([details and limits](docs/remote-access.md)).
 - **DIAGNOSTICS** (advanced, behind SYSTEM — or one tap on HOME's error line) — connection, error codes
   E1–E3, version, controller firmware, boot slot, network status, raw counters.
 - **English and Danish** (switch under *SYSTEM → DISPLAY · SOUND → UI LANGUAGE*).
 - **Simulator + E2E tests** — the whole UI can run without a machine against a simulated controller
   (`sim/`), and CI runs the tests on every change.
 
+## Compatibility
+
+Three things decide whether Meraki+ works on your machine: the **machine generation**, the **stock display build**
+(the manufacturer's display software, e.g. `1.1.1-69`) and the **controller (MCU) firmware** (e.g. `V5.1.4`).
+Meraki+ replaces neither of the last two: it runs next to the stock display software and talks to the controller.
+
+### Confirmed working
+
+| Machine | Stock display build | Controller firmware | Confirmed by | What was checked |
+|---|---|---|---|---|
+| **Gen 1**, 230 V (display module Sanbon SAT62091M, Linux 4.9) | `1.1.1-69` | `V5.1.4` (`MEM03_V514_260923`) | Maintainer — the reference machine | Everything. Meraki+ is developed and hardware-verified on this machine; every frame it sends was reverse-engineered from and verified against these two versions. |
+| **Gen 1** | `1.1.1-69` | `V4.0.6` | Community report ([PR #27](https://github.com/thomasgrastein/merakitech-plus/pull/27)) | Installs and runs (a v6.26 development build); manual hot water with the weight display. Hot water by weight is not available on this controller (see below). |
+| **Gen 2** | not reported | not reported | Community report ([issue #1](https://github.com/thomasgrastein/merakitech-plus/issues/1)) | v6.23 installs and runs healthy. The register map, controller firmware and error bits have not been verified on Gen 2, so some messages may differ. |
+| **120 V** US machine (generation not reported) | **`1.1.1-70`** | `V5.1.4` | Community report (an owner on Reddit, December 2026; full results to follow) | v6.26: install, grind, brew, steam and revert all work. One problem: a brew temperature that the stock UI shows as 88 °C was reported as *CONFIG OUT OF SPEC* and blocked every start until it was raised to 85.0 in Meraki+ (see the note below). |
+
+Only the first row is a full hardware verification. A community report means that one owner installed Meraki+ and it
+runs; it does not mean that every function was tested.
+
+**Stock display build `1.1.1-70`** (offered by the manufacturer since December 2026): besides the report above, a
+file-by-file comparison with `1.1.1-69` (2026-12-10) found no change in anything Meraki+ relies on — see
+[issue #26](https://github.com/thomasgrastein/merakitech-plus/issues/26). A manufacturer update can remove Meraki+
+from the start-up path; run `./install.sh` again afterwards ([Security and OTA](#security-and-ota)).
+
+**Brew temperature note (up to v6.27):** if the brew temperature in the stock UI is set below 90 °C, Meraki+ reports
+*CONFIG OUT OF SPEC* and blocks starts until you set *BREW TEMP* to 85.0 or higher in Meraki+. This happens on every
+stock display build, not only `1.1.1-70`: these versions show the stored value, where the stock UI shows it 5 °C higher.
+The release after v6.27 shows and accepts brew temperatures exactly like the stock UI ([CHANGELOG](CHANGELOG.md)).
+
+### Not confirmed yet
+
+| | Status |
+|---|---|
+| Other stock display builds (older than `1.1.1-69`) | Not tested. |
+| Controller firmware other than `V5.1.4` and `V4.0.6` | Not tested. Hot water by weight is used only when the controller reports a version **> 5.1.2** (the stock UI's own rule); older or unreadable versions get manual hot water. |
+| 100–120 V machines beyond the one report above | The ≈BAR pressure estimate is anchored on a 230 V machine and reads about 25 % high on 120 V ([docs/mains-voltage.md](docs/mains-voltage.md)); nobody has compared it on a 120 V machine yet. |
+
+### Tell us what you run
+
+If Meraki+ runs on a combination that is not in the table — or does not — please open an issue with:
+
+- the machine (Gen 1 or Gen 2, and its mains voltage),
+- the Meraki+ version (*DIAGNOSTICS → VERSION*),
+- the controller firmware (*DIAGNOSTICS → CONTROLLER → FIRMWARE*),
+- the stock display build (the stock UI shows it in its settings, for example `1.1.1-70`).
+
 ## Requirements
 
 | | |
 |---|---|
-| **Machine** | MerakiTech **Gen 1** or **Gen 2** with the round touch display (on Gen 1: display module Sanbon SAT62091M, Linux 4.9). Developed and hardware-verified on one Gen 1. **Gen 2: confirmed running** — a Gen 2 owner installed v6.23 and it runs healthy (community report, [issue #1](https://github.com/thomasgrastein/merakitech-plus/issues/1)); detailed hardware verification (register map, controller firmware, error bits) is still Gen 1 only. On every machine the installer checks a fingerprint and stops without changing anything if the display does not look as expected. Please report your results in an issue. |
-| **Designed and tested against** | Controller (MCU) firmware **V5.1.4** (`MEM03_V514_260923`) and the stock display app build **1.1.1-69** — the versions on the reference machine. Every frame Meraki+ sends was reverse-engineered from and verified against these two. Other controller versions: hot water by weight is used only when the controller reports a version **> 5.1.2** (the stock UI's own rule); older or unreadable versions get manual hot water. Nothing else has been tested on other firmware — please report your *DIAGNOSTICS → CONTROLLER* version in an issue. |
+| **Machine** | MerakiTech **Gen 1** or **Gen 2** with the round touch display. Which machines and firmware versions Meraki+ is confirmed on: [Compatibility](#compatibility). On every machine the installer checks a fingerprint and stops without changing anything if the display does not look as expected. |
 | **Network** | The machine on your Wi-Fi (set up in the stock app/UI), and your computer on the **same local network**. |
 | **Computer** | macOS or Linux with `bash`, `python3` ≥ 3.8 and `git`. Nothing else. **Windows:** only [Python](https://www.python.org/downloads/windows/) ≥ 3.8 — see [On Windows](#windows). |
 | **The machine's IP address** | Find it in your router's list of devices, or let the installer find it with `--scan`. |
@@ -398,16 +455,26 @@ times as you like.
 in effect in the original UI — that is intended. Meraki+ takes a backup before every change in
 `/new_customer/merakiplus/cfgbak/` (only deleted with `--purge`).
 
-**Cannot reach the display over the network?** Unplug the machine for 10 s and plug it back in.
-Without `--persist` the machine starts the original UI. With `--persist`: see the manual procedure in
+**Cannot reach the display over the network?** If Meraki+ is on the screen, open *SYSTEM → REMOTE
+ACCESS* and tap OPEN: Meraki+ keeps telnet closed while it runs. Otherwise unplug the machine for 10 s
+and plug it back in. Without `--persist` the machine starts the original UI. With `--persist`: see the manual procedure in
 [docs/boot.md §5.2](docs/boot.md).
 
 ## Security and OTA
 
 - **Telnet:** out of the box, the display module has an open root shell (telnet, port 23, no
-  password). Put the machine on a **guest/IoT network**, do not allow inbound connections from
-  outside, and consider restricting port 23 to your own computer in the router. This is a
-  vulnerability in the manufacturer's firmware — report it to the manufacturer, not to this project.
+  password). **While Meraki+ runs, it stops that server** (never while a session is connected, so
+  the installer finishes first) and starts it only when you tap *SYSTEM → REMOTE ACCESS → OPEN*.
+  It then stays open for 15 minutes, longer while a session is still connected, at most an hour.
+  When Meraki+ hands over to the stock UI, it starts the vendor's telnet again, so revert and
+  recovery work as before. The stock UI always leaves telnet open, and the firmware's boot scripts
+  live in RAM and cannot be changed. With `--persist`, telnet is therefore closed all the time
+  except during the first seconds of a boot, before Wi-Fi is up; without it, only from the moment
+  you start Meraki+. Put the machine on a **guest/IoT network**, do not allow inbound connections
+  from outside, and consider restricting port 23 to your own computer in the router. This is a
+  vulnerability in the manufacturer's firmware — report it to the manufacturer, not to this
+  project. Details, limits and the one recovery case that gets worse (a Meraki+ that freezes
+  without crashing): [docs/remote-access.md](docs/remote-access.md).
 - **Vendor OTA:** the manufacturer's updates are downloaded unencrypted/unsigned and installed into
   the slot that is *not* running, after which the boot flag is switched. Consequences: an OTA can
   **overwrite Meraki+ in slot B**, **remove the gesture line** in `demo.sh` or **switch the boot
@@ -449,7 +516,7 @@ Without `--persist` the machine starts the original UI. With `--persist`: see th
   not legal advice: [docs/nfc-plan.md §6.4](docs/nfc-plan.md#64-why-this-design-legal-and-hygiene-rationale)).
   A tag can only set dose, brew temperature and yield within the editor's ranges, never starts anything and never
   writes `config.json`. *SYSTEM › COFFEESENSE › NFC TAGS = OFF* switches the reader off.
-- **Meraki+ itself** opens no new network ports. Apart from the opt-in update check above it contacts no
+- **Meraki+ itself** opens no new network ports (REMOTE ACCESS starts the display's own telnet server, nothing else). Apart from the opt-in update check above it contacts no
   servers; its other network function is bringing up the display's Wi-Fi at boot from slot B (the same
   configuration the stock UI uses; the password is never logged).
 - Found a security bug in Meraki+'s own code? See [SECURITY.md](SECURITY.md).
@@ -521,7 +588,7 @@ Yes — confirmed running. A Gen 2 owner installed v6.23 and reported it running
 register map match Gen 1 in every detail has not been checked, so some messages may differ (for example the
 water-tank error bits, still awaiting Gen 2 values in issue #1). The installer still checks the display's fingerprint
 on every machine — run `--dry-run` first; it stops without changes if the display is not recognized. Please share your
-result (and your *DIAGNOSTICS → CONTROLLER* version) in an issue.
+result (and your *DIAGNOSTICS → CONTROLLER* version) in an issue — what to include: [Compatibility](#compatibility).
 </details>
 
 ## How it works

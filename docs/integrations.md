@@ -651,7 +651,7 @@ of what the installer pushes.
 
 | Risk | Detail | Mitigation |
 |---|---|---|
-| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
+| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. Meraki+ closes telnet while it runs ([remote-access.md](remote-access.md)), but the stock UI opens it again, and anyone who got in once may have read the file. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
 | **Plain MQTT** | In phase 1 the password and data cross your network unencrypted, because the device has no TLS a helper can rely on. | Same as above; do not reuse a password. Phase 3 adds TLS with a pinned broker certificate, using the TLS client planned for the updater ([ota-plan.md](ota-plan.md)), with no dependence on the clock. |
 | **Setup channel** | The configuration is pushed over the same unencrypted channel the installer uses. | Nothing new; stated in the tool's output. |
 | **Data on the broker** | Retained records show when coffee is made. Home Assistant keeps history. | Local only; documented. `mqtt --disable --clear` publishes empty retained messages to remove them. |
@@ -660,7 +660,8 @@ of what the installer pushes.
 | **Wrong clock** | Timestamps can be wrong after a power cut. | `clock_ok`, `seq` and `uptime_s`; consumers may stamp on arrival. |
 | **Flash wear or a full flash** | Journal writes. | Caps in §8; a failed write disables the journal for the session and shows a diagnostics line; brewing is unaffected. |
 
-Out of scope: closing the manufacturer's telnet, and the security of Secure Link, which belongs to its authors.
+Out of scope: the manufacturer's telnet (Meraki+ closes it while it runs, [remote-access.md](remote-access.md)), and the
+security of Secure Link, which belongs to its authors.
 
 ## 11. Versioning, Gen 1 and Gen 2
 
@@ -717,7 +718,7 @@ when the stock UI is. Neither needs to run the other's code.
 | J2 | How does the service find the display program, and what does it do when that program is not the pinned stock build (as under Meraki+)? |
 | J3 | Does the service ever open the controller's serial link or send controller frames, or do all setting changes go through the stock display program? |
 | J4 | Does anything of Secure Link live in slot B (`/new_customer`) or depend on the boot flag? |
-| J5 | Brew temperature: Companion shows word 11 ÷ 10 + 5 °C. Is the + 5 what the stock brew page shows, or only the preset and tag convention? (Our Q-P1.) |
+| J5 | Brew temperature: Companion shows word 11 ÷ 10 + 5 °C. Is the + 5 what the stock brew page shows, or only the preset and tag convention? (Our Q-P1.) **Answered 2026-12-11 from the stock program:** the brew page shows it too; Meraki+ shows word 11 ÷ 10 + 5 °C from the release after v6.27. |
 | J6 | Word 51: is "P1" an identified electrical power reading, and of which circuit? It would settle the pressure question for both projects. |
 | J7 | Would Companion accept a record with `source: "Meraki+"`, `seq`, `clock_ok` and the delta-coded `curve`, or is a `samples[]` array preferred? |
 | J8 | Is the Home Assistant dashboard going to read MQTT? If so, are the topics and keys in §5–§6 acceptable, and what is missing? |

@@ -142,9 +142,11 @@ the backups, restore the original flag).
 
 ### 3.2 What we cannot defend against (and say so)
 
-- **The LAN.** The display ships an unauthenticated root telnet server. Anyone on the same network already has full
-  control; signatures do not change that. Meraki+ keeps telnet because it is also the recovery path. Users must isolate
-  the machine (README *Security and OTA*).
+- **The LAN.** The display ships an unauthenticated root telnet server. Anyone on the same network who reaches it has
+  full control; signatures do not change that. Since REMOTE ACCESS, Meraki+ keeps telnet closed while it runs and opens
+  it from the screen for 15 minutes ([remote-access.md](remote-access.md)). Whenever the stock UI runs, telnet is open,
+  and the launcher's stock fallback starts it again on purpose: it is still the recovery path. Users must isolate the
+  machine (README *Security and OTA*).
 - A compromised maintainer signing key. Mitigation: offline key, a cold backup key for rotation (§6.1).
 
 ### 3.3 Why rollback must not depend on the network
@@ -878,8 +880,10 @@ that the stock UI's check fails cleanly while pinned.
 - New outbound traffic only with opt-in: HTTPS to GitHub, no identifiers, no telemetry.
 - No secrets on the device beyond what is already there (Wi-Fi credentials in `config.json`). The updater never logs
   `config.json`, never sends it anywhere, and only holds public keys.
-- Telnet stays open (vendor; also our recovery path). The plan does not make it worse; it remains the main local risk,
-  and the README keeps telling users to isolate the machine.
+- Telnet: the vendor's open root shell. Since REMOTE ACCESS it is closed while Meraki+ runs and opened from the screen
+  when needed ([remote-access.md](remote-access.md)); the stock UI and the launcher's stock fallback open it again, so
+  recovery is unchanged. It remains the main local risk whenever the stock UI runs, and the README keeps telling users
+  to isolate the machine.
 - Signing keys never in CI; CI can build and publish, but cannot make devices accept anything.
 - Supported versions: only the latest release (SECURITY.md); devices on old releases can always update through the
   companion path.

@@ -974,6 +974,11 @@ def guided_mode(srv, root):
         check("guided: never searches the network unless asked — typing the address is enough",
               rc == 0 and "Looking for your coffee machine" not in out and "That is your coffee machine" in out
               and "Display          : a MerakiTech display" in out, out[-600:])
+        refusing = lambda ip, port=23, timeout=4.0: "refused" if ip == "192.0.2.7" else "ok" if ip == "127.0.0.1" else None
+        rc, out, asked, _ = guided(["1", "192.0.2.7", "1", "127.0.0.1", "4"], None, probe=refusing)
+        check("guided: a typed address that refuses telnet (Meraki+ keeps it closed) says to open SYSTEM > REMOTE ACCESS",
+              rc == 0 and "telnet is closed" in out and "REMOTE ACCESS" in out and "No answer from 192.0.2.7" not in out,
+              out[-700:])
         rc, out, asked, _ = guided(["3"], None)
         check("guided: Quit at the first question: exit 0, nothing searched", rc == 0 and "Looking for" not in out, out[-300:])
         rc, out, asked, _ = guided([], found)
@@ -1032,6 +1037,25 @@ def install_sh_guided():
           and "Looking for" not in r.stdout, r.stdout + r.stderr)
 
 
+# ============================================================ remote access (docs/remote-access.md)
+def remote_access(srv, root):
+    rc, out = run(srv, root, "install")
+    req = root / mp.RA_CLOSE_REQ.lstrip("/")
+    check("remote access: a successful install leaves the close request (Meraki+ closes telnet once this session ends)",
+          rc == 0 and req.exists() and "SYSTEM > REMOTE ACCESS" in out, out[-500:])
+    req.unlink()
+    rc, out = run(srv, root, "install", "--dry-run")
+    check("remote access: a dry run leaves no close request", rc == 0 and not req.exists())
+    import socket as _s
+    s = _s.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()      # nothing listens there: refused
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = mp.main(["status", "--ip", "127.0.0.1", "--port", str(port), "--log", str(root.parent / "t.log")])
+    out = buf.getvalue()
+    check("remote access: a refused port 23 says how to open it on the display (SYSTEM > REMOTE ACCESS), exit 1",
+          rc == 1 and "refuses telnet" in out and "SYSTEM > REMOTE ACCESS" in out and "OPEN" in out, out[-400:])
+
+
 if __name__ == "__main__":
     install_sh_bootstrap()
     scenario("fresh machine running stock from slot A", "stock_a", stock_a)
@@ -1053,6 +1077,7 @@ if __name__ == "__main__":
     scenario("2: signed release manifest (signed by default, tamper, wrong key, downgrade, --allow-unsigned)", "stock_a",
              signed_install)
     scenario("2b: development builds (--allow-unsigned) and --ref validation", "stock_a", dev_build_and_refs)
+    scenario("remote access: close request after install, a refused port explains REMOTE ACCESS", "stock_a", remote_access)
     scenario("guided mode (no arguments: double-click)", "stock_a", guided_mode)
     scenario("one-file installer (merakiplus-installer.pyz)", "stock_a", pyz)
     install_sh_guided()
