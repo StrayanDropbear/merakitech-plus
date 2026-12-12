@@ -82,8 +82,8 @@ reference mode is still available with `--force-reference`.
   `tinj_hold`/CONTRACT §4.
 * **"Show touch targets (layout)"** overlays the actual touch targets on the fb: against the SIM build
   they are fetched live from the build's ctrl `layout` hook (the hit_test geometry — HOME: grind 150,372 ·
-  brew 210,372 · water 270,372 · steam 330,372 · gear 240,449; on a page: `back` = the header, one target
-  per row, `start` = HOLD TO START); against the reference client
+  brew 210,372 · water 270,372 · steam 330,372 · gear 240,24 (SYSTEM's pull handle); on a page: `back` = the header, one target
+  per row, `start` = START); against the reference client
   its known button layout is used (grind 130,160 · brew 350,160 · water 130,330 · steam 350,330 ·
   settings 240,430). The gesture zone is always shown.
 

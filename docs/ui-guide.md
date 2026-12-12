@@ -5,7 +5,7 @@ pages, touch zones and settings in **Meraki+ v6.18.1**. For a short user guide, 
 [README → Usage](../README.md#usage). Addresses in square brackets (e.g. `[0x12bcfc]`) refer to the
 place in the original UI program where the limit was read (see [dev/PARITY.md](dev/PARITY.md)).
 
-The UI is available in **English and Danish** (*gear → SYSTEM → DISPLAY · SOUND → UI LANGUAGE*). This guide uses the English
+The UI is available in **English and Danish** (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*). This guide uses the English
 labels; where a Danish label is useful for cross-reference with the developer notes, it is given in
 parentheses.
 
@@ -15,9 +15,9 @@ parentheses.
 swiping) with one root and sheets — the reasoning is in [ux-audit-v617.md](ux-audit-v617.md):
 
 ```
-HOME ─ icon, tap ─► GRIND / BREW / WATER / STEAM   (live line · that feature's settings · HOLD TO START)
+HOME ─ icon, tap ─► GRIND / BREW / WATER / STEAM   (live line · that feature's settings · START, a tap)
      ─ icon, hold ► starts the activity (650 ms)
-     ─ gear ──────► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · STOCK UI (sections, one open at a time)
+     ─ pull down ─► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · STOCK UI (sections, one open at a time)
      │                     ├ DIAGNOSTICS ─► DIAGNOSTICS
      │                     ├ UPDATES ─► CHECK NOW ─► the install view (v6.26, OTA phase 3, §25)
      │                     └ CLEANING ─► START ─► move the lever ─► the back-flush cycle (v6.27, §28)
@@ -29,17 +29,17 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 
 | Page | Opened by | Contents |
 |---|---|---|
-| **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · the gear |
-| **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE, GRIND MODE · **GRIND SIZE** ruler (v6.25): the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · HOLD TO START |
-| **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT, BREW TEMP, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · HOLD TO START |
-| **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · HOLD TO START. **v6.22:** on a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
-| **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · HOLD TO START |
-| **SYSTEM** | the gear | *MERAKI+ V6.18.1* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (v6.26, §25). Closed: 6 rows; the first five as in v6.17, UPDATES one short scroll below. A tap on a header opens it (and closes the other) |
+| **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · SYSTEM's handle at the top edge |
+| **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE, GRIND MODE · **GRIND SIZE** ruler (v6.25): the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · START |
+| **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT, BREW TEMP, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
+| **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. **v6.22:** on a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
+| **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · START |
+| **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.18.1* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (v6.26, §25). Closed: 6 rows; the first five as in v6.17, UPDATES one short scroll below. A tap on a header opens it (and closes the other) |
 | **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), PRESSURE · ESTIMATE, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND (v6.18), ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
 
 A feature page's live line turns **amber and names the reason** when a start is not possible (*NO
 CONNECTION*, *ERROR ACTIVE · START BLOCKED*, *GRIND = TIME · USE STOCK UI*, *CONFIG OUT OF SPEC · FIX
-FIRST*, …); HOLD TO START is then dimmed. **While an activity runs, no feature page is shown**: started
+FIRST*, …); START is then dimmed. **While an activity runs, no feature page is shown**: started
 from the page, on the machine or by the wand, the UI is on HOME, where the STOP button is. SYSTEM,
 DIAGNOSTICS and an open editor stay.
 
@@ -57,8 +57,8 @@ always the largest:
 | READY / HEATING UP | **the clock** (v6.27; 12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 87.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 87.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) — v6.27; before: group, steam, weight (39) |
 | ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (v6.27: the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) — v6.27; before: group, steam, weight (39) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
-| PRE-INFUSION / EXTRACTION | weight in the cup (word 39), label *IN THE CUP*, sub-line *STOPS AT 36.0 G* (v6.17: the target is stated once) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | time, ≈bar, flow (52) |
-| HOT WATER | weight (39) | weight / target | time, flow, boiler |
+| PRE-INFUSION / EXTRACTION | weight in the cup (word 39), label *IN THE CUP*, sub-line *STOPS AT 36.0 G · 1:1.9* (v6.17: the target is stated once; + the recipe's ratio, target ÷ dose — the shot's own grind, else GRIND DOSE) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | time, ≈bar, flow in **g/s** (the slope of the cup weight over the chart's last ≥ 1 s; before: the flow meter's raw count, word 52) |
+| HOT WATER | weight (39) | weight / target | time, flow (g/s), boiler |
 | STEAM | milk temp (word 48) | 20–80 °C, marker = target | time, boiler (word 47), level |
 | DONE (8 s) — a short wand purge | final value | as for the activity | "DONE IN x S" |
 | **SHOT RESULT** (after a brew; persistent, §24) | the yield, frozen (label *IN THE CUP*), chip *DONE · 16:34* + ✕ | yield / target, marker = target | dose, ≈bar (held), brew temp — or *STEAM / WATER x S* in the third field |
@@ -80,14 +80,15 @@ caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610). (Up to
 |---|---|---|
 | GRIND / BREW / WATER / STEAM (HOME, idle) | circles r=30 around (150 / 210 / 270 / 330, 372); the target text is at y 405 | **tap** = open the feature's page · **hold ≥ 650 ms** = start (no hold ring — the finger covers it; the screen switches to STOP when the start is accepted). Blocked while that feature's boiler heats (§27) |
 | ✕ on the shot / steam result (HOME, §24) | circle r=22 (44 px) around the ✕ right of the chip, y = 90 | tap = dismiss → the live HOME |
-| STOP (HOME, while something runs) | one button: 124..356 × 342..402 (232 × 60 px; pill 216 × 54) · two buttons (main activity + latched steam): 80..240 and 240..400 × 342..402 (pills 152 × 54) | tap |
-| Gear (HOME) | 208..271 × 426..471 (64 × 46 px) | tap = SYSTEM (no frame) |
+| STOP (HOME, while something runs) | one button: 124..356 × 316..376 (232 × 60 px; pill 216 × 46 at y 322) · two buttons (main activity + latched steam): 80..240 and 240..400 × 316..376 (pills 145 × 46, 12 px apart) — inside the gauge's inner ring (v6.17–v6.27: y 342..402, pills × 54, which reached into the weight ring and ticks) | tap |
+| SYSTEM's handle (HOME, top edge) | 184..295 × 0..47 (112 × 48 px; not while the dock holds STOP) | tap = SYSTEM (no frame). A pull down anywhere on HOME above the icons (started at y < 332) brings SYSTEM down with the finger; let go past half way (or thrown) it opens, else it goes back up. Before: a gear at the bottom (y 448) |
+| SYSTEM's handle (SYSTEM, bottom edge) | 184..295 × 406..479 | tap = back to HOME. SYSTEM pushed up from here or from its header goes back up with the finger; pulling it down does nothing |
 | Error / offline hint (HOME, only in those two states) | 88..392 × 236..294 | tap = DIAGNOSTICS |
 | The chart / the BAR field (v6.10) | the chart 118..362 × 240..294 when it shows pressure; the BAR field 193..287 × 298..338 during brewing | tap = toast with the basis (*PRE-INF. 4 BAR = RAW 358 · LINEAR*) — no frames |
-| **Page header** (every page but HOME) | 160..319 × 14..79 (160 × 66 px: chevron + title) | tap = back · pull down ≥ 70 px = back |
-| Swipe right (every page and editor but HOME) | anywhere, not started on −/+; ≥ 60 px, started horizontally (axis lock in the first 14 px), ≤ ~30° skew | back. A swipe left does nothing; HOME reacts to no swipe |
+| **Page header** (every page but HOME) | 160..319 × 14..79 (160 × 66 px: chevron + title) | tap = back · pull down = back: the page moves down with the finger over the screen it returns to (SYSTEM: push up instead) |
+| Swipe right (every page and editor but HOME) | anywhere, not started on −/+; ≥ 60 px, started horizontally (axis lock in the first 14 px), ≤ ~30° skew | back: the view moves right with the finger over the screen it returns to; let go short of half way, or with the drag more than ~30° off, and it comes back (an editor keeps its unsaved value). A swipe left does nothing; HOME's only drag is SYSTEM's pull down |
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
-| HOLD TO START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **hold ≥ 650 ms** = start (the UI returns to HOME; the pill does not fill) · a short tap = toast *KEEP HOLDING TO START* or the reason it is blocked · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
+| START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **tap** = start, on release (the UI returns to HOME). Opening the page was the deliberate step; HOME's icons and HOLD·STEAM keep the 650 ms hold. Before: HOLD TO START, a 650 ms hold (v6.17-v6.27). A drag that starts on it starts nothing · blocked = a toast with the reason · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
 | DIAGNOSTICS | the whole field y 86..394; the GRAPH pill 90..390 × 44 px high | vertical drag scrolls; tap on the pill = smooth / raw |
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
@@ -270,7 +271,7 @@ as *"STOP NOT CONFIRMED · TRY AGAIN"* after 5 s. This path has never been seen 
 ### 18.2 The UI
 
 * **The button** is in the same place and has the same style as STOP STEAM: the red pill in the action
-  row. **v6.17:** touch area 232 × 60 px, pill 216 × 54 px in F_M, bright red with white text (≥ 4.5 : 1;
+  row. Pill 216 × 46 px at y 322, inside the gauge's inner ring (r 188.5) — nothing behind it shows through. **v6.17:** touch area 232 × 60 px, pill 216 × 54 px in F_M, bright red with white text (≥ 4.5 : 1;
   the red is 4.0 : 1 against the background). v6.13–v6.16: 180 × 56 / 160 × 44 px in F_S and a dark red
   (1.9 : 1 against the background). The texts
   are *STOP WATER / STOP BREW / STOP GRIND* and *STOP VAND / STOP BRYG / STOP KVÆRN*. The button is
@@ -278,7 +279,7 @@ as *"STOP NOT CONFIRMED · TRY AGAIN"* after 5 s. This path has never been seen 
   valve pulse after a brew (`0105`) gives no button.
 * **Two buttons:** if a main activity runs at the same time as latched steam (e.g. `5327` + word 24 =
   1), there are two buttons side by side: left = the main activity, right = STOP STEAM. Each has a
-  touch area of 160 × 60 px and a pill of 152 × 54 px in F_S (v6.13–v6.16: 148 × 56 / 136 × 44 px in F_XS). The wand/flush still has no STOP button.
+  touch area of 160 × 60 px and a pill of 145 × 46 px in F_S, 12 px apart (v6.17–v6.27: 152 × 54; v6.13–v6.16: 148 × 56 / 136 × 44 px in F_XS). The wand/flush still has no STOP button.
 * **v6.20 — HOLD·STEAM during a brew:** while a brew runs and no steam does, the right-hand slot is **HOLD·STEAM**
   (*HOLD·DAMP*; same size as the two STOP slots, outlined in the steam colour, filled while held). Holding it 650 ms starts
   latched steam on top of the brew (the same frame as the steam icon); a tap only explains. Once the controller latches,
@@ -291,7 +292,7 @@ as *"STOP NOT CONFIRMED · TRY AGAIN"* after 5 s. This path has never been seen 
   count as confirmation. A new tap while the stop frame is waiting for an ACK does not queue another
   frame.
 * **The sub-line** is the auto-stop expectation: *"STOPS AT 40.0 G"* (v6.13–v6.16: *"AUTO-STOP AT 40.0 G ·
-  OR STOP"* — the button is right below it).
+  OR STOP"* — the button is right below it). A brew adds the ratio, *"STOPS AT 36.0 G · 1:1.9"*.
 * **Frame policy:** stop frames only contain zeros and go through the same gate and write queue as
   everything else (CRC + ACK wait + one retransmit). They require no intent and cannot start anything.
   `MERAKIPLUS_READONLY=1` sends nothing, and the toast says why.
@@ -390,7 +391,7 @@ Background, evidence and decisions: [water-dosing-compat.md](water-dosing-compat
   fault — is **MANUAL ONLY**. No owner override. `config.json` is never written by the gate.
 * **WATER page, manual only:** no rows (HOT WATER and WATER MODE are hidden, their config values untouched); three
   centred lines — *MANUAL HOT WATER* (F_S), *RUNS UNTIL YOU TAP STOP*, and why: *CONTROLLER < 5.1.3: NO WEIGHT STOP* /
-  *CONTROLLER VERSION UNKNOWN* / *SCALE FAULT: NO WEIGHT STOP* (amber). HOLD TO START as on every feature page.
+  *CONTROLLER VERSION UNKNOWN* / *SCALE FAULT: NO WEIGHT STOP* (amber). START as on every feature page.
 * **Frames:** manual start `aa 55 06 13 01 01 00 c1 db` (sub19 len1, word 19 = 1), manual stop `aa 55 06 13 01 00 00 c0 4b`
   (word 19 = 0) — the stock legacy water page (`set_manual_hot_water_switch` 0x105118, `usart_send(6,19,1)`). On a
   controller not known to be > 5.1.2 the stop is word 19 = 0 **only**; word 16 is never written to it.
@@ -484,7 +485,7 @@ Now **every activity** (grind, brew, hot water, steam) is **captured when it end
 until you close it. The hero number and the stats follow the activity: a shot shows yield · time · dose · ratio ·
 ≈BAR · brew temp; a grind and hot water show the weight and the time; steam shows the milk temperature and the time.
 
-**What is shown** (HOME's own layout, frozen; the four icons with their targets and the gear are unchanged):
+**What is shown** (HOME's own layout, frozen; the four icons with their targets and SYSTEM's handle are unchanged):
 
 | Element | Shot result | Grind result | Hot-water result | Steam result |
 |---|---|---|---|---|
@@ -634,11 +635,11 @@ hero during a brew, grind and hot water).
 the controller's maintenance pulses. It still carries an error / offline / config hint or the planned pre-heat, and the chart
 comes back while something runs (and for 40 s after a brew or hot water, when the result has been dismissed).
 
-**Blocked start.** A hold on BREW, WATER or STEAM (or on HOLD TO START, or HOLD·STEAM during a brew) while its boiler heats sends
+**Blocked start.** A hold on BREW, WATER or STEAM (or a tap on START, or a hold on HOLD·STEAM during a brew) while its boiler heats sends
 nothing and shows *BREW BOILER HEATING* / *STEAM BOILER HEATING* (*BRYGKEDLEN VARMER OP* / *DAMPKEDLEN VARMER OP*). On the feature
-page the live line keeps its temperatures, in amber, and HOLD TO START is an amber bar that fills with the boiler (*HEATING · 63 %*).
+page the live line keeps its temperatures, in amber, and START is an amber bar that fills with the boiler (*HEATING · 63 %*).
 
-**No hold progress.** The ring that filled around a held icon, and the fill of HOLD TO START / HOLD·STEAM, are gone — the finger
+**No hold progress.** The ring that filled around a held icon, and the fill of HOLD·STEAM (and of v6.27's HOLD TO START), are gone — the finger
 covers them. The sub-line still says what a hold will do (*HOLD · BREW 36.0 G*); the switch to the STOP button confirms the start.
 
 The gauge is unchanged while something runs (pressure during a brew, weight / target during grind and water, milk temperature
@@ -656,15 +657,24 @@ Meraki+ on a machine** ([safety.md §4](safety.md)).
 while word 20 is set; the controller then pulses the pump four times (3 s on, 3 s off), rests 8 s and clears word 20
 itself — 29 s in all. The lever going back ends it at any point.
 
-The view's title carries the cleaning icon (two sparkles, `IC_CLEAN`), in the accent colour.
+The view's title carries the cleaning icon (two sparkles, `IC_CLEAN`), in the accent colour — a green check once the cycle is
+*DONE*.
 
-| State | Screen | Buttons |
+**The pictures.** Each state is led by a line drawing of the machine (200 × 130 px, under the title), under it what to
+do (F_S) and one line of context (F_XS). The pictures are drawn after the manual's drawings and photos of the machine, in one
+camera (3/4 from the front-left, a little above), from one set of parts: the brew head with its tilted display, the top band
+with the extract lever (at rest front-left; ON = pulled across the front to the right), the dark column with its LED dots and
+the polished steel collar; a 58 mm portafilter (straight-walled cup, two lugs, a long handle, the bridge spout) and the blind
+basket (its solid floor shown lit). Crema = what you move, cyan = water — as everywhere in the UI. They animate (the sequences
+cross-fade every 3 s, the motions loop); the sources are small vector files in `src/illus/` (§28.1).
+
+| State | Picture · what to do · the line under it | Buttons |
 |---|---|---|
-| **Prepare** | the three steps, each with its number in a ring (*FIT THE BLIND BASKET* · *ADD 1 TSP OF DETERGENT* · *LOCK IN THE PORTAFILTER*), *THEN START AND MOVE THE LEVER*, *RUN IT TWICE · NO DETERGENT THE 2ND TIME* | BACK · **START** |
-| **Armed** | *MOVE THE LEVER*, under it a small track whose knob slides to the right (every 1.6 s) · *TO THE RIGHT · THE CYCLE STARTS* · *CANCELS BY ITSELF IN 15 S* (counting down; the ring drains) | **CANCEL** (one button) |
-| **Running** | the seconds left as the hero, under it four dots — one per pump pulse: filled when it has run, a halo while it pumps —, *PUMP ON · PULSE 2 OF 4* / *PAUSE BETWEEN PULSES* / *FINISHING*, *MOVE THE LEVER BACK TO STOP*; the ring fills over 29 s | **STOP** (one button, red) |
-| **Done** | *DONE* (green) over four green dots, *MOVE THE LEVER BACK* — then *EMPTY AND RINSE THE BLIND BASKET* —, *THEN ONCE MORE WITHOUT DETERGENT*, *BRUSH THE SHOWER SCREEN* | CLOSE · **AGAIN** |
-| **Stopped** | *STOPPED* over the dots of the pulses that ran (grey) · *THE CYCLE DID NOT FINISH* | CLOSE · **AGAIN** |
+| **Prepare** | three steps in turn, each with its number in a ring and step dots: the blind basket drops into the portafilter · *FIT THE BLIND BASKET* · *THE BASKET WITHOUT HOLES*; a teaspoon tips detergent into it · *ADD 1 TSP OF DETERGENT* · *RUN IT TWICE · NO DETERGENT THE 2ND TIME*; the handle turns from front-left to straight forward under the group · *LOCK IN THE PORTAFILTER* · *THEN START AND MOVE THE LEVER* | BACK · **START** |
+| **Armed** | the brew head, the lever moving to the right along an arrow (every 1.6 s) · *MOVE THE LEVER* · *TO THE RIGHT · THE CYCLE STARTS*; footer *CANCELS BY ITSELF IN 15 S* (counting down; the ring drains) · *LEVER BACK = STOP* | **CANCEL** (one button) |
+| **Running** | a cut-away of the group, beside it the seconds left and four dots — one per pump pulse: filled when it has run, a halo while it pumps. Pump on: the water goes down into the blind basket; pump off: back up through the screen · *PUMP ON · PULSE 2 OF 4* / *PAUSE BETWEEN PULSES* / *FINISHING* · *MOVE THE LEVER BACK TO STOP*; the ring fills over 29 s | **STOP** (one button, the same red as on HOME — v6.27: crema) |
+| **Done** | lever still on: the lever going back · *MOVE THE LEVER BACK* (amber) · *THEN ONCE MORE WITHOUT DETERGENT*. Then two steps in turn: the portafilter under the group, water rinsing the basket · *RINSE THE BLIND BASKET* · *THEN ONCE MORE WITHOUT DETERGENT*; a brush scrubbing the shower screen · *BRUSH THE SHOWER SCREEN* · *WIPE OFF ANY RESIDUE*. Footer *LAST RUN · TODAY* | CLOSE · **AGAIN** |
+| **Stopped** | the cut-away, dimmed (lever still on: the lever going back) · *STOPPED* · *THE CYCLE DID NOT FINISH* | CLOSE · **AGAIN** |
 
 **Rules.**
 
@@ -707,6 +717,21 @@ under STOCK UI is therefore now called *HIDE CLEAN GUIDE* (before: *CLEANING REM
 **Not included:** a counter of shots since the last cleaning, and other intervals than a month.
 
 Self-test section *cleaning cycle* (policy, full cycle, AGAIN, arm timeout, lever back, STOP, chevron, view left, reply
-order, a stale arm, the refusals, no ACK, layout in both languages) and *cleaning reminder* (the file, 29 / 30 days, the
+order, a stale arm, the refusals, no ACK, layout in both languages — every step of the sequences) and *cleaning reminder* (the file, 29 / 30 days, the
 HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, layout); scenarios `backflush_clean`,
-`backflush_stop` and `backflush_reminder`; previews 163–171.
+`backflush_stop` and `backflush_reminder`; previews 163–171 and 176–179 (the other steps' pictures).
+
+### 28.1 The illustrations' format
+
+Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`), one drawing
+operation per line: `box 200 130`; `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
+starts animation group N with its pivot. Paths use `M`/`L`/`Q`/`C`/`Z` and elliptical arcs `E`/`e` (`cx,cy,rx,ry,a0,a1`).
+Parts that turn in depth are not flat paths: `x ID OX OY K TH0` draws part ID from a small 3D model of the set, seen from the
+pictures' one camera (30° to the right, 21° down), at `TH0` + its group's rotation (and with its group's alpha) — 1 the
+portafilter's handle, 2 its spout, 3/4 its lugs, 5 the extraction lever, 6 the teaspoon, 7 the detergent in it. So the handle
+stays the same length as it swings under the group and the spoon stays straight as it tips.
+Roles are the UI's colours (`ink`, `ink2`, `surf`, `surf2`, `shade`, `acc`, `water`, `bg` = the screen's own background, …).
+The UI draws them with its own anti-aliasing (`ill_draw`) and poses each group per frame (alpha, offset, rotation —
+`clean_pose`). `tools/gen_illus_h.py` turns the files into `src/merakiplus_illus.h` (`--check` verifies it is current); a
+preview build reads the files from `$MERAKIPLUS_ILL_DIR` instead, to iterate on a picture without rebuilding.
+

@@ -15,7 +15,7 @@
  *  §14): background picture, pill, grind range on the ruler, roast date — on SAVE TO TAG the helper writes one record to block 1 of the
  *  tag; the recipe on a tag is never written. Hardware status per feature: CHANGELOG [6.26].
  * v6.25 = v6.24 + (1) GRIND SIZE RULER (docs/ui-guide.md, GRIND page): the grinder's measured grind size (word 37, already polled,
- *  read-only) as a ruler between GRIND MODE and HOLD TO START, mirrored like the physical dial on the bean container (FINE right, COARSE
+ *  read-only) as a ruler between GRIND MODE and START, mirrored like the physical dial on the bean container (FINE right, COARSE
  *  left); scale 1..30, or 0..40 when the gear-40 point is calibrated (word 75 != 0xFFFF and word 75 - word 65 >= 100, the controller's
  *  rule); HOME's grind stat is SIZE / GRAD (was STEP / TRIN). (2) BEAN CONTAINER MESSAGE (work_sta word 33 bit 8, docs/ui-guide.md §23):
  *  removing the bean container showed ASLEEP / SOVER, because phase_raw() read bit 8 clear as sleep. Stock shows lackBeenTank.png for
@@ -262,6 +262,7 @@ typedef int64_t ms_t;
 #define DEVICE_RT 1
 #endif
 #include "merakiplus_changelog.h"   /* the "On the machine" notes of every release (tools/gen_changelog_h.py) */
+#include "merakiplus_illus.h"       /* the cleaning guide's illustrations (src/illus/<name>.ill, tools/gen_illus_h.py) */
 #ifdef DEVICE_RT
 #include <linux/fb.h>
 #include <linux/input.h>
@@ -1318,6 +1319,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_NONE, K0, "", "") \
  X(TX_U_G, K0, "G", "G") \
  X(TX_U_S, K0, "S", "S") \
+ X(TX_U_GS, K0, "G/S", "G/S") \
  X(TX_U_BAR, K0, "BAR", "BAR") \
  X(TX_U_C, K0, "°C", "°C") \
  X(TX_U_F, K0, "°F", "°F") \
@@ -1506,6 +1508,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_CRC, K0, "CRC %u", "CRC %u") \
  X(TX_H_DONE_IN, KSUB, "DONE IN %s", "FÆRDIG PÅ %s") \
  X(TX_H_AUTOSTOP_G, KSUB, "STOPS AT %s G", "STOPPER VED %s G") \
+ X(TX_H_AUTOSTOP_R, KSUB, "STOPS AT %s G · 1:%s", "STOPPER VED %s G · 1:%s") \
  X(TX_H_AUTOSTOP_T, KSUB, "STOPS AT %s°", "STOPPER VED %s°") \
  X(TX_H_WAND_NOSTOP, KSUB, "RELEASE THE WAND TO STOP", "SLIP WAND FOR AT STOPPE") \
  X(TX_H_DONE_RISE, KSUB, "DONE IN %s · RISES ≈%s° MORE", "FÆRDIG PÅ %s · STIGER ≈%s° TIL") \
@@ -1551,7 +1554,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_B_STOP_GRIND, K0, "STOP GRIND", "STOP KVÆRN") \
  X(TX_B_STOP_BREW, K0, "STOP BREW", "STOP BRYG") \
  X(TX_B_STOP_WATER, K0, "STOP WATER", "STOP VAND") \
- X(TX_B_START, K0, "HOLD TO START", "HOLD FOR START") \
+ X(TX_B_START, K0, "START", "START") \
  X(TX_B_HEATING, K0, "HEATING · %d %%", "VARMER · %d %%") \
  X(TX_B_HOLD_STEAM, K0, "HOLD\xC2\xB7" "STEAM", "HOLD\xC2\xB7" "DAMP") \
  X(TX_B_BACK, KBTN, "BACK", "TILBAGE") \
@@ -2017,6 +2020,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_CL_P2, K0, "2 · ADD 1 TSP OF DETERGENT", "2 · KOM 1 TSK RENSEMIDDEL I") \
  X(TX_CL_P3, K0, "3 · LOCK IN THE PORTAFILTER", "3 · SPÆND PORTAFILTERET FAST") \
  X(TX_CL_S_PREP, KST, "THEN START AND MOVE THE LEVER", "TRYK START OG FLYT SÅ GREBET") \
+ X(TX_CL_S_BLIND, KST, "THE BASKET WITHOUT HOLES", "FILTERET UDEN HULLER") \
  X(TX_CL_N_PREP, KNOTE, "RUN IT TWICE · NO DETERGENT THE 2ND TIME", "KØR TO GANGE · 2. GANG UDEN RENSEMIDDEL") \
  X(TX_CL_F_PREP1, KF1, "4 PUMP PULSES · ABOUT 30 S", "4 PUMPESTØD · CA. 30 S") \
  X(TX_CL_F_PREP2, KF2, "RECOMMENDED EVERY MONTH", "ANBEFALES HVER MÅNED") \
@@ -2031,7 +2035,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_CL_N_RUN, KNOTE, "MOVE THE LEVER BACK TO STOP", "FLYT GREBET TILBAGE FOR AT STOPPE") \
  X(TX_CL_H_STOPPED, K0, "STOPPED", "STOPPET") \
  X(TX_CL_S_BACK, KST, "MOVE THE LEVER BACK", "FLYT GREBET TILBAGE") \
- X(TX_CL_S_EMPTY, KST, "EMPTY AND RINSE THE BLIND BASKET", "TØM OG SKYL BLINDFILTERET") \
+ X(TX_CL_S_EMPTY, KST, "RINSE THE BLIND BASKET", "SKYL BLINDFILTERET") \
  X(TX_CL_S_STOPPED, KST, "THE CYCLE DID NOT FINISH", "FORLØBET BLEV IKKE FÆRDIGT") \
  X(TX_CL_N_AGAIN, KNOTE, "THEN ONCE MORE WITHOUT DETERGENT", "SÅ EN GANG TIL UDEN RENSEMIDDEL") \
  X(TX_CL_F_DONE1, KF1, "BRUSH THE SHOWER SCREEN", "BØRST BRUSESIEN") \
@@ -2478,7 +2482,7 @@ typedef struct {
 static const short OPT_OFFON[]={TX_E_OFF,TX_E_ON};
 static const short OPT_GRINDM[]={TX_E_WEIGHT,TX_E_TIME};                /* 1=weight auto, 2=time [PARITY #12] */
 static const short OPT_HOTM[]={TX_E_AUTO,TX_E_MANUAL};                  /* 1=auto, 2=manual     [PARITY #13] */
-static const short OPT_GEAR[]={TX_E_GENTLE,TX_E_MILD,TX_E_MEDIUM,TX_E_STRONG};   /* Gentle/Mild/Medium/Strong = 1..4 [0xdd028] */
+static const short OPT_PULL[]={TX_E_GENTLE,TX_E_MILD,TX_E_MEDIUM,TX_E_STRONG};   /* Gentle/Mild/Medium/Strong = 1..4 [0xdd028] */
 /* v6.16: FIXED (inverted since v6.1). Stock update_time 0xD5944: r3 = model[0x59] ^ 1 (0xD5970); r3 == 0 (timemode 1) -> "%02d:%02d"
  * (0x165D94), else (timemode 0) -> "%02d:%02d A.M./P.M." (0x165D84/0x165D74). model_data_init 0xCEF94: model[0x59] = timemode != 0;
  * the stock switch "24-Hour Format" (0x171F60) is ON when model[0x59] = 1 (onClick 0xFCD60 toggles it, setTimeMode 0xFCDEC). */
@@ -2512,7 +2516,7 @@ static Setting SET[NSET]={
  [S_HEADT]    ={"headTemper",         TX_SL_HEADT,     TX_U_C,   1,1,   30,  80, 10, 0,K_NUM, 0,         M_W114,SF_TEMP1|SF_EST,         50, 100,TX_SN_HEADT,TX_SH_EST},
  /* ---- STEAM + WATER (spec tier 1); the WATER SENSOR row is not listed: the WATER page shows it as its live line ---- */
  [S_STEAMT]   ={"AtuoSteamTarge",     TX_SL_STEAMT,    TX_U_C,   3,1,  450, 700, 10, 1,K_NUM, 0,         M_W25, SF_TEMP10,              550, 700,TX_SN_STEAMT,0},
- [S_STEAMG]   ={"steamGears",         TX_SL_STEAMG,    TX_NONE,  3,1,    1,   4,  1, 0,K_ENUM,OPT_GEAR,  M_W14, 0,                        4,   4,TX_SN_STEAMG,0},
+ [S_STEAMG]   ={"steamGears",         TX_SL_STEAMG,    TX_NONE,  3,1,    1,   4,  1, 0,K_ENUM,OPT_PULL,  M_W14, 0,                        4,   4,TX_SN_STEAMG,0},
  [S_HOTW]     ={"autoHotWaterTarget", TX_SL_HOTW,      TX_U_G,   2,1,  300,5000,100,-1,K_NUM, 0,         M_W17, 0,                     3600,5000,TX_SN_HOTW,0},
  [S_HOTMODE]  ={"hotWaterMode",       TX_SL_HOTMODE,   TX_NONE,  2,1,    1,   2,  1, 0,K_ENUM,OPT_HOTM,  M_NONE,0,                        1,   2,TX_SN_HOTMODE,0},
  [S_HOTT]     ={0,                    TX_SL_HOTT,      TX_U_C,   2,1,  200,1200,  1, 1,K_NUM, 0,         M_NONE,SF_SENSOR|SF_LOCK|SF_TEMP10,40,  0,TX_SN_HOTT,0},
@@ -4266,32 +4270,96 @@ static void fb_present(const uint32_t*src,const RL*now){
     pres_prev=*now;
 }
 
-/* ---- transitions: slide (page change) + crossfade (detail/splash) ---- */
-enum { TR_NONE=0, TR_SLIDE, TR_FADE };
+/* ---- transitions: crossfade (detail / system views / splash). Pages move as layers (dl, below). ---- */
+enum { TR_NONE=0, TR_FADE=2 };
 static struct { int type; ms_t t0; int dur; int dir; } tr;
 static float ease_out(float t){ float u=1-t; return 1-u*u*u; }
 static float ease_io(float t){ return t<0.5f? 4*t*t*t : 1-powf(-2*t+2,3)/2; }
 static int trans_frame(ms_t now){
     float t=(float)(now-tr.t0)/tr.dur;
     if(t>=1){ tr.type=TR_NONE; return 0; }
-    if(tr.type==TR_SLIDE){
-        int off=(int)(ease_io(t)*W);
-        for(int y=0;y<H;y++){
-            uint32_t*d=tbuf+y*W; const uint32_t*a=snapA+y*W,*b=snapB+y*W;
-            for(int x=cx0[y];x<=cx1[y];x++){
-                int sxp=tr.dir>0? x+off : x-off;
-                d[x]= (sxp>=0&&sxp<W)? a[sxp] : (tr.dir>0? b[sxp-W] : b[sxp+W]);
-            }
-        }
-    } else {
-        int al=(int)(ease_out(t)*255);
-        for(int y=0;y<H;y++){
-            uint32_t*d=tbuf+y*W; const uint32_t*a=snapA+y*W,*b=snapB+y*W;
-            for(int x=cx0[y];x<=cx1[y];x++) d[x]=mix(a[x],b[x],al);
-        }
+    int al=(int)(ease_out(t)*255);
+    for(int y=0;y<H;y++){
+        uint32_t*d=tbuf+y*W; const uint32_t*a=snapA+y*W,*b=snapB+y*W;
+        for(int x=cx0[y];x<=cx1[y];x++) d[x]=mix(a[x],b[x],al);
     }
     RL full; full.n=1; full.r[0]=FULL; fb_present(tbuf,&full);
     return 1;
+}
+/* ---- DIRECT MANIPULATION: what the finger drags moves WITH the finger ----
+ * Two layers: the one that moves (dl.M) over the one under it (dl.U), which a scrim darkens as the mover covers it. The mover is a whole
+ * screen shifted along one axis; outside its own circle it is extended with its edge colour, so its leading edge is a straight line (a
+ * window, not a coin) with a soft shadow on the layer under it. d = the mover's distance from covering the screen (0 = in place, D = gone):
+ *   SHEET  SYSTEM hangs above HOME: pulled down it comes down with the finger (d = how far its bottom edge is above the screen's), pushed
+ *          up it goes back up;
+ *   DOWN   a view leaves downward (a page's header pulled down, an editor or system view pulled down) — and, played backward, a feature
+ *          page rises from HOME's icons;
+ *   RIGHT  a view leaves to the right (the swipe back) — and, backward, a page slides in from the right over the one it was opened from.
+ * While the finger holds the mover, d follows the finger. Let go, it springs (critically damped, starting at the finger's speed) to 0 or
+ * D — whichever the throw points at — and only then does the view change (or stay): a half-done swipe changes nothing, not even an
+ * editor's value. The layer under it is the real next screen, drawn once when the drag starts (dl_peek). */
+enum { DLK_NONE=0, DLK_SHEET, DLK_DOWN, DLK_RIGHT };
+enum { DLA_NONE=0, DLA_SYS, DLA_BACK };   /* what arriving at 0 / at D does: open SYSTEM (the pull on HOME) / the view's way back */
+static struct {
+    int kind, drag, at0, atD;              /* kind != 0: the two layers are on screen; drag: the finger holds the mover */
+    const uint32_t *M, *U;                 /* the mover / the layer under it (snapA or snapB) */
+    float d, D, d0, v0, tgt, drawn;        /* settle: from d0 at speed v0 (d per ms) to tgt; drawn = the d last put on screen */
+    ms_t t0, ts[4]; float ps[4]; int ns;   /* the settle's start; the finger's last positions (its speed when it lets go) */
+    uint32_t edge;                         /* the mover's edge colour: what it is extended with outside its circle */
+    float base; int gx, gy;                /* a drag: d when it was grabbed and where the finger was then (the layer never jumps to the finger) */
+    int sv, sp, ss, sx;                    /* the view / page / sel / xsel it was grabbed in: if anything else changed them, arriving does nothing */
+} dl;
+#define DL_OMEGA 0.024f       /* the spring (1/ms): from rest ~95 % of the way in 200 ms, no overshoot */
+#define DL_THROW 150.f        /* where a throw lands: the release point + 150 ms at the finger's speed; past half way = it goes */
+#define DL_SPEED 2.2f         /* a tap's open / close starts at 2.2 px/ms, as if thrown */
+static int ui_moving(void){ return tr.type||dl.kind; }
+static int tr_was=0;                         /* the last frame was a transition's: the next one is drawn whole */
+static void dl_track(float d,ms_t now){
+    if(dl.ns<4) dl.ns++;
+    for(int i=dl.ns-1;i>0;i--){ dl.ts[i]=dl.ts[i-1]; dl.ps[i]=dl.ps[i-1]; }
+    dl.ts[0]=now; dl.ps[0]=d; dl.d=d;
+}
+static float dl_speed(ms_t now){            /* d per ms over the finger's last ~40+ ms; 0 when it rested before letting go */
+    if(dl.ns<2||now-dl.ts[0]>80) return 0;
+    int k=1; while(k<dl.ns-1&&dl.ts[0]-dl.ts[k]<40) k++;
+    ms_t dt=dl.ts[0]-dl.ts[k]; return dt>0?(dl.ps[0]-dl.ps[k])/(float)dt:0;
+}
+static void dl_settle(float tgt,float v0,ms_t now){ dl.drag=0; dl.tgt=tgt; dl.d0=dl.d; dl.v0=v0; dl.t0=now; }
+static int dl_advance(ms_t now){            /* the spring: x(t) = (e0 + (v0 + w e0) t) e^-wt around the target; 1 = arrived */
+    if(dl.drag) return 0;
+    float t=(float)(now-dl.t0); if(t<0) t=0;
+    float e0=dl.d0-dl.tgt, B=dl.v0+DL_OMEGA*e0, ex=expf(-DL_OMEGA*t), x=(e0+B*t)*ex, v=(B-DL_OMEGA*(e0+B*t))*ex;
+    dl.d=clampf(dl.tgt+x,0,dl.D);
+    if(t>=900||(fabsf(x)<1.5f&&fabsf(v)<0.1f)){ dl.d=dl.tgt; return 1; }   /* the last 1.5 px snap (~0.33 s from a standing start) */
+    return 0;
+}
+/* a layer animation without a finger: in = the new screen (snapB) arrives over the old one (snapA), out = the old one leaves */
+static void dl_anim(int kind,int in,ms_t now){
+    dl.kind=kind; dl.D=kind==DLK_RIGHT?W:H; dl.at0=dl.atD=DLA_NONE; dl.ns=0; dl.drawn=-1;
+    dl.M=in?snapB:snapA; dl.U=in?snapA:snapB; dl.edge=dl.M[CY*W+cx0[CY]+3];
+    dl.d=in?dl.D:0; dl_settle(in?0:dl.D,in?-DL_SPEED:DL_SPEED,now);
+}
+static inline uint32_t dl_dim(uint32_t c,int k){ return 0xFF000000u|((((c&0xFF00FF)*(uint32_t)k)>>8)&0xFF00FF)|((((c&0x00FF00)*(uint32_t)k)>>8)&0x00FF00); }
+static void dl_frame(void){
+    int d=(int)lroundf(dl.d), ox=0, oy=0, D=(int)dl.D;
+    if(dl.kind==DLK_SHEET) oy=-d; else if(dl.kind==DLK_DOWN) oy=d; else ox=d;
+    int k=256-(int)(140*(1-dl.d/dl.D));                    /* the scrim: the layer under it darkens to ~45 % as the mover covers it */
+    const uint32_t *M=dl.M, *U=dl.U; uint32_t eg=dl.edge;
+    for(int y=0;y<H;y++){
+        uint32_t*o=tbuf+y*W; const uint32_t*u=U+y*W; int sy=y-oy, x0=cx0[y], x1=cx1[y];
+        if(sy<0||sy>=H){ for(int x=x0;x<=x1;x++) o[x]=dl_dim(u[x],k); continue; }
+        const uint32_t*m=M+sy*W; int m0=cx0[sy], m1=cx1[sy];
+        for(int x=x0;x<=x1;x++){ int sx=x-ox; o[x]=sx<0?dl_dim(u[x],k):(sx<m0||sx>m1)?eg:m[sx]; }
+    }
+    if(d>0&&d<D){                                          /* the leading edge: a soft shadow on the layer under it, a faint light line on the mover */
+        for(int j=0;j<16;j++){ float f=1-j/16.f; int a=(int)(130*f*f);
+            if(dl.kind==DLK_RIGHT){ int x=d-1-j; if(x<0) break; for(int y=0;y<H;y++) if(x>=cx0[y]&&x<=cx1[y]) tbuf[y*W+x]=mix(tbuf[y*W+x],0xFF000000u,a); }
+            else { int y=dl.kind==DLK_SHEET?H-d+j:d-1-j; if(y<0||y>=H) break; for(int x=cx0[y];x<=cx1[y];x++) tbuf[y*W+x]=mix(tbuf[y*W+x],0xFF000000u,a); } }
+        if(dl.kind==DLK_RIGHT){ for(int y=0;y<H;y++) if(d>=cx0[y]&&d<=cx1[y]) tbuf[y*W+d]=mix(tbuf[y*W+d],0xFFFFFFFFu,26); }
+        else { int y=dl.kind==DLK_SHEET?H-d-1:d; for(int x=cx0[y];x<=cx1[y];x++) tbuf[y*W+x]=mix(tbuf[y*W+x],0xFFFFFFFFu,26); }
+    }
+    dl.drawn=dl.d;
+    RL full; full.n=1; full.r[0]=FULL; fb_present(tbuf,&full);
 }
 static void gfx_init(void){
     size_t n=(size_t)W*H*4;
@@ -4349,6 +4417,264 @@ static uint32_t ph_lo(int p){
     default:         return rgb(24,104,92);
     }
 }
+/* ================= ILLUSTRATIONS: line art in the icons' stroke language =================
+ * The cleaning guide's pictures are drawn like the font's icons — round-capped strokes — plus flat fills for the machine's
+ * surfaces, in the UI's own colours, so a picture reads as part of the same interface. An illustration is TEXT (one op per
+ * line, src/merakiplus_illus.h), parsed per draw like a glyph path:
+ *   box W H                   the nominal size (1 unit = 1 px at scale 1); the picture is drawn with its top-left at (x, y)
+ *   g N PX PY                 the ops that follow belong to animation group N (1..7; 0 = static) — it turns about (PX, PY)
+ *   f ROLE A PATH             fill the path's closed subpaths (even-odd), alpha A (0..255)
+ *   s ROLE W A PATH           stroke W units wide, round caps and joins, alpha A
+ *   PATH: M x,y | L x,y | E cx,cy,rx,ry,a0,a1 (an arc that starts a new subpath, as in the font) |
+ *         e cx,cy,rx,ry,a0,a1 (an arc that continues the subpath) | Q cx,cy,x,y | C c1x,c1y,c2x,c2y,x,y | Z
+ *   x ID OX OY K TH0          a part that TURNS, drawn from the set's 3D model at its angle (ill3_draw): ID 1 = the portafilter's
+ *                             handle, 2 = its bridge spout, 3 / 4 = its bayonet lugs behind / in front of the cup, 5 = the extract
+ *                             lever, 6 = the teaspoon, 7 = the powder heaped in it; the world origin at (OX, OY), K units per world
+ *                             unit, TH0 = the angle without a pose
+ *   angles in degrees, screen coordinates (0 = right, 90 = down)
+ * A group's pose (alpha, offset, turn) is given per draw (IllG), so one picture can show the lever moving or the water pulsing. A
+ * turning part (x) in a group is not moved by the pose in 2D: the group's rot is added to its angle (deg) and it takes the alpha. */
+typedef struct { float a, dx, dy, rot; } IllG;
+#define ILL_NG 8
+enum { IR_INK=0, IR_INK2, IR_LINE, IR_SURF, IR_SURF2, IR_SHADE, IR_ACC, IR_ACCD, IR_WATER, IR_OK, IR_WARN, IR_ERR, IR_TXT, IR_BG, IR_STEAM, IR_N };
+static const char*const ILL_ROLE[IR_N]={"ink","ink2","line","surf","surf2","shade","acc","accd","water","ok","warn","err","txt","bg","steam"};
+static uint32_t ill_col(int r){
+    switch(r){
+    case IR_INK: return rgb(176,183,196);  case IR_INK2: return rgb(112,119,134); case IR_LINE: return rgb(56,61,73);
+    case IR_SURF: return rgb(31,34,43);    case IR_SURF2: return rgb(44,48,59);   case IR_SHADE: return rgb(12,13,17);
+    case IR_ACC: return rgb(244,192,122);  case IR_ACCD: return rgb(118,84,44);   case IR_WATER: return rgb(70,216,230);
+    case IR_OK: return rgb(98,222,168);    case IR_WARN: return rgb(255,190,84);  case IR_ERR: return rgb(255,96,96);
+    case IR_STEAM: return rgb(198,152,255);
+    default: return rgb(242,244,247);
+    }
+}
+#define ILL_PTS 2048
+#define ILL_SUB 96
+static float ill_px[ILL_PTS], ill_py[ILL_PTS]; static int ill_np, ill_sub0[ILL_SUB], ill_subn[ILL_SUB], ill_ns, ill_closed[ILL_SUB];
+static uint8_t ill_a[W*H]; static float ill_acc[W];
+static struct { float ox,oy,s,cx,cy,ca,sa,dx,dy; } ill_t;          /* the current transform: box -> screen */
+static void ill_pt(float x,float y){
+    if(ill_np>=ILL_PTS||ill_ns<1) return;
+    float rx=x-ill_t.cx, ry=y-ill_t.cy; float tx=ill_t.cx+rx*ill_t.ca-ry*ill_t.sa+ill_t.dx, ty=ill_t.cy+rx*ill_t.sa+ry*ill_t.ca+ill_t.dy;
+    ill_px[ill_np]=ill_t.ox+tx*ill_t.s; ill_py[ill_np]=ill_t.oy+ty*ill_t.s; ill_np++; ill_subn[ill_ns-1]++;
+}
+static void ill_newsub(void){ if(ill_ns>=ILL_SUB) return; if(ill_ns>0&&ill_subn[ill_ns-1]==0) return; ill_sub0[ill_ns]=ill_np; ill_subn[ill_ns]=0; ill_closed[ill_ns]=0; ill_ns++; }
+/* a path -> subpaths of screen points; returns the end of the path text */
+static const char* ill_path(const char*p){
+    float cx=0,cy=0,sx=0,sy=0; int have=0; ill_np=0; ill_ns=0;
+    while(*p&&*p!='\n'&&*p!=';'){
+        while(*p==' '||*p=='\t') p++;
+        char c=*p; if(!c||c=='\n'||c==';') break; p++;
+        int nv=c=='E'||c=='e'?6:(c=='C'?6:(c=='Q'?4:(c=='Z'?0:2))); float v[6]={0};
+        for(int k=0;k<nv;k++){ char*e; while(*p==' ') p++; v[k]=strtof(p,&e); if(e==p) break; p=e; if(*p==',') p++; }
+        if(c=='M'){ ill_newsub(); cx=sx=v[0]; cy=sy=v[1]; ill_pt(cx,cy); have=1; }
+        else if(c=='L'){ if(!have){ ill_newsub(); ill_pt(cx,cy); have=1; } cx=v[0]; cy=v[1]; ill_pt(cx,cy); }
+        else if(c=='E'||c=='e'){
+            int ns=(int)ceilf(fabsf(v[5]-v[4])/7.f*fmaxf(1.f,sqrtf(fmaxf(v[2],v[3])*ill_t.s)/4.f)); if(ns<3) ns=3; if(ns>180) ns=180;
+            float ax=v[0]+v[2]*cosf(v[4]*(float)M_PI/180), ay=v[1]+v[3]*sinf(v[4]*(float)M_PI/180);
+            if(c=='E'||!have){ ill_newsub(); sx=ax; sy=ay; have=1; }
+            ill_pt(ax,ay);
+            for(int k=1;k<=ns;k++){ float a=(v[4]+(v[5]-v[4])*k/ns)*(float)M_PI/180; cx=v[0]+v[2]*cosf(a); cy=v[1]+v[3]*sinf(a); ill_pt(cx,cy); }
+        } else if(c=='Q'||c=='C'){
+            if(!have){ ill_newsub(); ill_pt(cx,cy); sx=cx; sy=cy; have=1; }
+            float x0=cx,y0=cy; int ns=12;
+            for(int k=1;k<=ns;k++){ float t=(float)k/ns,u=1-t,x,y;
+                if(c=='Q'){ x=u*u*x0+2*u*t*v[0]+t*t*v[2]; y=u*u*y0+2*u*t*v[1]+t*t*v[3]; }
+                else { x=u*u*u*x0+3*u*u*t*v[0]+3*u*t*t*v[2]+t*t*t*v[4]; y=u*u*u*y0+3*u*u*t*v[1]+3*u*t*t*v[3]+t*t*t*v[5]; }
+                ill_pt(x,y); }
+            cx=c=='Q'?v[2]:v[4]; cy=c=='Q'?v[3]:v[5];
+        } else if(c=='Z'){ if(have&&ill_ns>0){ ill_pt(sx,sy); ill_closed[ill_ns-1]=1; cx=sx; cy=sy; have=0; } }
+    }
+    return p;
+}
+static void ill_blit(int x0,int y0,int x1,int y1,uint32_t c,int a,int bg){
+    for(int y=y0;y<y1;y++){ uint8_t*q=&ill_a[y*W]; for(int x=x0;x<x1;x++){ int v=q[x]; if(!v) continue; q[x]=0;
+        pset(x,y,bg?bgpure[y*W+x]:c,(v*a+127)/255); } }
+}
+static void ill_bbox(float pad,int*x0,int*y0,int*x1,int*y1){
+    float a=1e9f,b=1e9f,c=-1e9f,d=-1e9f; for(int i=0;i<ill_np;i++){ if(ill_px[i]<a)a=ill_px[i]; if(ill_px[i]>c)c=ill_px[i]; if(ill_py[i]<b)b=ill_py[i]; if(ill_py[i]>d)d=ill_py[i]; }
+    *x0=(int)floorf(a-pad); *y0=(int)floorf(b-pad); *x1=(int)ceilf(c+pad)+1; *y1=(int)ceilf(d+pad)+1;
+    if(*x0<clipr.x0)*x0=clipr.x0; if(*y0<clipr.y0)*y0=clipr.y0; if(*x1>clipr.x1)*x1=clipr.x1; if(*y1>clipr.y1)*y1=clipr.y1;
+}
+static void ill_stroke(float hw,uint32_t c,int a,int bg){
+    if(ill_np<1) return; int bx0,by0,bx1,by1; ill_bbox(hw+2,&bx0,&by0,&bx1,&by1); if(bx1<=bx0||by1<=by0) return;
+    for(int s=0;s<ill_ns;s++){ int i0=ill_sub0[s], n=ill_subn[s];
+        for(int k=0;k<n;k++){ float ax=ill_px[i0+k], ay=ill_py[i0+k], ex=ill_px[i0+(k+1<n?k+1:k)], ey=ill_py[i0+(k+1<n?k+1:k)];
+            int xa=(int)floorf(fminf(ax,ex)-hw-1), xb=(int)ceilf(fmaxf(ax,ex)+hw+1), ya=(int)floorf(fminf(ay,ey)-hw-1), yb=(int)ceilf(fmaxf(ay,ey)+hw+1);
+            if(xa<bx0)xa=bx0; if(ya<by0)ya=by0; if(xb>bx1)xb=bx1; if(yb>by1)yb=by1;
+            for(int y=ya;y<yb;y++) for(int x=xa;x<xb;x++){ float cov=hw+0.5f-seg_dist(x+0.5f,y+0.5f,ax,ay,ex,ey); if(cov<=0) continue; if(cov>1) cov=1;
+                int v=(int)(cov*255); uint8_t*q=&ill_a[y*W+x]; if(v>*q) *q=(uint8_t)v; } } }
+    ill_blit(bx0,by0,bx1,by1,c,a,bg);
+}
+static int ill_cmpf(const void*a,const void*b){ float x=*(const float*)a,y=*(const float*)b; return (x>y)-(x<y); }
+static void ill_fill(uint32_t c,int a,int bg){
+    if(ill_np<3) return; int bx0,by0,bx1,by1; ill_bbox(1,&bx0,&by0,&bx1,&by1); if(bx1<=bx0||by1<=by0) return;
+    static float xs[512];
+    for(int y=by0;y<by1;y++){
+        for(int x=bx0;x<bx1;x++) ill_acc[x]=0;
+        for(int ss=0;ss<4;ss++){ float sy=y+0.125f+0.25f*ss; int nx=0;
+            for(int s=0;s<ill_ns;s++){ int i0=ill_sub0[s], n=ill_subn[s]; if(n<2) continue;
+                for(int k=0;k<n;k++){ int j=(k+1)%n; float ay=ill_py[i0+k], ey=ill_py[i0+j]; if((ay<=sy)==(ey<=sy)) continue;
+                    float t=(sy-ay)/(ey-ay); if(nx<512) xs[nx++]=ill_px[i0+k]+t*(ill_px[i0+j]-ill_px[i0+k]); } }
+            if(nx<2) continue; qsort(xs,(size_t)nx,sizeof xs[0],ill_cmpf);
+            for(int k=0;k+1<nx;k+=2){ float xa=fmaxf(xs[k],(float)bx0), xb=fminf(xs[k+1],(float)bx1); if(xb<=xa) continue;
+                int ia=(int)floorf(xa), ib=(int)floorf(xb);
+                if(ia==ib){ ill_acc[ia]+=0.25f*(xb-xa); continue; }
+                ill_acc[ia]+=0.25f*(ia+1-xa); for(int x=ia+1;x<ib&&x<bx1;x++) ill_acc[x]+=0.25f; if(ib<bx1) ill_acc[ib]+=0.25f*(xb-ib); } }
+        uint8_t*q=&ill_a[y*W]; for(int x=bx0;x<bx1;x++){ float v=ill_acc[x]; if(v<=0) continue; int iv=(int)(fminf(v,1)*255+0.5f); if(iv>q[x]) q[x]=(uint8_t)iv; }
+    }
+    ill_blit(bx0,by0,bx1,by1,c,a,bg);
+}
+static int ill_role(const char**pp){
+    const char*p=*pp; while(*p==' ') p++; const char*s=p; while(*p&&*p!=' '&&*p!='\n') p++; int n=(int)(p-s); *pp=p;
+    for(int r=0;r<IR_N;r++) if((int)strlen(ILL_ROLE[r])==n&&!strncmp(s,ILL_ROLE[r],(size_t)n)) return r;
+    return IR_INK;
+}
+static float ill_num(const char**pp){ char*e; float v=strtof(*pp,&e); *pp=e; return v; }
+static void ill3_draw(int id,float ox,float oy,float k,float th,float x,float y,float s,int fade);
+/* draws src with its box's top-left at (x, y), scaled s; g = the groups' poses (NULL = all at rest); fade = overall alpha 0..255 */
+static void ill_draw(const char*src,float x,float y,float s,const IllG*g,int fade){
+    const char*p=src; int grp=0; float pvx[ILL_NG]={0}, pvy[ILL_NG]={0};
+    while(p&&*p){
+        while(*p==' '||*p=='\n'||*p=='\t'||*p==';') p++; if(!*p) break;
+        if(*p=='#'){ while(*p&&*p!='\n') p++; continue; }
+        const char*w=p; while(*p&&*p!=' '&&*p!='\n') p++; int wl=(int)(p-w);
+        if(wl==3&&!strncmp(w,"box",3)){ ill_num(&p); ill_num(&p); }
+        else if(wl==1&&*w=='g'){ grp=(int)ill_num(&p); if(grp<0||grp>=ILL_NG) grp=0; pvx[grp]=ill_num(&p); pvy[grp]=ill_num(&p); }
+        else if(wl==1&&*w=='x'){ int id=(int)ill_num(&p); float ox=ill_num(&p), oy=ill_num(&p), k=ill_num(&p), th=ill_num(&p);
+            if(grp&&g){ th+=g[grp].rot; } int fa=(int)(fade*((grp&&g)?g[grp].a:1.f)); if(fa>0) ill3_draw(id,ox,oy,k,th,x,y,s,fa); }
+        else if(wl==1&&(*w=='f'||*w=='s')){
+            int st=*w=='s', r=ill_role(&p); float sw=st?ill_num(&p):0; int a=(int)ill_num(&p);
+            IllG z={1,0,0,0}; const IllG*gg=(grp&&g)?&g[grp]:&z; int aa=(int)(a*gg->a*fade/255.f);
+            ill_t.ox=x; ill_t.oy=y; ill_t.s=s; ill_t.cx=pvx[grp]; ill_t.cy=pvy[grp];
+            ill_t.ca=cosf(gg->rot*(float)M_PI/180); ill_t.sa=sinf(gg->rot*(float)M_PI/180); ill_t.dx=gg->dx; ill_t.dy=gg->dy;
+            p=ill_path(p);
+            if(aa>0){ if(st) ill_stroke(fmaxf(sw*s,0.6f)/2,ill_col(r),aa,r==IR_BG); else ill_fill(ill_col(r),aa,r==IR_BG); }
+        }
+        while(*p&&*p!='\n'&&*p!=';') p++;
+    }
+}
+static void ill_box(const char*src,float*w,float*h){ const char*p=strstr(src,"box "); *w=*h=0; if(!p) return; p+=4; *w=ill_num(&p); *h=ill_num(&p); }
+/* ---- the parts that turn, drawn from the set's 3D model at any angle (the pictures' generators: a model of the head + a 58 mm
+ * portafilter in one camera — parallel projection, yaw 30 deg to the front-left, sin(elevation) = 0.36, so a horizontal circle is an
+ * ellipse 0.36 as tall as wide). World: X = the machine's right, Y = up, Z = toward the user; an angle 0 = straight forward (+Z), + =
+ * toward the right. Each frame the part is projected anew, so the handle swings round the bayonet axis and the lever runs along the
+ * band exactly as the real ones do (the handle's tip follows an ellipse, the lever's paddle narrows as it turns away). */
+static float ill3_ox, ill3_oy, ill3_k;
+static void ill3_p(float X,float Y,float Z,float*x,float*y){ *x=ill3_ox+ill3_k*(X*0.8660254f+Z*0.5f); *y=ill3_oy-ill3_k*(X*0.18f+Y*0.9329523f-Z*0.3117691f); }
+static const float ILL3_V[3]={-0.4665f,0.36f,0.8083f};     /* toward the viewer (world): front-left and up */
+static char ill3_buf[24576]; static int ill3_n;
+static void ill3_cat(const char*fmt,...){ va_list ap; va_start(ap,fmt); int r=vsnprintf(ill3_buf+ill3_n,sizeof ill3_buf-(size_t)ill3_n,fmt,ap); va_end(ap);
+    if(r>0){ ill3_n+=r; if(ill3_n>(int)sizeof ill3_buf-1) ill3_n=(int)sizeof ill3_buf-1; } }
+static float ill3_hx[256], ill3_hy[256]; static int ill3_hn;
+static int ill3_cmp(const void*a,const void*b){ const int*i=a,*j=b; float d=ill3_hx[*i]-ill3_hx[*j]; if(d==0) d=ill3_hy[*i]-ill3_hy[*j]; return (d>0)-(d<0); }
+static float ill3_cross(int o,int a,int b){ return (ill3_hx[a]-ill3_hx[o])*(ill3_hy[b]-ill3_hy[o])-(ill3_hy[a]-ill3_hy[o])*(ill3_hx[b]-ill3_hx[o]); }
+/* the convex hull of the collected points (monotone chain) -> a closed path appended to the buffer; the points are cleared */
+static void ill3_hull(void){
+    int n=ill3_hn, id[256], h[512], k=0; if(n<3){ ill3_hn=0; return; }
+    for(int i=0;i<n;i++) id[i]=i; qsort(id,(size_t)n,sizeof id[0],ill3_cmp);
+    for(int i=0;i<n;i++){ while(k>=2&&ill3_cross(h[k-2],h[k-1],id[i])<=0) k--; h[k++]=id[i]; }
+    for(int i=n-2,t=k+1;i>=0;i--){ while(k>=t&&ill3_cross(h[k-2],h[k-1],id[i])<=0) k--; h[k++]=id[i]; }
+    for(int i=0;i<k-1;i++) ill3_cat("%c%.2f,%.2f ",i?'L':'M',ill3_hx[h[i]],ill3_hy[h[i]]);
+    ill3_cat("Z "); ill3_hn=0;
+}
+static void ill3_add(float X,float Y,float Z){ if(ill3_hn<256){ ill3_p(X,Y,Z,&ill3_hx[ill3_hn],&ill3_hy[ill3_hn]); ill3_hn++; } }
+/* the portafilter (mm; origin = the rim top's centre): a disc across the handle's axis at distance z from the bayonet axis */
+#define PF_HY (-11.f)
+static void ill3_hdisc(float sn,float cs,float z,float r){ for(int i=0;i<40;i++){ float a=6.2831853f*i/40, ca=cosf(a)*r; ill3_add(sn*z+ca*cs,PF_HY+sinf(a)*r,cs*z-ca*sn); } }
+static void ill3_handle(float th){
+    float sn=sinf(th), cs=cosf(th); int n0;
+    ill3_cat("s bg 6 255 "); n0=ill3_n; ill3_hdisc(sn,cs,33.5f,7); ill3_hdisc(sn,cs,67.5f,7); ill3_hull();
+    char neck[4096]; int nl=ill3_n-n0; if(nl>(int)sizeof neck-1) nl=sizeof neck-1; memcpy(neck,ill3_buf+n0,(size_t)nl); neck[nl]=0;
+    n0=ill3_n; ill3_hdisc(sn,cs,64,11); ill3_hdisc(sn,cs,178,13);
+    { float ex,ey; ill3_p(sn*178,PF_HY,cs*178,&ex,&ey); for(int i=0;i<40&&ill3_hn<256;i++){ float a=6.2831853f*i/40; ill3_hx[ill3_hn]=ex+ill3_k*13*cosf(a); ill3_hy[ill3_hn]=ey+ill3_k*13*sinf(a); ill3_hn++; } }   /* the rounded end */
+    ill3_hull(); char grip[4096]; int gl=ill3_n-n0; if(gl>(int)sizeof grip-1) gl=sizeof grip-1; memcpy(grip,ill3_buf+n0,(size_t)gl); grip[gl]=0;
+    float ax,ay,bx,by; ill3_p(sn*70,PF_HY+6.05f,cs*70,&ax,&ay); ill3_p(sn*172,PF_HY+6.05f,cs*172,&bx,&by);
+    ill3_cat("\nf surf2 255 %s\ns acc 2.2 255 %s\nf surf 255 %s\ns acc 2.2 255 %s\ns ink2 1.3 170 M%.2f,%.2f L%.2f,%.2f\n",neck,neck,grip,grip,ax,ay,bx,by);
+}
+/* the bayonet lugs (at the handle's angle +- 90 deg): front = 0 the ones turned away (drawn before the cup's wall, which hides most of them),
+ * 1 the ones facing the viewer */
+static void ill3_lugs(float th,int front){
+    for(int sg=-1;sg<=1;sg+=2){ float ph=th+sg*1.5707963f, f=cosf(ph+0.5235988f); if((f>=0)!=front) continue;
+        float rs=sinf(ph), rc=cosf(ph);
+        for(int a=0;a<2;a++) for(int b=0;b<2;b++) for(int c=0;c<2;c++){ float r=a?41.5f:33.5f, z=b?10.f:-10.f, y=c?-5.5f:-1.f; ill3_add(r*rs+z*rc,y,r*rc-z*rs); }
+        ill3_cat("s bg 5 255 "); int n0=ill3_n; ill3_hull(); char l[1024]; int ll=ill3_n-n0; if(ll>(int)sizeof l-1) ll=sizeof l-1; memcpy(l,ill3_buf+n0,(size_t)ll); l[ll]=0;
+        ill3_cat("\nf surf2 255 %s\ns acc 2.2 255 %s\n",l,l); }
+}
+/* the bridge spout: an n-shape 34 mm wide across the handle, 10 mm deep, on a short stem under the cup — a prism, its faces drawn
+ * back to front (the cup's bottom, drawn after it, covers its top) */
+static void ill3_spout(float th){
+    static const float PX[8]={17,17,12,12,-12,-12,-17,-17}, PY[8]={-40,-55.5f,-55.5f,-49,-49,-55.5f,-55.5f,-40};
+    static const char INNER[8]={0,0,1,1,1,0,0,0};             /* edge i -> i+1: the legs' inner faces and the arch (thin lines) */
+    float ux=cosf(th), uz=-sinf(th), dx=sinf(th), dz=cosf(th); const float D=5;
+    #define SPW(x_,y_,z_,X_,Y_,Z_) do{ X_=(x_)*ux+(z_)*dx; Y_=(y_); Z_=(x_)*uz+(z_)*dz; }while(0)
+    { float X,Y,Z; ill3_cat("f surf2 255 "); for(int i=0;i<4;i++){ static const float sx[4]={-7,-7,7,7}, sy[4]={-30,-40,-40,-30}; SPW(sx[i],sy[i],0,X,Y,Z); float x,y; ill3_p(X,Y,Z,&x,&y); ill3_cat("%c%.2f,%.2f ",i?'L':'M',x,y); } ill3_cat("Z\n"); }   /* the stem */
+    struct { float depth; int kind, i; } fc[10]; int nf=0;
+    float nd=dx*ILL3_V[0]+dz*ILL3_V[2];                       /* the front (+D) and back (-D) n-faces */
+    if(nd>0.01f){ fc[nf].depth=D*nd-47.75f*ILL3_V[1]; fc[nf].kind=0; fc[nf].i=1; nf++; } else if(nd<-0.01f){ fc[nf].depth=-D*nd-47.75f*ILL3_V[1]; fc[nf].kind=0; fc[nf].i=-1; nf++; }   /* (the profile's centre: y -47.75) */
+    for(int i=0;i<8;i++){ int j=(i+1)%8; float ex=PX[j]-PX[i], ey=PY[j]-PY[i], l=sqrtf(ex*ex+ey*ey); float nx=-ey/l, ny=ex/l;   /* the profile runs clockwise: outward = (-ey, ex) */
+        float wx=nx*ux, wy=ny, wz=nx*uz, v=wx*ILL3_V[0]+wy*ILL3_V[1]+wz*ILL3_V[2]; if(v<=0.01f) continue;
+        float cx=(PX[i]+PX[j])/2, cy=(PY[i]+PY[j])/2, X=cx*ux, Z=cx*uz; fc[nf].depth=X*ILL3_V[0]+cy*ILL3_V[1]+Z*ILL3_V[2]; fc[nf].kind=1; fc[nf].i=i; nf++; }
+    for(int a=1;a<nf;a++) for(int b=a;b>0&&fc[b].depth<fc[b-1].depth;b--){ __typeof__(fc[0]) t=fc[b]; fc[b]=fc[b-1]; fc[b-1]=t; }
+    for(int f=0;f<nf;f++){ float X,Y,Z,x,y; int n0=ill3_n;
+        if(fc[f].kind==0){ for(int i=0;i<8;i++){ SPW(PX[i],PY[i],fc[f].i*D,X,Y,Z); ill3_p(X,Y,Z,&x,&y); ill3_cat("%c%.2f,%.2f ",i?'L':'M',x,y); } }
+        else { int i=fc[f].i, j=(i+1)%8; float qx[4]={PX[i],PX[j],PX[j],PX[i]}, qz[4]={D,D,-D,-D}, qy[4]={PY[i],PY[j],PY[j],PY[i]};
+            for(int q=0;q<4;q++){ SPW(qx[q],qy[q],qz[q],X,Y,Z); ill3_p(X,Y,Z,&x,&y); ill3_cat("%c%.2f,%.2f ",q?'L':'M',x,y); } }
+        ill3_cat("Z"); char pth[600]; int pl=ill3_n-n0; if(pl>(int)sizeof pth-1) pl=sizeof pth-1; memcpy(pth,ill3_buf+n0,(size_t)pl); pth[pl]=0; ill3_n=n0;
+        int inner=fc[f].kind==1&&INNER[fc[f].i];
+        ill3_cat("f %s 255 %s\ns %s 255 %s\n",fc[f].kind==0?"surf2":"surf",pth,inner?"ink2 1.2":"acc 2.2",pth); }
+    #undef SPW
+}
+/* the extract lever (W = the column's diameter; origin = the collar's bottom centre): a flat paddle on the band at radius 0.5, 0.085 W
+ * wide, from just over the band's top (0.952) down to 0.70 — turning round the column's axis */
+static void ill3_lever(float th){
+    float rs=sinf(th), rc=cosf(th), hw=0.0425f, x[4], y[4]; static const float LY[4]={0.952f,0.952f,0.70f,0.70f}, LS[4]={-1,1,1,-1};
+    for(int i=0;i<4;i++) ill3_p(0.5f*rs+LS[i]*hw*rc,LY[i],0.5f*rc-LS[i]*hw*rs,&x[i],&y[i]);
+    char pth[256]; snprintf(pth,sizeof pth,"M%.2f,%.2f L%.2f,%.2f L%.2f,%.2f L%.2f,%.2f Z",x[0],y[0],x[1],y[1],x[2],y[2],x[3],y[3]);
+    float ax,ay,bx,by, hh=hw-0.016f; ill3_p(0.5f*rs-hh*rc,0.93f,0.5f*rc+hh*rs,&ax,&ay); ill3_p(0.5f*rs+hh*rc,0.93f,0.5f*rc-hh*rs,&bx,&by);
+    ill3_cat("s bg 6 255 %s\nf surf2 255 %s\ns acc 2.4 255 %s\ns acc 1.2 170 M%.2f,%.2f L%.2f,%.2f\n",pth,pth,pth,ax,ay,bx,by);
+}
+/* the teaspoon (ADD DETERGENT; origin = the bowl's tip, 1 unit = 1 px of the box): straight, as a real one seen at this angle — the
+ * bowl 30 long x 20 wide x 5 deep, the handle a flat bar 2.2 thick on to 79 (2.3 -> 4.3 half-width, a round end). At rest it is level, its axis
+ * pointing to the front-right (40 deg); th = the pitch about the tip (- = the tip down, the handle up), so the bowl and the handle
+ * stay in line and the bowl shows less of its inside as it tips. powder = 1: the heap in the bowl instead (while its inside shows) */
+static void ill3_spoon(float th,int powder){
+    const float A=15, B=10, DP=5, L=75, PH=0.6981317f; float su=sinf(PH), cu=cosf(PH), cp=cosf(-th), sp=sinf(-th);
+    const float au[3]={su*cp,sp,cu*cp}, an[3]={-su*sp,cp,-cu*sp}, aw[3]={cu,0,-su};
+    #define SPN(u_,w_,n_) ill3_add((u_)*au[0]+(w_)*aw[0]+(n_)*an[0],(u_)*au[1]+(n_)*an[1],(u_)*au[2]+(w_)*aw[2]+(n_)*an[2])
+    float nv=an[0]*ILL3_V[0]+an[1]*ILL3_V[1]+an[2]*ILL3_V[2]; char bowl[2048], in[2048], hd[2048]; int n0, l;
+    #define SPCUT(dst_) do{ l=ill3_n-n0; if(l>(int)sizeof dst_-1) l=sizeof dst_-1; memcpy(dst_,ill3_buf+n0,(size_t)l); dst_[l]=0; ill3_n=n0; }while(0)
+    if(powder){ if(nv<=0.02f) return; ill3_cat("f ink 235 "); for(int i=0;i<24;i++){ float a=6.2831853f*i/24, c=cosf(a), s=sinf(a); SPN(A+A*0.76f*c,B*0.76f*s,0); SPN(A+A*0.5f*c,B*0.5f*s,3.2f); }
+        SPN(A,0,4.6f); ill3_hull(); ill3_cat("\n"); return; }
+    n0=ill3_n; for(int i=0;i<24;i++){ float a=6.2831853f*i/24, c=cosf(a), s=sinf(a); SPN(A+A*c,B*s,0); SPN(A+A*0.7f*c,B*0.7f*s,-DP*0.714f); } SPN(A,0,-DP); ill3_hull(); SPCUT(bowl);
+    n0=ill3_n; for(int i=0;i<24;i++){ float a=6.2831853f*i/24; SPN(A+A*cosf(a),B*sinf(a),0); } ill3_hull(); SPCUT(in);
+    n0=ill3_n; for(int i=0;i<=6;i++){ float u=2*A-1+(L-2*A+1)*i/6.f, hw=2.3f+2.0f*i/6.f; for(int t=0;t<2;t++){ SPN(u,-hw,-2.2f*t); SPN(u,hw,-2.2f*t); } }   /* the handle: a flat bar 2.2 thick, */
+    for(int i=1;i<12;i++){ float a=3.1415927f*i/12; for(int t=0;t<2;t++) SPN(L+4.3f*sinf(a),-4.3f*cosf(a),-2.2f*t); }                                                   /* widening to its round end (convex: one hull) */
+    ill3_hull(); SPCUT(hd);
+    ill3_cat("s bg 5 255 %s%s\nf acc 255 %s%s\n",bowl,hd,bowl,hd);
+    if(nv>0.02f) ill3_cat("f accd 255 %s\n",in);
+    #undef SPN
+    #undef SPCUT
+}
+static void ill3_draw(int id,float ox,float oy,float k,float th,float x,float y,float s,int fade){
+    ill3_ox=ox; ill3_oy=oy; ill3_k=k; ill3_n=0; ill3_hn=0; ill3_buf[0]=0; float t=th*(float)M_PI/180;
+    switch(id){ case 1: ill3_handle(t); break; case 2: ill3_spout(t); break; case 3: ill3_lugs(t,0); break; case 4: ill3_lugs(t,1); break; case 5: ill3_lever(t); break;
+        case 6: ill3_spoon(t,0); break; case 7: ill3_spoon(t,1); break; default: return; }
+    ill_draw(ill3_buf,x,y,s,NULL,fade);
+}
+enum { ILL_BASKET=0, ILL_DETERGENT, ILL_LOCK, ILL_LEVER, ILL_FLUSH, ILL_RINSE, ILL_BRUSH };   /* = ILL_NAMES in tools/gen_illus_h.py */
+_Static_assert(ILL_BRUSH+1==ILL_N,"ILL_* ids and tools/gen_illus_h.py's ILL_NAMES must match");
+static const char* ill_src(int id){
+#ifdef MERAKIPLUS_PREVIEW
+    static char*ovr[ILL_N]; static int tried[ILL_N]; const char*d=getenv("MERAKIPLUS_ILL_DIR");   /* preview only: draw the .ill drafts in a directory */
+    if(d&&id>=0&&id<ILL_N&&!tried[id]){ tried[id]=1; char fn[512]; snprintf(fn,sizeof fn,"%s/%s.ill",d,ILL_NAME[id]); FILE*f=fopen(fn,"rb");
+        if(f){ fseek(f,0,SEEK_END); long n=ftell(f); fseek(f,0,SEEK_SET); ovr[id]=malloc((size_t)n+1); if(fread(ovr[id],1,(size_t)n,f)!=(size_t)n) n=0; ovr[id][n]=0; fclose(f); } }
+    if(d&&id>=0&&id<ILL_N&&ovr[id]) return ovr[id];
+#endif
+    return id>=0&&id<ILL_N?ILL_SRC[id]:"";
+}
+static float ill_lerp(float a,float b,float t){ return a+(b-a)*t; }
+
 static const int ACT_PH[4]={PH_GRIND,PH_EXT,PH_WATER,PH_STEAM};
 static const char*const ACT_ICON[4]={IC_BEAN,IC_CUP,IC_DROP,IC_STEAM};
 static const short ACT_NAME[4]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM};
@@ -4360,7 +4686,7 @@ static const short STOP_DONE[4]={TX_T_STOPPED_GRIND,TX_T_STOPPED_BREW,TX_T_STOPP
 enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* v6.14: V_OFF = the power button's TURNING OFF / OFF / TURNING ON */   /* V_SYS: boot/switch/exit view (xsel); V_BYE: last frame before runtime switch */
 /* v6.17 INFORMATION ARCHITECTURE (docs/ux-audit-v617.md). HOME is the root and the live view of whatever runs. Everything else is a
  * SHEET that is opened from the thing it belongs to and closed with the chevron at its top (or a swipe right / a pull down on the header):
- *   HOME icon (tap)   -> that feature's page: GRIND / BREW / WATER / STEAM = live line + ITS settings as rows + HOLD TO START
+ *   HOME icon (tap)   -> that feature's page: GRIND / BREW / WATER / STEAM = live line + ITS settings as rows + START
  *   HOME icon (hold)  -> start, as before (the icon now carries its target underneath: "18.5 G", "36 G", "360 G", "65°")
  *   HOME gear         -> SYSTEM: four collapsible sections (DISPLAY, CLOCK, SCHEDULE, STOCK UI) + the DIAGNOSTICS entry
  *   SYSTEM row        -> DIAGNOSTICS (advanced; also opened by tapping HOME's error / offline hint)
@@ -4368,7 +4694,7 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* v6.14: V_OFF = 
  * the settings lived in three lists that followed the spec's tiers, not the activity they belong to. */
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, NPAGE };   /* v6.27: PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
-enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_GEAR, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_ROW0=32 };   /* v6.11: T_GEAR (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's HOLD TO START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_ROW0=32 };   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 static int pinfo_hit(int x,int y);   /* v6.10: tap on the chart / BAR field -> toast w. the basis for ≈BAR (defined at draw_chart) */
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
@@ -4382,7 +4708,9 @@ static ms_t ui_start=-1, ui_last=0; static int ui_anim=1; static volatile int ru
 static int ui_kick=0; static float ft_last=0, ft_max=0;   /* frame time (ms) measured on device, shown on DIAGNOSE */
 static struct { int down,x0,y0,x,y,moved,target,scrolling,fired,rep_n,axis; ms_t t0,rep_next; float scroll0; } tch;
 static struct { char msg[96]; ms_t t0; int dur; uint32_t col; } toast;
-static struct { float x,y; ms_t t0; int on; } rip;
+/* a list that was flicked keeps going and slows down (scroll units per ms; it decays with FL_TAU, stops at the ends, a touch catches it) */
+static struct { int pg; float v; ms_t t; ms_t ts[4]; float ps[4]; int ns; } fl;
+#define FL_TAU 325.f
 static Rect ov_prev[2];
 static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_req; long seq; uint32_t c_from_hi,c_from_lo; ms_t t_col; } act={PH_OFFLINE,PH_OFFLINE,PH_READY,ACT_NONE,-1,0,-100000,0,0,0,0,0,0};
 /* ---- issue #15: the PERSISTENT RESULT of every activity (display only — no frame, no config write, no MCU change) ----
@@ -4536,7 +4864,7 @@ static int row_find(int pg,int kind,int a){ Row r[ROW_MAX]; int n=rows_get(pg,r)
 #define LIST_Y0 96
 #define LIST_VY0 86
 #define LIST_VY1 394
-#define FEAT_VY1 342       /* v6.17: a feature page's list ends above its HOLD TO START pill */
+#define FEAT_VY1 342       /* v6.17: a feature page's list ends above its START pill */
 static int list_vy1(int pg){ return pg_feat(pg)?FEAT_VY1:LIST_VY1; }
 static int page_rows(int pg){ Row r[ROW_MAX]; return rows_get(pg,r); }
 static int row_y0(int pg,int k){ (void)pg; return LIST_Y0+k*ROW_P; }   /* content coordinate (before scroll) */
@@ -4745,25 +5073,34 @@ static void save_step(ms_t now){
 /* ---- page navigation / transitions ---- */
 static void compose(ms_t now);
 static void arc_targets(ms_t now);
+/* where a page change goes (the same way the finger moves it): SYSTEM hangs above HOME — it comes down over HOME and goes back up; a
+ * feature page rises from HOME's icons and sinks back down; the rest (DIAGNOSTICS, the changelog) slides in from the right over the
+ * screen it was opened from and back out to the right. */
+static int page_way(int from,int to){
+    if((from==PG_HOME&&to==PG_SYS)||(from==PG_SYS&&to==PG_HOME)) return DLK_SHEET;
+    if((from==PG_HOME&&pg_feat(to))||(pg_feat(from)&&to==PG_HOME)) return DLK_DOWN;
+    return DLK_RIGHT;
+}
 static void go_page(int np,int dir,ms_t now){
-    if(np==page||tr.type) return;
+    if(np==page||ui_moving()) return;
+    int from=page;
     memcpy(snapA,canvas,(size_t)W*H*4);
     page=np; static_dirty=1; if(np==PG_HOME) act.gkind=-1; arc_targets(now); compose(now);
     memcpy(snapB,canvas,(size_t)W*H*4);
-    tr.type=TR_SLIDE; tr.t0=now; tr.dur=260; tr.dir=dir;
+    dl_anim(page_way(from,np),dir>0,now);
 }
 static void fade_to(ms_t now,int dur){ tr.type=TR_FADE; tr.t0=now; tr.dur=dur; tr.dir=0; }
-/* v6.17: sheets. nav_open() slides a page in from the right, nav_back() slides back to its parent. SYSTEM always opens with its sections
+/* v6.17: sheets. nav_open() brings a page in (page_way), nav_back() takes it back to its parent. SYSTEM always opens with its sections
  * closed and at the top; DIAGNOSTICS remembers where it was opened from. */
 static void nav_open(int np,ms_t now){
-    if(np==page||tr.type) return;
+    if(np==page||ui_moving()) return;
     if(np==PG_DIAG) diag_from=(page==PG_SYS)?PG_SYS:PG_HOME;
     if(np==PG_SYS&&page==PG_HOME){ sec_open=-1; scroll[PG_SYS]=0; }
     if(pg_feat(np)) scroll[np]=0;
     go_page(np,1,now);
 }
 static void log_close(ms_t now);
-static void nav_back(ms_t now){ if(page==PG_LOG){ log_close(now); return; } if(page!=PG_HOME&&!tr.type) go_page(page_parent(page),-1,now); }   /* v6.27: CHANGELOG goes back to the view it was opened from */
+static void nav_back(ms_t now){ if(page==PG_LOG){ log_close(now); return; } if(page!=PG_HOME&&!ui_moving()) go_page(page_parent(page),-1,now); }   /* v6.27: CHANGELOG goes back to the view it was opened from */
 static void sec_toggle(int sc){
     sec_open=(sec_open==sc)?-1:sc;
     scroll[PG_SYS]=clampf(sec_open<0?0:(float)(sc*ROW_P),0,scroll_max(PG_SYS));   /* the opened header goes to the top of the field */
@@ -5062,7 +5399,7 @@ static const char* upd_progress(char*o,size_t n){
     else snprintf(o,n,"%s",TR(TX_UPD_P_CONNECT));
     return o;
 }
-static void bye(int mode){ bye_mode=mode; view=V_BYE; xsel=-1; tr.type=TR_NONE; rip.on=0; toast.dur=0; static_dirty=1; run=0; }   /* the last frame freezes: no ripple/toast */
+static void bye(int mode){ bye_mode=mode; view=V_BYE; xsel=-1; tr.type=TR_NONE; dl.kind=0; toast.dur=0; static_dirty=1; run=0; }   /* the last frame freezes: no toast, no moving layer */
 /* SWITCH TO ORIGINAL NOW — BOOT.md §9.2, in the order the specification requires:
  *   (0) last frame on screen   (1) stop own activity: close UART, touch grab and fb
  *   (2) fork + setsid + chdir /customer + LD_LIBRARY_PATH + execl ./demo_v9   (3) wait 400 ms, exit
@@ -5147,8 +5484,18 @@ static const int ACT_X[4]={150,210,270,330};
 #define RDY_R0 23.0f       /* the readiness ring around a boiler icon: 3 px on the button's edge, outer edge 26 px — 7 px to the target text, 8 px to the neighbour */
 #define RDY_R1 26.0f
 #define ACT_LAB_Y 405      /* v6.17: each icon's target ("18.5 G", "36 G", "360 G", "65°") right under it — what a hold will do */
-#define GEAR_Y 448
-#define GEAR_HW 32
+/* SYSTEM hangs above HOME: a handle at HOME's top edge (drag it — or anything above the icons — down; a tap on it also opens SYSTEM).
+ * v6.11-v6.27: a gear button at the bottom (y 448). */
+#define PULL_Y 11          /* the handle's centre line: HOME's top edge (over the gauge's ticks it cuts its own notch; the small clock is at 54) */
+#define PULL_X0 (CX-56)    /* its tap area: 112 x 48 px */
+#define PULL_Y0 0
+#define PULL_W 112
+#define PULL_H 48
+#define GRAB_Y (H-PULL_Y)  /* SYSTEM's own handle, at its bottom edge (push it — or the header — up: SYSTEM goes back up; a tap closes it too) */
+#define GRAB_X0 (CX-56)
+#define GRAB_Y0 (LIST_VY1+12)
+#define GRAB_W 112
+#define PULL_ZONE (ACT_Y-40) /* a pull that starts above this line (above the icons) grabs SYSTEM */
 #define BC_RY (254-GS_BY)  /* the bean card: the ruler's offset (its baseline at y 254), the roast date button, the two buttons */
 #define BC_DY 304
 #define BC_BY 346
@@ -5168,7 +5515,8 @@ static const int WH_X[3]={134,240,344};
 #define PG_CHEV_Y 22
 #define PG_TITLE_Y 44
 #define PG_LIVE_Y 70
-/* v6.17: HOLD TO START on a feature page — same hold (HOLD_MS) and same guard as the HOME icon */
+/* a feature page's START: a TAP — opening the page was the deliberate step (v6.17-v6.27: START, a 650 ms hold). The same guard and
+ * byte for byte the same frames as the HOME icon's hold; HOME itself (the icons, HOLD · STEAM) keeps the hold: there a stray touch must not start. */
 #define START_W 232
 #define START_H 48
 #define START_Y 350
@@ -5181,22 +5529,33 @@ static const int WH_X[3]={134,240,344};
 /* v6.17: STOP is the most important control while something runs, so it is the largest and brightest thing below the numbers: ONE button
  * 216 x 54 in F_M (tap area 232 x 60), TWO buttons 152 x 54 in F_S (tap areas 160 x 60, no gap between) — bright red with white text
  * (v6.13-v6.16: 160 x 44 / 136 x 44 in a dark red that read as "disabled"). */
-#define STOP_PILL1_W 216
-#define STOP_PILL2_W 152
-#define STOP_PILL_H 54
-#define STOP_PILL_Y 346
-#define STOP_Y 342
-#define STOP_H 60
+/* THE ACTION DOCK: the gauge's arc runs from 135 deg over the top to 45 deg, so the bottom of the dial is open. While something runs the
+ * actions sit there (the gear makes way), below the data and apart from it, and the column above gets its room back. One button: a pill
+ * 156 x 40 in F_S; two: 2 x 124 x 40 in F_XS, 10 apart; y 392..432. Every pill stays >= 15 px inside the glass and >= 15 px clear of the
+ * arc's round ends (the outer pills' ends: 16 px to the glass, 15 px to the arc). Tap areas 232 x 64 / 2 x 160 x 64 (y 380..444). The
+ * cleaning view uses the same dock. (v6.17-v6.27: 216 x 54 / 152 x 54 at y 346 — they ran into the weight ring, the ticks and the chart.) */
+#define STOP_PILL1_W 156
+#define STOP_PILL2_W 124
+#define STOP_PILL_H 40
+#define STOP_PILL_Y 392
+#define STOP_Y 380
+#define STOP_H 64
+#define STOP_GAP 10
+#define DOCK_TY (STOP_Y+STOP_H/2)   /* the dock's middle line (416): where a test taps a dock button */
+#define GAUGE_IN_R 188.5f  /* the gauge's inner edge less 8 px: the progress ring (r 198, 1.5 px half-width) — controls stay inside it */
 static Rect stop_hit(int n,int i){ if(n<=1) return R(CX-116,STOP_Y,232,STOP_H); return i==0?R(80,STOP_Y,160,STOP_H):R(240,STOP_Y,160,STOP_H); }
-static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PILL_Y,STOP_PILL1_W,STOP_PILL_H); return i==0?R(84,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(244,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
-static int stop_font(int n){ return n>1?F_S:F_M; }
+static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PILL_Y,STOP_PILL1_W,STOP_PILL_H);
+    return i==0?R(CX-STOP_GAP/2-STOP_PILL2_W,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(CX+STOP_GAP/2,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
+static int stop_font(int n){ return n>1?F_XS:F_S; }
 static int diag_hint(int ph){ return ph==PH_ERROR||ph==PH_OFFLINE; }      /* HOME's hint line points to DIAGNOSTICS -> it is a tap target */
 static int hit_test(int x,int y,ms_t now){
-    if(view==V_SPLASH||view==V_BYE||view==V_OFF||tr.type) return T_NONE;
+    if(view==V_SPLASH||view==V_BYE||view==V_OFF||ui_moving()) return T_NONE;
     if((view==V_SYS||view==V_DETAIL)&&in_r(x,y,BACK_X0,BACK_Y0,BACK_W,BACK_H)) return T_BACK;   /* v6.11: close chevron at the top */
     if(view==V_SYS){
         if(xsel==X_UPD&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* v6.27: CHANGELOG (also when the updater is missing) */
         if(xsel==X_UPDI&&upd_nnotes()>4&&in_r(x,y,60,124,360,100)) return T_LOG;       /* v6.27: "+N MORE · CHANGELOG" */
+        if(xsel==X_CLEAN){ int one=sys_one(); Rect r=stop_hit(one?1:2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_CANCEL;   /* the action dock, as on HOME */
+            if(!one){ r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_SAVE; } return T_NONE; }
         if(sys_one()){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }
         if(xsel==X_BOOTUI){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
         if(xsel==X_DATE){ for(int k=0;k<3;k++) if(in_r(x,y,WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208)) return T_WH0+k; if(in_r(x,y,CX-132,346,130,54)) return T_ALT; if(in_r(x,y,CX+2,346,130,54)) return T_SAVE; return T_NONE; }
@@ -5224,10 +5583,11 @@ static int hit_test(int x,int y,ms_t now){
         if(pinfo_hit(x,y)) return T_PINFO;
         if(diag_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_DIAG;   /* v6.17: "TAP FOR DETAILS" (error / offline) */
         if(clean_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_CLEANH;   /* issue #25: "CLEANING IS DUE · TAP" */
-        if(in_r(x,y,CX-GEAR_HW,GEAR_Y-22,2*GEAR_HW,46)) return T_GEAR;          /* v6.11: the gear; v6.17: -> SYSTEM */
+        if(!sn&&in_r(x,y,PULL_X0,PULL_Y0,PULL_W,PULL_H)) return T_PULL;          /* SYSTEM's handle (v6.11-v6.27: the gear at the bottom); not while the dock holds the buttons */
         return T_NONE;
     }
     if(in_r(x,y,PBACK_X0,PBACK_Y0,PBACK_W,PBACK_H)) return T_BACK;              /* v6.17: every page but HOME closes with its header chevron */
+    if(page==PG_SYS&&in_r(x,y,GRAB_X0,GRAB_Y0,GRAB_W,H-GRAB_Y0)) return T_BACK;   /* … SYSTEM also with its handle at the bottom */
     if(pg_list(page)){
         if(y>=LIST_VY0&&y<list_vy1(page)&&x>=64&&x<416){
             int n=page_rows(page);
@@ -5263,8 +5623,9 @@ static void log_open(ms_t now); static void log_enter(int from,int anim,ms_t now
 static void activate(int t,ms_t now){
     if(t==T_STOP||t==T_STOPS){ int sk[2]; stop_btns(now,sk); int k=sk[t==T_STOPS]; if(k!=ACT_NONE) stop_request(k,now); return; }   /* v6.13 */
     if(t>=T_ACT0&&t<=T_ACT3){ nav_open(PG_GRIND+(t-T_ACT0),now); return; }          /* v6.17: a TAP opens the feature's page (v6.6-v6.16: only a toast "HOLD THE BUTTON TO START"); the HOLD still starts */
-    if(t==T_START||t==T_STEAMH){ const char*g=act_guard(t==T_STEAMH?ACT_STEAM:page-PG_GRIND,now); toast_show(g?g:TR(TX_T_HOLD_HINT),g?C_WARN:C_TXT,now); return; }   /* a tap on HOLD TO START (v6.20: or HOLD · STEAM): say what is missing */
-    if(t==T_GEAR){ nav_open(PG_SYS,now); return; }                                   /* v6.11; v6.17: -> SYSTEM */
+    if(t==T_START){ int k=page-PG_GRIND; act_request(k,now); if(act.pending==k) go_page(PG_HOME,-1,now); return; }   /* a feature page's START (a tap): HOME takes over (the live view with STOP); blocked, the guard says why */
+    if(t==T_STEAMH){ const char*g=act_guard(ACT_STEAM,now); toast_show(g?g:TR(TX_T_HOLD_HINT),g?C_WARN:C_TXT,now); return; }   /* a tap on HOME's HOLD · STEAM (v6.20): say what is missing */
+    if(t==T_PULL){ nav_open(PG_SYS,now); return; }                                   /* v6.11; v6.17: -> SYSTEM */
     if(t==T_BEAN){ tag_view_stored(now); return; }
     if(t==T_BEANX){ bean_exit(now); return; }
     if(t==T_SRX){ sr_dismiss(now); return; }                                         /* issue #15: dismiss the result -> the live HOME */
@@ -5372,7 +5733,7 @@ static void pw_ack8(const uint8_t*p){ if(pw.f8_ok&&!memcmp(p,pw.f8+3,10)) pw.n_a
 /* for the OFF view: an open detail is reverted (light/language preview back), no transition, no ripple, no held start */
 static void pw_view(int v){
     if(view==V_DETAIL&&sel>=0){ if(SET[sel].flags&SF_BL) bl_set(SET[sel].val); if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); }
-    view=v; sel=-1; xsel=-1; tr.type=TR_NONE; rip.on=0; memset(&tch,0,sizeof tch); stp.active=0;
+    view=v; sel=-1; xsel=-1; tr.type=TR_NONE; dl.kind=0; fl.v=0; memset(&tch,0,sizeof tch); stp.active=0;
     if(v==V_MAIN){ page=PG_HOME; act.gkind=-1; scroll[PG_HOME]=0; }
     static_dirty=1; force_all=1; ui_kick=1;
 }
@@ -6053,29 +6414,123 @@ static void diag_nfc_text(char rd[28],uint32_t*rc,char key[28],uint32_t*kc,char 
         if(nm[0]) snprintf(rec,72,"%.30s · %s",nm,r); else snprintf(rec,72,"%s",r); utf8_trim(rec); *recc=C_TXT; }
     else snprintf(rec,72,"%s",TR(TX_DV_NFC_NOREC));
 }
+/* ---- the finger moves what it drags (dl above): which drag grabs a layer, what is under it, what letting go does ----
+ *   HOME        pulled down in its upper part (above the icons; not while the dock holds STOP): SYSTEM comes down with the finger;
+ *   SYSTEM      pushed up from its header or below its list: it goes back up (pulling it down does nothing — it is already down);
+ *   any other   page, editor or system view: dragged right, it leaves to the right; its header (a page) or anywhere (an editor that
+ *               is not on − / + or a wheel) pulled down, it leaves downward — showing the screen it goes back to under it.
+ * Not grabbed: a list (it scrolls), the changelog (its own way back), a SAVE in flight, the cleaning cycle while armed / running (a
+ * swipe there is STOP, as before). Those keep the v6.17 swipe: past the threshold it acts, with the usual transition. */
+enum { PK_SYS=1, PK_BACK };
+static void dl_peek(int what,uint32_t*dst,ms_t now){     /* draw the screen a drag leads to into dst; nothing on screen or in the state changes */
+    int v0=view, p0=page, s0=sel, x0=xsel, so0=sec_open, gk0=act.gkind, xf0=x_from_switch, l0=ui_lang; float sc0=scroll[PG_SYS]; Arc ga=garc, pa=parc;
+    if(what==PK_SYS){ page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0; }
+    else if(view==V_MAIN){ page=page_parent(page); if(page==PG_HOME) act.gkind=-1; }
+    else if(view==V_DETAIL){ if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); view=V_MAIN; sel=-1; act.gkind=-1; }   /* a language preview goes back to the saved one */
+    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
+    static_dirty=1; arc_targets(now); compose(now);
+    memcpy(dst,canvas,(size_t)W*H*4);
+    view=v0; page=p0; sel=s0; xsel=x0; sec_open=so0; act.gkind=gk0; x_from_switch=xf0; scroll[PG_SYS]=sc0; garc=ga; parc=pa; lang_set(l0);
+    static_dirty=1; force_all=1;                         /* the canvas holds the peek now: the next frame draws everything again */
+}
+static int dl_grab(int dx,int dy,ms_t now){
+    if(ui_moving()||sav.active) return DLK_NONE;
+    int ax=tch.axis, sk[2];
+    if(view==V_MAIN&&page==PG_HOME) return ax==2&&dy>0&&tch.y0<PULL_ZONE&&!stop_btns(now,sk)?DLK_SHEET:DLK_NONE;
+    if(view==V_MAIN&&page==PG_SYS&&ax==2) return dy<0&&(tch.y0<LIST_VY0||tch.y0>=LIST_VY1)?DLK_SHEET:DLK_NONE;
+    int back= view==V_MAIN? page!=PG_LOG : view==V_DETAIL? 1 : view==V_SYS? !(xsel==X_CLEAN&&clean_live()) : 0;
+    int held=tch.target==T_MINUS||tch.target==T_PLUS||(tch.target>=T_WH0&&tch.target<=T_WH2);
+    if(!back||held) return DLK_NONE;
+    if(ax==1&&dx>0) return DLK_RIGHT;
+    if(ax==2&&dy>0&&(view!=V_MAIN||tch.y0<LIST_VY0)) return DLK_DOWN;
+    return DLK_NONE;
+}
+static void dl_begin(int kind,ms_t now){
+    compose(now);                                        /* the screen as it is now (the press the drag cancelled is no longer shown) */
+    memcpy(snapA,canvas,(size_t)W*H*4);
+    int in=view==V_MAIN&&page==PG_HOME;                  /* only SYSTEM's pull brings a layer IN; every other drag takes the current one OUT */
+    dl_peek(in?PK_SYS:PK_BACK,snapB,now);
+    dl.kind=kind; dl.D=kind==DLK_RIGHT?W:H; dl.ns=0; dl.drawn=-1; dl.drag=1;
+    dl.M=in?snapB:snapA; dl.U=in?snapA:snapB; dl.edge=dl.M[CY*W+cx0[CY]+3];
+    dl.at0=in?DLA_SYS:DLA_NONE; dl.atD=in?DLA_NONE:DLA_BACK;
+    dl.d=dl.base=in?dl.D:0; dl.gx=tch.x; dl.gy=tch.y; dl_track(dl.d,now);
+    dl.sv=view; dl.sp=page; dl.ss=sel; dl.sx=xsel;
+}
+static void dl_follow(ms_t now){
+    float m= dl.kind==DLK_RIGHT? tch.x-dl.gx : dl.kind==DLK_DOWN? tch.y-dl.gy : dl.gy-tch.y;   /* SHEET: down brings it in (smaller d) */
+    dl_track(clampf(dl.base+m,0,dl.D),now);
+}
+static void dl_release(ms_t now){                        /* let go: where the throw lands decides — past half way it goes, else it comes back */
+    float v=dl_speed(now); if(v>6) v=6; if(v<-6) v=-6;
+    int ax=abs(tch.x-tch.x0), ay=abs(tch.y-tch.y0);       /* the v6.11 swipe guard still holds: a drag that ended up diagonal (> ~30° off its axis) changes nothing */
+    int straight= dl.kind==DLK_RIGHT? 10*ax>=17*ay : 10*ay>=17*ax;
+    float land=dl.d+v*DL_THROW; int go=straight&&(dl.base<=0?land>dl.D/2:land<dl.D/2);   /* (SYSTEM pulled in starts at D and goes to 0) */
+    dl_settle(go?dl.D-dl.base:dl.base,v,now);
+}
+static void dl_finish(ms_t now){
+    int a=dl.d<=0.5f?dl.at0:dl.atD;
+    if(dl.sv!=view||dl.sp!=page||dl.ss!=sel||dl.sx!=xsel) a=DLA_NONE;   /* something else moved the screen meanwhile (a restart, power off …) */
+    if(!dl.at0&&!dl.atD) a=DLA_NONE;                     /* a tap's animation: the state changed before it started */
+    dl.kind=DLK_NONE; dl.drag=0;
+    if(a==DLA_SYS){ page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0; }
+    else if(a==DLA_BACK){
+        if(view==V_MAIN){ page=page_parent(page); if(page==PG_HOME) act.gkind=-1; }
+        else { activate(T_BACK,now); tr.type=TR_NONE; dl.kind=DLK_NONE; }   /* the view's own way back (CANCEL / the chevron), without its transition: the finger did it */
+    }
+    arc_targets(now); static_dirty=1; force_all=1; tr_was=0;
+}
+/* the list flick (fl): the finger's last positions while it scrolls; let go moving, the list keeps going and slows down */
+static void fl_track(float s_,ms_t now){
+    if(fl.ns<4) fl.ns++;
+    for(int i=fl.ns-1;i>0;i--){ fl.ts[i]=fl.ts[i-1]; fl.ps[i]=fl.ps[i-1]; }
+    fl.ts[0]=now; fl.ps[0]=s_;
+}
+static void fl_release(ms_t now){
+    fl.v=0; if(fl.ns<2||now-fl.ts[0]>80) return;
+    int k=1; while(k<fl.ns-1&&fl.ts[0]-fl.ts[k]<40) k++;
+    ms_t dt=fl.ts[0]-fl.ts[k]; if(dt<=0) return;
+    float v=(fl.ps[0]-fl.ps[k])/(float)dt;
+    if(fabsf(v)<0.15f) return;
+    fl.v=clampf(v,-4,4); fl.pg=page; fl.t=now;
+}
+static void fl_step(ms_t now){                           /* exact for v(t) = v0 e^-t/tau: the list stops where the flick would on glass */
+    if(fl.v==0) return;
+    if(view!=V_MAIN||page!=fl.pg||tch.down){ fl.v=0; return; }
+    float dt=(float)(now-fl.t); if(dt<0) dt=0; if(dt>200) dt=200; fl.t=now;
+    float k=expf(-dt/FL_TAU), s_=scroll[page]+fl.v*FL_TAU*(1-k), mx=scroll_max(page);
+    fl.v*=k;
+    if(s_<=0||s_>=mx){ s_=clampf(s_,0,mx); fl.v=0; }
+    if(fabsf(fl.v)<0.02f) fl.v=0;
+    scroll[page]=s_;
+}
 static void ui_touch(int ev,int x,int y,ms_t now){
     ui_kick=1;
     idle_kick(now);                                                  /* v6.16: every touch restarts the auto-off timer (stock touch_feedback_cb) */
     if(pw_touch(ev,now)) return;                                     /* v6.14: off — the screen shows only the OFF page */
+    if(dl.kind&&!dl.drag){ if(ev==TE_DOWN) memset(&tch,0,sizeof tch); return; }   /* a layer is settling (~0.3 s): touches wait for it */
     if(ev==TE_DOWN){
+        if(dl.drag){ dl_release(now); memset(&tch,0,sizeof tch); return; }   /* a lost release: let the layer go */
+        fl.v=0;                                                      /* a touch catches a flicked list */
         memset(&tch,0,sizeof tch); tch.down=1; tch.x0=tch.x=x; tch.y0=tch.y=y; tch.t0=now;
         tch.target=hit_test(x,y,now); tch.scroll0=scroll[page];
-        if(tch.target){ rip.x=x; rip.y=y; rip.t0=now; rip.on=1; }
         if((tch.target==T_MINUS||tch.target==T_PLUS)&&!sav.active){
             if(view==V_SYS) x_edit=(tch.target==T_PLUS);               /* BOOT UI: − = ORIGINAL, + = MERAKIPLUS */
             else { edit_step(tch.target==T_PLUS?1:-1,1); tch.rep_next=now+420; }
         }
     } else if(ev==TE_MOVE&&tch.down){
         tch.x=x; tch.y=y; int dx=x-tch.x0, dy=y-tch.y0;
+        if(dl.drag){ dl_follow(now); return; }
         if(!tch.moved&&(abs(dx)>14||abs(dy)>14)){
             tch.moved=1; tch.axis=abs(dy)>abs(dx)?2:1;                       /* v6.11: axis lock at first movement (1 = horizontal, 2 = vertical) */
-            if(view==V_MAIN&&page!=PG_HOME&&tch.axis==2&&tch.y0>=LIST_VY0) tch.scrolling=1;   /* lists + DIAGNOSE (v6.17: a drag that starts on the header is the close gesture) */
+            int k=dl_grab(dx,dy,now); if(k){ dl_begin(k,now); return; }     /* the drag moves a layer from here on */
+            if(view==V_MAIN&&page!=PG_HOME&&tch.axis==2&&tch.y0>=LIST_VY0){ tch.scrolling=1; fl.ns=0; tch.scroll0=scroll[page]+dy; }   /* lists + DIAGNOSE (v6.17: a drag that starts on the header is the close gesture); no jump by the 14 px */
         }
-        if(tch.scrolling) scroll[page]=clampf(tch.scroll0-dy,0,scroll_max(page));
+        if(tch.scrolling){ scroll[page]=clampf(tch.scroll0-dy,0,scroll_max(page)); fl_track(scroll[page],now); }
         if(tch.moved&&tch.target>=T_WH0&&tch.target<=T_WH2&&view==V_SYS&&xsel==X_DATE) dte_drag(tch.target-T_WH0,dy,now);
     } else if(ev==TE_UP&&tch.down){
         tch.down=0; int dx=tch.x-tch.x0, dy=tch.y-tch.y0;
-        if(tch.scrolling) return;
+        if(dl.drag){ dl_release(now); return; }
+        if(tch.scrolling){ fl_release(now); return; }
         if(dte.drag>=0){ dte_release(now); return; }                           /* a wheel was dragged: never a swipe */
         int stepper=tch.target==T_MINUS||tch.target==T_PLUS;
         if(!tr.type&&dx>0&&swipe_h(tch.axis,dx,dy)&&!stepper){                 /* v6.17: swipe right = back (the chevron's shortcut) */
@@ -6083,7 +6538,7 @@ static void ui_touch(int ev,int x,int y,ms_t now){
             if(view==V_DETAIL||view==V_SYS){ activate(T_CANCEL,now); return; }
         }
         if((view==V_DETAIL||view==V_SYS)&&!tr.type&&swipe_down(tch.axis,tch.target,dx,dy)){ activate(T_CANCEL,now); return; }   /* v6.11: swipe down = close */
-        if(view==V_MAIN&&page!=PG_HOME&&!tr.type&&tch.y0<LIST_VY0&&swipe_down(tch.axis,tch.target,dx,dy)){ nav_back(now); return; }   /* v6.17: pulling the header down closes a page (inside the list a vertical drag scrolls) */
+        if(view==V_MAIN&&page!=PG_HOME&&page!=PG_SYS&&!tr.type&&tch.y0<LIST_VY0&&swipe_down(tch.axis,tch.target,dx,dy)){ nav_back(now); return; }   /* (SYSTEM hangs from the top: it closes upward) */   /* v6.17: pulling the header down closes a page (inside the list a vertical drag scrolls) */
         if(!tch.moved&&tch.target&&!tch.fired&&tch.target!=T_MINUS&&tch.target!=T_PLUS&&hit_test(tch.x,tch.y,now)==tch.target) activate(tch.target,now);
     }
 }
@@ -6094,7 +6549,7 @@ static int gauge_kind(int ph){ switch(ph){ case PH_GRIND: case PH_WATER: return 
 typedef struct { int ph,eff; uint32_t hi,lo; char hero[16]; const char*unit; char label[64],sub[80]; const char*sl[3]; char svv[3][16]; float gf,gmark,pf; int pvis;
                  int sk,conc; const char*chip,*badge;
                  char hint1[72]; const char*hint2,*hint3; uint32_t hc1; char hint2b[72]; char alab[4][16]; int clk, brand, scale;
-                 int res, chx; char chipb[48]; uint32_t lcol; } HomeM;   /* issue #15: res = the persistent result is shown (chip text in chipb, chip x, the added line's colour or 0) */
+                 int res, chx; char chipb[48]; uint32_t lcol; int compact, dock; } HomeM;   /* issue #15: res = the persistent result is shown (chip text in chipb, chip x, the added line's colour or 0) */
                  /* v6.17: alab = each icon's target, drawn under it */   /* v6.11: empty-state hint in the chart area (only when the chart is inactive) */   /* v6.6: steam class, concurrent steam, chip text, steam marker (NULL = none) */
 /* the three stat labels per HOME state (the selftest measures each trio against the columns, in both languages) */
 enum { SS_IDLE=0, SS_BREW, SS_GRIND, SS_WATER, SS_STEAM, SS_BREW_M, SS_GRIND_M, SS_WATER_M, NSS };   /* _M: concurrent steam — the 3rd field is the milk temperature */
@@ -6112,6 +6567,13 @@ static const short STAT_SET[NSS][3]={
 #define STAT_PITCH 94
 #define STAT_GAP 16        /* v6.11: minimum space between two stat labels (v6.10: 6 px — "GROUP STEAM BOILER WEIGHT" read as one line) */
 #define SUB_X0 72          /* the HOME subline's area (v6.3: 336 px — also room for °F values and the English texts) */
+/* the HOME grid. At rest (the clock face) the lower half is: sub-line 215 · hint field 240..294 · stats 298 · icons 372. While
+ * something runs and on a result it is COMPACT — sub-line 210 · chart 228..280 · stats 292..330 · then the dock (the buttons, 392..432)
+ * or, on a result, the icons (372, as at rest) — 12 px or more between the groups, and nothing moves when a shot turns into its result. */
+#define HG_SUB_Y(c)  ((c)?210:215)
+#define HG_CH_Y(c)   ((c)?228:240)
+#define HG_CH_H(c)   ((c)?52:54)
+#define HG_ST_Y(c)   ((c)?292:298)
 #define SUB_W 336
 static HomeM hm;
 static int steam_target(void){ return reg_seen[25]?reg[25]:sv(S_STEAMT); }
@@ -6224,6 +6686,21 @@ static int scale_shown(ms_t now){
     else { scl.t_hi=-1; if(w<SCALE_OFF10){ if(scl.t_lo<0) scl.t_lo=now; if(scl.on&&now-scl.t_lo>=SCALE_OFF_MS) scl.on=0; } else scl.t_lo=-1; }
     return scl.on;
 }
+/* FLOW is the flow into the cup in g/s — the slope of the conditioned weight over the last second of the run (the chart's own
+ * samples; the chart is cleared when a run starts). v6.17-v6.27 showed the flow meter's raw pulse rate (word 52), a number without a unit
+ * that no recipe speaks in. "--" until the run has a second of samples. */
+static int flow_gs10(ms_t now){
+    if(g_n<2) return -1; int i1=(g_head+GN-1)%GN; ms_t t1=g_t[i1]; if(now-t1>400||now<t1) return -1;
+    for(int k=1;k<g_n;k++){ int i0=(g_head+GN-1-k)%GN; ms_t dt=t1-g_t[i0]; if(dt<1000) continue;
+        float f=(graph_weight(i1)-graph_weight(i0))*1000.f/(float)dt; int v=(int)lroundf(f); return v<0?0:(v>999?999:v); }   /* weight is in 0.1 g */
+    return -1;
+}
+/* the dose of the shot that runs now — the same rule as its result (sr_cap_shot): the grind measured for it, else the GRIND DOSE setting */
+static int shot_dose10(ms_t now){
+    if(srt.gr_end>=0&&srt.gr_shot==sres.n_shot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10) return srt.gr_w10;
+    return SET[S_GRINDW].loaded?sv(S_GRINDW):0;
+}
+static void fmt_flow(char*o,size_t n,ms_t now){ int f=flow_gs10(now); if(f<0) snprintf(o,n,"--"); else snprintf(o,n,"%d.%d %s",f/10,f%10,TR(TX_U_GS)); }
 static void home_model(ms_t now){
     HomeM*m=&hm; memset(m,0,sizeof *m);
     int ph=act.ph, e=(ph==PH_DONE)?act.last_ph:ph; m->ph=ph; m->eff=e;
@@ -6241,6 +6718,7 @@ static void home_model(ms_t now){
         snprintf(m->label,sizeof m->label,"%s",TR(e==PH_GRIND?TX_H_DOSE:TX_H_CUP));   /* v6.17: the target is said ONCE — in the sub-line ("STOPS AT 36.0 G"); v6.16 had it in the label too */
         if(ph==PH_DONE) snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
         else if(wm) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_WATER_MAN));
+        else if((e==PH_PRE||e==PH_EXT)&&shot_dose10(now)>0){ int d=shot_dose10(now); fmt_fix(b,sizeof b,(tgt*10+d/2)/d,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_R),a,b); }   /* + the recipe's ratio */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_G),a);
         float fr=tgt>0? (float)w/tgt : 0;
         if(e==PH_PRE||e==PH_EXT){
@@ -6249,13 +6727,13 @@ static void home_model(ms_t now){
             snprintf(m->svv[0],16,"%s",tb);
             if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(pd));   /* v6.10: the RAW view = word 51 as a raw number (label PRESSURE RAW) */
             else { float pb=p_bar(pd); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }   /* v6.10: ≈bar, pulse > 20 bar = no number */
-            snprintf(m->svv[2],16,"%u",reg[52]);
+            fmt_flow(m->svv[2],16,now);
         } else {
             m->gf=clampf(fr/1.15f,0,1); m->gmark=1/1.15f;
             if(wm){ m->gf=clampf((float)w/WMAN_GAUGE,0,1); m->gmark=-1; }   /* v6.22: no target mark; the ring fills over WMAN_GAUGE */
             snprintf(m->svv[0],16,"%s",tb);
             if(e==PH_GRIND){ ss=SS_GRIND; snprintf(m->svv[1],16,"%u",reg[58]); snprintf(m->svv[2],16,"%d",s16(37)); }   /* SIZE = word 37 (signed: 0x181E can report down to -3 on a 0..40 scale) */
-            else { ss=SS_WATER; snprintf(m->svv[1],16,"%u",reg[52]); fmt_t10(b,sizeof b,reg[40],1); snprintf(m->svv[2],16,"%s°",b); }
+            else { ss=SS_WATER; fmt_flow(m->svv[1],16,now); fmt_t10(b,sizeof b,reg[40],1); snprintf(m->svv[2],16,"%s°",b); }
         }
         /* v6.6: steam CONCURRENT with the main activity (e.g. flush during brew, work_sta 5327): weight and gauge
          * stay, the steam marker is shown, and the 3rd stat field becomes the milk temperature */
@@ -6337,6 +6815,9 @@ static void home_model(ms_t now){
     m->chip=(ph==PH_STEAM)?steam_label(stm.kind):ph_name(ph);
     m->badge=m->conc?steam_label(m->sk):NULL;
     sres.vis=sr_shown(now); if(sres.vis) sr_model(m,now);           /* issue #15: the persistent result (the hold hint below still applies) */
+    m->compact=phase_active(ph)||m->res||ph==PH_DONE;                  /* the compact grid (activity + result); a switch redraws the whole face */
+    { static int lc=-1; if(m->compact!=lc){ lc=m->compact; force_all=1; } }
+    { int sk_[2]; m->dock=stop_btns(now,sk_)>0; static int ld=-1; if(m->dock!=ld){ ld=m->dock; force_all=1; } }   /* the action dock: the gear makes way (a switch redraws the face) */
     /* pending / hold override the subline. v6.6: steam is "STARTING …" too — display steam starts by
      * itself approx. 0.2 s after the start write, without the wand switch being activated (STEAMLIVE §3 + §6.3) */
     if(act.pending!=ACT_NONE&&!phase_active(ph)) snprintf(m->sub,sizeof m->sub,TR(TX_H_STARTING),TR(ACT_NAME[act.pending]));
@@ -6542,7 +7023,7 @@ static void ui_update(ms_t now){
     save_step(now);
     /* v6.17: a feature page is the setup for something that is NOT running. As soon as an activity runs (started here, on the machine or
      * by the wand), the UI is on HOME — the one live view, where STOP is. SYSTEM / DIAGNOSTICS and open editors stay (deliberate). */
-    if(view==V_MAIN&&pg_feat(page)&&phase_active(p)&&!tr.type) go_page(PG_HOME,-1,now);
+    if(view==V_MAIN&&pg_feat(page)&&phase_active(p)&&!ui_moving()) go_page(PG_HOME,-1,now);
     /* boot state is live (stat + /proc), but only while it is actually shown */
     if((view==V_SYS||(view==V_MAIN&&(page==PG_SYS||page==PG_DIAG)))&&(now-bs.t>=1000||now<bs.t)){
         int l0=(view==V_SYS)?sys_locked():0, m0=switch_mode(), n0=boot_next_kind();
@@ -6559,7 +7040,7 @@ static void ui_update(ms_t now){
         if(view==V_DETAIL&&sel==i) edit_val=edit_orig=s->val;
     }
     /* splash -> home */
-    if(view==V_SPLASH&&now-ui_start>=SPLASH_MS&&!tr.type){
+    if(view==V_SPLASH&&now-ui_start>=SPLASH_MS&&!ui_moving()){
         memcpy(snapA,canvas,(size_t)W*H*4); view=V_MAIN; static_dirty=1; garc.f_d=0; act.gkind=-1; arc_targets(now); garc.f_d=0; compose(now);
         memcpy(snapB,canvas,(size_t)W*H*4); fade_to(now,320);
     }
@@ -6572,10 +7053,6 @@ static void ui_update(ms_t now){
         if(tch.target==T_STEAMH&&view==V_MAIN&&page==PG_HOME){      /* v6.20: HOLD · STEAM during a brew */
             ui_anim=1;
             if(!tch.fired&&now-tch.t0>=HOLD_MS){ tch.fired=1; act_request(ACT_STEAM,now); }
-        }
-        if(tch.target==T_START&&view==V_MAIN&&pg_feat(page)){      /* v6.17: HOLD TO START on the feature page — the same request as the icon's hold */
-            ui_anim=1;
-            if(!tch.fired&&now-tch.t0>=HOLD_MS){ int k=page-PG_GRIND; tch.fired=1; act_request(k,now); if(act.pending==k) go_page(PG_HOME,-1,now); }
         }
         if((tch.target==T_MINUS||tch.target==T_PLUS)&&view==V_DETAIL&&!sav.active){
             while(now>=tch.rep_next){
@@ -6590,9 +7067,9 @@ static void ui_update(ms_t now){
     arc_targets(now);
     if(garc.vis&&view!=V_SPLASH) ui_anim|=arc_ease(&garc,dt);
     if(parc.vis) ui_anim|=arc_ease(&parc,dt);
-    if(rip.on){ if(now-rip.t0>360) rip.on=0; ui_anim=1; }
     if(toast.dur&&now-toast.t0<toast.dur+50) ui_anim=1;
-    if(sav.active||tr.type||tch.scrolling) ui_anim=1;
+    fl_step(now);
+    if(sav.active||ui_moving()||tch.scrolling||fl.v!=0) ui_anim=1;
 }
 
 /* ================= drawing: shared parts ================= */
@@ -6622,20 +7099,12 @@ static void draw_pill_btn(Rect r,const char*txt,int font,uint32_t bg_t,uint32_t 
     text_c((r.x0+r.x1)/2,r.y0+(h-(int)FS[font].cap)/2,txt,font,fg,255);
 }
 static Rect toast_rect(ms_t now){ Rect z={0,0,0,0}; if(!toast.dur||now-toast.t0>=toast.dur) return z; return R(56,90,368,50); }
-static Rect rip_rect(void){ Rect z={0,0,0,0}; if(!rip.on) return z; return R((int)rip.x-52,(int)rip.y-52,104,104); }
-static void overlays_damage(ms_t now){
-    Rect c0=toast_rect(now), c1=rip_rect();
+static void overlays_damage(ms_t now){   /* the toast (no touch ripple: what is pressed shows it itself, and a drag moves what it holds) */
+    Rect c0=toast_rect(now);
     if(!r_empty(ov_prev[0])) rl_add(&dmg,ov_prev[0]); if(!r_empty(c0)) rl_add(&dmg,c0); ov_prev[0]=c0;
-    if(!r_empty(ov_prev[1])) rl_add(&dmg,ov_prev[1]); if(!r_empty(c1)) rl_add(&dmg,c1); ov_prev[1]=c1;
 }
 static void overlays_draw(ms_t now){
     cv=canvas;
-    Rect c1=rip_rect();
-    if(!r_empty(c1)){
-        set_clip(c1); float t=(now-rip.t0)/360.f; float e=ease_out(clampf(t,0,1));
-        ring(rip.x,rip.y,6+e*30,10+e*38,rgb(255,255,255),(int)(54*(1-t)));
-        rl_add(&pres,c1);
-    }
     Rect c0=toast_rect(now);
     if(!r_empty(c0)){
         set_clip(c0); float t=(float)(now-toast.t0); float a=clampf(t/160.f,0,1)*clampf((toast.dur-t)/260.f,0,1);
@@ -6650,14 +7119,15 @@ static void overlays_draw(ms_t now){
 }
 
 /* ================= page: HOME ================= */
-enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_GEAR, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB };   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, HOLD TO START) */
+enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB };   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
 /* v6.9: latest chart scale (state JSON "chart" + selftest) */
 static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop; } cst;   /* v6.15: + wmax/wtop (weight line, mode 0) */
 static int cmp_int(const void*a,const void*b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
 /* v6.10: the chart, when it shows pressure (latest drawing: active, mode 0), and the BAR field during brew are tap targets for the basis toast */
 static int pinfo_hit(int x,int y){
-    if(cst.active&&cst.mode==0&&in_r(x,y,118,240,244,54)) return 1;
-    return (hm.eff==PH_PRE||hm.eff==PH_EXT)&&in_r(x,y,CX-STAT_PITCH/2,298,STAT_PITCH,40);
+    int c=hm.compact;
+    if(cst.active&&cst.mode==0&&in_r(x,y,118,HG_CH_Y(c),244,HG_CH_H(c))) return 1;
+    return (hm.eff==PH_PRE||hm.eff==PH_EXT)&&in_r(x,y,CX-STAT_PITCH/2,HG_ST_Y(c),STAT_PITCH,40);
 }
 static int diag_hint_shown(void){ return diag_hint(act.ph)&&!cst.active&&hm.hint1[0]; }
 static int clean_hint_shown(void){ return hm.hint3&&!hm.hint1[0]&&!cst.active&&!hm.res; }   /* issue #25: HOME's "CLEANING IS DUE" line is on screen -> the tap target for SYSTEM > CLEANING */
@@ -6673,7 +7143,7 @@ static int bean_pill(Rect*r){
 /* the reminder as a pill (sparkle · CLEANING IS DUE · >) where the bean pill would be; with an active bean it is a plain line under that pill */
 static int clean_pill(Rect*r){ if(!hm.hint3||hm.hint1[0]||tagl.on) return 0; int w=text_w(hm.hint3,F_XS)+72; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1; }
 static void draw_chart(Rect r,ms_t now,const HomeM*m){
-    int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-20, raw=cd.raw;
+    int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-(m->compact?9:20), raw=cd.raw;   /* the compact grid has no caption row (colour is the legend) */
     static int c1[260], c2[260], cr[260], ci[260], vs[GN], rs[GN];
     /* series choice per phase: brew/water = pressure (area) + weight (line); grind = weight; steam = milk temp */
     int mode=(m->eff==PH_GRIND)?1:(m->eff==PH_STEAM?2:0);
@@ -6755,19 +7225,16 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         if(last>=0&&i-last<=3) capsule(x0+last+0.5f,ly,x0+i+0.5f,y,0.7f,C_TXT,170);
         last=i; ly=y;
     }
-    { const char*cap=TR(mode==0?TX_C_PRESS:(mode==1?TX_C_WEIGHT:TX_C_MILK)); text_at(r.x0+4,r.y0+1,cap,F_XS,pc,235); }
     if(raw) text_r(r.x1-4,r.y0+1,TR(TX_C_RAW),F_XS,C_WARN,235);                  /* v6.9: the raw view is marked (instead of the right-hand heading) */
-    else if(mode==0||tline) text_r(r.x1-4,r.y0+1,TR(mode==0?TX_C_WEIGHT:TX_C_TARGET),F_XS,C_TXT2,235);
+    if(m->compact) return;                                                        /* no captions — the ≈BAR label has the area's colour, the hero is the white line */
+    { const char*cap=TR(mode==0?TX_C_PRESS:(mode==1?TX_C_WEIGHT:TX_C_MILK)); text_at(r.x0+4,r.y0+1,cap,F_XS,pc,235); }
+    if(!raw&&(mode==0||tline)) text_r(r.x1-4,r.y0+1,TR(mode==0?TX_C_WEIGHT:TX_C_TARGET),F_XS,C_TXT2,235);
 }
 /* v6.11: the sub-line at idle (TARGET 87.0°, NO CONNECTION …, errors in plain language) is the screen's most important message -> F_S when it
  * fits in the field; during activities (AUTO-STOP AT …) and for too-long text F_XS as before */
 /* v6.17: the activity sub-lines are short now ("STOPS AT 36.0 G"), so they get F_S too — readable from where you stand while brewing */
 static int sub_font(const HomeM*m){ return text_wf(m->sub,F_S)<=SUB_W-8?F_S:F_XS; }
 /* v6.11: gear (settings) drawn with primitives — no new glyph in the font */
-static void draw_gear(float cx,float cy,float r,uint32_t c,uint32_t hole){
-    for(int k=0;k<8;k++){ float a=k*(float)M_PI/4.f, ca=cosf(a), sa=sinf(a); capsule(cx+ca*r*0.55f,cy+sa*r*0.55f,cx+ca*r*0.92f,cy+sa*r*0.92f,r*0.16f,c,255); }
-    disc(cx,cy,r*0.70f,c,255); disc(cx,cy,r*0.30f,hole,255);
-}
 /* issue #15: the result's close button — a round ✕ next to the chip (drawn r; the touch circle is SR_X_HIT = 44 px across) */
 static void sr_close(float cx,float cy,float r,int pr){
     uint32_t bg=pr?C_SURF3:C_SURF2;
@@ -6778,7 +7245,7 @@ static void sr_close(float cx,float cy,float r,int pr){
  * weight line over the run's own duration; grind = the weight area + the target line; steam = the milk temperature area + the target line
  * (not for the wand) */
 static void sr_chart(Rect r){
-    int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-20, md=sres.cmode, milk=md==SRM_MILK, grind=md==SRM_GRIND;
+    int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-9, md=sres.cmode, milk=md==SRM_MILK, grind=md==SRM_GRIND;   /* the result is always on the compact grid: no caption row */
     static float c1[260], c2[260]; if(w>260) w=260;
     for(int i=0;i<w;i++){ c1[i]=-1; c2[i]=-1; }
     float m1=0, m2=0;
@@ -6812,8 +7279,15 @@ static void sr_chart(Rect r){
         if(last>=0&&i-last<=3) capsule(x0+last+0.5f,ly,x0+i+0.5f,y,0.7f,C_TXT,170);
         last=i; ly=y;
     }
-    text_at(r.x0+4,r.y0+1,TR(milk?TX_C_MILK:(grind?TX_C_WEIGHT:TX_C_PRESS)),F_XS,pc,235);
-    if(md==SRM_SHOT||tline) text_r(r.x1-4,r.y0+1,TR(md==SRM_SHOT?TX_C_WEIGHT:TX_C_TARGET),F_XS,C_TXT2,235);
+}
+/* a stat value — the number in F_M, its unit (the word after the last space: S, G, G/S, BAR) small and grey, as everywhere else
+ * (the hero's G, a list row's °C): the eye reads the number, the unit is there when it is needed */
+static void stat_val(int x,int y,const char*v,uint32_t c){
+    const char*sp=strrchr(v,' ');
+    if(!sp||!sp[1]||sp==v){ text_c(x,y,v,F_M,c,255); return; }
+    char num[16]; size_t n=(size_t)(sp-v); if(n>=sizeof num) n=sizeof num-1; memcpy(num,v,n); num[n]=0;
+    float nw=text_wf(num,F_M), uw=text_wf(sp+1,F_XS); float x0=x-(nw+4+uw)/2;
+    text_at(x0,y,num,F_M,c,255); text_at(x0+nw+4,y+(int)(FS[F_M].cap-FS[F_XS].cap),sp+1,F_XS,c==C_TXT?C_TXT3:mix(C_SURF,c,170),255);
 }
 static void draw_home(ms_t now){
     const HomeM*m=&hm; uint32_t h; char b[64];
@@ -6843,25 +7317,27 @@ static void draw_home(ms_t now){
         W_end();
     }
     h=hi(hi(hs(hs(H0,m->hero),m->unit),m->ph==PH_OFFLINE||m->ph==PH_SLEEP),m->brand);
-    if(W_begin(W_HERO,R(92,130,296,80),h)){
+    if(W_begin(W_HERO,R(92,130,296,74),h)){                    /* 130..204 (the hero's cap is 136..202) — clear of the compact sub-line */
         float nw=text_wf(m->hero,F_XXL), uw=m->unit[0]?text_wf(m->unit,F_M):0; float x=CX-(nw+(uw>0?10:0)+uw)/2;
         uint32_t c=(m->ph==PH_OFFLINE||m->ph==PH_SLEEP)?C_DIS:C_TXT;
         if(m->brand) brand_c(CX,150,F_XL,C_TXT,255);                  /* READY without a set clock: the wordmark */
         else { text_at(x,136,m->hero,F_XXL,c,255); if(uw>0) text_at(x+nw+10,136+66-18,m->unit,F_M,C_TXT2,255); }
         W_end();
     }
-    if(W_begin(W_SUB,R(SUB_X0,212,SUB_W,24),hi(hi(hs(H0,m->sub),m->ph),m->res))){
-        int sf=sub_font(m); text_c(CX,sf==F_S?215:217,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
+    int gc=m->compact, sy=HG_SUB_Y(gc), cy=HG_CH_Y(gc), ch=HG_CH_H(gc), sty=HG_ST_Y(gc);
+    if(W_begin(W_SUB,R(SUB_X0,sy-3,SUB_W,21),hi(hi(hi(hs(H0,m->sub),m->ph),m->res),gc))){
+        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
-    if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,240,HINT_W,54),hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi))){ sr_chart(R(118,240,244,54)); W_end(); } }   /* issue #15: the frozen curve */
-    else if(W_begin(W_CHART,R(CX-HINT_W/2,240,HINT_W,54),hi(hs(hs(hs(hs(hi(hi(hi(hi(hi(H0,g_head),g_n),(int)m->hi),m->sk*8+(m->eff==PH_STEAM)),cd.raw*16+cd.scale),m->hint1),m->hint2?m->hint2:""),m->hint3?m->hint3:""),tagl.on?tagl.src:""),pressed(T_BEAN)*2+pressed(T_BEANX)+pressed(T_CLEANH)*4))){ draw_chart(R(118,240,244,54),now,m); W_end(); }
-    h=H0; for(int i=0;i<3;i++){ h=hs(h,m->sl[i]); h=hs(h,m->svv[i]); } h=hi(h,(int)m->lcol);
-    if(W_begin(W_STATS,R(96,298,288,40),h)){
+    if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
+    else if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hs(hs(hs(hs(hi(hi(hi(hi(hi(hi(H0,gc),g_head),g_n),(int)m->hi),m->sk*8+(m->eff==PH_STEAM)),cd.raw*16+cd.scale),m->hint1),m->hint2?m->hint2:""),m->hint3?m->hint3:""),tagl.on?tagl.src:""),pressed(T_BEAN)*2+pressed(T_BEANX)+pressed(T_CLEANH)*4))){ draw_chart(R(118,cy,244,ch),now,m); W_end(); }
+    h=H0; for(int i=0;i<3;i++){ h=hs(h,m->sl[i]); h=hs(h,m->svv[i]); } h=hi(hi(h,(int)m->lcol),gc);
+    if(W_begin(W_STATS,R(96,sty-2,288,40),h)){
         for(int i=0;i<3;i++){ int x=CX+(i-1)*STAT_PITCH;
             if(i==2&&m->lcol){                                        /* issue #15: the added steam / water line — a tinted label pill + the value in its colour */
-                int lw=text_w(m->sl[i],F_XS)+22; rrect(x-lw/2,296,lw,16,8,mix(C_SURF,m->lcol,44),255); disc(x-lw/2+9,304,3,m->lcol,255);
-                text_at(x-lw/2+16,300,m->sl[i],F_XS,m->lcol,255); text_c(x,317,m->svv[i],F_M,m->lcol,255); continue; }
-            text_c(x,300,m->sl[i],F_XS,C_TXT3,255); text_c(x,317,m->svv[i],F_M,C_TXT,255); }
+                int lw=text_w(m->sl[i],F_XS)+22; rrect(x-lw/2,sty-4,lw,16,8,mix(C_SURF,m->lcol,44),255); disc(x-lw/2+9,sty+4,3,m->lcol,255);
+                text_at(x-lw/2+16,sty,m->sl[i],F_XS,m->lcol,255); stat_val(x,sty+17,m->svv[i],m->lcol); continue; }
+            int pl=gc&&(m->sl[i]==TR(TX_ST_BAR)||m->sl[i]==TR(TX_ST_PRAW));   /* the pressure label is the chart's legend: the area's colour */
+            text_c(x,sty,m->sl[i],F_XS,pl?(m->res?ph_hi(sres.kind==SRK_WATER?PH_WATER:PH_EXT):m->hi):C_TXT3,255); stat_val(x,sty+17,m->svv[i],C_TXT); }
         W_end();
     }
     /* action row */
@@ -6874,14 +7350,14 @@ static void draw_home(ms_t now){
     h=hi(hi(hi(H0,m->ph),hk),act.pending); h=hi(h,pressed(T_STOP)); h=hi(h,pressed(T_STOPS)); h=hi(hi(h,sh*4+she*2+shp),ui_lang);
     h=hi(hi(hi(h,up),(int)(rp[0]*200)),(int)(rp[1]*200));  h=hi(h,sn*25+(sk[0]+1)*5+sk[1]+1); h=hi(h,stm.kind); if(running) h=hi(h,(int)((now/66)&0x7FFFFFFF)); h=hi(h,sv(S_GRINDMODE)*4+sv(S_HOTMODE)); for(int i=0;i<NSET;i++) h=hi(h,set_oor(&SET[i]));
     for(int i=0;i<4;i++) h=hs(h,m->alab[i]);
-    if(W_begin(W_ACT,R(72,338,336,82),h)){                        /* v6.17: 336 x 82 (STOP 216 / 2 x 152, + the icons' targets); v6.13: 296 x 64 */
+    if(W_begin(W_ACT,m->dock?R(60,336,360,134):m->compact?R(72,338,336,84):R(72,338,336,82),h)){   /* the dock (the buttons in the gauge's open bottom; the gear's place included); a result's icons under the compact stats; at rest 336 x 82 under the stat trio (v6.17) */
         if(sh){                                                       /* v6.20: STOP BREW (left) + HOLD · STEAM (right; the start button's look, in steam's colour) */
             draw_pill_btn(stop_pill(2,0),TR(STOP_BTN[sk[0]]),stop_font(2),C_STOP_T,C_STOP_B,C_STOP_FG,pressed(T_STOP));
             Rect r=stop_pill(2,1); int w=r.x1-r.x0, hh=r.y1-r.y0; float rr=hh/2.f; uint32_t ac=ph_hi(PH_STEAM);
             rrect(r.x0,r.y0+2,w,hh,rr,rgb(0,0,0),70);
             rrect(r.x0,r.y0,w,hh,rr,she?mix(C_SURF3,ac,150):C_SURF3,255);
             rrect_g(r.x0+2,r.y0+2,w-4,hh-4,rr-2,shp?C_SURF3:C_SURF2,shp?C_SURF2:C_SURF,255);
-            text_c((r.x0+r.x1)/2,r.y0+(hh-(int)FS[F_S].cap)/2,TR(TX_B_HOLD_STEAM),F_S,she?C_TXT:C_DIS,255);
+            text_c((r.x0+r.x1)/2,r.y0+(hh-(int)FS[stop_font(2)].cap)/2,TR(TX_B_HOLD_STEAM),stop_font(2),she?C_TXT:C_DIS,255);
         } else if(sn){
             for(int i=0;i<sn;i++) draw_pill_btn(stop_pill(sn,i),TR(STOP_BTN[sk[i]]),stop_font(sn),C_STOP_T,C_STOP_B,C_STOP_FG,pressed(i?T_STOPS:T_STOP));
         } else {
@@ -6911,10 +7387,10 @@ static void draw_home(ms_t now){
         W_end();
     }
     /* v6.11: visible path to the settings; v6.17: the gear opens SYSTEM (each feature's settings are behind its own icon), no page dots */
-    if(W_begin(W_GEAR,R(CX-22,GEAR_Y-20,44,40),hi(H0,pressed(T_GEAR)))){
-        int pr=pressed(T_GEAR); uint32_t bg=pr?C_SURF3:C_SURF2;
-        disc(CX,GEAR_Y+1,15,rgb(0,0,0),60); disc(CX,GEAR_Y,15,bg,255); ring(CX,GEAR_Y,14,15.2f,C_LINE,255);
-        draw_gear(CX,GEAR_Y,9,pr?C_TXT:C_TXT2,bg); W_end();
+    if(!m->dock&&W_begin(W_PULL,R(CX-30,PULL_Y-8,60,16),hi(H0,pressed(T_PULL)))){   /* SYSTEM's handle (not while the dock holds the buttons) */
+        for(int y=PULL_Y-7;y<=PULL_Y+7;y++) for(int x=CX-29;x<=CX+29;x++){   /* the notch: the plain background, soft-edged, where a gauge tick would cross it */
+            float e=fminf(fminf(7.5f-fabsf((float)(y-PULL_Y)),29.5f-fabsf((float)(x-CX))),3.f)/3.f; if(e>0) canvas[y*W+x]=mix(canvas[y*W+x],bgbase[y*W+x],(int)(255*e)); }
+        capsule(CX-18,PULL_Y,CX+18,PULL_Y,2.5f,pressed(T_PULL)?C_TXT:C_TXT3,255); W_end();
     }
 }
 
@@ -6991,13 +7467,14 @@ static int row_val_font(const char*label,const char*val,int xr,int*room){
 /* v6.17: the close chevron of a PAGE (feature / SYSTEM / DIAGNOSTICS): the same glyph as the editors' (v6.11), at the very top;
  * the tap area is the whole header (PBACK_*). */
 static void draw_pback(void){
-    int pr=pressed(T_BACK);
+    int pr=pressed(T_BACK), up=page==PG_SYS, a=up?8:0, b=up?0:8;   /* ⌄ a page sinks back down — ⌃ SYSTEM goes back up (it hangs above HOME) */
     if(W_begin(W_BACKCH,R(CX-26,PG_CHEV_Y-8,52,24),hi(hi(H0,pr),page))){
         if(pr) rrect(CX-24,PG_CHEV_Y-7,48,22,11,C_SURF3,255);
         uint32_t c=pr?C_TXT:C_TXT2;
-        capsule(CX-9,PG_CHEV_Y,CX,PG_CHEV_Y+8,1.5f,c,255); capsule(CX,PG_CHEV_Y+8,CX+9,PG_CHEV_Y,1.5f,c,255);
+        capsule(CX-9,PG_CHEV_Y+a,CX,PG_CHEV_Y+b,1.5f,c,255); capsule(CX,PG_CHEV_Y+b,CX+9,PG_CHEV_Y+a,1.5f,c,255);
         W_end();
     }
+    if(up&&W_begin(W_GRAB,R(CX-24,GRAB_Y-5,48,10),hi(H0,pr))){ capsule(CX-18,GRAB_Y,CX+18,GRAB_Y,2.5f,pr?C_TXT:C_TXT3,255); W_end(); }
 }
 /* v6.17: the line under a page's title (shared w/ the selftest). Feature pages: WHY start is not possible (the guard's text, amber) —
  * otherwise the live values that matter before starting: what is on the scale, how hot the boiler / group / milk is.
@@ -7059,11 +7536,11 @@ static void draw_start(ms_t now){
         W_end();
     }
 }
-/* GRIND page: the grinder's MEASURED grind size as a ruler (the stock dial unrolled) in the band between GRIND MODE and HOLD TO START.
+/* GRIND page: the grinder's MEASURED grind size as a ruler (the stock dial unrolled) in the band between GRIND MODE and START.
  * Word 37 = the controller's grind gear (MCU 0x181E: word 69's ADC against the factory calibration words 59/60/64/65/74/75), already
  * polled (sub33). Read-only: nothing is sent and the calibration is never written. Scale 1..30; 0..40 when the gear-40 point is
  * calibrated (word 75 != 0xFFFF and word 75 - word 65 >= 100), where 0x181E can report down to -3: values outside the scale pin to its
- * ends (the tab still shows the number). No link / word 37 not polled yet: "--", no marker (HOLD TO START is dimmed by its guard).
+ * ends (the tab still shows the number). No link / word 37 not polled yet: "--", no marker (START is dimmed by its guard).
  * Orientation (v6.25, hw-confirmed): MIRRORED like the physical dial on the bean container — FINE / FIN at the RIGHT end, COARSE / GROV
  * at the LEFT, numbers ascending right-to-left; the marker's screen fraction from the left is 1 - t. */
 static GSize gsize(ms_t now){
@@ -7187,7 +7664,7 @@ static void draw_list(ms_t now){
         }
         if(page==PG_GRIND){ int lo=0,hi_=0; if(tagl.on&&bean_gs_ok(&tagl.card)) bean_range(tagl.card.gs,bean_age(tagl.card.rd),&lo,&hi_); gs_draw(-sc,now,lo?tagl.card.gs:0,lo,hi_,0,0); }
         if(c0>=0){ int ya=c0<LIST_VY0?LIST_VY0:c0, yb=c1>vy1?vy1:c1; if(yb>ya) fill_rect(64,ya,2,yb-ya,C_ACC,150); }   /* the open section's rows are tied together by a thin accent rail */
-        if(wman){   /* v6.22: no dosing — what HOLD TO START does here, and why there is no weight target (docs/water-dosing-compat.md §5.2) */
+        if(wman){   /* v6.22: no dosing — what START does here, and why there is no weight target (docs/water-dosing-compat.md §5.2) */
             static const short WHY[3]={TX_W_WHY_OLD,TX_W_WHY_UNK,TX_W_WHY_FAULT}; int why=wd_why();
             text_c(CX,WMAN_Y0,TR(TX_W_MAN_T),F_S,C_TXT,255);
             text_c(CX,WMAN_Y0+34,TR(TX_W_MAN_RUN),F_XS,C_TXT2,255);
@@ -7293,6 +7770,10 @@ static void draw_detail(ms_t now){
  * Same geometry as the stepper detail: title 82, sub-line 106, hero 128..218, status 228,
  * note 254, buttons 286..346, two footer lines 398/416. All text comes from sys_text(), which
  * the selftest also measures against the circle's chord. */
+/* the cleaning view's sequences (PREP: the three steps, DONE: rinse + brush) — the step shown at now, and where in a cycle of ms we are */
+#define CL_STEP_MS 3000      /* PREP / DONE: how long each picture of a sequence is shown */
+static int cl_seq(ms_t now,int n){ return (int)(((now-cln.t_st)/CL_STEP_MS)%n); }
+static float clean_cyc(ms_t now,int ms){ return (float)((now-cln.t_st)%ms)/(float)ms; }
 typedef struct { const char*title,*sub,*hero,*status,*note,*l1,*l2,*ok,*cancel; uint32_t c_status,c_note,c_l1; } SysT;
 /* "12 DAYS AGO · PEAK" for a roast date; returns its colour */
 static uint32_t date_age(char*o,size_t n,int rd){ int a=bean_age(rd); if(a<0){ o[0]=0; return C_TXT3; } const char*f=TR(fresh_tx(a));
@@ -7366,28 +7847,33 @@ static void sys_text(SysT*t){
         static char dn[NFC_TXT*2+8], da[48]; t->title=TR(TX_DT_TITLE); tag_fold(tagl.card.t[CT_N1],dn,sizeof dn-4); fit_text(dn,F_XS,300); t->sub=dn; t->hero=NULL;
         t->c_status=date_age(da,sizeof da,dte_day()); t->status=da; t->note=""; t->ok=TR(TX_DT_TAG); t->cancel=TR(TX_DT_TEMP); t->l1=TR(TX_DT_TFOOT); t->l2="";
     } else if(xsel==X_CLEAN){                       /* issue #25: the back-flush cleaning cycle (the state machine is clean_step) */
-        static char hv[24],sv_[64],nv[64]; int lev=clean_lever();
-        t->title=TR(TX_CL_TITLE); t->sub=TR(TX_CL_SUB); t->note=""; t->l1=""; t->l2="";
+        /* status = the instruction under the picture (F_S), note = the line under it; PREP and DONE step through a sequence
+         * (cl_seq) in time with the pictures (draw_clean). hero stays for the SIM's text dump only. */
+        static char hv[24],sv_[64],nv[64],lv[64]; int lev=clean_lever(), k; char ag[40];
+        t->title=TR(TX_CL_TITLE); t->sub=TR(TX_CL_SUB); t->hero=NULL; t->c_status=C_TXT; t->note=""; t->c_note=C_TXT3; t->l1=""; t->l2="";
         if(cln.st==CL_ARMING||cln.st==CL_ARMED){
             int left=cln.st==CL_ARMED?clampi((int)((CLEAN_ARM_MS-(now_ms_ui-cln.t_st)+999)/1000),0,CLEAN_ARM_MS/1000):CLEAN_ARM_MS/1000;
-            t->hero=TR(TX_CL_H_LEVER); t->status=TR(TX_CL_S_LEVER); t->c_status=C_ACC; snprintf(nv,sizeof nv,TR(TX_CL_N_ARMED),left); t->note=nv;
-            t->cancel=TR(TX_B_CANCEL); t->l1=TR(TX_CL_F_STOP1); t->l2=TR(TX_CL_F_STOP2);
+            t->hero=TR(TX_CL_H_LEVER); t->status=TR(TX_CL_H_LEVER); t->note=TR(TX_CL_S_LEVER); t->c_note=C_ACC;
+            snprintf(nv,sizeof nv,TR(TX_CL_N_ARMED),left); t->cancel=TR(TX_B_CANCEL); t->l1=nv; t->l2=TR(TX_CL_F_STOP1);
         } else if(cln.st==CL_RUN||cln.st==CL_REST){
             snprintf(hv,sizeof hv,"%d %s",clampi((int)((CLEAN_TOTAL_MS-(now_ms_ui-cln.t_run)+999)/1000),1,CLEAN_TOTAL_MS/1000),TR(TX_U_S)); t->hero=hv;
             if(cln.st==CL_REST) t->status=TR(TX_CL_S_REST);
             else if(cln.pump){ snprintf(sv_,sizeof sv_,TR(TX_CL_S_PULSE),clampi(cln.pulses,1,4)); t->status=sv_; }
             else t->status=TR(TX_CL_S_PAUSE);
-            t->c_status=C_ACC; t->note=TR(TX_CL_N_RUN); t->cancel=TR(TX_CL_B_STOP);
-        } else if(cln.st==CL_DONE){
-            t->hero=TR(TX_PH_DONE); t->status=TR(lev?TX_CL_S_BACK:TX_CL_S_EMPTY); t->c_status=lev?C_WARN:C_TXT2; t->note=TR(TX_CL_N_AGAIN);
-            t->ok=TR(TX_CL_B_AGAIN); t->cancel=TR(TX_CL_B_CLOSE); t->l1=TR(TX_CL_F_DONE1); t->l2=TR(TX_CL_F_DONE2);
+            t->c_status=C_ACC; t->note=TR(TX_CL_N_RUN); t->cancel=TR(TX_CL_B_STOP); t->l1=TR(TX_CL_F_PREP1);
+        } else if(cln.st==CL_DONE){                  /* lever on: back first; then the rinse and the brush, in turn */
+            t->hero=TR(TX_PH_DONE); t->c_note=C_TXT2; t->ok=TR(TX_CL_B_AGAIN); t->cancel=TR(TX_CL_B_CLOSE);
+            if(lev){ t->status=TR(TX_CL_S_BACK); t->c_status=C_WARN; t->note=TR(TX_CL_N_AGAIN); }
+            else { k=cl_seq(now_ms_ui,2); t->status=TR(k?TX_CL_F_DONE1:TX_CL_S_EMPTY); t->note=TR(k?TX_CL_F_DONE2:TX_CL_N_AGAIN); }
+            if(clean_age_text(ag,sizeof ag)){ snprintf(lv,sizeof lv,TR(TX_CL_F_LAST),ag); t->l2=lv; }
         } else if(cln.st==CL_STOPPED){
-            t->hero=TR(TX_CL_H_STOPPED); t->status=TR(lev?TX_CL_S_BACK:TX_CL_S_STOPPED); t->c_status=lev?C_WARN:C_TXT2;
+            t->hero=TR(TX_CL_H_STOPPED); t->status=TR(lev?TX_CL_S_BACK:TX_CL_H_STOPPED); t->c_status=lev?C_WARN:C_TXT; t->note=TR(TX_CL_S_STOPPED);
             t->ok=TR(TX_CL_B_AGAIN); t->cancel=TR(TX_CL_B_CLOSE);
-        } else {                                    /* PREP: the three steps are drawn in draw_sys (TX_CL_P1..P3) */
-            t->hero=NULL; t->status=TR(TX_CL_S_PREP); t->c_status=C_TXT2; t->note=TR(TX_CL_N_PREP);
+        } else {                                    /* PREP: the three steps in turn (TX_CL_P1..P3 start with "N · ": the number goes in a ring) */
+            static const int PN[3]={TX_CL_S_BLIND,TX_CL_N_PREP,TX_CL_S_PREP}; k=cl_seq(now_ms_ui,3);
+            t->status=TR(TX_CL_P1+k)+5; t->note=TR(PN[k]); t->c_note=C_TXT2;
             t->ok=TR(TX_CL_B_START); t->cancel=TR(TX_B_BACK); t->l1=TR(TX_CL_F_PREP1); t->l2=TR(TX_CL_F_PREP2);
-            { static char lv[64]; char ag[40]; if(clean_age_text(ag,sizeof ag)){ snprintf(lv,sizeof lv,TR(TX_CL_F_LAST),ag); t->l2=lv; } }   /* a known last run replaces the monthly advice */
+            if(clean_age_text(ag,sizeof ag)){ snprintf(lv,sizeof lv,TR(TX_CL_F_LAST),ag); t->l2=lv; }   /* a known last run replaces the monthly advice */
         }
     } else {   /* X_EXIT */
         t->title=TR(TX_Y_EXIT_TITLE); t->sub=TR(TX_Y_EXIT_SUB); t->ok=TR(TX_B_EXIT); t->cancel=TR(TX_B_BACK);
@@ -7403,9 +7889,10 @@ static void static_sys(void){
     if(xsel==X_EXIT){
         float iw=text_wf(IC_WARN,F_IC), tw=text_wf(t.title,F_S); float x=CX-(iw+9+tw)/2;
         text_at(x,78,IC_WARN,F_IC,C_WARN,255); text_at(x+iw+9,82,t.title,F_S,C_WARN,255);
-    } else if(xsel==X_CLEAN){                                                  /* issue #25: the sparkle + the title */
-        float iw=text_wf(IC_CLEAN,F_IC), tw=text_wf(t.title,F_S); float x=CX-(iw+9+tw)/2;
-        text_at(x,76,IC_CLEAN,F_IC,C_ACC,255); text_at(x+iw+9,82,t.title,F_S,C_TXT2,255);
+    } else if(xsel==X_CLEAN){                                                  /* issue #25: the sparkle + the title (a green check once DONE) */
+        int dn=cln.st==CL_DONE; const char*ic=dn?IC_CHECK:IC_CLEAN; float iw=text_wf(ic,F_IC), tw=text_wf(t.title,F_S); float x=CX-(iw+9+tw)/2;
+        text_at(x,76,ic,F_IC,dn?C_OK:C_ACC,255); text_at(x+iw+9,82,t.title,F_S,dn?C_OK:C_TXT2,255);
+        return;                                                                /* no sub line — the picture starts right under the title */
     } else text_c(CX,82,t.title,F_S,C_TXT2,255);
     text_c(CX,106,t.sub,F_XS,C_TXT3,255);
 }
@@ -7458,6 +7945,71 @@ static void draw_date(void){                              /* X_DATE: three wheel
     if(W_begin(W_SAVE,R(CX+2,348,128,50),hi(hs(H0,t.ok),pressed(T_SAVE)))){ draw_pill_btn(R(CX+6,350,120,46),t.ok,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE)); W_end(); }
     if(W_begin(W_XFOOT,R(90,402,300,20),hs(H0,t.l1))){ text_c(CX,407,t.l1,F_XS,C_TXT3,255); W_end(); }
 }
+/* the cleaning view. Each state is led by a picture of the machine (src/illus, drawn in the icons' stroke style): PREP cycles
+ * through the three things to do, ARMED shows the extract lever going to the right, RUN the water pulsing back through the group, DONE
+ * the lever going back, then the rinse and the brush. Under the picture: what to do (F_S) and one line of context (F_XS). */
+/* the cleaning view, top to bottom: title · the picture (106..236) · the step dots (244) · what to do (262) · the line under it (288) ·
+ * the footer (326 / 344) · the buttons in the action dock (392..432, as on HOME) */
+#define CL_IL_Y 106          /* the picture's box: 200 x 130 at scale CL_IL_S, centred, from y 106 */
+#define CL_IL_S 1.0f
+#define CL_A_Y 262           /* the instruction (F_S) */
+#define CL_B_Y 288           /* the line under it (F_XS) */
+#define CL_FOOT_Y 326        /* the two footer lines (F_XS), above the dock */
+/* the poses of each picture's groups (the illustrators' keyframes, src/illus/<name>.ill); p = 0..1 through the motion */
+static void clean_pose(int id,float p,int alt,IllG*g){
+    for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
+    float e=ease_io(clampf(p,0,1));
+    switch(id){
+    case ILL_BASKET: e=ease_io(clampf((p-0.15f)/0.85f,0,1)); g[1].dy=g[2].dy=ill_lerp(0,32.2f,e); g[2].a=1-e; break;   /* 1 = the blind basket: hovering -> seated in the cup; 2 = its arrow, gone once seated */
+    case ILL_DETERGENT: g[1].rot=g[3].rot=ill_lerp(0,-30,e); g[2].a=clampf(e*2-1,0,1); g[3].a=1-g[2].a; break;   /* 1 = the spoon's pitch about its tip (3D), 3 = the powder in it (same pitch), 2 = the powder falling + its heap in the basket */
+    case ILL_RINSE: g[2].rot=-10; g[1].dy=9*(float)fmod(p*5,1.0); break;                               /* 2 = the portafilter, held tipped (constant); 1 = the drops, a seamless loop (9 apart) */
+    case ILL_FLUSH:                                                                                         /* 3 = the water standing in the blind basket; 1 / 2 = chevrons down / up (seamless loops, 11 apart) */
+        if(alt==1){ g[1].dy=11*p; g[2].a=0; }                                                               /* pump on: the water goes down and fills the basket */
+        else if(alt==0){ g[2].dy=-11*p; g[1].a=0; g[3].a=0; }                                               /* pump off: the valve lets it back up through the screen */
+        else { g[1].a=0; g[2].a=0; } break;                                                                 /* 2 = stopped: still */
+    case ILL_BRUSH: { float t=p*6.2832f*3; g[1].dx=4*cosf(t); g[1].dy=1.4f*sinf(t); } break;              /* 1 = the brush, scrubbing in small circles (as the arrow says) */
+    case ILL_LOCK: g[1].rot=ill_lerp(-45,0,e); break;                                                   /* 1 = the turn: the bayonet angle, front-left -> straight forward (the handle, lugs and spout follow, in 3D) */
+    case ILL_LEVER: g[1].rot=ill_lerp(0,70,e); g[2].a=alt?0:1; g[3].a=alt?1:0; break;                   /* 1 = the lever's turn round the column from rest (front-left) to the ON tick (3D); 2 / 3 = the arrow to the right / back */
+    default: break;
+    }
+}
+static void clean_dots(float cx,float y,int np,uint32_t on,int halo){
+    for(int k=0;k<4;k++){ float dx=cx-33+22*k;
+        if(k<np){ disc(dx,y,5,on,255); if(halo&&k==np-1) ring(dx,y,8,9.2f,on,150); }
+        else ring(dx,y,4,5,C_LINE,255); }
+}
+static void draw_clean(ms_t now,const SysT*t){
+    int st=cln.st, lev=clean_lever(), run=st==CL_RUN||st==CL_REST, il, alt=0, np=0, k=-1, seq=0; float p=0, fade=1, cyc=clean_cyc(now,1600);
+    if(st==CL_ARMING||st==CL_ARMED||((st==CL_DONE||st==CL_STOPPED)&&lev)){   /* the lever: to the right (armed) / back (done, stopped) */
+        il=ILL_LEVER; alt=st!=CL_ARMING&&st!=CL_ARMED; p=clampf(cyc/0.55f,0,1); if(alt) p=1-p; if(cyc>0.85f) fade=(1-cyc)/0.15f; }
+    else if(run){ il=ILL_FLUSH; p=clean_cyc(now,600); alt=cln.pump&&st==CL_RUN; np=st==CL_REST?4:clampi(cln.pulses,0,4); }   /* pump on: down; off / finishing: back up */
+    else if(st==CL_DONE){ k=cl_seq(now,2); seq=2; il=k?ILL_BRUSH:ILL_RINSE; p=clean_cyc(now,CL_STEP_MS); }
+    else if(st==CL_STOPPED){ il=ILL_FLUSH; alt=2; fade=0.35f; }
+    else { k=cl_seq(now,3); seq=3; il=ILL_BASKET+k; p=clampf(clean_cyc(now,CL_STEP_MS)/0.6f,0,1); }
+    if(seq){ float q=clean_cyc(now,CL_STEP_MS); if(q<0.08f) fade=q/0.08f; else if(q>0.94f) fade=(1-q)/0.06f; }   /* the sequences cross-fade */
+    if(W_begin(W_DHERO,R(60,CL_IL_Y-2,360,146),hi(hi(hi(hi(hi(H0,st),il),np*8+alt*2+lev),(int)(now/50)),ui_lang))){
+        IllG g[ILL_NG]; clean_pose(il,p,alt,g); float bw,bh; const char*src=ill_src(il); ill_box(src,&bw,&bh);
+        if(run){                                                     /* the picture left; the seconds left + one dot per pump pulse right */
+            float sc=0.80f; ill_draw(src,CX-8-bw*sc,CL_IL_Y+14,sc,g,255);
+            char hv[24]; snprintf(hv,sizeof hv,"%d",clampi((int)((CLEAN_TOTAL_MS-(now-cln.t_run)+999)/1000),1,CLEAN_TOTAL_MS/1000));
+            float nw=text_wf(hv,F_XL), uw=text_wf(TR(TX_U_S),F_M); float x=CX+78-(nw+6+uw)/2;
+            text_at(x,CL_IL_Y+30,hv,F_XL,C_TXT,255); text_at(x+nw+6,CL_IL_Y+30+(int)(FS[F_XL].cap-FS[F_M].cap),TR(TX_U_S),F_M,C_TXT2,255);
+            clean_dots(CX+78,CL_IL_Y+100,np,C_ACC,cln.pump&&st==CL_RUN);
+        } else {
+            ill_draw(src,CX-bw*CL_IL_S/2,CL_IL_Y,CL_IL_S,g,(int)(255*clampf(fade,0,1)));
+            if(seq) for(int j=0;j<seq;j++){ float dx=CX-6*(seq-1)+12*j; if(j==k) disc(dx,CL_IL_Y+138,3.5f,C_ACC,255); else disc(dx,CL_IL_Y+138,2.5f,C_SURF3,255); }
+        }
+        W_end();
+    }
+    const char*a=t->status?t->status:"", *b=t->note?t->note:"";
+    if(W_begin(W_DCHG,R(40,CL_A_Y-6,400,46),hi(hi(hi(hi(hs(hs(H0,a),b),(int)t->c_status),(int)t->c_note),k),ui_lang))){
+        if(k>=0){ char nb[2]={(char)('1'+k),0}; float tw=text_wf(a,F_S), x=CX-(tw+30)/2;   /* a sequence: the step's number in a ring */
+            ring(x+10,CL_A_Y+7,10,11,mix(C_SURF,C_ACC,120),255); text_c((int)x+10,CL_A_Y+2,nb,F_XS,C_ACC,255); text_at(x+30,CL_A_Y,a,F_S,t->c_status,255); }
+        else text_c(CX,CL_A_Y,a,F_S,t->c_status,255);
+        text_c(CX,CL_B_Y,b,F_XS,t->c_note,255);
+        W_end();
+    }
+}
 static void draw_sys(ms_t now){
     if(xsel==X_DATE){ draw_backch(); draw_date(); return; }
     if(xsel==X_TAG&&card_grind()){ draw_backch(); draw_bean(now); return; }
@@ -7482,15 +8034,7 @@ static void draw_sys(ms_t now){
             if(nl>4){ char m[64]; snprintf(m,sizeof m,TR(TX_UPD_I_MORE),nl-3); text_c(CX,y,m,F_XS,pm?C_TXT:C_ACC,255); }
             W_end();
         }
-    } else if(xsel==X_CLEAN&&!t.hero){              /* issue #25: PREP — the three things to do before START, instead of a hero */
-        if(W_begin(W_DHERO,R(60,128,360,92),hi(hi(H0,xsel),ui_lang))){
-            /* the strings start with "N · " (5 bytes): the number goes into a badge, the texts line up as one centred block */
-            float bw=0; for(int k=0;k<3;k++){ float w=text_wf(TR(TX_CL_P1+k)+5,F_XS); if(w>bw) bw=w; }
-            int bx=CX-(int)((bw+30)/2);
-            for(int k=0;k<3;k++){ int y=142+k*24; char nb[2]={(char)('1'+k),0};
-                ring(bx+9,y+5.5f,9,10,mix(C_SURF,C_ACC,120),255); text_c(bx+9,y,nb,F_XS,C_ACC,255); text_at(bx+30,y,TR(TX_CL_P1+k)+5,F_XS,C_TXT,255); }
-            W_end();
-        }
+    } else if(xsel==X_CLEAN){ draw_clean(now,&t);  /* the picture + what to do (it also draws the status + note) */
     } else if(xsel==X_TAG&&tcv.mode!=CV_NONE){       /* CoffeeSense NFC: name, origin, flavours, elevation · process · type · roast */
         char ln[4][NFC_TXT*4]; tag_fold(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4); tag_join(ln[1],sizeof ln[1]-4,&tcv.c,CT_O1,CT_O3); tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3); tag_meta(ln[3],sizeof ln[3]-4,&tcv.c);
         uint32_t h=hi(hi(H0,xsel),tcv.mode); for(int k=0;k<4;k++) h=hs(h,ln[k]);
@@ -7503,23 +8047,9 @@ static void draw_sys(ms_t now){
     } else {
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
-        uint32_t hc=lock?C_TXT2:(xsel==X_CLEAN&&cln.st==CL_DONE?C_OK:C_TXT);
-        /* issue #25: the cleaning view shows what happens under its hero — armed: a lever knob sliding to the right; then one dot per pump pulse */
-        int cl=xsel==X_CLEAN, kx=0, ka=255, hy=cl?164:173; uint32_t ch=0;
-        if(cl&&(cln.st==CL_ARMING||cln.st==CL_ARMED)){ float p=(float)((now-cln.t_st)%1600)/1600.f; kx=(int)lroundf(96*ease_io(clampf(p/0.55f,0,1))); ka=p>0.85f?(int)(255*(1-p)/0.15f)&~15:255; ch=(uint32_t)(kx*256+ka); }
-        else if(cl) ch=(uint32_t)(cln.st*64+cln.pulses*2+cln.pump);
-        if(W_begin(W_DHERO,xsel==X_BOOTUI?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc),(int)ch))){
-            text_c(CX,hy-(int)FS[f].cap/2,t.hero,f,hc,255);
-            if(cl&&(cln.st==CL_ARMING||cln.st==CL_ARMED)){
-                capsule(CX-48,205,CX+48,205,3,C_SURF3,255); ring(CX+48,205,9.5f,10.5f,mix(C_SURF,C_ACC,90),255);   /* the track and where the knob has to go */
-                if(kx>0) capsule(CX-48,205,CX-48+kx,205,3,mix(C_SURF3,C_ACC,110),ka);
-                disc(CX-48+kx,205,7.5f,C_ACC,ka);
-            } else if(cl){
-                int done=cln.st==CL_DONE, rest=cln.st==CL_REST, np=done||rest?4:clampi(cln.pulses,0,4); uint32_t on=done?C_OK:(cln.st==CL_STOPPED?C_TXT3:C_ACC);
-                for(int k=0;k<4;k++){ float dx=CX-42+28*k;
-                    if(k<np){ disc(dx,205,6,on,255); if(k==np-1&&cln.st==CL_RUN&&cln.pump) ring(dx,205,9,10.2f,C_ACC,150); }   /* the pulse that is pumping now has a halo */
-                    else ring(dx,205,5,6,C_LINE,255); }
-            }
+        uint32_t hc=lock?C_TXT2:C_TXT;
+        if(W_begin(W_DHERO,xsel==X_BOOTUI?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
+            text_c(CX,173-(int)FS[f].cap/2,t.hero,f,hc,255);
             W_end();
         }
         for(int k=0;k<2&&xsel==X_BOOTUI;k++){
@@ -7536,8 +8066,8 @@ static void draw_sys(ms_t now){
             }
         }
     }
-    if(W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
-    if(W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
+    if(xsel!=X_CLEAN&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
+    if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
     if(xsel==X_UPDI&&!lock){                        /* AT NEXT START | INSTALL NOW (wide pills; back = the chevron / a swipe) */
         int en=!upd_busy(), pa=pressed(T_ALT), ps=pressed(T_SAVE);
         if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hi(H0,pa),en),ui_lang))){
@@ -7556,9 +8086,21 @@ static void draw_sys(ms_t now){
         return;
     }
     int pca=pressed(T_CANCEL), stop=xsel==X_CLEAN&&(cln.st==CL_RUN||cln.st==CL_REST);   /* issue #25: STOP is the one button that matters there */
+    if(xsel==X_CLEAN){                              /* the cleaning view: its buttons in the action dock, as on HOME (STOP is HOME's red one) */
+        Rect rc=stop_pill(one?1:2,0), ro=stop_pill(2,1);
+        if(W_begin(W_CANCEL,R(rc.x0-6,rc.y0-6,rc.x1-rc.x0+12,rc.y1-rc.y0+12),hi(hi(hi(hi(hs(H0,t.cancel),pca),one),stop),ui_lang))){
+            if(stop) draw_pill_btn(rc,t.cancel,stop_font(1),C_STOP_T,C_STOP_B,C_STOP_FG,pca);
+            else draw_pill_btn(rc,t.cancel,F_XS,C_SURF2,C_SURF,C_TXT,pca);
+            W_end();
+        }
+        if(!one&&W_begin(W_SAVE,R(ro.x0-6,ro.y0-6,ro.x1-ro.x0+12,ro.y1-ro.y0+12),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),ui_lang))){
+            draw_pill_btn(ro,t.ok,F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE)); W_end(); }
+        if(W_begin(W_XFOOT,R(70,CL_FOOT_Y-4,340,40),hi(hs(hs(H0,t.l1),t.l2),(int)t.c_l1))){
+            int y2=t.l1&&t.l1[0]?CL_FOOT_Y+18:CL_FOOT_Y; if(y2>CL_FOOT_Y) text_c(CX,CL_FOOT_Y,t.l1,F_XS,t.c_l1,255); text_c(CX,y2,t.l2,F_XS,C_TXT3,255); W_end(); }
+        return;
+    }
     if(W_begin(W_CANCEL,one?R(170,286,140,60):R(100,286,136,60),hi(hi(hi(hs(H0,t.cancel),pca),one),stop))){
-        if(stop) draw_pill_btn(R(178,292,124,48),t.cancel,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pca);
-        else draw_pill_btn(one?R(178,292,124,48):R(108,292,124,48),t.cancel,F_XS,C_SURF2,C_SURF,C_TXT,pca);
+        draw_pill_btn(one?R(178,292,124,48):R(108,292,124,48),t.cancel,F_XS,C_SURF2,C_SURF,C_TXT,pca);
         W_end();
     }
     int act_ok=(xsel!=X_BOOTUI)||(x_edit!=x_orig);
@@ -7895,12 +8437,12 @@ static void draw_log(void){
 /* open from the UPDATES view (or its install view) / close back to it: one slide, the view goes with it */
 static void log_enter(int from,int anim,ms_t now){
     log_scan(); lg.from=from; scroll[PG_LOG]=0;
-    if(anim){ if(tr.type) return; view=V_MAIN; xsel=-1; x_from_switch=0; go_page(PG_LOG,1,now); return; }
+    if(anim){ if(ui_moving()) return; view=V_MAIN; xsel=-1; x_from_switch=0; go_page(PG_LOG,1,now); return; }
     view=V_MAIN; xsel=-1; x_from_switch=0; page=PG_LOG; static_dirty=1;
 }
 static void log_open(ms_t now){ log_enter(xsel==X_UPDI?X_UPDI:X_UPD,1,now); }
 static void log_close(ms_t now){
-    if(tr.type) return;
+    if(ui_moving()) return;
     int x=lg.from==X_UPDI&&(upd_avail()||upd_staged())?X_UPDI:X_UPD;           /* the install view only while there is something to install */
     boot_poll(now); view=V_SYS; xsel=x; x_edit=x_orig=bs.flag; garc.f_d=0; go_page(PG_SYS,-1,now);
 }
@@ -8076,11 +8618,15 @@ static void compose(ms_t now){
     tx_halo=0; overlays_draw(now);
     force_all=0;
 }
-static int tr_was=0;
 /* one UI frame: update, compose, present. Returns the buffer that was shown. */
+static void dl_finish(ms_t now);
 static const uint32_t* ui_frame(ms_t now){
     now_ms_ui=now;
     ui_update(now);
+    if(dl.kind){
+        if(dl_advance(now)) dl_finish(now);
+        else { if(dl.d!=dl.drawn) dl_frame(); return tbuf; }   /* a finger resting on the mover: nothing to redraw */
+    }
     if(tr.type){ tr_was=1; if(trans_frame(now)) return tbuf; }
     if(tr_was){ tr_was=0; force_all=1; }
     compose(now);
@@ -8225,7 +8771,7 @@ static void repush_step(ms_t now){
  * drives loop_poll / loop_graph / loop_render_due / loop_rendered across 2^31 and 2^32 ms).
  * The deadlines are absolute times in ms_t; with the 32-bit clock up to and including v6.5 a deadline in
  * the clock's last milliseconds could be skipped and only become true again 49.7 days later. */
-static struct { ms_t poll, slow, ext, render, graph, ft_reset; unsigned alt; } lt;
+static struct { ms_t poll, slow, ext, render, graph, ft_reset, drawn; unsigned alt; } lt;
 /* poll: sub0/sub33 @50 ms alternating + sub56 @200 ms (~10 Hz, like v4) + words 112..114 @1 s */
 static void loop_poll(ms_t now){
     if(now>=lt.poll){ lt.poll=now+50; if(lt.alt++&1) frame_query(33,7); else frame_query(0,56); }
@@ -8235,10 +8781,11 @@ static void loop_poll(ms_t now){
 static void loop_graph(ms_t now){
     if(reg_seen[51]&&now-lt.graph>=100){ lt.graph=now; graph_push(now,reg[51],wsrc_tick(now)); }   /* v6.9: latched weight source */
 }
-static int loop_render_due(ms_t now){ if(ui_kick){ ui_kick=0; lt.render=now; } return now>=lt.render; }
+/* a touch draws at once — but while a layer follows the finger, at most every 12 ms (the panel reports faster than that is useful) */
+static int loop_render_due(ms_t now){ if(ui_kick&&!(dl.kind&&now-lt.drawn<12&&now>=lt.drawn)){ ui_kick=0; lt.render=now; } return now>=lt.render; }
 static void loop_rendered(ms_t now,float ft){
     ft_last=ft; if(now-lt.ft_reset>5000){ lt.ft_reset=now; ft_max=0; } if(ft_last>ft_max) ft_max=ft_last;
-    lt.render=now+((ui_anim||tch.down||tr.type)?33:100);
+    lt.drawn=now; lt.render=now+((dl.kind||fl.v!=0)?16:(ui_anim||tch.down||tr.type)?33:100);   /* a moving layer or a flicked list: ~60 frames/s */
 }
 
 /* ====================================================================== */
@@ -8259,7 +8806,7 @@ static void ota_step(ms_t now){
 }
 /* idle = nothing running or about to be sent, no dialog, HOME (or the OFF screen), no sound playing */
 static int ota_idle(ms_t now){
-    return !switch_guard(now)&&((view==V_MAIN&&page==PG_HOME&&sel<0)||view==V_OFF)&&!tr.type&&!tch.down&&snd.pid<=0;
+    return !switch_guard(now)&&((view==V_MAIN&&page==PG_HOME&&sel<0)||view==V_OFF)&&!ui_moving()&&!tch.down&&snd.pid<=0;
 }
 #ifdef DEVICE_RT
 /* exec-reload (§5.5): the installer put a new release in place and wrote /tmp/merakiplus_reload. When idle, this process
@@ -8616,7 +9163,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       { char dv[28],dw[28]; uint32_t c1,c2; diag_mcu_text(dv,&c1,dw,&c2); j.p--; jb(&j,",\"diag_ver\":"); jb_s(&j,dv);   /* DIAGNOSTICS › CONTROLLER as drawn */
         jb(&j,",\"diag_wd\":\"%s\"}",wd_dosing()?"TX_DV_WD_AUTO":(wd_ver_dosing()?"TX_DV_WD_FAULT":"TX_DV_WD_MAN")); } }
     /* the GRIND page's grind size ruler (word 37, read-only): value (null = "--"), the scale, where the marker sits (pos 0..1), the labelled
-     * ticks, whether the ruler is on screen now and HOLD TO START's state there */
+     * ticks, whether the ruler is on screen now and START's state there */
     { GSize g=gsize(now); char gt[8]; gs_text(&g,gt,sizeof gt);
       jb(&j,",\"grind_size\":{\"value\":"); if(g.ok) jb(&j,"%d",g.g); else jb(&j,"null");
       jb(&j,",\"shown\":"); jb_s(&j,gt); jb(&j,",\"lo\":%d,\"hi\":%d,\"scale40\":%s,\"marker\":%s,\"pos\":%.3f,\"pinned\":%s,\"labels\":[",
@@ -8844,7 +9391,7 @@ static int sim_raw_push(int sub,const uint16_t*w,int len){
 }
 /* SWITCH NOW in dry-run: SIM shows the goodbye screen for 1 s and returns (device: only log + toast) */
 static int sim_bye_begin(int mode,ms_t now){
-    bye_mode=mode; view=V_BYE; xsel=-1; x_from_switch=0; tr.type=TR_NONE; rip.on=0; toast.dur=0; static_dirty=1; force_all=1;
+    bye_mode=mode; view=V_BYE; xsel=-1; x_from_switch=0; tr.type=TR_NONE; dl.kind=0; toast.dur=0; static_dirty=1; force_all=1;
     sim_bye_on=1; sim_bye_until=now+1000; ui_kick=1; return 1;
 }
 static void sim_hooks_step(ms_t now){
@@ -8990,7 +9537,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             if(clean_hint_shown()) LT_R("clean_hint",CX-HINT_W/2,236,HINT_W,58);   /* issue #25 */
             { Rect b; if(bean_pill(&b)){ LT_R("bean",b.x0-4,b.y0-5,b.x1-42-b.x0+4,b.y1-b.y0+10); LT_R("bean_exit",b.x1-42,b.y0-5,48,b.y1-b.y0+10); } }
             if(sres.vis) LT_C("result_close",sres.xcx,SR_X_Y,SR_X_HIT);      /* issue #15 */
-            LT_R("gear",CX-GEAR_HW,GEAR_Y-22,2*GEAR_HW,46);
+            LT_R("gear",PULL_X0,PULL_Y0,PULL_W,PULL_H);   /* (the name is the E2E's: it opens SYSTEM) */
         } else if(view==V_MAIN){                                               /* v6.17: every page but HOME: "back" (the header) */
             LT_R("back",PBACK_X0,PBACK_Y0,PBACK_W,PBACK_H);
             if(pg_list(page)){
@@ -9288,7 +9835,7 @@ static void sim_run(ms_t ms){
 static void sim_reset(void){
     clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
-    toast.dur=0; rip.on=0; tr.type=0; memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
+    toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
     xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang); memset(&cln,0,sizeof cln); clean_rx_ms=-100000; clr.remind=1; clr.last=clr.since=0; clr.t_chk=-100000;
     act.raw=PH_OFFLINE; act.ph=PH_OFFLINE; act.last_ph=PH_READY; act.pending=ACT_NONE; act.gkind=-1; act.t_done=-100000; act.t_col=-100000;
     g_n=0; g_head=0; static_dirty=1; force_all=1; garc.f_d=0; parc.f_d=0; g_prim=0; gr.resets=gr.reanchors=0; gr.t0=-100000;
@@ -9845,7 +10392,7 @@ static void st_phases(void){
              pre&&stm.kind==SK_AUTO&&!stm.wand&&act.ph==PH_STEAM&&phase_raw(t)==PH_STEAM&&hm.chip==TR(TX_PH_STEAM_AUTO)&&!hm.conc&&!hm.badge);
     st_check("LATCHED: the target is WORD 25 (60.0°, not the config's 65.0°) — the auto-stop expectation ('STOPS AT 60.0°', said once: the label is just 'MILK') and the gauge marker",
              !strcmp(hm.label,TR(TX_H_MILK))&&!st_has(hm.label,a)&&st_has(hm.sub,a)&&!strcmp(hm.sub,b)&&fabsf(hm.gmark-(600-200)/600.f)<1e-4f&&steam_target()==600&&sv(S_STEAMT)==650);
-    st_check("LATCHED: the STOP button is shown and hittable (124,342,232x60; v6.6-v6.16: 150,344,180x56); no start buttons",steam_stop_visible()&&hit_test(240,372,t)==T_STOP&&hit_test(150,372,t)==T_STOP&&hit_test(330,372,t)==T_STOP&&hit_test(120,372,t)==T_NONE&&hit_test(360,372,t)==T_NONE&&hit_test(240,340,t)==T_NONE);
+    st_check("LATCHED: the STOP button is shown and hittable (124,316,232x60; v6.17-v6.27: 124,342; v6.6-v6.16: 150,344,180x56); no start buttons",steam_stop_visible()&&hit_test(240,DOCK_TY,t)==T_STOP&&hit_test(150,DOCK_TY,t)==T_STOP&&hit_test(330,DOCK_TY,t)==T_STOP&&hit_test(120,DOCK_TY,t)==T_NONE&&hit_test(360,DOCK_TY,t)==T_NONE&&hit_test(240,STOP_Y-6,t)==T_NONE);
     { int ok=1; static const uint16_t pulse[]={0x6121,0x4521,0x4121,0x6121};      /* bit 10/13 pulses on top of steam (STEAMLIVE §3) */
       for(unsigned q=0;q<4;q++){ st_s0(pulse[q],1,0x000C,0,(uint16_t)(288+q*40),t+=100); ui_frame(t); if(stm.kind!=SK_AUTO||hm.chip!=TR(TX_PH_STEAM_AUTO)) ok=0; }
       st_check("LATCHED: maintenance pulses (6121 / 4521) change nothing — still STEAM·AUTO",ok); }
@@ -9858,7 +10405,7 @@ static void st_phases(void){
     st_s0(0x6121,1,0x000C,0,646,t+=100); ui_frame(t); st_s33(0x6121,t+=74); ui_frame(t);
     int on=stm.kind==SK_AUTO&&act.ph==PH_STEAM;
     st_s33(0x2101,t+=239); ui_frame(t);                                            /* bits 5+14 cleared, word 24 still 1 */
-    int stop1=stm.kind==SK_NONE&&stm.last_kind==SK_AUTO&&act.ph==PH_DONE&&act.last_ph==PH_STEAM&&!steam_stop_visible()&&hit_test(240,372,t)!=T_STOP;
+    int stop1=stm.kind==SK_NONE&&stm.last_kind==SK_AUTO&&act.ph==PH_DONE&&act.last_ph==PH_STEAM&&!steam_stop_visible()&&hit_test(240,DOCK_TY,t)!=T_STOP;
     st_s0(0x0501,0,0x000C,0,652,t+=162); ui_frame(t);                              /* the MCU resets word 24 itself; milk 65.2° */
     st_check("AUTO-STOP (STEAMLIVE §5.1: 6121 -> 2101 with word 24 = 1 -> 0501 with word 24 = 0): DONE, STOP button gone, and merakiplus has sent NOTHING (no stop write)",
              on&&stop1&&act.ph==PH_DONE&&wq.n==0&&txq_len==0&&wq.n_ok==0);
@@ -9881,11 +10428,11 @@ static void st_phases(void){
     st_check("WAND: no auto-stop expectation — label 'MILK PROBE · NO TARGET', subline 'NO AUTO-STOP · RELEASE WAND', no target marker on the gauge",
              !strcmp(hm.label,TR(TX_H_MILK_PROBE))&&!strcmp(hm.sub,TR(TX_H_WAND_NOSTOP))&&hm.gmark<0&&!st_has(hm.sub,"AUTO-STOP A")&&!st_has(hm.sub,"AUTO-STOP V"));
     st_check("WAND: NO STOP button (a STOP write would do nothing) and no start buttons; start is blocked (ACTIVITY IN PROGRESS)",
-             !steam_stop_visible()&&hit_test(240,372,t)==T_NONE&&hit_test(210,372,t)==T_NONE&&act_guard(ACT_BREW,t)==TR(TX_G_BUSY)&&act_guard(ACT_STEAM,t)==TR(TX_G_BUSY));
+             !steam_stop_visible()&&hit_test(240,DOCK_TY,t)==T_NONE&&hit_test(210,DOCK_TY,t)==T_NONE&&act_guard(ACT_BREW,t)==TR(TX_G_BUSY)&&act_guard(ACT_STEAM,t)==TR(TX_G_BUSY));
     { char v[DG_N][28]; uint32_t col[DG_N]; diag_top_text(v,col,t); st_check("DIAGNOSE: the PHASE cell shows the steam path (STEAM·WAND)",!strcmp(v[1],TR(TX_PH_STEAM_WAND))); }
     /* ---- (3) wand over the target: no auto-stop ---- */
     { int ok=1, never_done=1, sent=0; static const uint16_t milk[]={560,610,650,669,683,695,695,695,691,688};   /* past 650 and beyond, as in STEAMLIVE §6.2 */
-      for(unsigned q=0;q<10;q++){ for(int k=0;k<3;k++){ st_s0(0x4121,0,0x000D,1,milk[q],t+=100); ui_touch(TE_DOWN,240,372,t); ui_frame(t); ui_touch(TE_UP,240,372,t); ui_frame(t+=33); wq_step(t);
+      for(unsigned q=0;q<10;q++){ for(int k=0;k<3;k++){ st_s0(0x4121,0,0x000D,1,milk[q],t+=100); ui_touch(TE_DOWN,240,DOCK_TY,t); ui_frame(t); ui_touch(TE_UP,240,DOCK_TY,t); ui_frame(t+=33); wq_step(t);
               if(stm.kind!=SK_WAND||hm.chip!=TR(TX_PH_STEAM_WAND)||strcmp(hm.sub,TR(TX_H_WAND_NOSTOP))||hm.gmark>=0||steam_stop_visible()) ok=0;
               if(act.ph!=PH_STEAM) never_done=0; if(wq.n||txq_len||toast.dur) sent=1; } }
       st_check("WAND OVER TARGET: probe 56.0 -> 69.5° (target 65.0°) in 4 s — STEAM·WAND the whole way, never DONE, never an auto-stop text or a target",ok&&never_done&&reg[48]>steam_target());
@@ -9907,14 +10454,14 @@ static void st_phases(void){
              hm.conc&&hm.chip==ph_name(PH_EXT)&&hm.badge==TR(TX_PH_STEAM_WAND)&&stm.kind==SK_WAND&&!stm.wand);
     reg[39]=223; st_s0(0x5327,0,0x000D,1,523,t+=391); ui_frame(t);                 /* 240.193: wand ON */
     for(int q=0;q<14;q++){ st_s0(0x5327,0,0x000D,1,523,t+=100); ui_frame(t); }     /* v6.9: the hero is conditioned — let it settle at 22.3 (1.4 s is taken from the next gap) */
-    { char h[16],m1[16]; fmt_fix(h,sizeof h,223,1); fmt_t10(a,sizeof a,523,1); snprintf(m1,sizeof m1,"%s\xC2\xB0",a); fmt_fix(a,sizeof a,sv(S_BREWW),1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a);
-      st_check("CONCURRENT: the brew's gauge/weight stays (hero 22.3 G, progress ring, AUTO-STOP AT 36.0 G), and the milk temperature is in the stat row (TIME · ≈BAR* · MILK 52.3°)",
+    { char h[16],m1[16]; fmt_fix(h,sizeof h,223,1); fmt_t10(a,sizeof a,523,1); snprintf(m1,sizeof m1,"%s\xC2\xB0",a); fmt_fix(a,sizeof a,sv(S_BREWW),1); { int d=shot_dose10(t); char r[16]; fmt_fix(r,sizeof r,(sv(S_BREWW)*10+d/2)/(d>0?d:1),1); if(d>0) snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_R),a,r); else snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); }
+      st_check("CONCURRENT: the brew's gauge/weight stays (hero 22.3 G, progress ring, STOPS AT 36.0 G · 1:2.0), and the milk temperature is in the stat row (TIME · ≈BAR* · MILK 52.3°)",
                stm.wand&&!strcmp(hm.hero,h)&&hm.unit==TR(TX_U_G)&&hm.pvis&&!strcmp(hm.sub,b)&&hm.sl[0]==TR(TX_ST_TIME)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_MILK)&&!strcmp(hm.svv[2],m1)); }
     reg[39]=262; st_s0(0x5327,0,0x000D,1,669,t+=1473-1400); ui_frame(t); reg[39]=272; st_s0(0x5327,0,0x000D,1,695,t+=480); ui_frame(t);   /* 241.666 / 242.146: probe above 650 */
     { fmt_t10(a,sizeof a,695,1); char m1[16]; snprintf(m1,sizeof m1,"%s\xC2\xB0",a);
       int sk[2], sn=stop_btns(t,sk);   /* v6.13: the brew has its own STOP button — the wand still has none */
       st_check("CONCURRENT + wand over the target (69.5° > 65.0°): still EXTRACTION + STEAM·WAND; no STEAM STOP (only v6.13's STOP BREW), no frame sent; the brew timer is not reset",
-               hm.conc&&hm.badge==TR(TX_PH_STEAM_WAND)&&!strcmp(hm.svv[2],m1)&&act.ph==PH_EXT&&!steam_stop_visible()&&sn==1&&sk[0]==ACT_BREW&&hit_test(240,372,t)==T_STOP&&wq.n==0&&txq_len==0&&act.t_act0==tb0); }
+               hm.conc&&hm.badge==TR(TX_PH_STEAM_WAND)&&!strcmp(hm.svv[2],m1)&&act.ph==PH_EXT&&!steam_stop_visible()&&sn==1&&sk[0]==ACT_BREW&&hit_test(240,DOCK_TY,t)==T_STOP&&wq.n==0&&txq_len==0&&act.t_act0==tb0); }
     st_s33(0x1307,t+=768); ui_frame(t);                                            /* 242.914: wand released, the brew continues */
     st_check("wand released during the brew: badge gone, EXTRACTION continues without a DONE view; 3rd stat field is FLOW again; same brew timer",
              !hm.conc&&!hm.badge&&act.ph==PH_EXT&&stm.kind==SK_NONE&&hm.sl[2]==TR(TX_ST_FLOW)&&act.t_act0==tb0);
@@ -9927,11 +10474,11 @@ static void st_phases(void){
     st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); st_s0(0x5327,1,0x000C,0,310,t+=100); ui_frame(t);
     { int sk[2], sn=stop_btns(t,sk);   /* v6.13: two buttons — left STOP BREW, right STOP STEAM */
       st_check("concurrent brew + LATCHED steam (word 24 = 1): the badge is STEAM·AUTO, and the STOP button is shown (latched steam can always be stopped) — v6.13: next to STOP BREW",
-             hm.conc&&hm.badge==TR(TX_PH_STEAM_AUTO)&&act.ph==PH_EXT&&steam_stop_visible()&&sn==2&&sk[0]==ACT_BREW&&sk[1]==ACT_STEAM&&hit_test(160,372,t)==T_STOP&&hit_test(320,372,t)==T_STOPS); }
+             hm.conc&&hm.badge==TR(TX_PH_STEAM_AUTO)&&act.ph==PH_EXT&&steam_stop_visible()&&sn==2&&sk[0]==ACT_BREW&&sk[1]==ACT_STEAM&&hit_test(160,DOCK_TY,t)==T_STOP&&hit_test(320,DOCK_TY,t)==T_STOPS); }
     t=st_home(); reg_seen[24]=0;
     st_s33(0x4121,t+=100); ui_frame(t);
     st_check("word 24 not read yet (sub33 replies only): neutral chip STEAM / DAMP, no auto-stop promise — and the STOP button is shown (always safe)",
-             stm.kind==SK_UNKNOWN&&hm.chip==TR(TX_PH_STEAM)&&hm.sub[0]==0&&steam_stop_visible()&&hit_test(240,372,t)==T_STOP);
+             stm.kind==SK_UNKNOWN&&hm.chip==TR(TX_PH_STEAM)&&hm.sub[0]==0&&steam_stop_visible()&&hit_test(240,DOCK_TY,t)==T_STOP);
     st_s0(0x4121,0,0x000D,1,400,t+=50); ui_frame(t);
     st_check("… as soon as word 24 = 0 is read: STEAM·WAND",stm.kind==SK_WAND&&hm.chip==TR(TX_PH_STEAM_WAND)&&!steam_stop_visible());
     t=st_home(); reg[38]=123; reg[39]=7; reg[58]=640; reg_seen[51]=1; memset(&lt,0,sizeof lt); g_n=0; g_head=0;
@@ -10041,8 +10588,8 @@ static void st_wrap(void){
     /* ---- toast, page transition, frame time ---- */
     { st_home(); ms_t t=B31-1000; last_rx_ms=t; toast_show("WRAP",C_OK,t); int on0=!r_empty(toast_rect(t+1))&&!r_empty(toast_rect(B31+1399)), off=r_empty(toast_rect(B31+1400));
       st_check("toast (2400 ms) across 2^31 ms: visible from B-1000 to B+1399, gone at B+1400",on0&&off);
-      st_home(); t=B32-100; last_rx_ms=t; ui_frame(t); go_page(PG_T0,1,t); int in0=tr.type==TR_SLIDE; last_rx_ms=B32+100; ui_frame(B32+100); int mid=tr.type==TR_SLIDE; last_rx_ms=B32+161; ui_frame(B32+161);
-      st_check("page transition (260 ms) across 2^32 ms: in progress at B+100, finished at B+161 — the page has changed",in0&&mid&&tr.type==TR_NONE&&page==PG_T0);
+      st_home(); t=B32-100; last_rx_ms=t; ui_frame(t); go_page(PG_T0,1,t); int in0=dl.kind!=DLK_NONE; last_rx_ms=B32+100; ui_frame(B32+100); int mid=dl.kind!=DLK_NONE&&dl.d>1.5f; last_rx_ms=B32+300; ui_frame(B32+300);
+      st_check("page transition (the layer spring, ~0.33 s) across 2^32 ms: in progress at B+100, arrived at B+300 — the page has changed",in0&&mid&&!ui_moving()&&page==PG_T0);
       memset(&lt,0,sizeof lt); ft_max=0; loop_rendered(B31-1000,42.0f); loop_rendered(B31+3999,1.0f); int keep=ft_max==42.0f; loop_rendered(B31+4002,1.0f);
       st_check("the frame time statistics (MAX reset every 5 s) across 2^31 ms: max is held until B+3999 and reset after 5 s",keep&&ft_max==1.0f&&ft_last==1.0f); }
     /* ---- differences over 2^31 ms: v6.5's 32-bit differences went negative after 24.86 days ---- */
@@ -10487,7 +11034,7 @@ static void st_press(const char*cfgsrc,const char*dir){
     /* ---- (3) the basis: toast on tapping the chart / the BAR field (no frames, no phase change) ---- */
     { snprintf(e,sizeof e,TR(TX_T_PINFO),4,358); int n0=wq.n; long ok0=wq.n_ok;
       toast.dur=0; tap(240,268); int t1=toast.dur>0&&!strcmp(toast.msg,e); sim_run(3000);
-      toast.dur=0; tap(CX,318); int t2=toast.dur>0&&!strcmp(toast.msg,e);
+      toast.dur=0; tap(CX,HG_ST_Y(1)+12); int t2=toast.dur>0&&!strcmp(toast.msg,e);
       st_check("BASIS: tapping the chart and the BAR field during a brew -> toast 'PRE-INF. 4 BAR = RAW 358 · LINEAR' (no frames sent, brew unchanged)",t1&&t2&&wq.n==n0&&wq.n_ok==ok0&&act.ph==PH_EXT);
       printf("       toast: '%s'\n",toast.msg);
       sim_reset(); sim_run(1500); toast.dur=0; tap(240,268); int t3=toast.dur==0;
@@ -10544,6 +11091,9 @@ static int st_hitbox(int t,int*w,int*h){ int x0=W,y0=H,x1=-1,y1=-1,n=0;
     *w=n?x1-x0+1:0; *h=n?y1-y0+1:0; return n; }
 static void st_gest(const int*p,int np){ ui_touch(TE_DOWN,p[0],p[1],sim_now); for(int i=1;i<np;i++){ sim_now+=16; ui_touch(TE_MOVE,p[2*i],p[2*i+1],sim_now); } ui_touch(TE_UP,p[2*np-2],p[2*np-1],sim_now); }
 static void st_settle(void){ sim_run(400); }
+static void st_drag(const int*p,int np){             /* a drag that rests before letting go: no flick (the list stops where the finger left it) */
+    ui_touch(TE_DOWN,p[0],p[1],sim_now); for(int i=1;i<np;i++){ sim_now+=16; ui_touch(TE_MOVE,p[2*i],p[2*i+1],sim_now); }
+    for(int i=0;i<6;i++){ sim_now+=16; ui_touch(TE_MOVE,p[2*np-2],p[2*np-1],sim_now); } ui_touch(TE_UP,p[2*np-2],p[2*np-1],sim_now); }
 /* ---- v6.15: the graph resets when an activity starts (display only) ---- */
 static ms_t g_oldest(void){ return g_n?g_t[(g_head+GN-g_n)%GN]:-1; }
 static int g_maxw(void){ int mx=-100000; for(int i=0;i<g_n;i++){ int v=g_w[(g_head+GN-g_n+i)%GN]; if(v>mx) mx=v; } return mx; }
@@ -10617,8 +11167,8 @@ static void st_v611(void){
     sim_reset(); sim_run(400);
     ok=1; for(int i=0;i<4;i++){ st_hitbox(T_ACT0+i,&w,&h); printf("       HOME icon %d: %d x %d px\n",i,w,h); ok&=w>=48&&h>=48; }
     st_check("touch: the four activity icons each have a touch area >= 48 x 48 px (circle r 30 = 61 px; the drawn icon is 50 px)",ok);
-    st_hitbox(T_GEAR,&w,&h); printf("       HOME gear: %d x %d px\n",w,h);
-    st_check("touch: the gear (settings) has a touch area >= 44 x 44 px, without overlapping the icons",w>=44&&h>=44&&hit_test(ACT_X[1],ACT_Y+28,sim_now)==T_ACT1&&hit_test(CX,GEAR_Y,sim_now)==T_GEAR);
+    st_hitbox(T_PULL,&w,&h); printf("       HOME gear: %d x %d px\n",w,h);
+    st_check("touch: the gear (settings) has a touch area >= 44 x 44 px, without overlapping the icons",w>=44&&h>=44&&hit_test(ACT_X[1],ACT_Y+28,sim_now)==T_ACT1&&hit_test(CX,PULL_Y+8,sim_now)==T_PULL);
     page=PG_BREW; static_dirty=1; sim_run(300);
     ok=1; for(int k=0;k<3;k++){ st_hitbox(T_ROW0+k,&w,&h); printf("       BREW row %d: %d x %d px\n",k,w,h); ok&=w>=300&&h>=48; }
     st_check("touch: list rows have a touch area >= 48 px high (50 px row + 4 px above/below) and >= 300 px wide",ok);
@@ -10647,7 +11197,7 @@ static void st_v611(void){
       st_check("swipe guard: a gesture that starts vertical (scroll) never closes the page, even if it ends horizontal",c);
       sim_reset(); sim_run(300); int g4[]={240,200, 242,222, 120,236}; st_gest(g4,3); st_settle(); int h1=page==PG_HOME&&!tr.type;
       int g6[]={140,200, 160,202, 260,206}; st_gest(g6,3); st_settle(); int g7[]={300,200, 280,202, 180,206}; st_gest(g7,3); st_settle();
-      st_check("swipe guard: HOME reacts to no swipe at all (left, right, vertical start) — everything on HOME is a visible button",h1&&page==PG_HOME&&!tr.type&&view==V_MAIN); }
+      st_check("swipe guard: HOME reacts to no sideways swipe (left, right, a vertical start that turns sideways) — its one drag is SYSTEM's pull down",h1&&page==PG_HOME&&!ui_moving()&&view==V_MAIN); }
     /* ---- (4) close chevron + swipe down ---- */
     sim_reset(); page=PG_BREW; static_dirty=1; sim_run(300); activate(T_ROW0+1,sim_now); sim_run(400);
     { int i=sel, v0=SET[i].val; tap(396,184); sim_run(10); int chg=edit_val!=v0, ht=hit_test(CX,57,sim_now);
@@ -10662,7 +11212,7 @@ static void st_v611(void){
     sim_reset(); sys_open(X_BOOTUI,sim_now); sim_run(400); tap(CX,57); sim_run(400);
     st_check("the close chevron also works in the system view (BOOT UI): back to the list, the flag untouched",view==V_MAIN&&xsel==-1);
     /* ---- (5) gear ---- */
-    sim_reset(); sim_run(400); { int n0=wq.n; int q0=txq_len; tap(CX,GEAR_Y); st_settle(); int a=page==PG_SYS&&wq.n==n0&&txq_len==q0;
+    sim_reset(); sim_run(400); { int n0=wq.n; int q0=txq_len; tap(CX,PULL_Y+8); st_settle(); int a=page==PG_SYS&&wq.n==n0&&txq_len==q0;
       int e1=hit_test(20,240,sim_now)==T_NONE&&hit_test(460,240,sim_now)==T_NONE; tap(20,240); st_settle(); tap(460,240); st_settle(); int c=page==PG_SYS;
       st_check("the gear on HOME opens SYSTEM (no frame); v6.17: there are no invisible edge zones any more (a tap at the left / right edge does nothing)",a&&e1&&c); }
     /* ---- (6) empty-state hint + subline ---- */
@@ -10718,9 +11268,9 @@ static void st_ready(void){
     st_home(); reg[40]=612; reg[63]=30; sim_run(300); memset(&wq,0,sizeof wq); txq_len=0; toast.dur=0;
     int ok=1; for(int k=ACT_BREW;k<=ACT_STEAM;k++){ int f=st_hold(ACT_X[k],ACT_Y,800); sim_run(100);
         if(!(f&&wq.n==0&&txq_len==0&&act.pending==ACT_NONE&&toast.dur&&!strcmp(toast.msg,TR(k==ACT_STEAM?TX_G_HEAT_STEAM:TX_G_HEAT_BREW)))){ ok=0; printf("     %s: queued %d, toast '%s'\n",TR(ACT_NAME[k]),wq.n,toast.msg); } toast.dur=0; }
-    page=PG_BREW; static_dirty=1; sim_run(300); int f=st_hold(CX,START_Y+START_H/2,800); sim_run(100);
-    int pg=f&&wq.n==0&&txq_len==0&&page==PG_BREW&&act.pending==ACT_NONE&&!strcmp(toast.msg,TR(TX_G_HEAT_BREW));
-    st_check("holding a boiler icon (brew, water, steam) or HOLD TO START while its boiler heats sends NOTHING and says why ('BREW BOILER HEATING' / 'STEAM BOILER HEATING'); the page stays",ok&&pg);
+    page=PG_BREW; static_dirty=1; sim_run(300); st_hold(CX,START_Y+START_H/2,80); sim_run(100);
+    int pg=wq.n==0&&txq_len==0&&page==PG_BREW&&act.pending==ACT_NONE&&!strcmp(toast.msg,TR(TX_G_HEAT_BREW));
+    st_check("holding a boiler icon (brew, water, steam) or tapping START while its boiler heats sends NOTHING and says why ('BREW BOILER HEATING' / 'STEAM BOILER HEATING'); the page stays",ok&&pg);
     /* ---- (3) what HOME shows ---- */
     st_home(); reg[40]=612; reg[47]=884; reg[63]=30; sim_run(600); home_model(sim_now);
     { char e[4][16], u[16]; fmt_fix(u,sizeof u,sv(S_GRINDW),1); snprintf(e[0],16,"%s %s",u,TR(TX_U_G)); fmt_fix(u,sizeof u,sv(S_BREWW),-1); snprintf(e[1],16,"%s %s",u,TR(TX_U_G));
@@ -10934,7 +11484,7 @@ static void st_v619(void){
     sim_reset();
 }
 static void st_v617(void){
-    printf("== selftest: v6.17 IA consolidation (HOME = live root; one page per feature w. its settings + HOLD TO START; SYSTEM in sections; DIAGNOSTICS behind SYSTEM; one way back) ==\n");
+    printf("== selftest: v6.17 IA consolidation (HOME = live root; one page per feature w. its settings + START; SYSTEM in sections; DIAGNOSTICS behind SYSTEM; one way back) ==\n");
     int ok,w,h; char a[96],b[96];
     /* ---- (1) the row model: every parameter has exactly one home ---- */
     { int seen[NSET]={0}, tier_ok=1, n_feat=0, n_sys=0, n_x=0;
@@ -10945,17 +11495,17 @@ static void st_v617(void){
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
                ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==3&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
-      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 6, WATER 2, STEAM 2 — each at most 2 rows away from fitting without scrolling (4 rows are in view above HOLD TO START)",
+      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 6, WATER 2, STEAM 2 — each at most 2 rows away from fitting without scrolling (4 rows are in view above START)",
                page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==6&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=2*ROW_P); }
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
     { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
           st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier;
           if(pg_feat(pg)){ tap(ACT_X[pg-PG_GRIND],ACT_Y); taps++; st_settle(); }
-          else { tap(CX,GEAR_Y); taps++; st_settle(); tap(240,row_y0(PG_SYS,sec_of_set(i))+25); taps++; st_settle(); }
+          else { tap(CX,PULL_Y+8); taps++; st_settle(); tap(240,row_y0(PG_SYS,sec_of_set(i))+25); taps++; st_settle(); }
           int k=row_find(page,RK_SET,i);
           if(page!=pg||k<0){ ok=0; printf("     %s: page %d (want %d), row %d\n",TR(SET[i].label),page,pg,k); continue; }
-          for(int q=0;q<8;q++){ int y=row_y0(page,k)-(int)scroll[page]; if(y>=LIST_VY0+10&&y+ROW_H<=list_vy1(page)-10) break; int g[]={240,300, 240,280, 240,200}; st_gest(g,3); sim_run(100); drags++; }
+          for(int q=0;q<8;q++){ int y=row_y0(page,k)-(int)scroll[page]; if(y>=LIST_VY0+10&&y+ROW_H<=list_vy1(page)-10) break; int g[]={240,300, 240,280, 240,200}; st_drag(g,3); sim_run(100); drags++; }
           tap(240,row_y0(page,k)-(int)scroll[page]+25); taps++; st_settle();
           if(!(view==V_DETAIL&&sel==i)){ ok=0; printf("     %s: the row tap did not open its editor (view %d sel %d)\n",TR(SET[i].label),view,sel); }
           tap(CX,57); st_settle(); if(!(view==V_MAIN&&page==pg)) ok=0;
@@ -10964,31 +11514,31 @@ static void st_v617(void){
           if(taps>maxt) maxt=taps; if(drags>maxd) maxd=drags; }
       nfc.st=nst0; printf("       worst case: %d taps (+ %d scroll drag(s)) from HOME to an editor\n",maxt,maxd);
       st_check("reachability: every setting's editor opens by TAPS from HOME — feature settings in 2 (icon, row), SYSTEM settings in 3 (gear, section, row) — and the chevron leads back the same way; no frame is sent while navigating",ok&&maxt<=3);
-      st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
+      st_home(); tap(CX,PULL_Y+8); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
       tap(240,row_y0(PG_SYS,kb)-(int)scroll[PG_SYS]+25); st_settle(); int x1=view==V_SYS&&xsel==X_BOOTUI; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,kb+1)-(int)scroll[PG_SYS]+25); st_settle(); int x2=view==V_SYS&&xsel==X_SWITCH; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+3;   /* issue #25: + CLEANING */
       tap(240,row_y0(PG_SYS,nsec_vis())+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
       st_check("SYSTEM: BOOT UI and SWITCH TO ORIGINAL NOW open from STOCK UI; a tap on the open header closes the section again; the DIAGNOSTICS row opens DIAGNOSTICS, whose chevron leads back to SYSTEM and from there to HOME",x1&&x2&&cl&&dg&&bs1&&page==PG_HOME&&wq.n==0&&txq_len==0);
-      st_home(); tap(CX,GEAR_Y); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
+      st_home(); tap(CX,PULL_Y+8); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
       { int g[]={240,360, 240,330, 240,100}; st_gest(g,3); sim_run(100); }                                      /* DISPLAY is open: SCHEDULE's header is below the fold -> scroll (v6.18: 6 rows in DISPLAY · SOUND) */
       tap(240,row_y0(PG_SYS,row_find(PG_SYS,RK_SEC,SEC_SCHED))-(int)scroll[PG_SYS]+25); st_settle();
       int o2=sec_open==SEC_SCHED&&row_find(PG_SYS,RK_SET,S_UILANG)<0&&row_find(PG_SYS,RK_SET,S_PREHEAT)==SEC_SCHED+1&&(int)scroll[PG_SYS]==(int)clampf((float)(SEC_SCHED*ROW_P),0,scroll_max(PG_SYS));
-      tap(CX,PG_TITLE_Y+6); st_settle(); tap(CX,GEAR_Y); st_settle();
+      tap(CX,PG_TITLE_Y+6); st_settle(); tap(CX,PULL_Y+8); st_settle();
       st_check("SYSTEM sections: one open at a time (opening SCHEDULE closes DISPLAY and brings its header to the top); leaving SYSTEM and coming back shows it closed again",o1&&o2&&page==PG_SYS&&sec_open==-1&&scroll[PG_SYS]==0); }
     /* ---- (3) tap vs hold: the same icon / pill, two meanings, one frame set ---- */
     { char qi[4][400], qs[4][400]; int okt=1, okh=1, oks=1;
       for(int k=0;k<4;k++){
           st_home(); int f=st_hold(ACT_X[k],ACT_Y,700); int n1=st_q_snap(qi[k],sizeof qi[k]); if(!(f&&act.pending==k&&page==PG_HOME&&view==V_MAIN&&n1>=1)) okh=0;
           st_home(); tap(ACT_X[k],ACT_Y); st_settle(); if(!(page==PG_GRIND+k&&view==V_MAIN&&wq.n==0&&txq_len==0&&!toast.dur&&act.pending==ACT_NONE)) okt=0;
-          tap(CX,START_Y+START_H/2); sim_run(100); if(!(page==PG_GRIND+k&&wq.n==0&&txq_len==0&&toast.dur&&!strcmp(toast.msg,TR(TX_T_HOLD_HINT)))) oks=0; toast.dur=0;
-          int f2=st_hold(CX,START_Y+START_H/2,700); int n2=st_q_snap(qs[k],sizeof qs[k]); int pend=act.pending==k; sim_run(500);
-          if(!(f2&&pend&&n2==n1&&!strcmp(qi[k],qs[k])&&page==PG_HOME)){ oks=0; printf("     %s: icon hold '%s' vs HOLD TO START '%s' (page %d)\n",TR(ACT_NAME[k]),qi[k],qs[k],page); } }
+          { int g[]={CX,START_Y+START_H/2, CX,START_Y+START_H/2-20, CX,START_Y+START_H/2-60}; st_gest(g,3); sim_run(100); if(!(page==PG_GRIND+k&&wq.n==0&&txq_len==0&&act.pending==ACT_NONE)) oks=0; }   /* a drag that starts on START starts nothing */
+          st_hold(CX,START_Y+START_H/2,80); int n2=st_q_snap(qs[k],sizeof qs[k]); int pend=act.pending==k; sim_run(500);   /* a tap */
+          if(!(pend&&n2==n1&&!strcmp(qi[k],qs[k])&&page==PG_HOME)){ oks=0; printf("     %s: icon hold '%s' vs START '%s' (page %d)\n",TR(ACT_NAME[k]),qi[k],qs[k],page); } }
       st_check("HOME icon: a TAP opens that feature's page — no frame, no toast, nothing started (v6.16: a toast 'HOLD THE BUTTON TO START' and a dead end)",okt);
       st_check("HOME icon: a HOLD (650 ms) still starts the activity directly, HOME stays",okh);
-      st_check("feature page: HOLD TO START queues byte for byte the SAME frames as the icon hold (grind, brew, water, steam) and returns to HOME (the live view w. STOP); a short tap on it only says 'KEEP HOLDING TO START'",oks);
-      st_hitbox(T_ACT0,&w,&h); st_home(); page=PG_BREW; static_dirty=1; sim_run(300); st_hitbox(T_START,&w,&h); printf("       HOLD TO START: %d x %d px (pill %d x %d)\n",w,h,START_W,START_H);
-      st_check("touch: HOLD TO START has a touch area >= 48 px high and >= 200 px wide, clear of the list above it",w>=200&&h>=48&&START_HIT_Y>=FEAT_VY1&&hit_test(CX,FEAT_VY1-6,sim_now)!=T_START);
+      st_check("feature page: a TAP on START queues byte for byte the SAME frames as the icon hold (grind, brew, water, steam) and returns to HOME (the live view w. STOP); a drag that starts on it starts nothing",oks);
+      st_hitbox(T_ACT0,&w,&h); st_home(); page=PG_BREW; static_dirty=1; sim_run(300); st_hitbox(T_START,&w,&h); printf("       START: %d x %d px (pill %d x %d)\n",w,h,START_W,START_H);
+      st_check("touch: START has a touch area >= 48 px high and >= 200 px wide, clear of the list above it",w>=200&&h>=48&&START_HIT_Y>=FEAT_VY1&&hit_test(CX,FEAT_VY1-6,sim_now)!=T_START);
       st_hitbox(T_BACK,&w,&h); printf("       page header (close): %d x %d px\n",w,h);
       st_check("touch: a page's close target is its whole header (chevron + title), >= 48 px high and >= 120 px wide, clear of the first row",w>=120&&h>=48&&PBACK_Y0+PBACK_H<=LIST_VY0&&hit_test(CX,LIST_Y0+25,sim_now)==T_ROW0); }
     /* ---- (4) the live line: values when a start is possible, the reason when it is not ---- */
@@ -10996,31 +11546,64 @@ static void st_v617(void){
       int v1=!strcmp(a,b)&&c==C_TXT2; page_live_text(PG_WATER,a,sizeof a,sim_now); snprintf(b,sizeof b,TR(TX_LV_WATER),t1); int v2=!strcmp(a,b);
       int kg=SET[S_GRINDMODE].val; SET[S_GRINDMODE].val=2; c=page_live_text(PG_GRIND,a,sizeof a,sim_now); int g1=!strcmp(a,TR(TX_G_GRINDTIME))&&c==C_WARN; c=page_live_text(PG_BREW,a,sizeof a,sim_now); int g2=c==C_TXT2; SET[S_GRINDMODE].val=kg;
       uint16_t w1[1]={(uint16_t)sv(S_BREWW)}; wq_push(23,w1,1); c=page_live_text(PG_BREW,a,sizeof a,sim_now); int bz=act_guard(ACT_BREW,sim_now)==TR(TX_G_WAIT)&&c==C_TXT2&&strcmp(a,TR(TX_G_WAIT)); memset(&wq,0,sizeof wq);
-      sim_link=0; sim_run(3000); c=page_live_text(PG_STEAM,a,sizeof a,sim_now); int off=!strcmp(a,TR(TX_G_NOLINK))&&c==C_WARN; int f=st_hold(CX,START_Y+START_H/2,700); int nf=wq.n==0&&act.pending==ACT_NONE&&toast.dur&&!strcmp(toast.msg,TR(TX_G_NOLINK)); (void)f; sim_link=1; sim_run(400);
+      sim_link=0; sim_run(3000); c=page_live_text(PG_STEAM,a,sizeof a,sim_now); int off=!strcmp(a,TR(TX_G_NOLINK))&&c==C_WARN; st_hold(CX,START_Y+START_H/2,80); int nf=wq.n==0&&act.pending==ACT_NONE&&toast.dur&&!strcmp(toast.msg,TR(TX_G_NOLINK)); sim_link=1; sim_run(400);
       st_check("feature page live line: BREW 'BOILER 99.9° · GROUP 70°', WATER 'WATER 99.9°' (word 40 — the row that looked like a setting in v6.16); GRIND MODE = TIME shows the reason on GRIND only; a write in transit does not flicker 'ONE MOMENT…'",v1&&v2&&g1&&g2&&bz);
-      st_check("feature page offline: the live line says NO CONNECTION (amber), HOLD TO START starts nothing and says why",off&&nf); }
+      st_check("feature page offline: the live line says NO CONNECTION (amber), START starts nothing and says why",off&&nf); }
     /* ---- (5) something starts running while a page is open: HOME (with STOP) takes over ---- */
-    { st_home(); tap(ACT_X[ACT_GRIND],ACT_Y); st_settle(); int on=page==PG_GRIND; reg[33]=0x1307; sim_run(700); int h1=page==PG_HOME&&view==V_MAIN&&hit_test(160,372,sim_now)==T_STOP;   /* v6.20: STOP BREW is the left slot (HOLD · STEAM right) */
-      st_home(); tap(CX,GEAR_Y); st_settle(); reg[33]=0x1307; sim_run(700); int s1=page==PG_SYS;
+    { st_home(); tap(ACT_X[ACT_GRIND],ACT_Y); st_settle(); int on=page==PG_GRIND; reg[33]=0x1307; sim_run(700); int h1=page==PG_HOME&&view==V_MAIN&&hit_test(160,DOCK_TY,sim_now)==T_STOP;   /* v6.20: STOP BREW is the left slot (HOLD · STEAM right) */
+      st_home(); tap(CX,PULL_Y+8); st_settle(); reg[33]=0x1307; sim_run(700); int s1=page==PG_SYS;
       st_home(); tap(ACT_X[ACT_BREW],ACT_Y); st_settle(); tap(240,LIST_Y0+25); st_settle(); int ed=view==V_DETAIL&&sel==S_BREWW; reg[33]=0x1307; sim_run(700); int e1=view==V_DETAIL; tap(CX,57); sim_run(900); int e2=view==V_MAIN&&page==PG_HOME;
       st_home(); reg[33]=0x1307; sim_run(400); int ic=hit_test(ACT_X[0],ACT_Y,sim_now)!=T_ACT0;
       st_check("an activity starts (on the machine) while a feature page is open: the UI slides to HOME, where STOP is; SYSTEM stays (deliberate); an open editor stays until it is closed — then HOME; no feature page can be opened while something runs",on&&h1&&s1&&ed&&e1&&e2&&ic); }
     /* ---- (6) one way back: chevron/header, swipe right, pull the header down; DIAGNOSTICS from HOME's error hint ---- */
-    { st_home(); tap(CX,GEAR_Y); st_settle(); int g1[]={240,40, 240,60, 240,130}; st_gest(g1,3); st_settle(); int p1=page==PG_HOME;
+    { st_home(); tap(CX,PULL_Y+8); st_settle(); int g0[]={240,40, 240,60, 240,130}; st_gest(g0,3); st_settle(); int p0=page==PG_SYS;   /* SYSTEM hangs from the top: pulling it down does nothing */
+      int g1[]={240,460, 240,440, 240,330}; st_gest(g1,3); st_settle(); int p1=p0&&page==PG_HOME;                                   /* pushed up from its bottom edge it goes back up */
       tap(ACT_X[ACT_BREW],ACT_Y); st_settle(); int g2[]={240,150, 240,170, 240,260}; st_gest(g2,3); st_settle(); int p2=page==PG_BREW&&scroll[PG_BREW]==0;
       int g3[]={240,300, 240,280, 240,200}; st_gest(g3,3); st_settle(); int p3=page==PG_BREW&&scroll[PG_BREW]>0;
       st_home(); int nohint=hit_test(240,262,sim_now)!=T_DIAG; reg[35]=1; sim_run(500); int hd=hit_test(240,262,sim_now)==T_DIAG&&strstr(hm.hint1,"E2")!=NULL; tap(240,262); st_settle(); int d1=page==PG_DIAG&&diag_from==PG_HOME;
       tap(CX,PG_TITLE_Y+6); st_settle(); int d2=page==PG_HOME; reg[35]=0; sim_run(300);
       sim_link=0; sim_run(3000); int ho=hit_test(240,262,sim_now)==T_DIAG&&!strcmp(hm.hint1,TR(TX_C_DIAGREF)); sim_link=1; sim_run(400);
-      st_check("back: pulling a page's header down closes it; a vertical drag inside the list scrolls (never closes)",p1&&p2&&p3);
+      st_check("back: SYSTEM goes back up when pushed up from its bottom edge (pulling it down does nothing); a page's header pulled down closes it; a vertical drag inside the list scrolls (never closes)",p1&&p2&&p3);
       st_check("error / offline on HOME: the hint 'CODE E2 · TAP FOR DETAILS' IS the way to DIAGNOSTICS (tap -> DIAGNOSTICS, chevron -> back to HOME); when all is well that area is no target",nohint&&hd&&d1&&d2&&ho); }
+    /* ---- (6b) the finger moves what it drags: SYSTEM comes down with it, a swipe back carries the view, a list keeps going ---- */
+    { st_home(); int y=150; ui_touch(TE_DOWN,240,y,sim_now);
+      for(int i=0;i<4;i++){ sim_now+=16; y+=10; ui_touch(TE_MOVE,240,y,sim_now); }                 /* 40 px: grabbed at 20 (past the 14 px lock), 20 px on */
+      int grab=dl.kind==DLK_SHEET&&dl.drag&&page==PG_HOME&&fabsf(dl.d-(H-20))<0.5f;                 /* 1:1 with the finger from where it was grabbed — no jump */
+      for(int i=0;i<10;i++){ sim_now+=16; y+=10; ui_touch(TE_MOVE,240,y,sim_now); }
+      ui_frame(sim_now); int follow=fabsf(dl.d-(H-120))<0.5f&&dl.drawn==dl.d&&tbuf[(H-122)*W+CX]!=tbuf[(H-122+4)*W+CX];   /* SYSTEM's bottom edge is drawn 120 px down */
+      int leave=dl.kind&&page==PG_HOME;                                                               /* nothing has changed while the finger holds it */
+      for(int i=0;i<8;i++){ sim_now+=16; ui_touch(TE_MOVE,240,y,sim_now); } ui_touch(TE_UP,240,y,sim_now); st_settle();
+      int back=page==PG_HOME&&!dl.kind;                                                               /* let go at rest a quarter of the way: it goes back up */
+      int g[]={240,150, 240,170, 240,250}; st_gest(g,3); int still=page==PG_HOME&&dl.kind; st_settle(); int open=page==PG_SYS&&sec_open<0&&!ui_moving();   /* thrown down: it opens — on arrival */
+      st_home(); reg[33]=0x1307; sim_run(400); int g2[]={240,150, 240,170, 240,300}; st_gest(g2,3); st_settle(); int busy=page==PG_HOME; reg[33]=0x0101; sim_run(400);   /* the dock is up: no SYSTEM */
+      printf("       pull: grab d %.0f · follow %d · back %d · thrown open %d (on arrival %d) · while brewing %s\n",(double)dl.d,follow,back,open,still,busy?"stays HOME":"OPENED");
+      st_check("SYSTEM hangs above HOME: a pull down on HOME brings it down WITH the finger (1:1 from where it was grabbed); let go at rest short of half way it goes back up, thrown down it opens on arrival; not while the dock holds STOP",grab&&follow&&leave&&back&&still&&open&&busy); }
+    { sim_reset(); page=PG_BREW; static_dirty=1; sim_run(300); activate(T_ROW0+1,sim_now); sim_run(400); int i=sel, v0=SET[i].val; tap(396,184); sim_run(10); int e0=edit_val;
+      int x=150; ui_touch(TE_DOWN,x,250,sim_now); for(int k=0;k<12;k++){ sim_now+=16; x+=8; ui_touch(TE_MOVE,x,250,sim_now); }
+      int mid=dl.kind==DLK_RIGHT&&dl.drag&&fabsf(dl.d-(x-166))<0.5f&&view==V_DETAIL;                 /* the editor follows the finger to the right, the page it came from under it */
+      for(int k=0;k<8;k++){ sim_now+=16; ui_touch(TE_MOVE,x,250,sim_now); } ui_touch(TE_UP,x,250,sim_now); st_settle();
+      int stay=view==V_DETAIL&&edit_val==e0&&SET[i].val==v0;                                          /* ~80 px, at rest: it comes back — the edit is still there */
+      int g[]={150,250, 170,252, 260,256}; st_gest(g,3); st_settle(); int gone=view==V_MAIN&&page==PG_BREW&&SET[i].val==v0;
+      st_check("swipe back follows the finger: an editor dragged right moves with it over the page it returns to; let go short of half way it comes back with the edit intact, thrown it closes (nothing saved)",mid&&stay&&gone); }
+    { sim_reset(); page=PG_SYS; sec_open=SEC_STOCK; static_dirty=1; sim_run(300); float mx=scroll_max(PG_SYS);
+      int g[]={240,330, 240,314, 240,290}; st_gest(g,3); float s1=scroll[PG_SYS]; sim_run(100); float s2=scroll[PG_SYS]; sim_run(2000); float s3=scroll[PG_SYS];
+      ui_touch(TE_DOWN,240,300,sim_now); sim_run(50); ui_touch(TE_UP,240,300,sim_now);
+      int g2[]={240,250, 240,270, 240,330}; st_gest(g2,3); sim_run(60); ui_touch(TE_DOWN,240,300,sim_now); float c0=scroll[PG_SYS]; sim_run(200); int caught=scroll[PG_SYS]==c0&&fl.v==0; ui_touch(TE_UP,240,300,sim_now);
+      printf("       flick: %.0f at release -> %.0f 100 ms later -> %.0f (max %.0f) · a touch catches it: %d\n",(double)s1,(double)s2,(double)s3,(double)mx,caught);
+      st_check("a flicked list keeps going and slows down (it ends at its end, not past it); a touch catches it",mx>0&&s2>s1&&s3<=mx&&s3>s2&&fl.v==0&&caught); }
     /* ---- (7) STOP: the biggest, brightest thing under the numbers ---- */
-    { Rect r1=stop_pill(1,0), r2=stop_pill(2,0), r3=stop_pill(2,1); uint32_t bg=bgpure[372*W+CX];
+    { Rect r1=stop_pill(1,0), r2=stop_pill(2,0), r3=stop_pill(2,1); uint32_t bg=bgpure[DOCK_TY*W+CX];
       float ct=st_cr(C_STOP_FG,C_STOP_T), cb=st_cr(C_STOP_FG,C_STOP_B), cbg=st_cr(C_STOP_T,bg), old=st_cr(rgb(120,40,44),bg);
-      st_home(); reg[33]=0x030B; sim_run(400); st_hitbox(T_STOP,&w,&h); int gw,gh; st_hitbox(T_GEAR,&gw,&gh);   /* v6.20: water — a brew now has two buttons */
+      st_home(); reg[33]=0x030B; sim_run(400); st_hitbox(T_STOP,&w,&h); int gw,gh; st_hitbox(T_PULL,&gw,&gh);   /* v6.20: water — a brew now has two buttons */
       printf("       STOP: pill %d x %d (v6.16: 160 x 44), touch %d x %d · white on red %.2f / %.2f · red on background %.2f (v6.16's dark red: %.2f)\n",r1.x1-r1.x0,r1.y1-r1.y0,w,h,ct,cb,cbg,old);
-      st_check("STOP: one pill 216 x 54 (v6.16: 160 x 44 — 66 % larger), two pills 152 x 54 with a gap, all inside the widget and the circle's chord; touch area >= 232 x 60 and the largest target on HOME while something runs",
-               r1.x1-r1.x0==216&&r1.y1-r1.y0==54&&r2.x1-r2.x0==152&&r3.x0-r2.x1>=8&&r2.x0>=72&&r3.x1<=408&&(r1.x1-r1.x0)/2<=chord_half(STOP_PILL_Y,STOP_PILL_H)&&r3.x1-CX<=chord_half(STOP_PILL_Y,STOP_PILL_H)&&w>=232&&h>=60&&w*h>gw*gh);
+      /* the pills sit in the action dock — the gauge's open bottom (the arc runs 135 -> 45 deg): >= 15 px inside the glass, >= 15 px clear of
+       * the arc's round ends (centre r 214, cap 7 + 5 px glow), below the stats (v6.17-v6.27's 54 px pills at y 342 reached into the weight ring and the ticks) */
+      float rr=0, ce=1e9f, ax=214*cosf(45*(float)M_PI/180), ay=CY+214*sinf(45*(float)M_PI/180); Rect pr[3]={r1,r2,r3};
+      for(int i=0;i<3;i++){ float hr=(pr[i].y1-pr[i].y0)/2.f, cyp=pr[i].y0+hr; float ex[2]={pr[i].x0+hr,pr[i].x1-hr};
+          for(int j=0;j<2;j++){ rr=fmaxf(rr,hypotf(ex[j]-CX,cyp-CY)+hr); ce=fminf(ce,fminf(hypotf(ex[j]-(CX-ax),cyp-ay),hypotf(ex[j]-(CX+ax),cyp-ay))-hr-12); } }
+      printf("       STOP pills reach r %.1f (the glass: 240) · clearance to the arc's ends %.1f px\n",rr,ce);
+      st_check("STOP: in the action dock (the gauge's open bottom, y 392..432) — one pill 156 x 40, two pills 124 x 40 with a 10 px gap; every pill >= 15 px inside the glass and >= 15 px clear of the arc's ends, below the stats; touch area >= 232 x 64 and the largest target on HOME while something runs (v6.17-v6.27: 216 / 152 x 54 at y 342, into the rings)",
+               r1.x1-r1.x0==156&&r1.y1-r1.y0==40&&r2.x1-r2.x0==124&&r3.x0-r2.x1==10&&rr<=225.5f&&ce>=15&&r1.y0>=HG_ST_Y(1)+60&&w>=232&&h>=64&&w*h>gw*gh);
       st_check("STOP contrast: white text >= 4.5:1 on the whole red gradient; the red >= 3:1 against the background (v6.16's dark red was below 2:1 — it read as disabled)",ct>=4.5f&&cb>=4.5f&&cbg>=3.f&&old<2.f); }
     /* ---- (8) less text: what is on screen, measured ---- */
     { st_home(); page=PG_BREW; static_dirty=1; sim_run(300); int ne=1;
@@ -11304,7 +11887,7 @@ static void st_power(void){
     t=st_pw_home(); pw_key(116,1,t); t=st_pw_loop(t,1600,1,1); pw_key(116,0,t); t=st_pw_loop(t,2000,0,1); txq_len=0;
     int off=pw.state==PW_OFF&&bl_is_off;
     ui_touch(TE_DOWN,240,240,t); int peek=!bl_is_off; ui_touch(TE_UP,240,240,t+60); t=st_pw_loop(t,200,0,1);
-    int sw=view==V_OFF&&page==PG_HOME&&hit_test(240,372,t)==T_NONE&&hit_test(CX,GEAR_Y,t)==T_NONE&&txq_len==0;
+    int sw=view==V_OFF&&page==PG_HOME&&hit_test(240,DOCK_TY,t)==T_NONE&&hit_test(CX,PULL_Y+8,t)==T_NONE&&txq_len==0;
     ui_touch(TE_DOWN,100,240,t); ui_touch(TE_MOVE,300,240,t+30); ui_touch(TE_UP,300,240,t+60); int noswipe=view==V_OFF&&page==PG_HOME&&tr.type==0;
     t=st_pw_loop(t,PW_PEEK_MS+100,0,1);
     st_check("tap on the powered-off screen: the light turns on (the OFF page for 8 s), the tap/swipe is swallowed (no page, no frames), the light turns off again",off&&peek&&sw&&noswipe&&bl_is_off&&txq_len==0);
@@ -11403,22 +11986,22 @@ static void st_stop(void){
       int ok=1, okw=1, oks=1;
       for(unsigned q=0;q<sizeof P/sizeof P[0];q++){
           t=st_home(); st_s0(P[q].ws,0,0x000C,0,300,t+=100); ui_frame(t); sn=stop_btns(t,sk);
-          int br=P[q].kind==ACT_BREW, sx=br?160:240, w,h; st_hit_size(T_STOP,sx,372,t,&w,&h);   /* v6.20: during a brew STOP BREW is the left slot, HOLD · STEAM the right */
+          int br=P[q].kind==ACT_BREW, sx=br?160:240, w,h; st_hit_size(T_STOP,sx,DOCK_TY,t,&w,&h);   /* v6.20: during a brew STOP BREW is the left slot, HOLD · STEAM the right */
           printf("       %-17s STOP button: %s · touch area %d x %d px\n",P[q].nm,sn?TR(STOP_BTN[sk[0]]):"(none)",w,h);
-          if(!(sn==1&&sk[0]==P[q].kind&&hit_test(sx,372,t)==T_STOP&&(hit_test(320,372,t)==T_STEAMH)==br&&hit_test(ACT_X[0],ACT_Y,t)!=T_ACT0&&hit_test(ACT_X[2],ACT_Y,t)!=T_ACT2)) ok=0;
+          if(!(sn==1&&sk[0]==P[q].kind&&hit_test(sx,DOCK_TY,t)==T_STOP&&(hit_test(320,DOCK_TY,t)==T_STEAMH)==br&&hit_test(ACT_X[0],ACT_Y,t)!=T_ACT0&&hit_test(ACT_X[2],ACT_Y,t)!=T_ACT2)) ok=0;
           if(w<48||h<48) okw=0;
-          if(strncmp(hm.sub,stops,strlen(stops))||st_has(hm.sub,"\xC2\xB7")||sub_font(&hm)!=F_S) oks=0; }
+          if(strncmp(hm.sub,stops,strlen(stops))||(st_has(hm.sub,"\xC2\xB7")&&!(br&&st_has(hm.sub,"\xC2\xB7 1:")))||sub_font(&hm)!=F_S) oks=0; }
       st_check("STOP is shown during GRIND, PRE-INF., EXTRACTION and WATER (one STOP button; no start icons; v6.20: during a brew STOP BREW on the left, HOLD · STEAM on the right)",ok);
       st_check("touch: the STOP button's touch area is >= 48 x 48 px (232 x 60; brew 160 x 60)",okw);
-      st_check("the subline is the auto-stop expectation and nothing else ('STOPS AT 36.0 G' / 'STOPPER VED 36.0 G' in F_S — v6.13-v6.16: 'AUTO-STOP AT 36.0 G · OR STOP' in F_XS; the STOP button is right below)",oks); }
+      st_check("the subline is the auto-stop expectation and nothing else ('STOPS AT 36.0 G' / 'STOPPER VED 36.0 G' in F_S, a brew adds the ratio, '· 1:2.0' — v6.13-v6.16: 'AUTO-STOP AT 36.0 G · OR STOP' in F_XS; the STOP button is right below)",oks); }
     t=st_home(); st_s0(0x0101,0,0x000C,0,300,t+=100); ui_frame(t); sn=stop_btns(t,sk);
-    st_check("idle (0101): no STOP button — the start icons are there",sn==0&&hit_test(ACT_X[0],ACT_Y,t)==T_ACT0&&hit_test(240,372,t)!=T_STOP);
+    st_check("idle (0101): no STOP button — the start icons are there",sn==0&&hit_test(ACT_X[0],ACT_Y,t)==T_ACT0&&hit_test(240,DOCK_TY,t)!=T_STOP);
     st_s0(0x4121,1,0x000C,0,300,t+=100); ui_frame(t); sn=stop_btns(t,sk);
-    st_check("latched steam alone: one button = STOP STEAM (unchanged behaviour, same touch area as the other STOP buttons)",sn==1&&sk[0]==ACT_STEAM&&hit_test(240,372,t)==T_STOP&&hit_test(150,372,t)==T_STOP&&hit_test(330,372,t)==T_STOP&&hit_test(360,372,t)==T_NONE);
+    st_check("latched steam alone: one button = STOP STEAM (unchanged behaviour, same touch area as the other STOP buttons)",sn==1&&sk[0]==ACT_STEAM&&hit_test(240,DOCK_TY,t)==T_STOP&&hit_test(150,DOCK_TY,t)==T_STOP&&hit_test(330,DOCK_TY,t)==T_STOP&&hit_test(360,DOCK_TY,t)==T_NONE);
     /* ---- (4) WATER all the way: tap -> STOPPING WATER… -> frame -> retransmit -> ACK -> bits cleared -> WATER STOPPED ---- */
     t=st_home(); reg[16]=1; reg[17]=400; reg_seen[19]=1; reg[19]=0;
     st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t);
-    t=st_tap(240,372,t);
+    t=st_tap(240,DOCK_TY,t);
     int q1=wq.n==1&&q_hex(0,ST_V_WATER)&&!strcmp(toast.msg,TR(TX_T_STOP_WATER))&&toast.col==C_TXT&&stp.active&&stp.kind==ACT_WATER;
     wq_step(t); int tx1=st_tx_is(ST_V_WATER); int l0=txq_len;
     wq_step(t+100); int noretx=txq_len==l0; wq_step(t+160); int retx=txq_len==l0+9&&wq.n_retx==1&&st_tx_is(ST_V_WATER);
@@ -11433,39 +12016,39 @@ static void st_stop(void){
     { static const struct { uint16_t ws; int kind; const char*v; short tx_s, tx_d; } P[]={{0x1307,ACT_BREW,ST_V_BREW,TX_T_STOP_BREW,TX_T_STOPPED_BREW},{0x0141,ACT_GRIND,ST_V_GRIND,TX_T_STOP_GRIND,TX_T_STOPPED_GRIND}};
       for(unsigned q=0;q<2;q++){
           t=st_home(); if(P[q].kind==ACT_BREW) reg[22]=1; else reg[6]=1;
-          st_s0(P[q].ws,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(P[q].kind==ACT_BREW?160:240,372,t);
+          st_s0(P[q].ws,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(P[q].kind==ACT_BREW?160:240,DOCK_TY,t);
           int a=wq.n==1&&q_hex(0,P[q].v)&&!strcmp(toast.msg,TR(P[q].tx_s)); wq_step(t); int b=st_tx_is(P[q].v); st_ack_last(t+25); ui_frame(t+=40);
           int c=wq.n==0&&wq.result==WR_OK&&(P[q].kind==ACT_BREW?reg[22]==0:reg[6]==0)&&stp.active;
           st_s0(0x0101,0,0x000C,0,300,t+=150); ui_frame(t);
           char nm[200]; snprintf(nm,sizeof nm,"%s: tap STOP -> '%s' -> %s sent + ACK -> bits cleared -> '%s'",P[q].kind==ACT_BREW?"BREW (1307)":"GRIND (0141)",TR(P[q].tx_s),P[q].kind==ACT_BREW?"sub22":"sub6",TR(P[q].tx_d));
           st_check(nm,a&&b&&c&&!strcmp(toast.msg,TR(P[q].tx_d))&&toast.col==C_OK&&!stp.active&&act.ph==PH_DONE); } }
     /* brew: the MCU's valve pulse after stop (BREW.md §4: 0105 for 0.21 s) is not a brew — no STOP button, no new phase */
-    t=st_home(); reg[22]=1; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(160,372,t); wq_step(t); st_ack_last(t+25);
+    t=st_home(); reg[22]=1; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(160,DOCK_TY,t); wq_step(t); st_ack_last(t+25);
     st_s0(0x0101,0,0x000C,0,300,t+=150); ui_frame(t); st_s33(0x0105,t+=100); ui_frame(t); sn=stop_btns(t,sk);
     st_check("BREW: the valve pulse after stop (work_sta 0105, only bit 2) gives no STOP button and no new phase",sn==0&&act.ph==PH_DONE&&stp.n_ok==1);
     /* ---- (6) failure: no ACK -> error toast, the STOP button stays (the bits are still set) ---- */
-    t=st_home(); st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(240,372,t);
+    t=st_home(); st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(240,DOCK_TY,t);
     wq_step(t); wq_step(t+160); wq_step(t+470); st_s33(0x030B,t+=480); ui_frame(t); sn=stop_btns(t,sk);
     st_check("no ACK (not on the retransmit either): toast 'STOP: NO REPLY · TRY AGAIN' (red); the STOP button stays, so you can try again",
              wq.result==WR_FAIL&&!strcmp(toast.msg,TR(TX_T_STOP_NOACK))&&toast.col==C_ERR&&!stp.active&&stp.n_fail==1&&sn==1&&sk[0]==ACT_WATER);
-    t=st_tap(240,372,t); wq_step(t); st_ack_last(t+20); st_s0(0x0101,0,0x000C,0,300,t+=150); ui_frame(t);
+    t=st_tap(240,DOCK_TY,t); wq_step(t); st_ack_last(t+20); st_s0(0x0101,0,0x000C,0,300,t+=150); ui_frame(t);
     st_check("… a second tap works: new frame, ACK, bits cleared -> 'WATER STOPPED'",!strcmp(toast.msg,TR(TX_T_STOPPED_WATER))&&stp.n_ok==1&&stp.n_req==2);
     /* ---- (7) ACK, but the bits are not cleared (e.g. a brew from a physical switch: word 22 was 0) -> after 5 s 'STOP NOT CONFIRMED' ---- */
-    t=st_home(); st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(160,372,t); wq_step(t); st_ack_last(t+20);
+    t=st_home(); st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(160,DOCK_TY,t); wq_step(t); st_ack_last(t+20);
     { int mid=1; for(int q=0;q<40&&t-stp.t_req<STOP_CONFIRM_MS-250;q++){   /* at most 40 rounds (10 s), even if STOP was never requested */ st_s33(0x1307,t+=250); ui_frame(t); if(!stp.active) mid=0; }
       for(int q=0;q<3;q++){ st_s33(0x1307,t+=250); ui_frame(t); }
       st_check("ACK but the bits are not cleared within 5 s: toast 'STOP NOT CONFIRMED · TRY AGAIN' (yellow) — no false 'STOPPED'",
                mid&&!stp.active&&!strcmp(toast.msg,TR(TX_T_STOP_UNCONF))&&toast.col==C_WARN&&stp.n_ok==0&&stp.n_fail==1); }
     /* ---- (8) double tap while the frame is in the queue: no extra frame ---- */
-    t=st_home(); st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(240,372,t); wq_step(t); t=st_tap(240,372,t+30);
+    t=st_home(); st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t); t=st_tap(240,DOCK_TY,t); wq_step(t); t=st_tap(240,DOCK_TY,t+30);
     st_check("double tap: a second tap while the stop frame waits for its ACK does not queue another frame (only the toast is repeated)",wq.n==1&&stp.n_req==1&&!strcmp(toast.msg,TR(TX_T_STOP_WATER)));
     /* ---- (9) two buttons: brew + latched steam ---- */
     t=st_home(); reg[22]=1; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); st_s0(0x5327,1,0x000C,0,310,t+=100); ui_frame(t); sn=stop_btns(t,sk);
-    { int wl,hl,wr,hr; st_hit_size(T_STOP,160,372,t,&wl,&hl); st_hit_size(T_STOPS,320,372,t,&wr,&hr);
+    { int wl,hl,wr,hr; st_hit_size(T_STOP,160,DOCK_TY,t,&wl,&hl); st_hit_size(T_STOPS,320,DOCK_TY,t,&wr,&hr);
       printf("       two buttons: %s %d x %d px · %s %d x %d px\n",sn>0?TR(STOP_BTN[sk[0]]):"-",wl,hl,sn>1?TR(STOP_BTN[sk[1]]):"-",wr,hr);
       st_check("brew + latched steam (5327, word 24 = 1): TWO buttons — left STOP BREW, right STOP STEAM — each >= 48 x 48 px",sn==2&&sk[0]==ACT_BREW&&sk[1]==ACT_STEAM&&wl>=48&&hl>=48&&wr>=48&&hr>=48); }
-    t=st_tap(160,372,t); int lft=wq.n==1&&q_hex(0,ST_V_BREW)&&!strcmp(toast.msg,TR(TX_T_STOP_BREW)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
-    t=st_tap(320,372,t); int rgt=wq.n==1&&q_hex(0,ST_V_STEAM)&&!strcmp(toast.msg,TR(TX_T_STOP_SENT));
+    t=st_tap(160,DOCK_TY,t); int lft=wq.n==1&&q_hex(0,ST_V_BREW)&&!strcmp(toast.msg,TR(TX_T_STOP_BREW)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
+    t=st_tap(320,DOCK_TY,t); int rgt=wq.n==1&&q_hex(0,ST_V_STEAM)&&!strcmp(toast.msg,TR(TX_T_STOP_SENT));
     st_check("the left button sends the brew stop (sub22), the right the steam stop (sub24) — a frame each",lft&&rgt);
     /* ---- (10) AUTO-STOP is unchanged: the MCU stops by itself -> merakiplus sends nothing and shows no stop toast ---- */
     { int ok=1; static const uint16_t ws[]={0x030B,0x1307,0x0141};
@@ -11473,7 +12056,7 @@ static void st_stop(void){
           st_s0(0x0101,0,0x000C,0,300,t+=200); ui_frame(t); wq_step(t); if(!(act.ph==PH_DONE&&wq.n==0&&txq_len==0&&wq.n_ok==0&&stp.n_req==0&&toast.dur==0)) ok=0; }
       st_check("AUTO-STOP unchanged (water / brew / grind): the MCU clears the bits itself -> DONE; merakiplus has not sent a single frame and shows no stop toast",ok); }
     /* ---- (11) read-only mode ---- */
-    t=st_home(); st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t); ro_mode=1; t=st_tap(240,372,t); ro_mode=0;
+    t=st_home(); st_s0(0x030B,0,0x000C,0,300,t+=100); ui_frame(t); ro_mode=1; t=st_tap(240,DOCK_TY,t); ro_mode=0;
     st_check("MERAKIPLUS_READONLY=1: STOP sends nothing, the toast says why (read-only)",wq.n==0&&stp.n_req==0&&!strcmp(toast.msg,TR(TX_G_RO)));
     sim_reset();
 }
@@ -11492,38 +12075,38 @@ static void st_v620(void){
           if(act_guard(ACT_STEAM,t)!=TR(TX_G_BUSY)){ ok=0; printf("     steam not blocked: %s\n",B[q].nm); } }
       st_check("guard: steam stays blocked (ACTIVITY IN PROGRESS) during grind, hot water, steam (latched or wand), brew + steam, and while word 24 is already set",ok); }
     t=st_home(); reg[35]=1; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); int er=act_guard(ACT_STEAM,t)==TR(TX_G_ERROR);
-    sim_now=t; int f=st_hold(320,372,700); t=sim_now; int er2=f&&wq.n==0&&act.pending==ACT_NONE&&!strcmp(toast.msg,TR(TX_G_ERROR)); reg[35]=0;
+    sim_now=t; int f=st_hold(320,DOCK_TY,700); t=sim_now; int er2=f&&wq.n==0&&act.pending==ACT_NONE&&!strcmp(toast.msg,TR(TX_G_ERROR)); reg[35]=0;
     t=st_home(); st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); uint16_t w1[1]={(uint16_t)sv(S_BREWW)}; wq_push(23,w1,1); int wt=act_guard(ACT_STEAM,t)==TR(TX_G_WAIT); memset(&wq,0,sizeof wq);
     st_check("guard: brew + an active error (word 35) -> ERROR (HOLD · STEAM sends nothing, the toast says why); a write in transit -> ONE MOMENT",er&&er2&&wt);
     /* (2) HOME during a brew: STOP BREW left, HOLD · STEAM right; a tap explains, a hold starts */
     t=st_home(); reg[22]=1; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); sn=stop_btns(t,sk); ms_t tb0=act.t_act0;
-    int lay=sn==1&&sk[0]==ACT_BREW&&steam_hold_shown(t)&&hit_test(160,372,t)==T_STOP&&hit_test(320,372,t)==T_STEAMH&&hit_test(ACT_X[3],ACT_Y,t)!=T_ACT3;
-    t=st_tap(320,372,t); int tp=wq.n==0&&!strcmp(toast.msg,TR(TX_T_HOLD_HINT));
+    int lay=sn==1&&sk[0]==ACT_BREW&&steam_hold_shown(t)&&hit_test(160,DOCK_TY,t)==T_STOP&&hit_test(320,DOCK_TY,t)==T_STEAMH&&hit_test(ACT_X[3],ACT_Y,t)!=T_ACT3;
+    t=st_tap(320,DOCK_TY,t); int tp=wq.n==0&&!strcmp(toast.msg,TR(TX_T_HOLD_HINT));
     st_check("HOME during a brew: STOP BREW on the left, HOLD · STEAM on the right (each 160 x 60); a TAP sends nothing and says 'KEEP HOLDING TO START'",lay&&tp);
-    toast.dur=0; sim_now=t; f=st_hold(320,372,700); t=sim_now;
+    toast.dur=0; sim_now=t; f=st_hold(320,DOCK_TY,700); t=sim_now;
     int hs=f&&act.pending==ACT_STEAM&&wq.n==1&&wq.q[0].sub==24&&wq.q[0].len==8&&wq.q[0].w[0]==1&&wq.q[0].w[1]==(uint16_t)sv(S_STEAMT)&&page==PG_HOME;
     st_check("HOLD · STEAM (650 ms) during the brew: the stock steam start (cmd6 sub24 len8, word 24 = 1, word 25 = target) — the same frame as HOME's steam icon",hs);
     wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
     st_s0(0x5327,1,0x000C,0,310,t+=200); ui_frame(t); sn=stop_btns(t,sk);
-    int both=act.pending==ACT_NONE&&stm.kind==SK_AUTO&&act.ph==PH_EXT&&hm.conc&&hm.badge==TR(TX_PH_STEAM_AUTO)&&sn==2&&sk[0]==ACT_BREW&&sk[1]==ACT_STEAM&&hit_test(320,372,t)==T_STOPS&&!steam_hold_shown(t);
+    int both=act.pending==ACT_NONE&&stm.kind==SK_AUTO&&act.ph==PH_EXT&&hm.conc&&hm.badge==TR(TX_PH_STEAM_AUTO)&&sn==2&&sk[0]==ACT_BREW&&sk[1]==ACT_STEAM&&hit_test(320,DOCK_TY,t)==T_STOPS&&!steam_hold_shown(t);
     int quiet=1; for(int q=0;q<70;q++){ st_s0(0x5327,1,0x000C,0,320,t+=250); ui_frame(t); if(toast.dur&&!strcmp(toast.msg,TR(TX_T_NOSTART))) quiet=0; }
     st_check("the MCU latches steam on top of the brew (5327, word 24 = 1): the start is confirmed (no 'NO START' toast after 15 s), EXTRACTION + STEAM·AUTO, and the slot is STOP STEAM next to STOP BREW",both&&quiet&&wq.n==0);
     /* (3) STOP STEAM while the brew continues */
-    long n0=stp.n_ok; t=st_tap(320,372,t); int ss=wq.n==1&&q_hex(0,ST_V_STEAM)&&!strcmp(toast.msg,TR(TX_T_STOP_SENT)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
+    long n0=stp.n_ok; t=st_tap(320,DOCK_TY,t); int ss=wq.n==1&&q_hex(0,ST_V_STEAM)&&!strcmp(toast.msg,TR(TX_T_STOP_SENT)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
     st_s0(0x1307,0,0x000C,0,320,t+=200); ui_frame(t); sn=stop_btns(t,sk);
     st_check("STOP STEAM mid-brew: word 24 = 0 (sub24 len8), steam stopped and confirmed; the brew keeps running (EXTRACTION, same brew timer) and HOLD · STEAM is back",
-             ss&&stp.n_ok==n0+1&&!strcmp(toast.msg,TR(TX_T_STOPPED_STEAM))&&act.ph==PH_EXT&&act.t_act0==tb0&&sn==1&&sk[0]==ACT_BREW&&steam_hold_shown(t)&&hit_test(320,372,t)==T_STEAMH);
+             ss&&stp.n_ok==n0+1&&!strcmp(toast.msg,TR(TX_T_STOPPED_STEAM))&&act.ph==PH_EXT&&act.t_act0==tb0&&sn==1&&sk[0]==ACT_BREW&&steam_hold_shown(t)&&hit_test(320,DOCK_TY,t)==T_STEAMH);
     /* (4) STOP BREW while the steam continues */
-    st_s0(0x5327,1,0x000C,0,330,t+=200); ui_frame(t); n0=stp.n_ok; t=st_tap(160,372,t); int sb=wq.n==1&&q_hex(0,ST_V_BREW)&&!strcmp(toast.msg,TR(TX_T_STOP_BREW)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
+    st_s0(0x5327,1,0x000C,0,330,t+=200); ui_frame(t); n0=stp.n_ok; t=st_tap(160,DOCK_TY,t); int sb=wq.n==1&&q_hex(0,ST_V_BREW)&&!strcmp(toast.msg,TR(TX_T_STOP_BREW)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
     st_s0(0x4121,1,0x000C,0,340,t+=200); ui_frame(t); sn=stop_btns(t,sk);
     st_check("STOP BREW while steaming: only word 22 = 0 is sent; the brew stops, the latched steam runs on (STEAM·AUTO, one STOP STEAM, no HOLD · STEAM)",
              sb&&stp.n_ok==n0+1&&!strcmp(toast.msg,TR(TX_T_STOPPED_BREW))&&wq.n==0&&stm.kind==SK_AUTO&&sn==1&&sk[0]==ACT_STEAM&&!steam_hold_shown(t)&&act.ph==PH_STEAM);
     /* (5) the label fits (both languages) */
-    ok=1; for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); LAY(text_wf(TR(TX_B_HOLD_STEAM),F_S),STOP_PILL2_W-28,"HOLD · STEAM (pill 152, F_S)",TR(TX_B_HOLD_STEAM)); lang_set(kl); }
-    st_check("HOLD · STEAM / HOLD · DAMP fits its 152 px pill in both languages",ok);
+    ok=1; for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); LAY(text_wf(TR(TX_B_HOLD_STEAM),stop_font(2)),STOP_PILL2_W-22,"HOLD · STEAM (pill 124, F_XS)",TR(TX_B_HOLD_STEAM)); lang_set(kl); }
+    st_check("HOLD · STEAM / HOLD · DAMP fits its 124 px pill (F_XS, the dock) in both languages",ok);
     { ms_t u=st_home(); st_s0(0x5327,0,0x000D,1,300,u+=100); ui_frame(u); int s2[2], n2=stop_btns(u,s2);
       st_check("brew + wand flush (5327, word 24 = 0): no HOLD · STEAM (steam is already flowing) — STOP BREW alone in the middle",
-               n2==1&&s2[0]==ACT_BREW&&!steam_hold_shown(u)&&hit_test(240,372,u)==T_STOP&&hit_test(320,372,u)==T_STOP); }
+               n2==1&&s2[0]==ACT_BREW&&!steam_hold_shown(u)&&hit_test(240,DOCK_TY,u)==T_STOP&&hit_test(320,DOCK_TY,u)==T_STOP); }
     sim_reset();
 }
 /* ============================ v6.21: OTA phase 1b (launcher environment, healthy marker, SYSTEM line, vendor notice) ============================ */
@@ -11623,7 +12206,7 @@ static void tick_clean(ms_t t){
 static int cl_tx(const char*hex){ return hexeq(last_tx,last_tx_len,hex); }
 static void cl_open(void){                                   /* HOME -> gear -> SYSTEM (scrolled to its end) -> CLEANING */
     st_home(); wq.sim_ack=1; last_tx_len=0; cl_lever=0; cl_t0=-1; sim_tick=tick_clean;
-    tap(CX,GEAR_Y); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(100);
+    tap(CX,PULL_Y+8); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(100);
     tap(240,row_y0(PG_SYS,row_find(PG_SYS,RK_CLEAN,0))-(int)scroll[PG_SYS]+25); st_settle(); toast.dur=0; toast.msg[0]=0;
 }
 static void st_clean(void){
@@ -11641,41 +12224,41 @@ static void st_clean(void){
     /* ---- the whole cycle ---- */
     cl_open(); sys_text(&x);
     st_check("SYSTEM > CLEANING (the last row) opens the view on PREP: the three steps instead of a hero, BACK | START — and nothing is sent or armed",
-             view==V_SYS&&xsel==X_CLEAN&&cln.st==CL_PREP&&!x.hero&&x.ok==TR(TX_CL_B_START)&&x.cancel==TR(TX_B_BACK)&&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL
+             view==V_SYS&&xsel==X_CLEAN&&cln.st==CL_PREP&&!x.hero&&x.ok==TR(TX_CL_B_START)&&x.cancel==TR(TX_B_BACK)&&hit_test(310,DOCK_TY,sim_now)==T_SAVE&&hit_test(168,DOCK_TY,sim_now)==T_CANCEL
              &&wq.n==0&&last_tx_len==0&&!clean_busy(sim_now)&&act_guard(ACT_BREW,sim_now)==NULL);
-    ms_t a0=act.t_act0; tap(310,316); int q1=wq.n==1&&q_hex(0,CL_ARM)&&cln.st==CL_ARMING; sim_run(300); sys_text(&x);
+    ms_t a0=act.t_act0; tap(310,DOCK_TY); int q1=wq.n==1&&q_hex(0,CL_ARM)&&cln.st==CL_ARMING; sim_run(300); sys_text(&x);
     { int g=1; for(int k=0;k<4;k++) if(act_guard(k,sim_now)!=TR(TX_G_BUSY)) g=0;
       st_check("START arms with ONE frame (word 20 = 1); ARMED once word 20 reads 1 — the pump does not run (work_sta 0101, phase READY); MOVE THE LEVER, one button (CANCEL); every start, SWITCH, SAVE's guard and power off are held while armed",
                q1&&cln.st==CL_ARMED&&reg[20]==1&&wq.n==0&&wq.n_ok==1&&reg[33]==0x0101&&phase_raw(sim_now)==PH_READY&&x.hero==TR(TX_CL_H_LEVER)&&x.cancel==TR(TX_B_CANCEL)
-               &&hit_test(310,316,sim_now)==T_NONE&&hit_test(240,316,sim_now)==T_CANCEL&&g&&pw_busy()&&switch_guard(sim_now)!=NULL&&busy_raw(sim_now)&&!nfc_want_poll(sim_now)); }
+               &&hit_test(310,DOCK_TY,sim_now)!=T_SAVE&&hit_test(240,DOCK_TY,sim_now)==T_CANCEL&&g&&pw_busy()&&switch_guard(sim_now)!=NULL&&busy_raw(sim_now)&&!nfc_want_poll(sim_now)); }
     cl_lever=1; sim_run(1500); sys_text(&x);
-    int r1=cln.st==CL_RUN&&reg[33]==0x1307&&cln.pump&&cln.pulses==1&&phase_raw(sim_now)==PH_READY&&phase_main(sim_now)==PH_READY&&stop_btns(sim_now,sk)==0&&!stop_running(ACT_BREW)&&x.cancel==TR(TX_CL_B_STOP)&&hit_test(240,316,sim_now)==T_CANCEL;
+    int r1=cln.st==CL_RUN&&reg[33]==0x1307&&cln.pump&&cln.pulses==1&&phase_raw(sim_now)==PH_READY&&phase_main(sim_now)==PH_READY&&stop_btns(sim_now,sk)==0&&!stop_running(ACT_BREW)&&x.cancel==TR(TX_CL_B_STOP)&&hit_test(240,DOCK_TY,sim_now)==T_CANCEL;
     sim_run(3000); sys_text(&x); int r2=cln.st==CL_RUN&&reg[33]==0x1101&&!cln.pump&&x.status==TR(TX_CL_S_PAUSE);
     st_check("the lever starts the controller's program: RUN with a countdown and STOP; the pump pulses (0x1307 / 0x1101) are NOT a brew — phase READY, no STOP BREW, nothing for the result",r1&&r2);
     sim_run(17500); int r3=cln.st==CL_REST&&cln.pulses==4&&reg[20]==1&&reg[33]==0x0101;
     sim_run(8500); sys_text(&x);
     st_check("four pulses, the rest, then the controller clears word 20 itself: DONE (CLOSE | AGAIN), MOVE THE LEVER BACK while it is still on; the display sent nothing but the arm frame; no activity was ever registered",
              r3&&cln.st==CL_DONE&&reg[20]==0&&wq.n==0&&wq.n_ok==1&&cl_tx(CL_ARM)&&cln.n_done==1&&cln.n_abort==0&&act.t_act0==a0&&x.hero==TR(TX_PH_DONE)&&x.status==TR(TX_CL_S_BACK)&&x.ok==TR(TX_CL_B_AGAIN)
-             &&hit_test(310,316,sim_now)==T_SAVE&&!clean_busy(sim_now));
-    tap(310,316); int lg=!strcmp(toast.msg,TR(TX_CL_G_LEVER))&&wq.n==0&&cln.st==CL_DONE&&wq.n_ok==1;
+             &&hit_test(310,DOCK_TY,sim_now)==T_SAVE&&!clean_busy(sim_now));
+    tap(310,DOCK_TY); int lg=!strcmp(toast.msg,TR(TX_CL_G_LEVER))&&wq.n==0&&cln.st==CL_DONE&&wq.n_ok==1;
     cl_lever=0; sim_run(300); sys_text(&x); lg=lg&&x.status==TR(TX_CL_S_EMPTY);
-    st_check("AGAIN with the lever still on: 'MOVE THE LEVER BACK FIRST', no frame (armed with the lever on, the pump would start at once); lever back -> EMPTY AND RINSE THE BLIND BASKET",lg);
+    st_check("AGAIN with the lever still on: 'MOVE THE LEVER BACK FIRST', no frame (armed with the lever on, the pump would start at once); lever back -> RINSE THE BLIND BASKET",lg);
     /* ---- armed, the lever never moved ---- */
-    toast.dur=0; tap(310,316); sim_run(300); int t1=cln.st==CL_ARMED&&reg[20]==1; sim_run(CLEAN_ARM_MS-1000); int t2=cln.st==CL_ARMED&&wq.n_ok==2; sim_run(1500);
+    toast.dur=0; tap(310,DOCK_TY); sim_run(300); int t1=cln.st==CL_ARMED&&reg[20]==1; sim_run(CLEAN_ARM_MS-1000); int t2=cln.st==CL_ARMED&&wq.n_ok==2; sim_run(1500);
     st_check("armed and the lever not moved for 15 s: word 20 = 0 is sent, back to PREP, 'CANCELLED · LEVER NOT MOVED'",
-             t1&&t2&&cln.st==CL_PREP&&reg[20]==0&&cl_tx(CL_OFF)&&wq.n_ok==3&&!strcmp(toast.msg,TR(TX_CL_T_TIMEOUT))&&hit_test(310,316,sim_now)==T_SAVE);
+             t1&&t2&&cln.st==CL_PREP&&reg[20]==0&&cl_tx(CL_OFF)&&wq.n_ok==3&&!strcmp(toast.msg,TR(TX_CL_T_TIMEOUT))&&hit_test(310,DOCK_TY,sim_now)==T_SAVE);
     /* ---- the lever goes back mid-cycle (the controller aborts) ---- */
-    tap(310,316); sim_run(300); cl_lever=1; sim_run(7000); int b1=cln.st==CL_RUN&&cln.pulses==2&&wq.n_ok==4; cl_lever=0; sim_run(400); sys_text(&x);
+    tap(310,DOCK_TY); sim_run(300); cl_lever=1; sim_run(7000); int b1=cln.st==CL_RUN&&cln.pulses==2&&wq.n_ok==4; cl_lever=0; sim_run(400); sys_text(&x);
     st_check("lever back while it runs: the controller stops and clears word 20 — STOPPED · THE CYCLE DID NOT FINISH, and the display sent no frame",
-             b1&&cln.st==CL_STOPPED&&reg[20]==0&&reg[33]==0x0101&&wq.n_ok==4&&cln.n_abort==1&&cln.n_done==1&&x.hero==TR(TX_CL_H_STOPPED)&&x.status==TR(TX_CL_S_STOPPED));
+             b1&&cln.st==CL_STOPPED&&reg[20]==0&&reg[33]==0x0101&&wq.n_ok==4&&cln.n_abort==1&&cln.n_done==1&&x.hero==TR(TX_CL_H_STOPPED)&&x.status==TR(TX_CL_H_STOPPED)&&x.note==TR(TX_CL_S_STOPPED));
     /* ---- STOP on the screen ---- */
-    tap(310,316); sim_run(300); cl_lever=1; sim_run(4000); int s1=cln.st==CL_RUN; tap(240,316); int s2=wq.n==1&&q_hex(0,CL_OFF); sim_run(400); sys_text(&x);
+    tap(310,DOCK_TY); sim_run(300); cl_lever=1; sim_run(4000); int s1=cln.st==CL_RUN; tap(240,DOCK_TY); int s2=wq.n==1&&q_hex(0,CL_OFF); sim_run(400); sys_text(&x);
     st_check("STOP while it runs: word 20 = 0 (one frame), the pump is off, STOPPED; the lever is still on -> MOVE THE LEVER BACK",
              s1&&s2&&cln.st==CL_STOPPED&&reg[20]==0&&reg[33]==0x0101&&wq.n_ok==6&&cln.n_abort==2&&x.status==TR(TX_CL_S_BACK));
     /* ---- nothing stays armed: the chevron, and a view that is replaced ---- */
-    cl_lever=0; sim_run(200); tap(310,316); sim_run(300); int c1=cln.st==CL_ARMED&&reg[20]==1; tap(CX,BACK_Y0+BACK_H/2); st_settle();
+    cl_lever=0; sim_run(200); tap(310,DOCK_TY); sim_run(300); int c1=cln.st==CL_ARMED&&reg[20]==1; tap(CX,BACK_Y0+BACK_H/2); st_settle();
     st_check("the chevron while armed: word 20 = 0 and the view closes",c1&&view==V_MAIN&&cln.st==CL_IDLE&&reg[20]==0&&cl_tx(CL_OFF)&&wq.n_ok==8);
-    cl_open(); tap(310,316); sim_run(300); c1=cln.st==CL_ARMED&&reg[20]==1; view=V_MAIN; xsel=-1; tr.type=0; static_dirty=1; sim_run(200);
+    cl_open(); tap(310,DOCK_TY); sim_run(300); c1=cln.st==CL_ARMED&&reg[20]==1; view=V_MAIN; xsel=-1; tr.type=0; static_dirty=1; sim_run(200);
     st_check("the view is left by any other path while armed (a hook, another view): word 20 = 0 at the next frame",c1&&cln.st==CL_IDLE&&reg[20]==0&&cl_tx(CL_OFF)&&cln.n_disarm==1);
     /* ---- the controller's reply order: word 20 = 0 already, the pump bits still in work_sta ---- */
     { st_home(); sim_tick=NULL; cln.t_fix=sim_now; reg[20]=1; reg[33]=0x1307; sim_run(100); ms_t b0=act.t_act0; reg[20]=0; sim_run(200);
@@ -11693,26 +12276,28 @@ static void st_clean(void){
     { static const short want[5]={TX_G_ERROR,TX_G_NOLINK,TX_CL_G_LEVER,TX_G_BUSY,TX_G_RO}; int ok=1;
       for(int k=0;k<5;k++){ cl_open();
           if(k==0) reg[35]=1; if(k==1){ sim_link=0; sim_run(1700); } if(k==2){ cl_lever=1; sim_run(100); } if(k==3) reg[22]=1; if(k==4) ro_mode=1;
-          toast.dur=0; toast.msg[0]=0; tap(310,316); sim_run(100);
+          toast.dur=0; toast.msg[0]=0; tap(310,DOCK_TY); sim_run(100);
           if(strcmp(toast.msg,TR(want[k]))||wq.n||last_tx_len||cln.st!=CL_PREP||cln.n_arm){ ok=0; printf("     START refused, case %d: toast '%s', state %d, frames %d\n",k,toast.msg,cln.st,wq.n); }
           sim_link=1; ro_mode=0; reg[35]=0; reg[22]=0; cl_lever=0; }
       st_check("START is refused, with the reason and without a frame: an error word (the controller would pump on regardless), no link, the lever already on, a latched brew word, read-only mode",ok); }
-    cl_open(); wq.sim_ack=0; tap(310,316); sim_run(1200);
+    cl_open(); wq.sim_ack=0; tap(310,DOCK_TY); sim_run(1200);
     st_check("the arm frame is not ACKed (one retransmit): THE MACHINE DID NOT ANSWER, back to PREP — and word 20 = 0 goes out after it",cln.st==CL_PREP&&!strcmp(toast.msg,TR(TX_T_NOACK))&&cl_tx(CL_OFF)&&cln.n_disarm==1);
     memset(&wq,0,sizeof wq); sim_tick=NULL; cl_lever=0;
     /* ---- layout: every state in both languages ---- */
     for(int lg2=0;lg2<NLANG;lg2++){ int ok=1; lang_set(lg2); view=V_SYS; xsel=X_CLEAN; cln.t_st=cln.t_run=now_ms_ui=sim_now;
-        for(int st=CL_PREP;st<=CL_STOPPED;st++) for(int lv=0;lv<2;lv++) for(int pu=0;pu<2;pu++){ SysT t; cln.st=st; cln.pump=pu; cln.pulses=4; reg[45]=(uint16_t)lv; sys_text(&t);
-            LAY(text_wf(t.title,F_S),2*ring_half(78,20),"title",t.title); LAY(text_wf(t.sub,F_XS),2*ring_half(106,11),"subline",t.sub);
-            if(t.hero) LAY(text_wf(t.hero,sys_hero_font(t.hero)),2*ring_half(151,44),"hero",t.hero);
-            if(t.status) LAY(text_wf(t.status,F_XS),KB[KST].maxw,"status (field 360 px)",t.status);
-            LAY(text_wf(t.note,F_XS),KB[KNOTE].maxw,"note (field 400 px)",t.note);
+        /* every state x lever x pump x each step of PREP / DONE's sequences (cl_seq) — the instruction under the picture is F_S
+         * (+ the step's number ring in a sequence), the line under it F_XS; both stay clear of the gauge ring around them */
+        for(int st=CL_PREP;st<=CL_STOPPED;st++) for(int lv=0;lv<2;lv++) for(int pu=0;pu<2;pu++) for(int q=0;q<3;q++){ SysT t; cln.st=st; cln.pump=pu; cln.pulses=4; reg[45]=(uint16_t)lv;
+            now_ms_ui=cln.t_st+q*CL_STEP_MS+100; sys_text(&t); int seq=st==CL_PREP||(st==CL_DONE&&!lv);
+            LAY(text_wf(t.title,F_S)+text_wf(IC_CLEAN,F_IC)+9,2*ring_half(78,20),"title (+ its icon)",t.title);
+            if(t.status) LAY(text_wf(t.status,F_S)+(seq?30:0),340,"the instruction under the picture (F_S, + the step's ring)",t.status);
+            LAY(text_wf(t.note,F_XS),360,"the line under it (F_XS)",t.note);
             LAY(text_wf(t.l1,F_XS),KB[KF1].maxw,"footer 1 (clear of the gauge ends)",t.l1); LAY(text_wf(t.l2,F_XS),2*chord_half(416,11)-12,"footer 2",t.l2);
-            if(t.ok) LAY(text_wf(t.ok,F_S),104,"button",t.ok); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
+            if(t.ok) LAY(text_wf(t.ok,F_S),104,"button",t.ok); LAY(text_wf(t.cancel,st==CL_RUN||st==CL_REST?F_S:F_XS),104,"button",t.cancel);
             if((t.ok!=NULL)==(sys_one()!=0)) ok=0; }
-        for(int k=0;k<3;k++) LAY(text_wf(TR(TX_CL_P1+k),F_XS),340,"step line (field 360 px)",TR(TX_CL_P1+k));
+        now_ms_ui=sim_now;
         LAY(94+text_wf(TR(TX_CL_ROW),F_S)+14+text_wf(TR(TX_CL_ROWV),F_XS),366,"CLEANING entry (name + value)",TR(TX_CL_ROW));
-        st_check(stl("the cleaning view: title, steps, hero, status, note, footers and buttons fit in every state; a second button exactly where nothing is armed"),ok); }
+        st_check(stl("the cleaning view: title, the instruction + the line under the picture (every step), footers and buttons fit in every state; a second button exactly where nothing is armed"),ok); }
     reg[45]=0; memset(&cln,0,sizeof cln); view=V_MAIN; xsel=-1; lang_set(pv_lang); sim_reset();
 }
 
@@ -11734,12 +12319,12 @@ static void st_cleanrem(const char*dir){
     wq.sim_ack=1; last_tx_len=0; cl_lever=0; cl_t0=-1; sim_tick=tick_clean; sim_run(1100);
     tap(240,262); st_settle(); toast.dur=0; sys_text(&x);
     int o=view==V_SYS&&xsel==X_CLEAN&&cln.st==CL_PREP&&page==PG_HOME&&wq.n==0&&last_tx_len==0&&x.l2==TR(TX_CL_F_PREP2);
-    tap(310,316); sim_run(300); cl_lever=1; sim_run(5000); cl_lever=0; sim_run(600);
+    tap(310,DOCK_TY); sim_run(300); cl_lever=1; sim_run(5000); cl_lever=0; sim_run(600);
     st_check("a tap on the line opens SYSTEM > CLEANING on PREP from HOME (nothing sent; no last run known: the monthly advice); a cycle that is STOPPED is not a record — still due",
              o&&cln.st==CL_STOPPED&&clr.last==0&&clr.since==t0-30&&clr_due());
-    tap(310,316); sim_run(300); cl_lever=1; sim_run(30500); CLR_READ(); snprintf(want,sizeof want,"remind=1\nlast=%d\nsince=%d\n",t0,t0); sys_text(&x);
+    tap(310,DOCK_TY); sim_run(300); cl_lever=1; sim_run(30500); CLR_READ(); snprintf(want,sizeof want,"remind=1\nlast=%d\nsince=%d\n",t0,t0); sys_text(&x);
     int d1=cln.st==CL_DONE&&clr.last==t0&&clr.since==t0&&!strcmp(rb,want)&&!clr_due()&&clr_age()==0&&!clean_row_text(cv,sizeof cv)&&!strcmp(cv,TR(TX_CL_V_TODAY));
-    cl_lever=0; sim_run(400); tap(168,316); st_settle(); home_model(sim_now);
+    cl_lever=0; sim_run(400); tap(168,DOCK_TY); st_settle(); home_model(sim_now);
     st_check("a cycle that ran to DONE writes the day (last = since = today): no longer due, the row says TODAY; CLOSE goes back to HOME and the line is gone",
              d1&&view==V_MAIN&&page==PG_HOME&&hm.hint3==NULL&&hit_test(240,262,sim_now)!=T_CLEANH);
     sim_tick=NULL;
@@ -12004,15 +12589,15 @@ static void st_v622(void){
       st_check("frame policy: word 16 = 1 is rejected without a dosing controller EVEN WITH the water intent (the AUTO block, a bare sub16); word 19 = 1 needs its own intent; the same AUTO block passes on V5.1.4",r1&&r2&&r3&&a1); }
     reg[19]=1; reg[16]=0; act_push_stop(ACT_WATER); int sp=wq.n==1&&q_hex(0,"aa 55 06 13 01 00 00 c0 4b"); wq.n=0; reg[19]=0; act_push_stop(ACT_WATER); sp&=wq.n==1&&wq.q[0].sub==19&&wq.q[0].w[0]==0; wq.n=0;
     st_check("no dosing: STOP WATER = word 19 = 0 ONLY (aa 55 06 13 01 00 00 c0 4b, the legacy page's stop) — never a word 16 frame to a controller that is not known to be > 5.1.2",sp);
-    /* the whole UI path: HOLD TO START on the manual WATER page -> frame -> ACK -> the controller runs -> HOME (MANUAL, no target) -> STOP */
-    toast.dur=0; sim_now=t=sim_now+100; int f=st_hold(CX,START_Y+START_H/2,700); t=sim_now;
-    int hs=f&&act.pending==ACT_WATER&&wq.n==1&&q_hex(0,"aa 55 06 13 01 01 00 c1 db")&&page==PG_HOME;
+    /* the whole UI path: START on the manual WATER page -> frame -> ACK -> the controller runs -> HOME (MANUAL, no target) -> STOP */
+    toast.dur=0; sim_now=t=sim_now+100; st_hold(CX,START_Y+START_H/2,80); t=sim_now;   /* a tap */
+    int hs=act.pending==ACT_WATER&&wq.n==1&&q_hex(0,"aa 55 06 13 01 01 00 c1 db")&&page==PG_HOME;
     wq_step(t); st_ack_last(t+20); ui_frame(t+=30); reg[19]=1;
-    reg[39]=0; st_s0(0x030B,0,0x000C,0,300,t+=200); ui_frame(t); home_model(t);
-    int run=act.pending==ACT_NONE&&act.ph==PH_WATER&&wd.man&&!strcmp(hm.sub,TR(TX_H_WATER_MAN))&&hm.gmark<0&&hit_test(240,372,t)==T_STOP;
+    reg[39]=0; st_s0(0x030B,0,0x000C,0,300,t+=200); ui_frame(t); ui_frame(t+=200); home_model(t);   /* (HOME has arrived: the page moves for ~0.33 s) */
+    int run=act.pending==ACT_NONE&&act.ph==PH_WATER&&wd.man&&!strcmp(hm.sub,TR(TX_H_WATER_MAN))&&hm.gmark<0&&hit_test(240,DOCK_TY,t)==T_STOP;
     int quiet=1; for(int q=0;q<60;q++){ reg[39]=(uint16_t)(q*20); st_s0(0x030B,0,0x000C,0,300,t+=2000); ui_frame(t); if(wq.n||(toast.dur&&!strcmp(toast.msg,TR(TX_T_NOSTART)))) quiet=0; }
-    st_check("manual WATER page: HOLD TO START sends the sub19 frame and goes HOME; running: 'MANUAL · RUNS UNTIL STOP', no target mark, STOP shown — and NOTHING is sent for 120 s (no time limit, no weight stop: decision 2)",hs&&run&&quiet&&act.ph==PH_WATER);
-    t=st_tap(240,372,t); int st1=wq.n==1&&q_hex(0,"aa 55 06 13 01 00 00 c0 4b")&&!strcmp(toast.msg,TR(TX_T_STOP_WATER)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
+    st_check("manual WATER page: START sends the sub19 frame and goes HOME; running: 'MANUAL · RUNS UNTIL STOP', no target mark, STOP shown — and NOTHING is sent for 120 s (no time limit, no weight stop: decision 2)",hs&&run&&quiet&&act.ph==PH_WATER);
+    t=st_tap(240,DOCK_TY,t); int st1=wq.n==1&&q_hex(0,"aa 55 06 13 01 00 00 c0 4b")&&!strcmp(toast.msg,TR(TX_T_STOP_WATER)); wq_step(t); st_ack_last(t+20); ui_frame(t+=30);
     reg[19]=0; st_s0(0x0101,0,0x000C,0,300,t+=200); ui_frame(t);
     st_check("STOP during manual water: word 19 = 0 -> bits cleared -> 'WATER STOPPED', DONE",st1&&!strcmp(toast.msg,TR(TX_T_STOPPED_WATER))&&act.ph==PH_DONE&&act.last_ph==PH_WATER&&stp.n_ok==1);
     settings_load();
@@ -12348,7 +12933,7 @@ static void st_grind_size(void){
     { gs_page(kl,12,0xFFFF); GSize g=gsize(sim_now); int bx,bt,bw; gs_tab(&g,"12",0,&bx,&bt,&bw); int x12=bx+bw/2, y12=bt+2, a12=gs_px_is(x12,y12,ac,24);
       reg[37]=20; sim_run(300); g=gsize(sim_now); gs_tab(&g,"20",0,&bx,&bt,&bw);
       st_check("live: word 37 12 -> 20 while the GRIND page is open moves the tab (accent at the new place, background at the old one)",a12&&gs_px_is(bx+bw/2,bt+2,ac,24)&&!gs_px_is(x12,y12,ac,60)); }
-    /* (5) no connection / word 37 not polled yet: "--", no marker, HOLD TO START dimmed by its guard */
+    /* (5) no connection / word 37 not polled yet: "--", no marker, START dimmed by its guard */
     { ok=1; for(int lg=0;lg<NLANG;lg++){
         sim_reset(); lang_set(lg); PV_GRIND_CAL(12); sim_link=0; last_rx_ms=sim_now-9000; page=PG_GRIND; static_dirty=1; force_all=1; sim_run(1500);
         GSize g=gsize(sim_now); char num[8]; gs_text(&g,num,sizeof num); int ac_n=gs_accent_px();
@@ -12356,13 +12941,13 @@ static void st_grind_size(void){
         sim_reset(); lang_set(lg); PV_GRIND_CAL(12); reg_seen[37]=0; page=PG_GRIND; static_dirty=1; force_all=1; sim_run(600);
         g=gsize(sim_now); gs_text(&g,num,sizeof num); if(g.ok||strcmp(num,"--")||gs_accent_px()!=0){ ok=0; printf("     [%s] word 37 not polled: ok %d '%s'\n",LANG_CODE[lg],g.ok,num); } }
       lang_set(kl);
-      st_check("no connection (EN + DA): '--', no marker or tab (0 accent pixels in the band), HOLD TO START dimmed ('NO CONNECTION' guard); word 37 not polled yet: '--', no marker",ok); }
+      st_check("no connection (EN + DA): '--', no marker or tab (0 accent pixels in the band), START dimmed ('NO CONNECTION' guard); word 37 not polled yet: '--', no marker",ok); }
     /* (6) HOME during a grind: the third stat is SIZE / GRAD (was STEP / TRIN) = word 37, signed */
     { ok=1; for(int lg=0;lg<NLANG;lg++){ st_home(); lang_set(lg); PV_GRIND_CAL(-3); reg[75]=3640; reg[33]=0x0141; reg[38]=50; sim_run(400); home_model(sim_now);
         if(!hm.sl[2]||strcmp(hm.sl[2],TR(TX_ST_GRINDSTEP))||strcmp(hm.svv[2],"-3")||strcmp(TR(TX_ST_GRINDSTEP),lg==LANG_EN?"SIZE":"GRAD")){ ok=0; printf("     [%s] HOME grind stat '%s' = '%s'\n",LANG_CODE[lg],hm.sl[2]?hm.sl[2]:"-",hm.svv[2]); } }
       lang_set(kl); reg[33]=0x0101;
       st_check("HOME during a grind: the third stat is 'SIZE' / 'GRAD' (the ruler's name; was STEP / TRIN) and shows word 37 signed ('-3', not 65533)",ok); }
-    /* (7) layout: the band between GRIND MODE and HOLD TO START, texts within the scale and the circle, both languages */
+    /* (7) layout: the band between GRIND MODE and START, texts within the scale and the circle, both languages */
     { ok=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg);
         LAY(text_wf(TR(TX_GS_TITLE),F_XS),GS_X1-GS_X0,"grind size title",TR(TX_GS_TITLE));
         LAY(text_wf(TR(TX_GS_FINE),F_XS)+text_wf(TR(TX_GS_COARSE),F_XS)+24,GS_X1-GS_X0+8,"FINE + COARSE under the scale",TR(TX_GS_COARSE));
@@ -12370,7 +12955,7 @@ static void st_grind_size(void){
         LAY(text_wf("-3",F_M)+24,GS_X1-GS_X0,"value tab",TR(TX_GS_TITLE)); }
       lang_set(kl);
       int band=GS_Y0>=row_y0(PG_GRIND,page_rows(PG_GRIND)-1)+ROW_H+8&&GS_BY+28+14<=FEAT_VY1&&GS_BY-56>GS_Y0+8+12&&FEAT_VY1<=START_HIT_Y;
-      st_check("layout (EN + DA): the ruler sits between GRIND MODE and HOLD TO START (y 214..342, below the last row, the tab clear of the title), title / FINE / COARSE / tab fit the scale and the circle",ok&&band&&page_rows(PG_GRIND)==2); }
+      st_check("layout (EN + DA): the ruler sits between GRIND MODE and START (y 214..342, below the last row, the tab clear of the title), title / FINE / COARSE / tab fit the scale and the circle",ok&&band&&page_rows(PG_GRIND)==2); }
     sim_reset();
 }
 /* ================= CoffeeSense NFC read (docs/nfc-plan.md §9.1 "st_tag") =================
@@ -13025,7 +13610,7 @@ static int selftest(const char*cfgsrc){
     printf("== selftest: runtime switch B->A per BOOT.md §9.2 (mock root; 'stock' is a copy of this test binary) ==\n");
     { char ss[440],rel[440],real[700]="",want[800],er[72]=""; ms_t tn=20000; int pp[2]={-1,-1};
       snprintf(ss,sizeof ss,"%s/tmp/stock_started",root); snprintf(rel,sizeof rel,"%s/tmp/released",root);
-#define SW_PREP() do{ sim_ready(tn); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_SYS; sec_open=SEC_STOCK; sel=-1; xsel=-1; tr.type=0; run=1; toast.dur=0; rip.on=0; \
+#define SW_PREP() do{ sim_ready(tn); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_SYS; sec_open=SEC_STOCK; sel=-1; xsel=-1; tr.type=0; dl.kind=0; run=1; toast.dur=0; \
                       sw_child=0; sw_seq=sw_seq_frame=sw_seq_release=sw_seq_launch=0; st_rel=st_reacq=0; unlink(ss); unlink(rel); }while(0)
       st_relfile=rel; dev_release=st_release_hook; dev_reacquire=st_reacq_hook; sw_sim=0; sw_dry=0;
       if(!self_bin||!strchr(self_bin,'/')||access(self_bin,X_OK)!=0){ printf("     (own binary path unknown — launch tests skipped)\n"); st_check("launch test could run",0); }
@@ -13075,14 +13660,14 @@ static int selftest(const char*cfgsrc){
 
     printf("== selftest: UI routes (SWITCH NOW, BOOT UI; v6.8: no REVERT button) ==\n");
     { ms_t tn=20000; int ns;
-      sw_sim=1; sim_ready(tn); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_HOME; sel=-1; xsel=-1; tr.type=0; run=1; toast.dur=0; rip.on=0;
+      sw_sim=1; sim_ready(tn); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_HOME; sel=-1; xsel=-1; tr.type=0; dl.kind=0; run=1; toast.dur=0;
       mock_boot_b(root); unlink(rn);
       sys_open(X_SWITCH,tn); tr.type=0;
       st_check("SWITCH TO ORIGINAL NOW in a slot B boot (no stock UI): the switch confirmation opens (SWITCH + BACK are hittable)",view==V_SYS&&xsel==X_SWITCH&&run==1&&switch_mode()==SWM_LAUNCH&&hit_test(310,316,tn)==T_SAVE&&hit_test(168,316,tn)==T_CANCEL);
       reg[33]=0x4121; sys_confirm(tn);
       st_check("SWITCH NOW during an activity (steam): refused with a message, merakiplus keeps running",run==1&&view==V_SYS&&!strcmp(toast.msg,TR(TX_T_WAIT_ACT)));
-      reg[33]=0x0101; rip.on=1; sys_confirm(tn);
-      st_check("SWITCH NOW: last frame (without ripple/toast) + run=0 — mode 'start stock'",run==0&&view==V_BYE&&bye_mode==SWM_LAUNCH&&!rip.on&&!toast.dur);
+      reg[33]=0x0101; sys_confirm(tn);
+      st_check("SWITCH NOW: last frame (without toast) + run=0 — mode 'start stock'",run==0&&view==V_BYE&&bye_mode==SWM_LAUNCH&&!toast.dur);
       run=1; view=V_MAIN; xsel=-1; tr.type=0; mock_runsh(root,6000); unlink(rn);
       sys_open(X_SWITCH,tn); tr.type=0; sys_confirm(tn);
       st_check("SWITCH NOW in run.sh mode without saved changes: clean exit (run.sh SIGCONTs) — what the REVERT button did up to and including v6.7",run==0&&view==V_BYE&&bye_mode==SWM_CONT&&sw_child==0);
@@ -13103,9 +13688,9 @@ static int selftest(const char*cfgsrc){
       run=1; view=V_MAIN; xsel=-1; tr.type=0;
       { int z=1; page=PG_HOME; sel=-1; static const uint16_t ws[2]={0x0101,0x1307};          /* v6.8: the REVERT pill is gone */
         for(int q=0;q<2;q++){ reg[33]=ws[q]; for(int y=404;y<480;y+=2) for(int x=150;x<330;x+=2){ int t=hit_test(x,y,tn);
-            if(t!=T_NONE&&!(t==T_GEAR&&in_r(x,y,CX-GEAR_HW,GEAR_Y-22,2*GEAR_HW,46))) z=0; } }   /* v6.11: only the gear (page change, no frame) */
+            if(t!=T_NONE&&!(t==T_PULL&&in_r(x,y,PULL_X0,PULL_Y0,PULL_W,PULL_H))&&!(ws[q]!=0x0101&&(t==T_STOP||t==T_STEAMH)&&y>=STOP_Y&&y<STOP_Y+STOP_H)) z=0; } }   /* v6.11: only the gear (page change, no frame); while something runs the action dock */
         reg[33]=0x0101; int nr=1; for(int lg=0;lg<NLANG;lg++) for(int i=0;i<NSTR;i++) if(STR[lg][i]&&strstr(STR[lg][i],"REVERT")) nr=0;
-        st_check("v6.8 HOME: no touch zone where the REVERT pill used to be (the area 150..329 x 404..479 gives T_NONE — idle and during a brew — except v6.11's gear, which only changes page); no UI string (EN/DA) mentions REVERT",z&&nr); }
+        st_check("v6.8 HOME: no touch zone where the REVERT pill used to be (the area 150..329 x 404..479 gives T_NONE — idle and during a brew — except v6.11's gear, which only changes page, and while something runs the action dock's STOP / HOLD · STEAM); no UI string (EN/DA) mentions REVERT",z&&nr); }
       /* v6.17: SYSTEM > STOCK UI. Closed: 5 rows (4 sections + DIAGNOSTICS), no scrolling. A tap on the STOCK UI header opens it and
        * brings it to the top; BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows. */
       mock_boot_b(root); page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0;
@@ -13218,11 +13803,11 @@ static int selftest(const char*cfgsrc){
         { static const short hl[]={TX_C_DIAGREF,TX_G_RO,TX_G_BUSY,TX_G_WAIT,TX_G_NOCFG,TX_G_OOR};
           for(size_t i=0;i<sizeof hl/sizeof hl[0];i++) LAY(text_wf(TR(hl[i]),F_XS),HINT_W-8,"chart hint (field 304, v6.11)",TR(hl[i]));
           char eb[96]; snprintf(eb,sizeof eb,TR(TX_C_ERRCODE),"E3"); LAY(text_wf(eb,F_XS),HINT_W-8,"chart hint (field 304, v6.11)",eb); } }
-      for(int k=0;k<4;k++){ LAY(text_wf(TR(STOP_BTN[k]),stop_font(1)),STOP_PILL1_W-28,"STOP button (v6.17: pill 216, F_M)",TR(STOP_BTN[k]));
-                            LAY(text_wf(TR(STOP_BTN[k]),stop_font(2)),STOP_PILL2_W-28,"STOP button, two side by side (v6.17: pill 152, F_S)",TR(STOP_BTN[k])); }
-      /* v6.17: HOLD TO START (icon + text in the pill), the page titles (icon + name, in the chord at y 44..62), the live lines (widest
+      for(int k=0;k<4;k++){ LAY(text_wf(TR(STOP_BTN[k]),stop_font(1)),STOP_PILL1_W-28,"STOP button (pill 156 in the dock, F_S; v6.17-v6.27: 216, F_M)",TR(STOP_BTN[k]));
+                            LAY(text_wf(TR(STOP_BTN[k]),stop_font(2)),STOP_PILL2_W-22,"STOP button, two side by side (pill 124 in the dock, >= 11 px to its round ends; F_XS)",TR(STOP_BTN[k])); }
+      /* v6.17: START (icon + text in the pill), the page titles (icon + name, in the chord at y 44..62), the live lines (widest
        * values, °C and °F; every guard text that can stand there) and the icons' targets on HOME (pitch 60 px, >= 8 px between two) */
-      for(int k=0;k<4;k++) LAY(text_wf(ACT_ICON[k],F_IC)+10+text_wf(TR(TX_B_START),F_S),START_W-32,"HOLD TO START pill",TR(TX_B_START));
+      for(int k=0;k<4;k++) LAY(text_wf(ACT_ICON[k],F_IC)+10+text_wf(TR(TX_B_START),F_S),START_W-32,"START pill",TR(TX_B_START));
       for(int pg=PG_GRIND;pg<=PG_DIAG;pg++) LAY(page_title_w(pg),2*chord_half(PG_TITLE_Y,20)-16,"page title",page_title(pg));
       { int ktu=SET[S_TUNIT].val; uint16_t kr[REGN]; int ks[REGN]; memcpy(kr,reg,sizeof reg); memcpy(ks,reg_seen,sizeof reg_seen); ms_t klr=last_rx_ms; char lv[96];
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; reg[38]=(uint16_t)-9999; reg[40]=reg[42]=reg[47]=reg[48]=1500; reg_seen[38]=reg_seen[40]=reg_seen[42]=reg_seen[47]=reg_seen[48]=1; reg[33]=0x0101; reg[34]=reg[35]=reg[36]=0; reg[1]=0; last_rx_ms=1000000000L;
@@ -13311,7 +13896,7 @@ static int selftest(const char*cfgsrc){
       ms_t tn=40000; char cp[460],kcfg[256],kbak[256],rnl[500]; strcpy(kcfg,cfg_path); strcpy(kbak,cfg_bakdir);
       snprintf(cp,sizeof cp,"%s/config_lang.json",dir); copy_file(cfgsrc,cp); snprintf(cfg_path,sizeof cfg_path,"%s",cp); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s/langbak",dir); snprintf(rnl,sizeof rnl,"%s/RESTART_NEEDED",cfg_bakdir);
       unlink(lp); lang_load(); settings_load(); char md0[33]; strcpy(md0,cfg_md5); int cw0=cfg_writes, stock0=sv(S_LANG);
-#define UL_PREP() do{ sim_ready(tn); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_SYS; sec_open=SEC_DISPLAY; sel=-1; xsel=-1; tr.type=0; run=1; toast.dur=0; rip.on=0; memset(scroll,0,sizeof scroll); txq_len=0; }while(0)
+#define UL_PREP() do{ sim_ready(tn); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_SYS; sec_open=SEC_DISPLAY; sel=-1; xsel=-1; tr.type=0; dl.kind=0; run=1; toast.dur=0; memset(scroll,0,sizeof scroll); txq_len=0; }while(0)
 #define UL_ROW (T_ROW0+1)   /* v6.17: SYSTEM > DISPLAY is open: row 0 = the DISPLAY header, row 1 = UI LANGUAGE */
       UL_PREP();
       st_check("UI LANGUAGE / UI-SPROG is the FIRST row of SYSTEM's first section (DISPLAY; the closed header shows the language's own name), is not a config key and has no MCU word; the stock row (config.language) still exists (STOCK UI section)",
@@ -13412,7 +13997,7 @@ static void bench(void){
     double avg=(msnow()-t0)/n;
     printf("bench brew (animated gauge+chart+numbers): avg %.3f ms/frame, max %.3f ms (host)\n",avg,mx);
     t0=msnow(); for(int i=0;i<200;i++){ force_all=1; static_dirty=1; compose(sim_now); } printf("bench full rebuild (static+all):       %.3f ms/frame (host)\n",(msnow()-t0)/200);
-    sim_reset(); sim_run(500); t0=msnow(); n=0; go_page(PG_BREW,1,sim_now); while(tr.type){ sim_run(33); n++; } printf("bench slide transition:               %.3f ms/frame over %d frames (host)\n",(msnow()-t0)/(n?n:1),n);
+    sim_reset(); sim_run(500); t0=msnow(); n=0; go_page(PG_BREW,1,sim_now); while(ui_moving()){ sim_run(33); n++; } printf("bench layer transition:               %.3f ms/frame over %d frames (host)\n",(msnow()-t0)/(n?n:1),n);
     sim_reset(); sim_run(3000); t0=msnow(); for(int i=0;i<300;i++) sim_run(33); printf("bench idle (no change):               %.3f ms/frame (host)\n",(msnow()-t0)/300);
 }
 int main(int argc,char**argv){
@@ -13463,7 +14048,7 @@ int main(int argc,char**argv){
     sim_reset(); reg[35]=0x01; sim_run(1500); dump(out,"12_home_error");
     sim_reset(); rx_bad=3; last_bad_ms=sim_now; sim_run(1500); dump(out,"13_home_crc_warning");
 #define PV_SEC(sc_) do{ page=PG_SYS; sec_open=(sc_); scroll[PG_SYS]=clampf((float)((sc_)*ROW_P),0,scroll_max(PG_SYS)); static_dirty=1; }while(0)   /* v6.17: SYSTEM with one section opened */
-    /* v6.17: the BREW page (tap on the cup icon): title, live line, the feature's six settings (four in view), HOLD TO START */
+    /* v6.17: the BREW page (tap on the cup icon): title, live line, the feature's six settings (four in view), START */
     sim_reset(); page=PG_BREW; sim_run(600); dump(out,"14_page_brew");
     sim_reset(); page=PG_BREW; sim_run(300); ui_touch(TE_DOWN,240,300,sim_now); sim_run(60); ui_touch(TE_MOVE,240,220,sim_now); sim_run(60); ui_touch(TE_MOVE,240,150,sim_now); sim_run(120); dump(out,"15_page_brew_scrolled"); ui_touch(TE_UP,240,150,sim_now);
     sim_reset(); page=PG_STEAM; sim_run(300); ui_touch(TE_DOWN,240,180,sim_now); sim_run(100); dump(out,"16_page_steam_row_pressed"); memset(&tch,0,sizeof tch);
@@ -13576,16 +14161,22 @@ int main(int argc,char**argv){
     sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
     cs_ws=0x1307; cs_p=1346; for(int q=0;q<8;q++){ cs_w39=q*25; sim_run(1000); } tap(240,268); sim_run(500); dump(out,"69_home_brew_pinfo_toast");
     /* v6.11: UX review — press feedback on the gear and the close chevron (held down), and DIAGNOSE's RAW COUNTERS section */
-    sim_reset(); sim_run(1500); ui_touch(TE_DOWN,CX,GEAR_Y,sim_now); sim_run(120); dump(out,"70_home_gear_pressed"); memset(&tch,0,sizeof tch);
+    sim_reset(); sim_run(1500); ui_touch(TE_DOWN,CX,PULL_Y+8,sim_now); sim_run(120); dump(out,"70_home_pull_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_BREW; static_dirty=1; sim_run(400); activate(T_ROW0+1,sim_now); sim_run(400); ui_touch(TE_DOWN,CX,57,sim_now); sim_run(120); dump(out,"71_detail_back_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_RAW-LIST_VY0-12; sim_run(600); dump(out,"72_diag_raw_counters");
+    /* the finger moves what it drags: SYSTEM pulled half way down over HOME; an editor dragged half way back over its page */
+    sim_reset(); sim_run(1500); { int y=120; ui_touch(TE_DOWN,CX,y,sim_now); for(int i=0;i<18;i++){ sim_now+=16; y+=14; ui_touch(TE_MOVE,CX,y,sim_now); }
+      sim_run(33); dump(out,"73_home_pull_system"); for(int i=0;i<8;i++){ sim_now+=16; ui_touch(TE_MOVE,CX,y,sim_now); } ui_touch(TE_UP,CX,y,sim_now); sim_run(600); memset(&tch,0,sizeof tch); }
+    sim_reset(); page=PG_BREW; static_dirty=1; sim_run(400); activate(T_ROW0+1,sim_now); sim_run(400);
+    { int x=90; ui_touch(TE_DOWN,x,250,sim_now); for(int i=0;i<16;i++){ sim_now+=16; x+=14; ui_touch(TE_MOVE,x,250,sim_now); }
+      sim_run(33); dump(out,"74_detail_swipe_back"); for(int i=0;i<8;i++){ sim_now+=16; ui_touch(TE_MOVE,x,250,sim_now); } ui_touch(TE_UP,x,250,sim_now); sim_run(600); memset(&tch,0,sizeof tch); }
     /* v6.13: manual STOP — water: the button held down, "STOPPING WATER…" after release, "WATER STOPPED" once the MCU has cleared the bits;
      * two buttons (brew + latched steam); and "STOP NOT CONFIRMED" when the bits stay set for 5 s */
-    sim_reset(); sim_run(400); sim_tick=tick_water; sim_t0=sim_now; sim_run(4200); ui_touch(TE_DOWN,240,372,sim_now); sim_run(120); dump(out,"73_home_stop_water_pressed");
-    ui_touch(TE_UP,240,372,sim_now); sim_run(170); dump(out,"74_home_stop_water_sending");
+    sim_reset(); sim_run(400); sim_tick=tick_water; sim_t0=sim_now; sim_run(4200); ui_touch(TE_DOWN,240,DOCK_TY,sim_now); sim_run(120); dump(out,"73_home_stop_water_pressed");
+    ui_touch(TE_UP,240,DOCK_TY,sim_now); sim_run(170); dump(out,"74_home_stop_water_sending");
     sim_tick=NULL; reg[33]=0x0101; reg[16]=0; reg[51]=3; reg[52]=0; sim_run(400); dump(out,"75_home_stop_water_stopped");
     sim_reset(); sim_run(400); sim_tick=tick_brew_latched; sim_t0=sim_now; sim_run(12000); dump(out,"76_home_stop_dual_brew_steam");
-    sim_reset(); sim_run(400); sim_tick=tick_water; sim_t0=sim_now; sim_run(1200); tap(240,372); sim_run(5300); dump(out,"77_home_stop_unconfirmed");
+    sim_reset(); sim_run(400); sim_tick=tick_water; sim_t0=sim_now; sim_run(1200); tap(240,DOCK_TY); sim_run(5300); dump(out,"77_home_stop_unconfirmed");
     /* v6.14: the power button — HOLD 1.5 s: TURNING OFF… (cmd8 + sub0 len2 on the way), OFF (controller silent), TURNING ON… (the button again);
      * blocked during a brew (toast); DIAGNOSE's POWER BUTTON block */
     sim_reset(); sim_run(400); pw_key(116,1,sim_now); sim_run(1560); dump(out,"78_power_turning_off");
@@ -13604,10 +14195,10 @@ int main(int argc,char**argv){
     sim_reset(); PV_SCHED(1,390,2,3); arm.n_sent=2; arm.n_ack=2; arm.ad=19; arm.ah=6; arm.am=30; idle_t0=sim_now-754000; page=PG_DIAG; scroll[PG_DIAG]=DG_TIME-LIST_VY0-12; sim_run(600); dump(out,"88_diag_time");
     sim_reset(); PV_SCHED(0,390,1,1); pv_sched=1; idle_t0=sim_now-(15*60000-20000); sim_run(1200); dump(out,"89_home_autooff_warn"); pv_sched=0;
     /* v6.17: the per-feature pages and the consolidated SYSTEM (docs/ux-audit-v617.md) */
-    sim_reset(); page=PG_BREW; sim_run(600); ui_touch(TE_DOWN,CX,START_Y+START_H/2,sim_now); sim_run(400); dump(out,"90_page_brew_hold_start"); memset(&tch,0,sizeof tch);
+    sim_reset(); page=PG_BREW; sim_run(600); ui_touch(TE_DOWN,CX,START_Y+START_H/2,sim_now); sim_run(400); dump(out,"90_page_brew_start_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_WATER; sim_run(600); dump(out,"91_page_water");
     sim_reset(); page=PG_STEAM; sim_run(600); dump(out,"92_page_steam");
-    sim_reset(); sim_link=0; last_rx_ms=sim_now-9000; page=PG_BREW; sim_run(1500); dump(out,"93_page_brew_offline");                 /* the live line says why HOLD TO START is off */
+    sim_reset(); sim_link=0; last_rx_ms=sim_now-9000; page=PG_BREW; sim_run(1500); dump(out,"93_page_brew_offline");                 /* the live line says why START is off */
     sim_reset(); SET[S_GRINDMODE].val=2; page=PG_GRIND; sim_run(600); dump(out,"94_page_grind_mode_time");
     sim_reset(); page=PG_SYS; sim_run(300); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); sim_run(500); dump(out,"95_system_display_open");
     sim_reset(); SET[S_TIMEMODE].val=0; PV_SCHED(1,390,2,3); page=PG_SYS; sim_run(600); dump(out,"96_system_summaries_12h");            /* closed headers: language, clock (12 h), next pre-heat */
@@ -13704,7 +14295,11 @@ int main(int argc,char**argv){
     unlink(clr_path); sim_reset(); clr.last=0; clr.since=clr_today()-34; sim_run(1500); dump(out,"169_home_cleaning_due");
     sim_reset(); clr.last=0; clr.since=clr_today()-34; page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(600); dump(out,"170_system_cleaning_due");
     sim_reset(); clr.last=clr.since=clr_today()-12; page=PG_SYS; clean_open(sim_now); sim_run(600); dump(out,"171_clean_prep_last_run");
-    memset(&cln,0,sizeof cln); view=V_MAIN; xsel=-1; unlink(clr_path);
+    /* the cleaning pictures — PREP's 2nd and 3rd step, DONE with the lever back (rinse, then brush) */
+    { ms_t d=(sim_now-cln.t_st)%CL_STEP_MS; sim_run(CL_STEP_MS-d+2200); } dump(out,"176_clean_prep_detergent"); sim_run(CL_STEP_MS); dump(out,"177_clean_prep_lock");   /* each at its held end pose */
+    sim_reset(); page=PG_SYS; cl_lever=0; cl_t0=-1; sim_tick=tick_clean; clean_open(sim_now); sim_run(600); activate(T_SAVE,sim_now); sim_run(1000);
+    cl_lever=1; sim_run(31000); cl_lever=0; { ms_t d=(sim_now-cln.t_st)%(2*CL_STEP_MS); sim_run(d<1200?1200-d:2*CL_STEP_MS-d+1200); } dump(out,"178_clean_done_rinse"); sim_run(CL_STEP_MS); dump(out,"179_clean_done_brush");
+    sim_tick=NULL; memset(&cln,0,sizeof cln); view=V_MAIN; xsel=-1; unlink(clr_path);
     /* v6.27: SYSTEM › UPDATES › CHANGELOG (133 shows the UPDATES view with its CHANGELOG pill) */
 #define PV_UPD12() do{ memset(&upd,0,sizeof upd); ota.pend[0]=0; snprintf(upd.result,sizeof upd.result,"available"); snprintf(upd.version,sizeof upd.version,"6.28"); \
         upd.ok=1; upd.t_check=clk_utc()-120; upd.t_poll=sim_now+100000000; static const char*const NL[UPD_NOTES]={"PRESETS ON HOME","SHOT JOURNAL ON THE MACHINE","MQTT FEED FOR HOME ASSISTANT","NEW PRE-INFUSION CURVE", \

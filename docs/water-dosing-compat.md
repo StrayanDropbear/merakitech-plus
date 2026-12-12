@@ -378,7 +378,7 @@ label is *MAN.* — *MANUAL* is 63 px for a 52 px slot).
 ### 11.3 Tests
 
 UI selftest **582 checks** EN + DA and on ARMv7 (new section *v6.22 water dosing gate*, 13 checks: parser table, gate
-table incl. copy/empty/not-polled, manual frames byte for byte, policy rejects, the HOLD TO START → run → STOP path with
+table incl. copy/empty/not-polled, manual frames byte for byte, policy rejects, the START → run → STOP path with
 120 s of silence, config untouched, MANUAL mode on V5.1.4, scale-fault stop once, DIAGNOSTICS texts, pixel budgets),
 sim selftest 204/0, full E2E 51/51 EN + 51/51 DA, quick E2E 5/5, installer suite 140/140, launcher tests, switcher 55/0,
 hygiene + bin/ drift OK; all built with the official zig 0.17.1 ([CHANGELOG](../CHANGELOG.md) entry for 6.22).
