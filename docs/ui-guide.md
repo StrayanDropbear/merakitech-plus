@@ -29,7 +29,7 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 
 | Page | Opened by | Contents |
 |---|---|---|
-| **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · SYSTEM's handle at the top edge |
+| **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip (not for READY / HEATING UP) · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · SYSTEM's handle at the top edge |
 | **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE, GRIND MODE · **GRIND SIZE** ruler (v6.25): the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · START |
 | **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT, BREW TEMP, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
 | **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. **v6.22:** on a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
@@ -605,7 +605,7 @@ Each start that needs a boiler waits for it — the owner's call; the stock UI o
 | Button | Boiler | Ready when (stock parity) |
 |---|---|---|
 | GRIND | none | always |
-| BREW, WATER | brew boiler (word 40) | word 40 ≥ BREW TEMP (word 11) − 2.0 °C — the same test that turns the chip from *HEATING UP* to *READY* |
+| BREW, WATER | brew boiler (word 40) | word 40 ≥ BREW TEMP (word 11) − 2.0 °C — the same test that turns the state from *HEATING UP* to *READY* |
 | STEAM | steam boiler (word 47) | the controller's steam heat stage word 63 = 100 (steam boiler ≥ steam target − 10 °C; target by STEAM LEVEL 120/125/130/135 °C) |
 
 **HOME at rest.** The gauge is gone: no arc, no marker. Each icon has a ring on its edge (r 23–26 px — 7 px clear of the
@@ -622,8 +622,9 @@ on its way to the group. The sub-line says it: *HEATING TO 99.5° · BREWS AT 87
 The machine is ready at 85.0 °C, like stock — it keeps heating after that.
 
 **READY and HEATING UP = a standby face.** The hero is the clock with the date above it (the small clock at the top steps aside;
-12-hour format adds *A.M.*/*P.M.*); without a set clock the wordmark. The chip and sub-line carry the state, the rings the progress,
-so the face keeps its layout when the boiler gets ready. Asleep, error, missing bean container and offline keep the boiler temperature.
+12-hour format adds *A.M.*/*P.M.*); without a set clock the wordmark. There is no phase chip: each icon's ring carries its boiler's
+readiness and the sub-line says where the brew boiler heats to, so a *READY* / *HEATING UP* chip repeated them. The face keeps its
+layout when the boiler gets ready. (A CRC warning still shows its chip line.) Asleep, error, missing bean container and offline keep the boiler temperature.
 
 **Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): ≥ 2.0 g for 0.4 s → the hero
 is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen; < 1.0 g for 1.5 s → back to the clock. A

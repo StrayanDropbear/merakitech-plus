@@ -15,6 +15,7 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
 - START on a page: one tap
 - Pull down for SYSTEM
 - Swipes follow your finger
+- No READY or HEATING tag
 ### Changed
 - **STOP / HOLD STEAM while something runs** sit in the action dock, the gauge's open bottom (y 392..432; one pill
   156 × 40, two pills 124 × 40 with 10 px between them). Before, the 54 px pills at y 342 reached into the weight ring,
@@ -27,6 +28,8 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
 - **Drags move what they hold:** the swipe back and a header pulled down carry the view with the finger, over the real
   screen it returns to; let go short of half way and nothing changes (an editor keeps its value). Taps that change the
   page use the same motion. A flicked list keeps going and slows down. The ring on every touch is gone.
+- **HOME at rest has no phase chip** (before: *READY* / *HEATING UP*): each icon's ring already shows its boiler's
+  readiness and the sub-line says where the boiler heats to. Errors, offline, sleep and the result keep their chip.
 - **HOME while something runs and on a result** uses a compact grid: hero, sub-line, stats and chart no longer touch; the
   chart has no caption row (the ≈BAR label has the pressure area's colour). Each stat's unit is small and grey.
 - **FLOW is grams per second** in the cup (the slope of the weight over the chart's last second); before, the flow meter's

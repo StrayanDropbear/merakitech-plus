@@ -7298,14 +7298,16 @@ static void draw_home(ms_t now){
     /* phase chip (+ CRC warning) */
     int crc=now-last_bad_ms<10000&&rx_bad>0;
     if(m->res) crc=0;                                                  /* issue #15: the result's chip carries the ✕ instead (DIAGNOSTICS has the CRC counters) */
-    h=hi(hi(hs(H0,m->chip),crc?(int)rx_bad:0),m->res*2+pressed(T_SRX));
+    int chip=(m->ph!=PH_READY&&m->ph!=PH_HEAT)||m->res||crc;          /* READY / HEATING UP say nothing the icons don't: each carries its boiler's readiness ring (and the sub-line says where it heats to) */
+    h=hi(hi(hi(hs(H0,m->chip),crc?(int)rx_bad:0),m->res*2+pressed(T_SRX)),chip);
     if(W_begin(W_CHIP,R(110,74,260,32),h)){
+        if(!chip){ W_end(); } else {
         const char*nm=m->chip; int tw=text_w(nm,F_S); int w=tw+40; int x=CX-w/2; if(crc) x-=40; if(m->res) x=m->chx;
         rrect(x,76,w,28,14,mix(C_SURF,m->hi,38),255);
         disc(x+15,90,4.2f,m->hi,255); text_at(x+26,83,nm,F_S,m->hi,255);
         if(m->res) sr_close(x+w+10+SR_X_R,SR_X_Y,SR_X_R,pressed(T_SRX));
         if(crc){ snprintf(b,sizeof b,TR(TX_H_CRC),rx_bad); int cw2=text_w(b,F_XS)+20; rrect(x+w+8,78,cw2,24,12,mix(C_SURF,C_WARN,44),255); text_at(x+w+18,85,b,F_XS,C_WARN,255); }
-        W_end();
+        W_end(); }
     }
     /* v6.6: during concurrent steam the steam badge (STEAM·WAND / STEAM·AUTO) sits on the label line — the main activity's
      * target stays in the sub-line ("AUTO-STOP AT … G"), so both activities are named on screen */
