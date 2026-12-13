@@ -624,7 +624,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   ctrl `lib` index); the preset's page `back`, `name`, `roaster`,
   `details`, `tile_dose`, `tile_yield`, `tile_temp`, `tile_grind`, `write`, `apply`, `more`; DETAILS rows `type`, `o1`,
   `o2`, `o3`, `el`, `pr`, `rl`, `f1`, `f2`, `f3`, `picture` (only the rows on screen); pick list rows `opt_0` (type your
-  own), `opt_1` (none), `opt_2`… (the options in table order); the keyboard `key_<glyph>` (`key_A`, `key_Æ`, `key_1`, …),
+  own), `opt_1` (none), `opt_2`… (the options in table order); the keyboard `key_<glyph>` (`key_A`, `key_1`, …; `key_Æ` `key_Ø` `key_Å` only in Danish),
   `key_bs`, `key_mode`, `key_space`, `key_done`; the number `minus`, `plus`, `cancel`, `save`; MORE `update`, `copy`,
   `delete` (UPDATE and DELETE need two taps, the second ≥ 400 ms after the first); the write view `cancel` or `done`
   (one button), else `replace`|`undo` and `keep`|`done` (as drawn: 184 px wide on the replace question); HOME `presets` (the

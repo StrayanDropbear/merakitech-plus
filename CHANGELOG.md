@@ -24,7 +24,7 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
   application's catalogue and thumbnails), the four recipe tiles (number view), tag space, WRITE TAG | APPLY, MORE
   (UPDATE FROM MACHINE, MAKE A COPY, DELETE). Every change is saved to the library at once and never touches the machine.
-- **On-screen keyboard** (`X_KBD`): QWERTY + ÆØÅ, a 123 layer, the key enlarged under the finger, ⌫ repeat, field and
+- **On-screen keyboard** (`X_KBD`): QWERTY (+ ÆØÅ in Danish), a 123 layer, the key enlarged under the finger, ⌫ repeat, field and
   tag-space limits live.
 - **Writing a recipe to a tag** (§6): the UI builds the writer application's JSON byte for byte; the helper gains
   `wscan` / `write` / `undo`, AES-128-CBC encryption, read-back of every block, an undo store and resuming a cut-off

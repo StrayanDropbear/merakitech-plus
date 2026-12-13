@@ -505,6 +505,9 @@ the text with a caret, and a key grid laid out inside the circle:
     123    SPACE    DONE
 ```
 
+* Æ, Ø and Å are keys only in Danish; in English the two lower letter rows are A–L and Z–M, centred. Text from a tag
+  keeps its ÆØÅ in both languages.
+
 * Keys are 48 px tall. The upper rows use the wide part of the circle (40 px keys); the lower rows are limited by its
   edge. ⌫ is wide and set apart. No empty rim gauge behind the keyboard.
 * Key down lights the key and shows it enlarged (amber) above the finger; sliding moves to the key under the finger; a

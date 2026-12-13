@@ -7087,14 +7087,16 @@ static void pick_tap(int a,ms_t now){
 /* ---- X_KBD: the on-screen keyboard (§7.5). Upper case only, the caret at the end; a pre-filled text is selected until the first key
  * (a key replaces it, ⌫ clears it). DONE saves the field, the chevron / a swipe down leaves it as it was. ---- */
 static const char*const KB_ROW[2][3]={{"QWERTYUIOP","ASDFGHJKL\xC3\x86","ZXCVBNM\xC3\x98\xC3\x85"},{"1234567890","-.,/'()!?","+%\xC2\xB0:*=_$\xC2\xB7"}};
+static const char*const KB_EN[3]={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};   /* English: no ÆØÅ keys (a tag's ÆØÅ are still shown and kept) */
+static const char*kb_row(int m,int r){ return !m&&ui_lang!=LANG_DA?KB_EN[r]:KB_ROW[m][r]; }
 static int kb_lim(int f){ return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
 /* the k-th glyph of a key row (UTF-8), 0 = none */
 static int kb_glyph(int row,int col,char*o){
-    const char*s=KB_ROW[kb.num][row]; int c=0;
+    const char*s=kb_row(kb.num,row); int c=0;
     while(*s){ int l=((unsigned char)*s&0x80)?2:1; if(c==col){ memcpy(o,s,(size_t)l); o[l]=0; return 1; } s+=l; c++; }
     o[0]=0; return 0;
 }
-static int kb_row_n(int row){ int n=0; for(const char*s=KB_ROW[kb.num][row];*s;s++) n+=((unsigned char)*s&0xC0)!=0x80; return n; }
+static int kb_row_n(int row){ int n=0; for(const char*s=kb_row(kb.num,row);*s;s++) n+=((unsigned char)*s&0xC0)!=0x80; return n; }
 static Rect kb_key_r(int k){
     if(k<10) return R(22+44*k,KB_Y0,40,KB_KH);                                                 /* the upper rows: 40 px keys (the circle is widest there) */
     if(k<20) return R(22+44*(k-10)+(10-kb_row_n(1))*22,KB_Y0+KB_RP,40,KB_KH);          /* a shorter row is centred */
@@ -14824,9 +14826,11 @@ static void st_pe(const char*dir){
       NfcCard t2=b->c; snprintf(t2.t[CT_O2],NFC_TXT,"%s",kb.t); int s8=lib_json_len(&t2)<=TAG_JSON_MAX&&grow<16&&jl<=TAG_JSON_MAX;   /* the tag-space limit stops the typing */
       sys_close(sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; int s9=!b->c.t[CT_O2][0];                                   /* the chevron: nothing saved */
       st_pe_card(&b->c,"Test Bean"); b->k=lib_key(&b->c); lib_save();
-      ok=1; { char bd[8]; for(int m=0;m<2;m++) for(int r=0;r<3;r++) if(!glyphs_ok(KB_ROW[m][r],bd,sizeof bd)){ ok=0; printf("     key '%s' has no glyph\n",bd); } }
+      ok=1; { char bd[8]; for(int m=0;m<2;m++) for(int r=0;r<3;r++) if(!glyphs_ok(KB_ROW[m][r],bd,sizeof bd)||(!m&&!glyphs_ok(KB_EN[r],bd,sizeof bd))){ ok=0; printf("     key '%s' has no glyph\n",bd); } }
+        { int sl=ui_lang, num=kb.num; kb.num=0; char g[4]; ui_lang=LANG_EN; int en=kb_row_n(1)==9&&kb_row_n(2)==7&&!kb_glyph(1,9,g); ui_lang=LANG_DA; int da=kb_row_n(1)==10&&kb_row_n(2)==9&&kb_glyph(1,9,g)&&!strcmp(g,"\xC3\x86");
+          ui_lang=sl; kb.num=num; if(!(en&&da)){ ok=0; printf("     ÆØÅ keys: en %d da %d\n",en,da); } }   /* ÆØÅ only on the Danish keyboard */
       if(!(s1&&s2&&s3&&s4&&s5&&s6&&s7&&s8&&s9)) printf("     kb %d %d %d %d %d %d %d %d %d (jl %d grow %d)\n",s1,s2,s3,s4,s5,s6,s7,s8,s9,jl,grow);
-      st_check("PRESETS keyboard: the text opens selected (a key replaces it), no leading / double space, at most 24 glyphs, the tag-space limit stops typing, DONE without a name does nothing, DONE unchanged keeps the original text (case, accents), the chevron saves nothing; every key has a glyph",
+      st_check("PRESETS keyboard: the text opens selected (a key replaces it), no leading / double space, at most 24 glyphs, the tag-space limit stops typing, DONE without a name does nothing, DONE unchanged keeps the original text (case, accents), the chevron saves nothing; every key has a glyph; ÆØÅ keys only in Danish",
                s1&&s2&&s3&&s4&&s5&&s6&&s7&&s8&&s9&&ok); }
     /* (4) the pick lists */
     { nav_open(PG_PDET,sim_now); sim_run(400); Bean*b=&lib.b[lib_find_id(id)];
@@ -14971,7 +14975,7 @@ static void st_pe(const char*dir){
       st_check("PRESETS write, refused / errors / timers: a locked tag, another tag type, other data are refused (nothing sent), no key is an error; a write cut off after blocks keeps the p line (card: NOT FINISHED) and that tag is finished when it comes back; an error before any block leaves the tag as it was; the confirmation lapses after 20 s, write mode ends after 60 s without a tag (wscan off); no reader: WRITE TAG only says why; a preset without a flavour: WRITE TAG opens the flavours",
                ok2&&t1&&t2&&t3&&l1&&l2&&l3&&l4&&l5); }
     /* (8) layout: every target inside the round display; the option names fit their rows */
-    { ok=1; for(int k=0;k<KB_N;k++){ Rect r=kb_key_r(k); int xs[2]={r.x0,r.x1}, ys[2]={r.y0,r.y1}; for(int a=0;a<2;a++) for(int b=0;b<2;b++){ float dx=xs[a]-CX, dy=ys[b]-CY; if(dx*dx+dy*dy>238.f*238.f){ ok=0; printf("     key %d outside\n",k); } } }
+    { ok=1; for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); int xs[2]={r.x0,r.x1}, ys[2]={r.y0,r.y1}; for(int a=0;a<2;a++) for(int b=0;b<2;b++){ float dx=xs[a]-CX, dy=ys[b]-CY; if(dx*dx+dy*dy>238.f*238.f){ ok=0; printf("     key %d outside\n",k); } } }
       for(int k=0;k<4;k++){ Rect r=pc_tile_r(k); float dx=(r.x0<CX?r.x0:r.x1)-CX, dy=r.y1-CY; if(dx*dx+dy*dy>238.f*238.f) ok=0; }
       int lg0=ui_lang; char bd[8];
       for(int lg=0;lg<NLANG;lg++){ ui_lang=lg; for(int i=0;i<NORI;i++) if(text_w(ori_name(i),F_S)>250||!glyphs_ok(ori_name(i),bd,sizeof bd)){ ok=0; printf("     origin %s\n",ori_name(i)); }
