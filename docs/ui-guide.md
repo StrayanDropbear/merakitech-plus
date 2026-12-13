@@ -598,7 +598,8 @@ you ask it to — a roast date (SAVE TO TAG, below) or a whole recipe from PRESE
 
 ### 26.1 PRESETS — your recipes, and writing tags (v6.29)
 
-**SYSTEM › COFFEESENSE › PRESETS** (or the dim *PRESETS* pill on HOME when no bean is active) is a library of bean
+**PRESETS** is one tap from HOME at rest: the *PRESETS* pill under the clock, or — next to an active bean's pill or the
+cleaning reminder — the round list button left of it (also *SYSTEM › COFFEESENSE › PRESETS*). It is a library of bean
 recipes. Every tag you tap is kept there once; you can make your own, change them, apply them without a tag and write
 them to a tag that works on any Meraki, the original UI included.
 

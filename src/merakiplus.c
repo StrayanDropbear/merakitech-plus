@@ -5455,7 +5455,7 @@ static void detail_close(ms_t now){
 /* ---- system actions (BOOT UI, SWITCH TO ORIGINAL NOW, exit reminder) ---- */
 static int upd_lock_tx(int install);
 static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);
-static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r); static int presets_pill(Rect*r);
+static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r); static int presets_pill(Rect*r); static int presets_btn(Rect*r);
 static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : 0)))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
@@ -5985,6 +5985,7 @@ static int hit_test(int x,int y,ms_t now){
         if(sn==1&&steam_hold_shown(now)){ Rect r=stop_hit(2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_STOP; r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_STEAMH; }
         else if(sn){ for(int i=0;i<sn;i++){ Rect r=stop_hit(sn,i); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return i?T_STOPS:T_STOP; } }   /* STOP for grind/brew/water + latched steam */
         else if(!phase_active(p)) for(int i=0;i<4;i++) if(in_c(x,y,ACT_X[i],ACT_Y,30)) return T_ACT0+i;
+        { Rect b; if(presets_btn(&b)&&in_r(x,y,b.x0-6,b.y0-5,b.x1-b.x0+9,b.y1-b.y0+10)) return T_PRESETS; }   /* beside the bean / cleaning pill */
         { Rect b; if(bean_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return x>=b.x1-42?T_BEANX:T_BEAN; }
         { Rect b; if(presets_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return T_PRESETS; }
         if(pinfo_hit(x,y)) return T_PINFO;
@@ -8095,19 +8096,28 @@ static void sr_close(float cx,float cy,float r,int pr);
 #define BPILL_H 34
 static void bean_pill_name(char*o,size_t n){ tag_fold(tagl.card.t[CT_N1],o,n-4); if(!o[0]) snprintf(o,n,"%s",TR(TX_TAG_TITLE)); fit_text(o,F_XS,178); }
 /* HOME's bean pill: only while the chart area is free (no live curve, no result) and the machine is ready / heating */
+#define PRB_W 34           /* the round PRESETS button left of the bean / cleaning pill; the pair is centred */
+#define PRB_G 8
+static int home_rest(void){ return view==V_MAIN&&page==PG_HOME&&!cst.active&&!hm.res&&(hm.ph==PH_READY||hm.ph==PH_HEAT); }
 static int bean_pill(Rect*r){
-    if(!tagl.on||view!=V_MAIN||page!=PG_HOME||cst.active||hm.res||(hm.ph!=PH_READY&&hm.ph!=PH_HEAT)) return 0;
-    char nm[NFC_TXT*2]; bean_pill_name(nm,sizeof nm); int w=text_w(nm,F_XS)+80; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1;
+    if(!tagl.on||!home_rest()) return 0;
+    char nm[NFC_TXT*2]; bean_pill_name(nm,sizeof nm); int w=text_w(nm,F_XS)+80; *r=R(CX-w/2+(PRB_W+PRB_G)/2,BPILL_Y,w,BPILL_H); return 1;
 }
-/* no bean, but a library: a dim PRESETS pill in the bean pill's place opens the list (presets-spec §7.1). The cleaning reminder wins. */
+/* HOME at rest, no bean: a PRESETS pill in the bean pill's place opens the list, also with an empty library (+ NEW is there)
+ * (presets-spec §7.1). The cleaning reminder takes the place; then, as beside the bean pill, a round button opens PRESETS. */
 static int clean_pill(Rect*r);
 static int presets_pill(Rect*r){
-    if(tagl.on||!lib.n||view!=V_MAIN||page!=PG_HOME||cst.active||hm.res||(hm.ph!=PH_READY&&hm.ph!=PH_HEAT)) return 0;
+    if(tagl.on||!home_rest()) return 0;
     Rect c; if(clean_pill(&c)) return 0;
     int w=text_w(TR(TX_PR_TITLE),F_XS)+72; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1;
 }
 /* the reminder as a pill (sparkle · CLEANING IS DUE · >) where the bean pill would be; with an active bean it is a plain line under that pill */
-static int clean_pill(Rect*r){ if(!hm.hint3||hm.hint1[0]||tagl.on) return 0; int w=text_w(hm.hint3,F_XS)+72; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1; }
+static int clean_pill(Rect*r){ if(!hm.hint3||hm.hint1[0]||tagl.on) return 0; int w=text_w(hm.hint3,F_XS)+72, o=home_rest()?(PRB_W+PRB_G)/2:0; *r=R(CX-w/2+o,BPILL_Y,w,BPILL_H); return 1; }
+/* the round PRESETS button: beside the bean pill or the cleaning pill, so PRESETS is one tap from HOME at rest */
+static int presets_btn(Rect*r){ Rect p; if(!home_rest()||!(bean_pill(&p)||clean_pill(&p))) return 0; *r=R(p.x0-PRB_G-PRB_W,BPILL_Y,PRB_W,BPILL_H); return 1; }
+static void presets_btn_draw(void){ Rect r; if(!presets_btn(&r)) return; int pr=pressed(T_PRESETS); float cx=(r.x0+r.x1)/2.f, cy=(r.y0+r.y1)/2.f;
+    disc(cx,cy,PRB_W/2.f,pr?C_SURF3:rgb(14,16,21),pr?255:225);
+    for(int k=0;k<3;k++){ float y=cy-6+k*6; disc(cx-7,y,1.5f,C_ACC,255); capsule(cx-3,y,cx+7,y,1.1f,C_TXT2,255); } }   /* a list: the presets */
 static void draw_chart(Rect r,ms_t now,const HomeM*m){
     int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-(m->compact?9:20), raw=cd.raw;   /* the compact grid has no caption row (colour is the legend) */
     static int c1[260], c2[260], cr[260], ci[260], vs[GN], rs[GN];
@@ -8136,7 +8146,7 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
     if(!active&&bean_pill(&bp)){                                           /* HOME with an active bean: its name (tap = the card) and an x (= leave the bean) instead of the standing hint */
         char nm[NFC_TXT*2]; bean_pill_name(nm,sizeof nm); int pw_=bp.x1-bp.x0, ph=bp.y1-bp.y0, pr=pressed(T_BEAN);
         rrect(bp.x0,bp.y0,pw_,ph,ph/2.f,pr?C_SURF3:rgb(14,16,21),pr?255:225); text_at(bp.x0+13,bp.y0+7,IC_BEAN,F_IC,C_ACC,255); text_at(bp.x0+40,bp.y0+12,nm,F_XS,C_TXT,255);
-        sr_close(bp.x1-18,bp.y0+ph/2.f,12,pressed(T_BEANX));
+        sr_close(bp.x1-18,bp.y0+ph/2.f,12,pressed(T_BEANX)); presets_btn_draw();
         const char*l2=m->hint1[0]?m->hint1:(m->hint3?m->hint3:m->hint2);   /* hint1 is only set when a start is blocked */ if(l2) text_c(CX,281,l2,F_XS,l2==m->hint1?m->hc1:(l2==m->hint3?C_TXT2:C_TXT3),255);   /* a reason a start is blocked, or the planned pre-heat */
         cst.full=cst.top=0; return;
     }
@@ -8153,7 +8163,7 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         { Rect cp; if(clean_pill(&cp)){                                    /* ... as a pill with its icon (a tap = the cleaning view); a planned pre-heat keeps its line under it */
             int pw_=cp.x1-cp.x0, ph=cp.y1-cp.y0, pr=pressed(T_CLEANH);
             rrect(cp.x0,cp.y0,pw_,ph,ph/2.f,pr?C_SURF3:rgb(14,16,21),pr?255:225); ring(cp.x0+23,cp.y0+ph/2.f,12.5f,13.5f,mix(C_SURF,C_ACC,70),255);
-            text_at(cp.x0+14,cp.y0+7,IC_CLEAN,F_IC,C_ACC,255); text_at(cp.x0+44,cp.y0+12,m->hint3,F_XS,C_TXT,255); text_at(cp.x1-22,cp.y0+12,">",F_XS,C_TXT3,255);
+            text_at(cp.x0+14,cp.y0+7,IC_CLEAN,F_IC,C_ACC,255); text_at(cp.x0+44,cp.y0+12,m->hint3,F_XS,C_TXT,255); text_at(cp.x1-22,cp.y0+12,">",F_XS,C_TXT3,255); presets_btn_draw();
             if(m->hint2) text_c(CX,281,m->hint2,F_XS,C_TXT3,255);
             cst.full=cst.top=0; return; } }
         if(h1&&m->hint2){ text_c(CX,r.y0+8,h1,F_XS,c1,255); text_c(CX,r.y0+26,m->hint2,F_XS,C_TXT3,255); }
@@ -8303,7 +8313,7 @@ static void draw_home(ms_t now){
         int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
     if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
-    else if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hs(hs(hs(hs(hi(hi(hi(hi(hi(hi(H0,gc),g_head),g_n),(int)m->hi),m->sk*8+(m->eff==PH_STEAM)),cd.raw*16+cd.scale),m->hint1),m->hint2?m->hint2:""),m->hint3?m->hint3:""),tagl.on?tagl.src:""),pressed(T_BEAN)*2+pressed(T_BEANX)+pressed(T_CLEANH)*4))){ draw_chart(R(118,cy,244,ch),now,m); W_end(); }
+    else if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hs(hs(hs(hs(hi(hi(hi(hi(hi(hi(H0,gc),g_head),g_n),(int)m->hi),m->sk*8+(m->eff==PH_STEAM)),cd.raw*16+cd.scale),m->hint1),m->hint2?m->hint2:""),m->hint3?m->hint3:""),tagl.on?tagl.src:""),pressed(T_BEAN)*2+pressed(T_BEANX)+pressed(T_CLEANH)*4+pressed(T_PRESETS)*8))){ draw_chart(R(118,cy,244,ch),now,m); W_end(); }
     h=H0; for(int i=0;i<3;i++){ h=hs(h,m->sl[i]); h=hs(h,m->svv[i]); } h=hi(hi(h,(int)m->lcol),gc);
     if(W_begin(W_STATS,R(96,sty-2,288,40),h)){
         for(int i=0;i<3;i++){ int x=CX+(i-1)*STAT_PITCH;
@@ -10672,7 +10682,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb(&j,"}"); }
     { Rect b; Row r[ROW_MAX]; int nr=rows_get(PG_PRESETS,r), ai=-1; char nm[NFC_TXT*2];   /* PRESETS: the bean library, in list order (newest first) */
       for(int i=0;i<lib.n;i++) if(lib_is_active(i)) ai=i;
-      jb(&j,",\"lib\":{\"n\":%d,\"on_tags\":%d,\"file\":\"%s\",\"pill\":%s,\"active\":",lib.n,lib_ontags(),lib.src==SCS_FILE?"file":(lib.src==SCS_SESSION?"session":"default"),presets_pill(&b)?"true":"false");
+      jb(&j,",\"lib\":{\"n\":%d,\"on_tags\":%d,\"file\":\"%s\",\"pill\":%s,\"active\":",lib.n,lib_ontags(),lib.src==SCS_FILE?"file":(lib.src==SCS_SESSION?"session":"default"),presets_pill(&b)||presets_btn(&b)?"true":"false");
       if(ai>=0) jb(&j,"\"%s\"",lib.b[ai].id); else jb(&j,"null");
       jb(&j,",\"list\":[");
       for(int k=0,c=0;k<nr;k++){ if(r[k].kind!=RK_BEAN) continue; const Bean*e=&lib.b[(int)r[k].a]; tag_fold(e->c.t[CT_N1],nm,sizeof nm);
@@ -10957,7 +10967,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             if(diag_hint_shown()) LT_R("diag",CX-HINT_W/2,236,HINT_W,58);
             if(clean_hint_shown()) LT_R("clean_hint",CX-HINT_W/2,236,HINT_W,58);   /* issue #25 */
             { Rect b; if(bean_pill(&b)){ LT_R("bean",b.x0-4,b.y0-5,b.x1-42-b.x0+4,b.y1-b.y0+10); LT_R("bean_exit",b.x1-42,b.y0-5,48,b.y1-b.y0+10); } }
-            { Rect b; if(presets_pill(&b)) LT_R("presets",b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10); }
+            { Rect b; if(presets_pill(&b)||presets_btn(&b)) LT_R("presets",b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10); }
             if(sres.vis) LT_C("result_close",sres.xcx,SR_X_Y,SR_X_HIT);      /* issue #15 */
             LT_R("gear",PULL_X0,PULL_Y0,PULL_W,PULL_H);   /* (the name is the E2E's: it opens SYSTEM) */
         } else if(view==V_MAIN&&page==PG_PCARD){                               /* a preset's card: as pcard_hit */
@@ -15065,11 +15075,16 @@ static void st_bean_home(const char*dir){
       st_check("bean: the roast date comes from the tag's record and survives a restart; the same tag without a record keeps the machine's date; another tag with the same recipe does not inherit it",a&&a2&&b&&c&&d); sys_close(sim_now); tr.type=0; sim_run(300); }
     /* (5) HOME: pill, x, GRIND page */
     { Rect b; st_home(); wq.sim_ack=1; nfc.st=NST_READY; settings_load(); sim_run(600); int a=bean_pill(&b); int x1=hit_test(b.x1-18,BPILL_Y+17,sim_now)==T_BEANX, x2=hit_test(b.x0+30,BPILL_Y+17,sim_now)==T_BEAN, in=b.x0>=CX-HINT_W/2&&b.x1<=CX+HINT_W/2&&b.x1-b.x0>=88;
+      Rect pb; int pbt=presets_btn(&pb)&&hit_test((pb.x0+pb.x1)/2,BPILL_Y+17,sim_now)==T_PRESETS&&pb.x0>=CX-HINT_W/2&&pb.x1+PRB_G<=b.x0&&!presets_pill(&pb);
       tap(b.x0+30,BPILL_Y+17); sim_run(400); int o=view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_STORED; sys_close(sim_now); tr.type=0; sim_run(300);
       act.pending=ACT_BREW; bean_exit(sim_now); int g=tagl.on&&!strcmp(toast.msg,TR(TX_TAG_BUSY)); act.pending=ACT_NONE; toast.dur=0; sim_run(200);
       txq_len=0; tap(b.x1-18,BPILL_Y+17); sim_run(900); int c=!tagl.on&&!bean_pill(&b)&&!file_has(pre_path,"[tag]")&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_TAG_CLEARED));
       if(!(a&&x1&&x2&&in&&o&&g&&c)) printf("     pill %d x %d %d in %d card %d busy %d clear %d (%s)\n",a,x1,x2,in,o,g,c,toast.msg);
-      st_check("bean: HOME shows the bean's pill (tap = the card); its x leaves the bean (the values go back, [tag] is gone) and is refused while a start is pending",a&&x1&&x2&&in&&o&&g&&c); }
+      st_check("bean: HOME shows the bean's pill (tap = the card); its x leaves the bean (the values go back, [tag] is gone) and is refused while a start is pending",a&&x1&&x2&&in&&o&&g&&c);
+      int pp=presets_pill(&pb)&&!presets_btn(&pb)&&hit_test(CX,BPILL_Y+17,sim_now)==T_PRESETS; int nl=lib.n; lib.n=0; int pe=presets_pill(&pb); lib.n=nl;
+      tap(CX,BPILL_Y+17); sim_run(400); int op=view==V_MAIN&&page==PG_PRESETS; st_home(); sim_run(300);
+      if(!(pbt&&pp&&pe&&op)) printf("     presets: button %d pill %d empty %d opens %d\n",pbt,pp,pe,op);
+      st_check("PRESETS is one tap from HOME at rest: a round button left of the bean pill (the pair fits the chart field), else the PRESETS pill (also with an empty library); a tap opens the list",pbt&&pp&&pe&&op); }
     /* (6) PNG: every filter and colour type, hostile files */
     { snprintf(kroot,sizeof kroot,"%s",sysroot); snprintf(sysroot,sizeof sysroot,"%s/bean_root",dir); mkdir(sysroot,0755); snprintf(p,sizeof p,"%s/customer",sysroot); mkdir(p,0755); snprintf(p,sizeof p,"%s/customer/imgs",sysroot); mkdir(p,0755); snprintf(p,sizeof p,"%s/customer/imgs/nfc",sysroot); mkdir(p,0755);
       static uint8_t f[2100000]; static uint32_t px[W*H]; int ok=1; size_t n;

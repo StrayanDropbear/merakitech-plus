@@ -396,8 +396,10 @@ pitch, no long-press except the deliberate hold of §6.3 and the ⌫ / ± repeat
 
 ### 7.1 Where it lives
 
-* **HOME:** with an active recipe, the bean pill (implemented) opens its card. Without one, a dim `PRESETS` pill in the
-  same place opens the list, when the library is not empty or a reader is present.
+* **HOME:** PRESETS is one tap away whenever HOME is at rest (ready or heating, no activity or result on screen). Without
+  an active recipe a `PRESETS ›` pill sits in the bean pill's place (also with an empty library: + NEW is there). With an
+  active recipe the bean pill (its card) keeps that place and a round list button left of it opens PRESETS; the same
+  button sits beside the *CLEANING IS DUE* pill. The pair is centred in the chart field.
 * **SYSTEM › COFFEESENSE › PRESETS · 6**, next to `NFC TAGS` and `BEAN CARD`.
 
 ### 7.2 PRESETS list (`PG_PRESETS`)

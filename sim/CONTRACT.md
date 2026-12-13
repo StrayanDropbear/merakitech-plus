@@ -614,7 +614,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   empties the field, `text` is typed glyph by glyph through the keyboard's own rules (limits, tag space), `done` = DONE.
   Reply: `ok`, `text`.
 * **State JSON `lib`:** `n`, `on_tags` (entries a tag carries), `file` (`default | file | session`), `pill` (HOME's
-  PRESETS pill shown), `active` (the id of the entry the active layer is, or `null`), `list` (`[{id, src: scan|edit|own,
+  PRESETS pill or button shown), `active` (the id of the entry the active layer is, or `null`), `list` (`[{id, src: scan|edit|own,
   keep, tags, name, pw, bw, bt, gs, lines: ["<UID> <pid> <w|r|p>", …]}]`, newest first; `pw`/`bw` in tenths of a gram,
   `-1` = not set), `open` (the open preset: `{id, json: payload length, writable, why}` or `null`).
 * **State JSON `shown`** (view `sys`): `x` adds `kbd`, `number`, `more`, `write`, with `shown.kbd {field, sel, num, text}`,
@@ -627,8 +627,8 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   own), `opt_1` (none), `opt_2`… (the options in table order); the keyboard `key_<glyph>` (`key_A`, `key_1`, …; `key_Æ` `key_Ø` `key_Å` only in Danish),
   `key_bs`, `key_mode`, `key_space`, `key_done`; the number `minus`, `plus`, `cancel`, `save`; MORE `update`, `copy`,
   `delete` (UPDATE and DELETE need two taps, the second ≥ 400 ms after the first); the write view `cancel` or `done`
-  (one button), else `replace`|`undo` and `keep`|`done` (as drawn: 184 px wide on the replace question); HOME `presets` (the
-  dim pill, only while shown); SYSTEM row `presets`.
+  (one button), else `replace`|`undo` and `keep`|`done` (as drawn: 184 px wide on the replace question); HOME `presets` (the pill, or
+  the round button beside the bean / cleaning pill; whenever HOME is at rest); SYSTEM row `presets`.
 * **Scenarios** (all `ui_only`): `presets_collect` (24 s, 38 checks), `presets_delete` (30 s, 30 checks),
   `presets_edit` (24 s, 34 checks: keyboard, number, pick list, nothing reaches the machine) and `presets_write_chain`
   (30 s, 29 checks: the real helper's fake-reader TEST build behind `sim/fixtures/nfc/nfc_sim.py` writes, reads back and

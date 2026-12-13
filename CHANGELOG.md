@@ -19,6 +19,7 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - Other recipes: hold REPLACE first
 - UNDO after replacing a tag
 - Place tags on the NFC mark
+- PRESETS one tap from HOME
 ### Added
 - **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
@@ -41,6 +42,8 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
   replace, the write); no empty gauge behind the keyboard, MORE or the write view.
 - UPDATE FROM MACHINE needs two taps and is grey when nothing would change; DELETE ignores a second tap within 400 ms.
 - WRITE TAG with one missing field (*+ FLAVOUR*) opens that field instead of the write view.
+- PRESETS is one tap from HOME at rest: the PRESETS pill (also with an empty library), or a round list button beside
+  an active bean's pill or the cleaning reminder.
 ### Fixed
 - SIM state: the page key and the view key tables had fewer entries than pages / views (an out-of-bounds read on the
   newer ones).
