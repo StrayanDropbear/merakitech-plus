@@ -594,3 +594,41 @@ Background: [docs/ui-guide.md §25](../docs/ui-guide.md).
 * **`layout`:** the UPDATES view adds `changelog` (the pill under its buttons, also when the view is locked); the install
   view adds `changelog` (its notes) when the release has more than four lines.
 * **State JSON `upd.notes`:** 12 entries (was 4), as the updater's status file now has `notes1`..`notes12`.
+
+## ADDENDUM v6.29 — PRESETS, the bean library and its editor (ctrl `lib` / `kbd`, pages `presets` `pcard` `pdet` `pick`, state.lib, `presets_*`)
+
+**Applies to:** the merakiplus SIM build and four scenarios. Everything is additive; `mcu_sim.py` and the runner are
+unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7.
+
+* **The library file:** `MERAKIPLUS_LIBFILE` overrides it (default `<sandbox>/new_customer/merakiplus/library`). Every
+  decoded `cs` tag event is collected there (also with NFC TAGS = ASK FIRST); the presets file's `[tag]` block gains
+  `lib=<id>` when the layer came from a library entry.
+* **Pages:** `presets` (*SYSTEM › COFFEESENSE › PRESETS*; its back goes to HOME), `pcard` (one preset; parent
+  `presets`), `pdet` (its DETAILS; parent `pcard`), `pick` (a pick list; parent `pdet`). `{"cmd":"page","name":"presets"}`
+  opens the list; the others need an open entry (ctrl `lib` `open`).
+* **ctrl `lib`:** `{"cmd":"lib","op":"open|apply|delete|write|new","index":N}` (list order, newest first) or
+  `"id":"<8 hex>"` — runs the page's own code: `open` shows the preset's page, `apply` = its APPLY, `delete` = both taps
+  of MORE › DELETE, `write` = WRITE TAG (needs a reader: a helper on the socket), `new` = + NEW (no index). Reply: `ok`,
+  `n`.
+* **ctrl `kbd`:** `{"cmd":"kbd","text":"HOUSE 2","clear":true,"done":true}` — only while the keyboard is shown: `clear`
+  empties the field, `text` is typed glyph by glyph through the keyboard's own rules (limits, tag space), `done` = DONE.
+  Reply: `ok`, `text`.
+* **State JSON `lib`:** `n`, `on_tags` (entries a tag carries), `file` (`default | file | session`), `pill` (HOME's
+  PRESETS pill shown), `active` (the id of the entry the active layer is, or `null`), `list` (`[{id, src: scan|edit|own,
+  keep, tags, name, pw, bw, bt, gs, lines: ["<UID> <pid> <w|r|p>", …]}]`, newest first; `pw`/`bw` in tenths of a gram,
+  `-1` = not set), `open` (the open preset: `{id, json: payload length, writable, why}` or `null`).
+* **State JSON `shown`** (view `sys`): `x` adds `kbd`, `number`, `more`, `write`, with `shown.kbd {field, sel, num, text}`,
+  `shown.number {field, value, was}`, `shown.more {delete_armed}`, `shown.write {state: wait|verify|writing|moved|done|
+  undoing|undone|err|refused|same, uid, kind, n, of, sent, undo, err}`.
+* **`layout`:** PRESETS rows `bean_0`, `bean_1`, … (list order) and `new`; the preset's page `back`, `name`, `roaster`,
+  `details`, `tile_dose`, `tile_yield`, `tile_temp`, `tile_grind`, `write`, `apply`, `more`; DETAILS rows `type`, `o1`,
+  `o2`, `o3`, `el`, `pr`, `rl`, `f1`, `f2`, `f3`, `picture` (only the rows on screen); pick list rows `opt_0` (type your
+  own), `opt_1` (none), `opt_2`… (the options in table order); the keyboard `key_<glyph>` (`key_A`, `key_Æ`, `key_1`, …),
+  `key_bs`, `key_mode`, `key_space`, `key_done`; the number `minus`, `plus`, `cancel`, `save`; MORE `update`, `copy`,
+  `delete`; the write view `cancel` or `done` (one button), else `replace`|`undo` and `keep`|`done`; HOME `presets` (the
+  dim pill, only while shown); SYSTEM row `presets`.
+* **Scenarios** (all `ui_only`): `presets_collect` (24 s, 38 checks), `presets_delete` (30 s, 30 checks),
+  `presets_edit` (24 s, 34 checks: keyboard, number, pick list, nothing reaches the machine) and `presets_write_chain`
+  (30 s, 29 checks: the real helper's fake-reader TEST build behind `sim/fixtures/nfc/nfc_sim.py` writes, reads back and
+  undoes). Each checks the controller words on the `mcu_sim` side and that `config.json` is unchanged (`config_writes`
+  0).

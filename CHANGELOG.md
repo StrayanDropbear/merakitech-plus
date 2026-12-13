@@ -2,6 +2,41 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+**PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
+with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format — never over another
+recipe by accident.**
+**Hardware status:** not yet run on a machine. The UI's decisions are covered by the selftest (`st_pe`), the helper's
+write path by `tests/test_nfc.py` against the fake chip, and both together by the `presets_write_chain` scenario (the
+real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/presets-spec.md](docs/presets-spec.md) §12.
+### On the machine
+- PRESETS: every tapped tag is kept
+- + NEW: a preset from the machine
+- Edit name, origin, flavours, recipe
+- On-screen keyboard
+- APPLY a preset without a tag
+- WRITE TAG in the stock format
+- Other recipes: hold REPLACE first
+- UNDO after replacing a tag
+### Added
+- **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
+  roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
+  application's catalogue and thumbnails), the four recipe tiles (number view), tag space, WRITE TAG | APPLY, MORE
+  (UPDATE FROM MACHINE, MAKE A COPY, DELETE). Every change is saved to the library at once and never touches the machine.
+- **On-screen keyboard** (`X_KBD`): QWERTY + ÆØÅ, a 123 layer, the key enlarged under the finger, ⌫ repeat, field and
+  tag-space limits live.
+- **Writing a recipe to a tag** (§6): the UI builds the writer application's JSON byte for byte; the helper gains
+  `wscan` / `write` / `undo`, AES-128-CBC encryption, read-back of every block, an undo store and resuming a cut-off
+  write. Blank and own tags are written at once; another recipe is saved to PRESETS first and replaced only after a
+  1.5 s hold, bound to that tag's UID and payload CRC; data, locked and other tags are refused.
+- SIM: pages `pcard` / `pdet` / `pick`, ctrl `lib` ops `write` / `new`, ctrl `kbd`, state `lib.open` and
+  `shown.kbd` / `number` / `more` / `write`; scenarios `presets_edit` and `presets_write_chain` (sim/CONTRACT.md v6.29).
+### Changed
+- The library card is a page of its own (`PG_PCARD`); DELETE moved into MORE (tap twice).
+### Fixed
+- SIM state: the page key and the view key tables had fewer entries than pages / views (an out-of-bounds read on the
+  newer ones).
+
 ## [6.28] — 2026-12-13
 **The shot time is the big number while you brew and after, the brew temperature reads like the stock UI, telnet is
 closed while Meraki+ runs, and a calmer HOME with an illustrated cleaning guide.**

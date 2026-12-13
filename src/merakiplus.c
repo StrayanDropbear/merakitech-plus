@@ -1992,6 +1992,108 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_TAG_UNREADABLE, KT, "TAG NOT READABLE", "TAG KAN IKKE LÆSES") \
  X(TX_TAG_UNSUPPORTED, KT, "UNSUPPORTED TAG", "TAG UNDERSTØTTES IKKE") \
  X(TX_TAG_NOKEY, KT, "NO TAG KEY · SEE DIAGNOSTICS", "INGEN TAG-NØGLE · SE DIAGNOSE") \
+ X(TX_PR_TITLE, KTITLE, "PRESETS", "FORVALG") \
+ X(TX_PR_COUNT, K0, "%d SAVED · %d ON TAGS", "%d GEMT · %d PÅ TAGS") \
+ X(TX_PR_NONE, KXSUB, "NONE YET · TAP A TAG", "INGEN ENDNU · TAP ET TAG") \
+ X(TX_PR_EMPTY1, K0, "NO PRESETS YET", "INGEN FORVALG ENDNU") \
+ X(TX_PR_EMPTY2, K0, "TAP A TAG OR MAKE YOUR OWN", "SCAN ET TAG ELLER LAV DIT EGET") \
+ X(TX_PR_ACTIVE, K0, "ACTIVE", "AKTIV") \
+ X(TX_PR_ONTAG, K0, "ON TAG", "PÅ TAG") \
+ X(TX_PR_SCANNED, K0, "SCANNED", "SCANNET") \
+ X(TX_PR_EDITED, K0, "EDITED", "ÆNDRET") \
+ X(TX_PR_OWN, K0, "MADE HERE", "LAVET HER") \
+ X(TX_PR_RECIPE, K0, "%s→%d G · %d°", "%s→%d G · %d°") \
+ X(TX_PR_FTAG, KF1, "%s · TAG %s", "%s · TAG %s") \
+ X(TX_PR_F2, KF2, "APPLY = LIKE A TAP OF IT", "ANVEND = SOM ET TAP") \
+ X(TX_PR_B_ACTIVE, KBTN, "ACTIVE", "AKTIV") \
+ X(TX_PR_DELETE, KBTN, "DELETE", "SLET") \
+ X(TX_PR_DELSURE, KBTN, "DELETE?", "SLET?") \
+ X(TX_PR_DELETED, KT, "PRESET DELETED", "FORVALG SLETTET") \
+ X(TX_PR_LIBFULL, KT, "PRESETS FULL", "FORVALG FULDE") \
+ X(TX_PR_NEW, K0, "+ NEW", "+ NY") \
+ X(TX_PR_FULLN, KXSUB, "32 OF 32 — DELETE ONE FIRST", "32 AF 32 — SLET ET FØRST") \
+ X(TX_PR_MYBEAN, K0, "MY BEAN %d", "MIN BØNNE %d") \
+ X(TX_PR_INSYNC, K0, "ON TAG %s · IN SYNC", "PÅ TAG %s · SAMME") \
+ X(TX_PR_DIFFERS, K0, "TAG %s DIFFERS", "TAG %s ER ANDERLEDES") \
+ X(TX_PR_ONTAGU, K0, "ON TAG %s", "PÅ TAG %s") \
+ X(TX_PR_UNFIN, KST, "NOT FINISHED · WRITE THE TAG AGAIN", "IKKE FÆRDIG · SKRIV TAGGET IGEN") \
+ X(TX_PR_ADDROAST, K0, "+ ROASTER", "+ RISTERI") \
+ X(TX_PR_ADDDET, K0, "+ ORIGIN · FLAVOURS", "+ OPRINDELSE · SMAG") \
+ X(TX_PR_T_DOSE, K0, "DOSE", "DOSIS") \
+ X(TX_PR_T_YIELD, K0, "YIELD", "UDBYTTE") \
+ X(TX_PR_T_TEMP, K0, "TEMP", "TEMP") \
+ X(TX_PR_T_GRIND, K0, "GRIND", "KVÆRN") \
+ X(TX_PR_SPACE, K0, "TAG SPACE %d %%", "PLADS PÅ TAG %d %%") \
+ X(TX_PR_WRITE, KBTN, "WRITE TAG", "SKRIV TAG") \
+ X(TX_PR_APPLYCHG, KBTN, "APPLY EDIT", "ANVEND IGEN") \
+ X(TX_PR_MORE, K0, "MORE", "MERE") \
+ X(TX_PR_HINT, KF2, "TAP A LINE OR A NUMBER", "TRYK PÅ EN LINJE ELLER ET TAL") \
+ X(TX_PR_UPDATED, KT, "UPDATED FROM THE MACHINE", "OPDATERET FRA MASKINEN") \
+ X(TX_PR_SAVED, KT, "SAVED IN PRESETS", "GEMT I FORVALG") \
+ X(TX_PF_N1, K0, "NAME", "NAVN") \
+ X(TX_PF_N2, K0, "ROASTER", "RISTERI") \
+ X(TX_PF_TYPE, K0, "TYPE", "TYPE") \
+ X(TX_PF_O1, K0, "ORIGIN", "OPRINDELSE") \
+ X(TX_PF_O2, K0, "ORIGIN 2", "OPRINDELSE 2") \
+ X(TX_PF_O3, K0, "ORIGIN 3", "OPRINDELSE 3") \
+ X(TX_PF_EL, K0, "ELEVATION", "HØJDE") \
+ X(TX_PF_PR, K0, "PROCESS", "PROCES") \
+ X(TX_PF_RL, K0, "ROAST", "RISTNING") \
+ X(TX_PF_F1, K0, "FLAVOUR", "SMAG") \
+ X(TX_PF_F2, K0, "FLAVOUR 2", "SMAG 2") \
+ X(TX_PF_F3, K0, "FLAVOUR 3", "SMAG 3") \
+ X(TX_PF_BGN, K0, "PICTURE", "BILLEDE") \
+ X(TX_PF_TITLE, KTITLE, "DETAILS", "DETALJER") \
+ X(TX_PK_OWN, K0, "TYPE YOUR OWN …", "SKRIV SELV …") \
+ X(TX_PK_NONE, K0, "NONE", "INGEN") \
+ X(TX_PW_ADD, KF2, "TO WRITE A TAG: ADD %s", "FØR ET TAG: TILFØJ %s") \
+ X(TX_PW_FIX, KF2, "TO WRITE A TAG: CHANGE %s", "FØR ET TAG: RET %s") \
+ X(TX_PW_LONG, KF2, "TOO MUCH TEXT FOR A TAG", "FOR MEGET TEKST TIL ET TAG") \
+ X(TX_PW_NOREADER, KT, "NO TAG READER", "INGEN TAG-LÆSER") \
+ X(TX_PW_NOKEY, KNOTE, "NO TAG KEY · SEE DIAGNOSTICS", "INGEN TAG-NØGLE · SE DIAGNOSE") \
+ X(TX_KB_DONE, K0, "DONE", "FÆRDIG") \
+ X(TX_KB_SPACE, K0, "SPACE", "MELLEMRUM") \
+ X(TX_KB_FULL, K0, "THE TAG IS FULL", "TAGGET ER FULDT") \
+ X(TX_KB_MAX, K0, "%d / %d", "%d / %d") \
+ X(TX_PN_F1, KF1, "ONLY THE PRESET CHANGES", "KUN FORVALGET ÆNDRES") \
+ X(TX_PN_RANGE, K0, "%s TO %s", "%s TIL %s") \
+ X(TX_PM_UPDATE, K0, "UPDATE FROM MACHINE", "OPDATER FRA MASKINEN") \
+ X(TX_PM_NOW, K0, "NOW: %s", "NU: %s") \
+ X(TX_PM_COPY, K0, "MAKE A COPY", "LAV EN KOPI") \
+ X(TX_PM_COPYSUB, K0, "A NEW PRESET TO CHANGE", "ET NYT FORVALG AT ÆNDRE") \
+ X(TX_PM_DELSUB, K0, "THE TAGS ARE NOT TOUCHED", "TAGS RØRES IKKE") \
+ X(TX_PM_DELSURE, K0, "TAP AGAIN TO DELETE", "TRYK IGEN FOR AT SLETTE") \
+ X(TX_PW_TITLE, K0, "WRITE TAG", "SKRIV TAG") \
+ X(TX_PW_HOLD, K0, "HOLD A TAG HERE", "HOLD ET TAG HER") \
+ X(TX_PW_GETS, KST, "THE TAG GETS: %s", "TAGGET FÅR: %s") \
+ X(TX_PW_F1, KF1, "BLANK OR YOUR OWN: AT ONCE", "TOMT ELLER DIT EGET: STRAKS") \
+ X(TX_PW_F2, KF2, "ANOTHER RECIPE: ASKS FIRST", "ANDRE OPSKRIFTER: SPØRG") \
+ X(TX_PW_STILL, K0, "KEEP THE TAG STILL", "HOLD TAGGET STILLE") \
+ X(TX_PW_MOVED, KNOTE, "THE TAG MOVED — HOLD IT AGAIN", "TAGGET FLYTTEDE SIG — HOLD DET IGEN") \
+ X(TX_PW_OTHER, KNOTE, "THIS TAG HOLDS ANOTHER RECIPE", "DETTE TAG HAR EN ANDEN OPSKRIFT") \
+ X(TX_PW_STAYS, KNOTE, "%s STAYS IN PRESETS", "%s BLIVER I FORVALG") \
+ X(TX_PW_KEEP, KBTN, "KEEP TAG", "BEHOLD TAG") \
+ X(TX_PW_REPLACE, KBTN, "REPLACE", "ERSTAT") \
+ X(TX_PW_HOLDF, KF2, "HOLD REPLACE TO WRITE", "HOLD ERSTAT FOR AT SKRIVE") \
+ X(TX_PW_HOLDHINT, KT, "HOLD THE BUTTON TO REPLACE", "HOLD KNAPPEN FOR AT ERSTATTE") \
+ X(TX_PW_DONE, K0, "WRITTEN AND CHECKED", "SKREVET OG TJEKKET") \
+ X(TX_PW_DONESUB, KNOTE, "READ BACK OK · WORKS ON ANY MERAKI", "LÆST TILBAGE OK · VIRKER PÅ ALLE MERAKI") \
+ X(TX_PW_UNDO, KBTN, "UNDO", "FORTRYD") \
+ X(TX_PW_UNDONE, K0, "TAG RESTORED", "TAG GENDANNET") \
+ X(TX_PW_UNDOSUB, KNOTE, "THE TAG HOLDS WHAT IT HELD BEFORE", "TAGGET HAR DET, DET HAVDE FØR") \
+ X(TX_PW_SAME, K0, "ALREADY ON THIS TAG", "ALLEREDE PÅ DETTE TAG") \
+ X(TX_PW_DATA, KNOTE, "THIS TAG HOLDS OTHER DATA", "DETTE TAG HAR ANDRE DATA") \
+ X(TX_PW_LOCKED, KNOTE, "THIS TAG IS LOCKED", "DETTE TAG ER LÅST") \
+ X(TX_PW_TYPE, KNOTE, "THIS TAG TYPE CAN'T BE WRITTEN", "DENNE TAGTYPE KAN IKKE SKRIVES") \
+ X(TX_PW_ANOTHER, K0, "USE ANOTHER TAG", "BRUG ET ANDET TAG") \
+ X(TX_PW_NOTW, K0, "NOT WRITTEN", "IKKE SKREVET") \
+ X(TX_PW_E_VERIFY, KNOTE, "THE TAG DID NOT READ BACK THE SAME", "TAGGET LÆSTE IKKE DET SAMME TILBAGE") \
+ X(TX_PW_E_TIME, KNOTE, "NO TAG CAME IN TIME", "INTET TAG I TIDE") \
+ X(TX_PW_E_OTHER, KNOTE, "TAG ERROR (%s)", "TAG-FEJL (%s)") \
+ X(TX_PW_E_TORN, KNOTE, "HOLD THE SAME TAG AGAIN TO FINISH", "HOLD SAMME TAG IGEN FOR AT GØRE FÆRDIG") \
+ X(TX_PW_WRITING, K0, "WRITING", "SKRIVER") \
+ X(TX_PW_UNDOING, K0, "RESTORING", "GENDANNER") \
+ X(TX_PW_NOTAG, KT, "NO TAG · NOTHING WRITTEN", "INTET TAG · INTET SKREVET") \
  X(TX_T_NFC_SAVED, KT, "NFC SETTING SAVED", "NFC-INDSTILLING GEMT") \
  X(TX_DG_NFCCAP, KDF, "NFC · COFFEESENSE", "NFC · COFFEESENSE") \
  X(TX_DL_NFC_READER, KDL, "READER", "LÆSER") \
@@ -2929,7 +3031,7 @@ static const char*const CT_KEY[NCT]={"n1","n2","o1","o2","o3","f1","f2","f3","el
 #define NFC_TXT 68                     /* the helper cuts every text field to 64 bytes (+ headroom for fit_text's "…") */
 /* rd = the roast date as a unix day (0 = not known): from the tag's own record (block 1, nfc-plan §14) or set on the machine */
 /* a bean card. Numbers as the helper normalized them (gs, bt, bw whole units; pw tenths of a gram); -1 = missing / not a number */
-typedef struct { int valid, gs, pw, bt, bw, rd; char pid[12], uid[24], t[NCT][NFC_TXT]; } NfcCard;
+typedef struct { int valid, gs, pw, bt, bw, rd; char pid[12], uid[24], lib[12], t[NCT][NFC_TXT]; } NfcCard;   /* lib = the bean library entry it is (presets-spec §5), "" = none */
 #define NTF 3
 static const int TAG_SI[NTF]={S_GRINDW,S_BREWT,S_BREWW};
 static const int TAG_W[NTF]={4,11,23};
@@ -2957,6 +3059,7 @@ static void card_text(char*o,const char*s){
 static int tag_hex8(const char*s){ int n=0; for(;s[n];n++) if(!((s[n]>='0'&&s[n]<='9')||(s[n]>='a'&&s[n]<='f'))) return 0; return n==8; }
 static int tag_uid_ok(const char*s){ int n=0; for(;s[n];n++) if(!((s[n]>='0'&&s[n]<='9')||(s[n]>='A'&&s[n]<='F'))) return 0; return n==8||n==14; }
 static int tag_int(const char*s,int*v){ char*z; long x=strtol(s,&z,10); if(z==s||*z||x<0||x>100000) return 0; *v=(int)x; return 1; }
+static void lib_load(void);
 static void pre_load(void){
     memset(&tagl,0,sizeof tagl); card_clear(&tagl.card); nfcc.mode=NFM_TAP; nfcc.src=SCS_DEFAULT;
     static char b[4097]; int fd=open(pre_path,O_RDONLY); if(fd<0) return;
@@ -2969,6 +3072,7 @@ static void pre_load(void){
         if(blk==0){ if(!strcmp(l,"nfc")) for(int k=0;k<3;k++) if(!strcmp(e,NFM_KEY[k])) nfcc.mode=k; continue; }
         if(blk!=1) continue;
         if(!strcmp(l,"src")){ if(tag_hex8(e)) snprintf(tagl.src,sizeof tagl.src,"%s",e); continue; }
+        if(!strcmp(l,"lib")){ if(tag_hex8(e)) snprintf(c.lib,sizeof c.lib,"%s",e); continue; }
         for(int k=0;k<NTF;k++){ const Setting*q=&SET[TAG_SI[k]]; if(!strcmp(l,TAG_FK[k])&&tag_int(e,&v)&&v>=q->min&&v<=q->max&&(v-q->min)%q->step==0){ tagl.has[k]=1; tagl.val[k]=v; } }   /* the editor's range + step */
         if(!strncmp(l,"c.",2)){
             const char*ck=l+2;
@@ -2991,6 +3095,7 @@ static int pre_save(void){
         const NfcCard*c=&tagl.card;
         n+=snprintf(d+n,sizeof d-n,"[tag]\nsrc=%s\n",tagl.src);
         for(int k=0;k<NTF;k++) if(tagl.has[k]) n+=snprintf(d+n,sizeof d-n,"%s=%d\n",TAG_FK[k],tagl.val[k]);
+        if(c->lib[0]) n+=snprintf(d+n,sizeof d-n,"lib=%s\n",c->lib);
         if(c->gs>=0) n+=snprintf(d+n,sizeof d-n,"c.gs=%d\n",c->gs);
         if(c->pw>=0) n+=snprintf(d+n,sizeof d-n,"c.pw=%d.%d\n",c->pw/10,c->pw%10);
         if(c->bt>=0) n+=snprintf(d+n,sizeof d-n,"c.bt=%d\n",c->bt);
@@ -3006,6 +3111,192 @@ static int pre_save(void){
     if(cn!=n||memcmp(chk,d,n)||rename(tmp,pre_path)!=0){ unlink(tmp); nfcc.src=SCS_SESSION; return 0; }
     fsync_dir(pre_path); nfcc.src=SCS_FILE; return 1;
 }
+/* ================= the bean library (docs/presets-spec.md §3–§5): every scanned recipe, and the owner's own =================
+ * Merakiplus's OWN file /new_customer/merakiplus/library: `[bean]` blocks, written atomically like the presets file. It is a SEPARATE file:
+ * collecting a scan never rewrites the active layer, and a failed library write never blocks applying a tag. An entry holds the tag's 17
+ * fields as the tag gave them (text unfolded; the screen folds it) and what Meraki+ knows about it: where it came from, the tags that carry
+ * a version of it (UID + payload CRC + r/w/p) and when it was last used. Duplicates are found by a content key (lib_key), not by the
+ * payload CRC (writers encode one recipe differently) and not by UID (a roaster ships one recipe on many tags). */
+#define LIB_MAX 32
+#define LIB_TAGS 4
+#define LIB_FILE_MAX 16384
+enum { LS_SCAN=0, LS_EDIT, LS_OWN };
+static const char*const LS_KEY[3]={"scan","edit","own"};
+typedef struct { char uid[16], pid[12], f; uint32_t k; } LibTag;   /* f: 'r' read here, 'w' written + read back here, 'p' a write not yet verified; k = the content key the tag carries (0 = not known) */
+typedef struct { char id[12]; int src, keep, nt; uint32_t k, ko; int64_t used; LibTag tg[LIB_TAGS]; NfcCard c; } Bean;
+static struct { int n, src; Bean b[LIB_MAX]; } lib;
+static char lib_path[256]="/new_customer/merakiplus/library";
+static uint32_t crc32b(uint32_t c,const void*d,size_t n){ const unsigned char*p=(const unsigned char*)d; c=~c; while(n--){ c^=*p++; for(int k=0;k<8;k++) c=(c>>1)^(0xEDB88320u&(0u-(c&1u))); } return ~c; }
+/* the content key: the 17 values in a fixed order, 0x1F between; numbers as normalized; text trimmed, "00" (the writers' empty marker) = empty */
+static const signed char LIB_KO[13]={CT_N1,CT_N2,CT_EL,CT_PR,CT_CT,CT_RL,CT_BGN,CT_O1,CT_O2,CT_O3,CT_F1,CT_F2,CT_F3};
+static uint32_t lib_key(const NfcCard*c){
+    char b[1100]; int n=snprintf(b,sizeof b,"%d\x1f%d\x1f%d\x1f%d",c->gs,c->pw,c->bt,c->bw);
+    for(int i=0;i<13;i++){ const char*t=c->t[(int)LIB_KO[i]]; while(*t==' ') t++; int l=(int)strlen(t); while(l>0&&t[l-1]==' ') l--;
+        if(l==2&&t[0]=='0'&&t[1]=='0') l=0;
+        if(n+1+l<(int)sizeof b){ b[n++]=0x1f; memcpy(b+n,t,(size_t)l); n+=l; } }
+    return crc32b(0,b,(size_t)n);
+}
+static int lib_find_id(const char*id){ for(int i=0;i<lib.n;i++) if(!strcmp(lib.b[i].id,id)) return i; return -1; }
+static int lib_find_k(uint32_t k){ for(int i=0;i<lib.n;i++) if(lib.b[i].k==k) return i; return -1; }
+static void lib_newid(char*o){
+    static uint32_t salt; uint32_t v=0; int fd=open("/dev/urandom",O_RDONLY); if(fd>=0){ if(read(fd,&v,sizeof v)!=(ssize_t)sizeof v) v=0; close(fd); }
+    for(int t=0;t<64;t++){ v^=(uint32_t)clk_utc()*2654435761u^(++salt*40503u); if(!v) continue; snprintf(o,12,"%08x",v); if(lib_find_id(o)<0) return; v=v*1103515245u+12345u; }
+    snprintf(o,12,"%08x",++salt);
+}
+static int lib_has_text(const Bean*b){ return b->c.t[CT_N1][0]||b->c.pw>=0||b->c.bt>=0||b->c.bw>=0; }
+static void lib_del(int i){ if(i<0||i>=lib.n) return; memmove(&lib.b[i],&lib.b[i+1],sizeof(Bean)*(size_t)(lib.n-i-1)); lib.n--; }
+/* the least recently used entry without `keep` makes room; 0 = every entry is kept */
+static int lib_drop_lru(void){ int j=-1; for(int i=0;i<lib.n;i++) if(!lib.b[i].keep&&(j<0||lib.b[i].used<lib.b[j].used)) j=i; if(j<0) return 0; lib_del(j); return 1; }
+/* a tag carries entry b now: its line moves here from any other entry; a 'w' line stays 'w' while the payload is the one written here */
+static void lib_tag_put(Bean*b,const char*uid,const char*pid,char f,uint32_t k){
+    for(int i=0;i<lib.n;i++){ Bean*o=&lib.b[i]; if(o==b) continue;
+        for(int t=0;t<o->nt;t++) if(!strcmp(o->tg[t].uid,uid)){ memmove(&o->tg[t],&o->tg[t+1],sizeof(LibTag)*(size_t)(o->nt-t-1)); o->nt--; t--; } }
+    for(int t=0;t<b->nt;t++) if(!strcmp(b->tg[t].uid,uid)){
+        if(!(f=='r'&&b->tg[t].f=='w'&&!strcmp(b->tg[t].pid,pid))){ b->tg[t].f=f; b->tg[t].k=k; }
+        snprintf(b->tg[t].pid,sizeof b->tg[t].pid,"%s",pid);
+        LibTag x=b->tg[t]; memmove(&b->tg[1],&b->tg[0],sizeof(LibTag)*(size_t)t); b->tg[0]=x; return; }   /* the newest first */
+    if(b->nt==LIB_TAGS) b->nt--;
+    memmove(&b->tg[1],&b->tg[0],sizeof(LibTag)*(size_t)b->nt); b->nt++;
+    snprintf(b->tg[0].uid,sizeof b->tg[0].uid,"%s",uid); snprintf(b->tg[0].pid,sizeof b->tg[0].pid,"%s",pid); b->tg[0].f=f; b->tg[0].k=k;
+}
+/* the tag line of uid (any entry): its entry index, -1 = none */
+static int lib_tag_find(const char*uid,int*ti){ for(int i=0;i<lib.n;i++) for(int t=0;t<lib.b[i].nt;t++) if(!strcmp(lib.b[i].tg[t].uid,uid)){ if(ti) *ti=t; return i; } return -1; }
+static void lib_tag_drop(Bean*b,const char*uid){ for(int t=0;t<b->nt;t++) if(!strcmp(b->tg[t].uid,uid)){ memmove(&b->tg[t],&b->tg[t+1],sizeof(LibTag)*(size_t)(b->nt-t-1)); b->nt--; t--; } }
+static int lib_save(void){
+    static char d[LIB_FILE_MAX+1],chk[LIB_FILE_MAX+1]; char tmp[280]; int n=snprintf(d,sizeof d,"# merakiplus library\nv=1\n");
+    for(int i=0;i<lib.n&&n>0&&n<(int)sizeof d;i++){
+        const Bean*b=&lib.b[i]; const NfcCard*c=&b->c;
+        n+=snprintf(d+n,sizeof d-n,"[bean]\nid=%s\nsrc=%s\n",b->id,LS_KEY[b->src]);
+        if(b->keep) n+=snprintf(d+n,sizeof d-n,"keep=1\n");
+        n+=snprintf(d+n,sizeof d-n,"k=%08x\n",(unsigned)b->k);
+        if(b->src==LS_EDIT) n+=snprintf(d+n,sizeof d-n,"ko=%08x\n",(unsigned)b->ko);
+        n+=snprintf(d+n,sizeof d-n,"used=%lld\n",(long long)b->used);
+        if(c->rd>0) n+=snprintf(d+n,sizeof d-n,"rd=%d\n",c->rd);
+        for(int t=0;t<b->nt;t++){ if(b->tg[t].k) n+=snprintf(d+n,sizeof d-n,"tag=%s %s %c %08x\n",b->tg[t].uid,b->tg[t].pid,b->tg[t].f,(unsigned)b->tg[t].k);
+            else n+=snprintf(d+n,sizeof d-n,"tag=%s %s %c\n",b->tg[t].uid,b->tg[t].pid,b->tg[t].f); }
+        if(c->gs>=0) n+=snprintf(d+n,sizeof d-n,"c.gs=%d\n",c->gs);
+        if(c->pw>=0) n+=snprintf(d+n,sizeof d-n,"c.pw=%d.%d\n",c->pw/10,c->pw%10);
+        if(c->bt>=0) n+=snprintf(d+n,sizeof d-n,"c.bt=%d\n",c->bt);
+        if(c->bw>=0) n+=snprintf(d+n,sizeof d-n,"c.bw=%d\n",c->bw);
+        for(int k=0;k<NCT;k++) if(c->t[k][0]) n+=snprintf(d+n,sizeof d-n,"c.%s=%s\n",CT_KEY[k],c->t[k]);
+    }
+    if(n<=0||n>LIB_FILE_MAX){ lib.src=SCS_SESSION; return 0; }
+    snprintf(tmp,sizeof tmp,"%s.tmp",lib_path);
+    if(!write_all(tmp,d,n,0)){ unlink(tmp); lib.src=SCS_SESSION; return 0; }
+    int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
+    if(cn!=n||memcmp(chk,d,(size_t)n)||rename(tmp,lib_path)!=0){ unlink(tmp); lib.src=SCS_SESSION; return 0; }
+    fsync_dir(lib_path); lib.src=SCS_FILE; return 1;
+}
+/* a value is everything after the first '=' on its own line; a bad value is dropped, a block without a valid id or without any content is
+ * dropped, a second block with the same id or the same content key is dropped; at most LIB_MAX blocks */
+static void lib_keep_block(Bean*b,int ok){
+    if(!ok||!lib_has_text(b)) return;
+    b->c.valid=1; b->k=lib_key(&b->c); if(b->src!=LS_EDIT) b->ko=0; if(b->src!=LS_SCAN) b->keep=1;
+    if(lib_find_id(b->id)>=0||lib_find_k(b->k)>=0||lib.n>=LIB_MAX) return;
+    lib.b[lib.n++]=*b;
+}
+static void lib_load(void){
+    memset(&lib,0,sizeof lib); lib.src=SCS_DEFAULT;
+    static char b[LIB_FILE_MAX+2]; int fd=open(lib_path,O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,LIB_FILE_MAX+1); close(fd); if(n<=0||n>LIB_FILE_MAX) return; b[n]=0; lib.src=SCS_FILE;
+    static Bean cur; int in=0, ok=0;
+    for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
+        if(l[0]=='#') continue;
+        if(!strcmp(l,"[bean]")){ if(in) lib_keep_block(&cur,ok); memset(&cur,0,sizeof cur); card_clear(&cur.c); in=1; ok=0; continue; }
+        if(l[0]=='['){ if(in) lib_keep_block(&cur,ok); in=0; continue; }
+        if(!in) continue;
+        char*e=strchr(l,'='); if(!e) continue; *e++=0; int v; unsigned u;
+        if(!strcmp(l,"id")){ if(tag_hex8(e)){ snprintf(cur.id,sizeof cur.id,"%s",e); ok=1; } }
+        else if(!strcmp(l,"src")){ for(int k=0;k<3;k++) if(!strcmp(e,LS_KEY[k])) cur.src=k; }
+        else if(!strcmp(l,"keep")) cur.keep=!strcmp(e,"1");
+        else if(!strcmp(l,"ko")){ if(tag_hex8(e)&&sscanf(e,"%x",&u)==1) cur.ko=u; }
+        else if(!strcmp(l,"used")){ char*z; long long x=strtoll(e,&z,10); if(z!=e&&!*z&&x>=0) cur.used=x; }
+        else if(!strcmp(l,"rd")){ if(tag_int(e,&v)) cur.c.rd=v; }
+        else if(!strcmp(l,"tag")){ char a[24],p2[24],f[4],kk[24]=""; int nf=sscanf(e,"%23s %23s %3s %23s",a,p2,f,kk);
+            if(cur.nt<LIB_TAGS&&nf>=3&&tag_uid_ok(a)&&tag_hex8(p2)&&!f[1]&&(f[0]=='r'||f[0]=='w'||f[0]=='p')&&(nf==3||tag_hex8(kk))){
+                LibTag*t=&cur.tg[cur.nt++]; snprintf(t->uid,sizeof t->uid,"%s",a); snprintf(t->pid,sizeof t->pid,"%s",p2); t->f=f[0]; t->k=nf==4?(uint32_t)strtoul(kk,NULL,16):0; } }
+        else if(!strncmp(l,"c.",2)){
+            const char*ck=l+2;
+            if(!strcmp(ck,"gs")){ if(tag_int(e,&v)) cur.c.gs=v; }
+            else if(!strcmp(ck,"bt")){ if(tag_int(e,&v)) cur.c.bt=v; }
+            else if(!strcmp(ck,"bw")){ if(tag_int(e,&v)) cur.c.bw=v; }
+            else if(!strcmp(ck,"pw")){ int a,dd; if(sscanf(e,"%d.%1d",&a,&dd)==2&&a>=0&&a<10000&&dd>=0) cur.c.pw=a*10+dd; }
+            else for(int k=0;k<NCT;k++) if(!strcmp(ck,CT_KEY[k])) card_text(cur.c.t[k],e);
+        }
+    }
+    if(in) lib_keep_block(&cur,ok);
+}
+/* a decoded tag: into the library (§4.1). Returns the entry's index (the entry IS this recipe when lib.b[i].k == lib_key(c); otherwise it
+ * is the owner's edited version of it), -1 = nothing to keep, -2 = the library is full of kept entries (the tag still applies) */
+/* ko_ok = 0: the recipe gets its own entry even when an edited entry came from it (before a write replaces it, §6.3) */
+static int lib_collect2(const NfcCard*c,int ko_ok){
+    if(!c->valid) return -1;
+    uint32_t k=lib_key(c); int i=lib_find_k(k);
+    if(i<0&&ko_ok) for(int j=0;j<lib.n;j++) if(lib.b[j].src==LS_EDIT&&lib.b[j].ko==k){ i=j; break; }   /* the original of an entry the owner edited */
+    if(i<0){
+        if(lib.n>=LIB_MAX&&!lib_drop_lru()) return -2;
+        Bean*b=&lib.b[lib.n]; memset(b,0,sizeof *b); b->c=*c; b->c.uid[0]=b->c.pid[0]=b->c.lib[0]=0; b->c.valid=1;
+        if(!lib_has_text(b)) return -1;
+        lib_newid(b->id); b->src=LS_SCAN; b->k=k; i=lib.n++;
+    }
+    Bean*b=&lib.b[i]; b->used=clk_utc();
+    if(b->k==k&&c->rd>0) b->c.rd=c->rd;                            /* the tag's own roast date record */
+    if(tag_uid_ok(c->uid)&&tag_hex8(c->pid)) lib_tag_put(b,c->uid,c->pid,'r',k);
+    lib_save(); return i;
+}
+static int lib_collect(const NfcCard*c){ return lib_collect2(c,1); }
+/* ---- editing (presets-spec §4.3–§4.4) ---- */
+/* the entry takes a new card. A scan becomes edit (ko = what the tag carries); an edit equal to another entry merges into this one
+ * (its tag lines move over, it is deleted). Returns the entry's (possibly moved) index. */
+static int lib_set_card(int i,const NfcCard*nc){
+    if(i<0||i>=lib.n) return -1;
+    Bean*b=&lib.b[i]; NfcCard c=*nc; c.valid=1; c.rd=b->c.rd; c.uid[0]=c.pid[0]=c.lib[0]=0;
+    uint32_t k=lib_key(&c), k0=b->k; b->c=c;
+    if(k==k0) return i;
+    if(b->src==LS_SCAN){ b->src=LS_EDIT; b->ko=k0; }
+    else if(b->src==LS_EDIT&&b->ko==k){ b->src=LS_SCAN; b->ko=0; }                   /* edited back to the tag's recipe */
+    b->keep=1; b->k=k;
+    int j=-1; for(int q=0;q<lib.n;q++) if(q!=i&&lib.b[q].k==k) j=q;
+    if(j>=0){ Bean o=lib.b[j]; for(int t=o.nt-1;t>=0;t--) lib_tag_put(&lib.b[i],o.tg[t].uid,o.tg[t].pid,o.tg[t].f,o.tg[t].k);
+        if(o.used>lib.b[i].used) lib.b[i].used=o.used;
+        lib_del(j); if(j<i) i--; }
+    return i;
+}
+/* a fresh entry (src own, keep); NULL = the library is full */
+static Bean* lib_add_own(const NfcCard*c){
+    if(lib.n>=LIB_MAX) return NULL;
+    Bean*b=&lib.b[lib.n]; memset(b,0,sizeof *b); b->c=*c; b->c.valid=1; b->c.uid[0]=b->c.pid[0]=b->c.lib[0]=0;
+    lib_newid(b->id); b->src=LS_OWN; b->keep=1; b->k=lib_key(&b->c); b->used=clk_utc(); lib.n++; return b;
+}
+/* ---- the tag payload (presets-spec §6.1): built exactly as the CoffeeSense writer application builds it ----
+ * Its QJsonObject writes the 17 keys in sorted order; gs / bt as integers, pw / bw as numbers (18 or 18.5), the 13 codes and texts as
+ * strings with "00" for an empty one. Returns the JSON length (> 239 = does not fit a tag), -1 = no room in o. */
+#define TAG_JSON_MAX 239
+static int lib_json(const NfcCard*c,char*o,size_t on){
+    static const signed char ORD[17]={CT_BGN,-2,-4,CT_CT,CT_EL,CT_F1,CT_F2,CT_F3,-1,CT_N1,CT_N2,CT_O1,CT_O2,CT_O3,CT_PR,-3,CT_RL};   /* -1 gs, -2 bt, -3 pw, -4 bw */
+    static const char*const KEY[17]={"bgn","bt","bw","ct","el","f1","f2","f3","gs","n1","n2","o1","o2","o3","pr","pw","rl"};
+    size_t n=0; int w=snprintf(o,on,"{"); if(w<0) return -1; n=(size_t)w;
+    for(int q=0;q<17;q++){
+        int f=ORD[q]; char v[NFC_TXT*2+8];
+        if(f==-1) snprintf(v,sizeof v,"%d",c->gs<0?0:c->gs);
+        else if(f==-2) snprintf(v,sizeof v,"%d",c->bt<0?0:c->bt);
+        else if(f==-4) snprintf(v,sizeof v,"%d",c->bw<0?0:c->bw);
+        else if(f==-3){ int d=c->pw<0?0:c->pw; if(d%10) snprintf(v,sizeof v,"%d.%d",d/10,d%10); else snprintf(v,sizeof v,"%d",d/10); }
+        else { const char*t=c->t[f]; size_t m=0; v[m++]='"';
+            if(!t[0]) { v[m++]='0'; v[m++]='0'; }
+            else for(;*t&&m+4<sizeof v;t++){ if(*t=='"'||*t=='\\') v[m++]='\\'; v[m++]=*t; }
+            v[m++]='"'; v[m]=0; }
+        w=snprintf(o+n,on>n?on-n:0,"%s\"%s\":%s",q?",":"",KEY[q],v); if(w<0||(size_t)w>=on-n) return -1; n+=(size_t)w;
+    }
+    if(n+2>on) return -1; o[n++]='}'; o[n]=0; return (int)n;
+}
+static int lib_json_len(const NfcCard*c){ char b[1400]; return lib_json(c,b,sizeof b); }
+static int utf8_glyphs(const char*s){ int n=0; for(;*s;s++) if(((unsigned char)*s&0xC0)!=0x80) n++; return n; }
+static int lib_ontags(void){ int n=0; for(int i=0;i<lib.n;i++) n+=lib.b[i].nt>0; return n; }
+/* the PRESETS list and card (defined after the tag layer) */
+#define LIB_DEL_MS 4000
+static int lib_is_active(int i); static uint32_t lib_row_text(int i,char*nm,size_t nn,char*sb,size_t sn,char*rc,size_t rn,char*st,size_t stn);
+static void lib_src_line(int i,char*o,size_t n); static void lib_open(int i,ms_t now);
 /* after config.json has been read: the tag layer on top of the loaded values (RAM only) */
 static void tag_overlay(void){
     for(int k=0;k<NTF;k++){ Setting*s=&SET[TAG_SI[k]]; tagl.base[k]=s->val; if(tagl.on&&tagl.has[k]&&s->loaded) s->val=tagl.val[k]; }
@@ -3088,7 +3379,7 @@ static int64_t sched_once_target(int64_t u){
  * a value outside spec is shown as it is, marked, and blocks activity start
  * until the user has chosen a valid value. */
 static void settings_load(void){
-    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); pre_load();
+    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); pre_load(); lib_load();
     for(int i=0;i<NSET;i++){
         Setting*s=&SET[i]; int v;
         s->lo=s->min; s->hi=s->max;
@@ -4698,9 +4989,10 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
  *   HOME gear         -> SYSTEM: four collapsible sections (DISPLAY, CLOCK, SCHEDULE, STOCK UI) + the DIAGNOSTICS entry
  *   SYSTEM row        -> DIAGNOSTICS (advanced; also opened by tapping HOME's error / offline hint)
  * The settings are grouped by the activity they belong to, not by the spec's tiers. */
-enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, NPAGE };   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
+enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, NPAGE };   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
-enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_ROW0=32 };   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_ROW0=32,
+       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 static int pinfo_hit(int x,int y);   /* tap on the chart / BAR field -> toast w. the basis for ≈BAR (defined at draw_chart) */
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
@@ -4797,7 +5089,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE };   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE };   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_edit=0, x_orig=0, x_from_switch=0, x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
 /* device hooks for docs/boot.md §9.2 step 1: release UART/touch/fb BEFORE stock is started; reacquire them on failure */
@@ -4819,9 +5111,9 @@ static void toast_show(const char*m,uint32_t col,ms_t now){
  * Every setting of SET[] is in exactly one of the two tables — except the WATER SENSOR (read-only word 40), which the WATER page shows
  * as its live line instead of as a row that looks like a setting (the selftest checks both). */
 enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, SEC_NFC, NSEC };   /* SEC_NFC: only while a reader answers (or NFC TAGS is OFF) */
-enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE };   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
+enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK_NEW, RK_PF, RK_OPT };   /* RK_NEW: + NEW (PRESETS); RK_PF: a detail of a preset (PG_PDET, a = PF_*); RK_OPT: an option of a pick list (PG_PICK, a = 0 own text, 1 none, 2+ the options) */   /* RK_BEAN: a bean library entry (PG_PRESETS; a = its index in lib.b) */   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
-#define ROW_MAX 20
+#define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
 static const signed char FEAT_ROWS[4][8]={
  {S_GRINDW,S_GRINDMODE,-1},
@@ -4833,13 +5125,14 @@ static const signed char SEC_ROWS[NSEC][10]={
  [SEC_CLOCK]  ={S_TIMEMODE,S_DST,S_TZ,-1},
  [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_CLEANREM,-1},   /* issue #25: + the cleaning reminder */
  [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,-1},
- [SEC_NFC]    ={S_NFC,RX(X_TAG),-1} };   /* what only matters to / leads to the stock UI */
+ [SEC_NFC]    ={S_NFC,RX(X_TAG),RX(X_PRESET),-1} };   /* what only matters to / leads to the stock UI */
 static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK,TX_SEC_NFC};
 static int sec_open=-1;                           /* SYSTEM: the open section (-1 = all closed: five rows, no scrolling) */
 static int nfc_shown(void);                     /* CoffeeSense NFC (the helper section) */
 static int pg_feat(int pg){ return pg>=PG_GRIND&&pg<=PG_STEAM; }
-static int pg_list(int pg){ return pg>=PG_GRIND&&pg<=PG_SYS; }
+static int pg_list(int pg){ return (pg>=PG_GRIND&&pg<=PG_SYS)||pg==PG_PRESETS||pg==PG_PDET||pg==PG_PICK; }
 static int tier_of_page(int pg){ return pg-PG_T0; }
+static int pe_i(void); static int pdet_rows(const NfcCard*c,Row*r); static int pick_rows(Row*r);
 static int rows_get(int pg,Row*r){
     int n=0;
     if(pg_feat(pg)){ for(const signed char*p=FEAT_ROWS[pg-PG_GRIND];*p!=-1;p++){
@@ -4856,6 +5149,14 @@ static int rows_get(int pg,Row*r){
         r[n].kind=RK_CLEAN; r[n++].a=0;                /* issue #25: the back-flush cleaning cycle — last, for the same reason */
         r[n].kind=RK_REMOTE; r[n++].a=0;               /* remote access (telnet) — last, for the same reason */
     }
+    else if(pg==PG_PRESETS){                           /* the bean library, the most recently used first */
+        signed char ord[LIB_MAX]; int m=0; for(int i=0;i<lib.n&&i<LIB_MAX;i++) ord[m++]=(signed char)i;
+        for(int i=1;i<m;i++){ signed char x=ord[i]; int j=i; while(j>0&&lib.b[(int)ord[j-1]].used<lib.b[(int)x].used){ ord[j]=ord[j-1]; j--; } ord[j]=x; }
+        for(int i=0;i<m&&n<ROW_MAX;i++){ r[n].kind=RK_BEAN; r[n++].a=ord[i]; }
+        r[n].kind=RK_NEW; r[n++].a=0;                  /* + NEW, last (presets-spec §7.2) */
+    }
+    else if(pg==PG_PDET){ int i=pe_i(); if(i>=0) n=pdet_rows(&lib.b[i].c,r); }
+    else if(pg==PG_PICK) n=pick_rows(r);
     return n;
 }
 #if defined(MERAKIPLUS_PREVIEW)||defined(SIM_RT)      /* test hooks only: the product code walks rows_get() */
@@ -4876,7 +5177,8 @@ static int page_rows(int pg){ Row r[ROW_MAX]; return rows_get(pg,r); }
 static int row_y0(int pg,int k){ (void)pg; return LIST_Y0+k*ROW_P; }   /* content coordinate (before scroll) */
 /* where a page's close chevron leads: DIAGNOSTICS back to where it was opened from (SYSTEM, or HOME via the error hint), the rest to HOME */
 static int diag_from=PG_SYS;
-static int page_parent(int pg){ return pg==PG_DIAG?diag_from:PG_HOME; }
+static int pr_from=PG_HOME;                      /* PRESETS: back to HOME or SYSTEM, where it was opened from */
+static int page_parent(int pg){ return pg==PG_DIAG?diag_from:(pg==PG_PRESETS?pr_from:(pg==PG_PCARD?PG_PRESETS:(pg==PG_PDET?PG_PCARD:(pg==PG_PICK?PG_PDET:PG_HOME)))); }   /* a preset's card, its details, a pick list: back one step each */
 #define DG_Y0 94
 #define DG_P 42
 /* DIAGNOSE is grouped: STATUS (link, phase, error codes, awake, net, version, boot push) at the top; then BOOT · SLOT · SWITCHER, NET,
@@ -5099,9 +5401,12 @@ static void go_page(int np,int dir,ms_t now){
 static void fade_to(ms_t now,int dur){ tr.type=TR_FADE; tr.t0=now; tr.dur=dur; tr.dir=0; }
 /* v6.17: sheets. nav_open() brings a page in (page_way), nav_back() takes it back to its parent. SYSTEM always opens with its sections
  * closed and at the top; DIAGNOSTICS remembers where it was opened from. */
+static int pe_page(int pg);
 static void nav_open(int np,ms_t now){
     if(np==page||ui_moving()) return;
     if(np==PG_DIAG) diag_from=(page==PG_SYS)?PG_SYS:PG_HOME;
+    if(np==PG_PRESETS&&!pe_page(page)){ pr_from=(page==PG_SYS)?PG_SYS:PG_HOME; scroll[PG_PRESETS]=0; }
+    if(np==PG_PDET&&page==PG_PCARD) scroll[PG_PDET]=0;
     if(np==PG_SYS&&page==PG_HOME){ sec_open=-1; scroll[PG_SYS]=0; }
     if(pg_feat(np)) scroll[np]=0;
     go_page(np,1,now);
@@ -5127,7 +5432,7 @@ static void detail_close(ms_t now){
 /* ---- system actions (BOOT UI, SWITCH TO ORIGINAL NOW, exit reminder) ---- */
 static int upd_lock_tx(int install);
 static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);
-static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r);
+static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r); static int presets_pill(Rect*r);
 static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : 0)))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
@@ -5567,6 +5872,58 @@ static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PIL
     return i==0?R(CX-STOP_GAP/2-STOP_PILL2_W,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(CX+STOP_GAP/2,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
 static int stop_font(int n){ return n>1?F_XS:F_S; }
 static int diag_hint(int ph){ return ph==PH_ERROR||ph==PH_OFFLINE; }      /* HOME's hint line points to DIAGNOSTICS -> it is a tap target */
+/* ---- the preset editor's state (the code is after the tag card: presets-spec §7.3–§7.5) ---- */
+enum { PF_TYPE=0, PF_O1, PF_O2, PF_O3, PF_EL, PF_PR, PF_RL, PF_F1, PF_F2, PF_F3, PF_BGN, NPF };
+enum { PN_DOSE=0, PN_YIELD, PN_TEMP, PN_GRIND, PN_EL, NPN };
+#define PE_NAME_MAX 24
+#define PE_LIST_MAX 16
+static struct { char id[12]; int kb_pending; } pe;
+static struct { int f; } pk;
+enum { KB_BS=29, KB_MODE=30, KB_SP=31, KB_DONE=32, KB_N=33 };
+#define KB_Y0 212
+#define KB_RP 52
+#define KB_KH 44
+#define KB_REP0 450
+#define KB_REP 80
+static struct { int f, sel, num, ret; ms_t t_full; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;
+static struct { int f, v, v0; } pn;
+static struct { int del; ms_t t0; } pm;
+enum { WV_WAIT=0, WV_VERIFY, WV_WRITING, WV_MOVED, WV_DONE, WV_UNDOING, WV_UNDONE, WV_ERR, WV_REFUSED, WV_SAME };
+__attribute__((unused)) static const char*const WV_KEY[]={"wait","verify","writing","moved","done","undoing","undone","err","refused","same"};
+#define WV_IDLE_MS 60000          /* no tag (or nothing to do) this long: the view closes */
+#define WV_VERIFY_MS 20000        /* the confirmation of a replace lapses */
+#define WV_HOLD_MS 1500           /* HOLD · REPLACE */
+static struct { int st, n, of, sent, repl, why, had, tgt; ms_t t0; char id[12], uid[24], pid[12], npid[12], err[12], kind[8], howner[12]; LibTag hline; NfcCard tc; } wv;
+/* the preset card (PG_PCARD): the chevron · tag line · NAME · ROASTER · the details (2 lines) · DOSE YIELD TEMP GRIND · tag space ·
+ * WRITE TAG | APPLY · MORE · footer */
+#define PC_TAG_Y 52
+#define PC_NAME_Y 72
+#define PC_ROAST_Y 108
+#define PC_DET_Y 130
+#define PC_TILE_Y 170
+#define PC_TILE_H 58
+#define PC_SPACE_Y 238
+#define PC_BTN_Y 270
+#define PC_MORE_Y 330
+#define PC_FOOT_Y 386
+#define PM_X0 80
+#define PM_W 320
+#define PM_Y0 124
+#define PM_P 66
+#define PM_H 58
+static Rect pc_tile_r(int k){ return R(63+90*k,PC_TILE_Y,84,PC_TILE_H); }   /* 63..417: inside the circle at this height */
+static int pcard_hit(int x,int y){
+    if(in_r(x,y,CX-80,6,160,44)) return T_BACK;
+    if(in_r(x,y,70,PC_NAME_Y-6,340,36)) return T_PNAME;
+    if(in_r(x,y,90,PC_ROAST_Y-6,300,24)) return T_PROAST;
+    if(in_r(x,y,70,PC_DET_Y-6,340,44)) return T_PDET;
+    for(int k=0;k<4;k++){ Rect r=pc_tile_r(k); if(in_r(x,y,r.x0-3,r.y0,r.x1-r.x0+6,r.y1-r.y0+4)) return T_PT0+k; }
+    if(in_r(x,y,100,PC_BTN_Y-6,136,60)) return T_PWRITE;
+    if(in_r(x,y,244,PC_BTN_Y-6,136,60)) return T_PAPPLY;
+    if(in_r(x,y,150,PC_MORE_Y-6,180,50)) return T_PMORE;
+    return T_NONE;
+}
+static int kb_hit(int x,int y); static int wv_btns(const char**l,const char**r,int*rt);
 static int hit_test(int x,int y,ms_t now){
     if(view==V_SPLASH||view==V_BYE||view==V_OFF||ui_moving()) return T_NONE;
     if((view==V_SYS||view==V_DETAIL)&&in_r(x,y,BACK_X0,BACK_Y0,BACK_W,BACK_H)) return T_BACK;   /* close chevron at the top */
@@ -5575,7 +5932,12 @@ static int hit_test(int x,int y,ms_t now){
         if(xsel==X_UPDI&&upd_nnotes()>4&&in_r(x,y,60,124,360,100)) return T_LOG;       /* v6.27: "+N MORE · CHANGELOG" */
         if(xsel==X_CLEAN){ int one=sys_one(); Rect r=stop_hit(one?1:2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_CANCEL;   /* the action dock, as on HOME */
             if(!one){ r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_SAVE; } return T_NONE; }
+        if(xsel==X_KBD) return kb_hit(x,y);
+        if(xsel==X_PMORE){ for(int k=0;k<3;k++) if(in_r(x,y,PM_X0,PM_Y0+k*PM_P,PM_W,PM_H)) return T_PM0+k; return T_NONE; }
+        if(xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
+            if(nb==1){ if(in_r(x,y,170,284,140,64)) return rt; } else { if(in_r(x,y,100,284,136,64)) return T_ALT; if(in_r(x,y,244,284,136,64)) return T_SAVE; } return T_NONE; }
         if(sys_one()){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }
+        if(xsel==X_PNUM){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
         if(xsel==X_BOOTUI){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
         if(xsel==X_DATE){ for(int k=0;k<3;k++) if(in_r(x,y,WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208)) return T_WH0+k; if(in_r(x,y,CX-132,346,130,54)) return T_ALT; if(in_r(x,y,CX+2,346,130,54)) return T_SAVE; return T_NONE; }
         if(xsel==X_TAG&&card_grind()){ if(in_r(x,y,CX-132,BC_DY-5,264,44)) return T_DATE; if(in_r(x,y,CX-132,BC_BY-3,130,52)) return T_ALT; if(in_r(x,y,CX+2,BC_BY-3,130,52)) return T_SAVE; return T_NONE; }   /* ROAST DATE · CLEAR | DONE */
@@ -5599,12 +5961,14 @@ static int hit_test(int x,int y,ms_t now){
         else if(sn){ for(int i=0;i<sn;i++){ Rect r=stop_hit(sn,i); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return i?T_STOPS:T_STOP; } }   /* STOP for grind/brew/water + latched steam */
         else if(!phase_active(p)) for(int i=0;i<4;i++) if(in_c(x,y,ACT_X[i],ACT_Y,30)) return T_ACT0+i;
         { Rect b; if(bean_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return x>=b.x1-42?T_BEANX:T_BEAN; }
+        { Rect b; if(presets_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return T_PRESETS; }
         if(pinfo_hit(x,y)) return T_PINFO;
         if(diag_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_DIAG;   /* "TAP FOR DETAILS" (error / offline) */
         if(clean_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_CLEANH;   /* issue #25: "CLEANING IS DUE · TAP" */
         if(!sn&&in_r(x,y,PULL_X0,PULL_Y0,PULL_W,PULL_H)) return T_PULL;          /* SYSTEM's handle (v6.11-v6.27: the gear at the bottom); not while the dock holds the buttons */
         return T_NONE;
     }
+    if(page==PG_PCARD) return pcard_hit(x,y);
     if(in_r(x,y,PBACK_X0,PBACK_Y0,PBACK_W,PBACK_H)) return T_BACK;              /* v6.17: every page but HOME closes with its header chevron */
     if(page==PG_SYS&&in_r(x,y,GRAB_X0,GRAB_Y0,GRAB_W,H-GRAB_Y0)) return T_BACK;   /* … SYSTEM also with its handle at the bottom */
     if(pg_list(page)){
@@ -5639,6 +6003,9 @@ static void stop_step(ms_t now){
     if(now-stp.t_req>=STOP_CONFIRM_MS){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_UNCONF),C_WARN,now); }
 }
 static void log_open(ms_t now); static void log_enter(int from,int anim,ms_t now);
+static void kb_open(int f,int sel,int ret,ms_t now); static void kb_key(int k,ms_t now); static int kb_is_key(int t); static void wv_open(ms_t now); static void wv_close(ms_t now); static void wv_undo(ms_t now);
+static void pe_apply(ms_t now); static void pm_open(ms_t now); static void pm_tap(int t,ms_t now); static void pn_open(int f,ms_t now); static void pn_save(ms_t now); static void pe_new(ms_t now);
+static void pdet_tap(int f,ms_t now); static void pick_tap(int a,ms_t now);
 static void activate(int t,ms_t now){
     if(t==T_STOP||t==T_STOPS){ int sk[2]; stop_btns(now,sk); int k=sk[t==T_STOPS]; if(k!=ACT_NONE) stop_request(k,now); return; }   /* v6.13 */
     if(t>=T_ACT0&&t<=T_ACT3){ nav_open(PG_GRIND+(t-T_ACT0),now); return; }          /* v6.17: a TAP opens the feature's page (v6.6-v6.16: only a toast "HOLD THE BUTTON TO START"); the HOLD still starts */
@@ -5647,11 +6014,24 @@ static void activate(int t,ms_t now){
     if(t==T_PULL){ nav_open(PG_SYS,now); return; }                                   /* v6.11; v6.17: -> SYSTEM */
     if(t==T_BEAN){ tag_view_stored(now); return; }
     if(t==T_BEANX){ bean_exit(now); return; }
+    if(t==T_PRESETS){ nav_open(PG_PRESETS,now); return; }                            /* HOME's dim PRESETS pill */
     if(t==T_SRX){ sr_dismiss(now); return; }                                         /* issue #15: dismiss the result -> the live HOME */
     if(t==T_DIAG){ nav_open(PG_DIAG,now); return; }
     if(t==T_CLEANH){ clean_open(now); return; }                                      /* issue #25: the reminder on HOME -> the cleaning view (it closes back to HOME) */
     if(t==T_LOG){ log_open(now); return; }                                           /* SYSTEM › UPDATES › CHANGELOG */
     if(t==T_BACK&&view==V_MAIN){ nav_back(now); return; }                            /* a page's header chevron */
+    if(t>=T_PNAME&&t<=T_PMORE){ switch(t){                                           /* the preset card: every line and number is a tap target */
+        case T_PNAME: kb_open(CT_N1,0,PG_PCARD,now); break; case T_PROAST: kb_open(CT_N2,0,PG_PCARD,now); break;
+        case T_PDET: nav_open(PG_PDET,now); break; case T_PWRITE: wv_open(now); break; case T_PAPPLY: pe_apply(now); break; case T_PMORE: pm_open(now); break;
+        default: pn_open(PN_DOSE+(t-T_PT0),now); } return; }
+    if(t>=T_PM0&&t<=T_PM2){ pm_tap(t,now); return; }
+    if(kb_is_key(t)){ kb_key(t-T_KEY0,now); return; }
+    if(view==V_SYS&&xsel==X_PWRITE){                                                 /* the write view: its buttons depend on the state */
+        if(t==T_BACK||t==T_CANCEL||t==T_SAVE) wv_close(now);                         /* CANCEL / KEEP TAG / DONE */
+        else if(t==T_ALT&&wv.st==WV_DONE) wv_undo(now);
+        else if(t==T_ALT&&wv.st==WV_VERIFY) toast_show(TR(TX_PW_HOLDHINT),C_TXT,now);   /* a tap does nothing — the hold does (ui_update) */
+        return; }
+    if(view==V_SYS&&xsel==X_PNUM&&t==T_SAVE){ pn_save(now); return; }
     if(view==V_SYS&&xsel==X_CLEAN&&(t==T_BACK||t==T_CANCEL)){ if(t==T_BACK) clean_close(now); else clean_cancel(now); return; }   /* issue #25: the chevron always leaves (and disarms); the button is BACK / CANCEL / STOP / CLOSE */
     if(t==T_BACK) t=T_CANCEL;                                                        /* chevron = CANCEL/BACK */
     if(t==T_GRAPH){ cd.raw=!cd.raw; hf.ok=0; return; }          /* display only — no config, no frames, forgotten on restart */
@@ -5668,6 +6048,11 @@ static void activate(int t,ms_t now){
         if(r[k].kind==RK_SET) detail_open(r[k].a,now);
         else if(r[k].kind==RK_SEC) sec_toggle(r[k].a);
         else if(r[k].kind==RK_X&&r[k].a==X_TAG) tag_view_stored(now);   /* CoffeeSense NFC: SYSTEM > NFC TAGS > BEAN CARD */
+        else if(r[k].kind==RK_X&&r[k].a==X_PRESET) nav_open(PG_PRESETS,now);   /* SYSTEM > COFFEESENSE > PRESETS */
+        else if(r[k].kind==RK_BEAN) lib_open(r[k].a,now);               /* PRESETS: the entry's card */
+        else if(r[k].kind==RK_NEW) pe_new(now);                         /* PRESETS: + NEW (from the current settings) */
+        else if(r[k].kind==RK_PF) pdet_tap(r[k].a,now);                 /* a preset's detail: its pick list / the elevation */
+        else if(r[k].kind==RK_OPT) pick_tap(r[k].a,now);                /* a choice */
         else if(r[k].kind==RK_X) sys_open(r[k].a,now);                 /* system action (SYSTEM > STOCK UI) */
         else if(r[k].kind==RK_UPD) sys_open(X_UPD,now);                /* SYSTEM > UPDATES */
         else if(r[k].kind==RK_CLEAN) clean_open(now);                  /* issue #25: SYSTEM > CLEANING */
@@ -6283,10 +6668,45 @@ static void tag_confirm(ms_t now){                 /* the card's APPLY (ask firs
     else if(tagl.on) tag_apply_begin(NULL,1,now);
     else { tcv.mode=CV_NONE; static_dirty=1; }
 }
+/* ---- PRESETS (presets-spec §7.2–7.3): the list rows, the card, APPLY, DELETE ---- */
+/* the active recipe IS this entry: the layer came from it (by id) and still holds its content */
+static int lib_is_active(int i){ return i>=0&&i<lib.n&&tagl.on&&!strcmp(tagl.card.lib,lib.b[i].id)&&lib_key(&tagl.card)==lib.b[i].k; }
+static uint32_t lib_row_text(int i,char*nm,size_t nn,char*sb,size_t sn,char*rc,size_t rn,char*st,size_t stn){
+    const Bean*b=&lib.b[i]; const NfcCard*c=&b->c; char d[16]="-";
+    tag_fold(c->t[CT_N1],nm,nn); if(!nm[0]) snprintf(nm,nn,"%s","?");
+    tag_fold(c->t[CT_N2],sb,sn); if(!sb[0]) snprintf(sb,sn,"%s",TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED)));
+    if(c->pw>=0) snprintf(d,sizeof d,"%d.%d",c->pw/10,c->pw%10);
+    if(c->bw>=0&&c->bt>=0) snprintf(rc,rn,TR(TX_PR_RECIPE),d,c->bw,c->bt);
+    else if(c->pw>=0) snprintf(rc,rn,"%s %s",d,TR(TX_U_G)); else rc[0]=0;
+    if(lib_is_active(i)){ snprintf(st,stn,"%s",TR(TX_PR_ACTIVE)); return C_OK; }
+    snprintf(st,stn,"%s",TR(b->nt?TX_PR_ONTAG:(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED)))); return C_TXT3;
+}
+/* the card's first footer line: where the entry came from, and the tag that carries it */
+static void lib_src_line(int i,char*o,size_t n){
+    if(i<0){ o[0]=0; return; }
+    const Bean*b=&lib.b[i]; const char*s=TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED));
+    if(b->nt) snprintf(o,n,TR(TX_PR_FTAG),s,b->tg[0].uid); else snprintf(o,n,"%s",s);
+}
+static void lib_card(int i,NfcCard*c){
+    *c=lib.b[i].c; c->valid=1; snprintf(c->lib,sizeof c->lib,"%s",lib.b[i].id);
+    if(lib.b[i].nt){ snprintf(c->uid,sizeof c->uid,"%s",lib.b[i].tg[0].uid); snprintf(c->pid,sizeof c->pid,"%s",lib.b[i].tg[0].pid); } else c->uid[0]=c->pid[0]=0;
+}
 static int nfc_num(const JKV*kv,int n,const char*key){
     const JKV*e=js_get(kv,n,key); if(!e||e->t!='n'||e->vl<1||e->vl>7) return -1;
     char b[8]; memcpy(b,e->v,e->vl); b[e->vl]=0; char*z; long v=strtol(b,&z,10); return (*z||v<0)?-1:(int)v;
 }
+/* a decoded CoffeeSense event (`tag` or `target`): its card; 0 = no usable payload */
+static int nfc_card(const JKV*kv,int n,NfcCard*c){
+    char pid[16]="", uid[24]=""; js_str(kv,n,"pid",pid,sizeof pid); js_str(kv,n,"uid",uid,sizeof uid);
+    const JKV*o=js_get(kv,n,"cs"); JKV ck[24]; int cn=o&&o->t=='o'?js_parse(o->v,ck,24):-1;
+    card_clear(c); if(cn<0||!tag_hex8(pid)) return 0;
+    c->valid=1; snprintf(c->pid,sizeof c->pid,"%s",pid); snprintf(c->uid,sizeof c->uid,"%s",uid);
+    c->gs=nfc_num(ck,cn,"gs"); c->pw=nfc_num(ck,cn,"pw"); c->bt=nfc_num(ck,cn,"bt"); c->bw=nfc_num(ck,cn,"bw");
+    for(int k=0;k<NCT;k++){ char t[300]; js_str(ck,cn,CT_KEY[k],t,sizeof t); card_text(c->t[k],t); }
+    { int d=nfc_num(kv,n,"rd"); if(d>0) c->rd=d; }                 /* the tag's own roast date record */
+    return 1;
+}
+static int pe_view(void); static int bgn_ok(const char*s);
 static void nfc_tag(const JKV*kv,int n,ms_t now){
     char kind[12]="", err[12]="", pid[16]="", uid[24]=""; js_str(kv,n,"kind",kind,sizeof kind); js_str(kv,n,"err",err,sizeof err);
     js_str(kv,n,"pid",pid,sizeof pid); js_str(kv,n,"uid",uid,sizeof uid);
@@ -6296,24 +6716,23 @@ static void nfc_tag(const JKV*kv,int n,ms_t now){
         nfc.n_err++; snprintf(nfc.last,sizeof nfc.last,"%s",!strcmp(kind,"classic")&&err[0]?err:"other");
         toast_show(TR(!strcmp(kind,"classic")?(!strcmp(err,"nokey")?TX_TAG_NOKEY:TX_TAG_UNREADABLE):TX_TAG_UNSUPPORTED),C_WARN,now); return;
     }
-    const JKV*o=js_get(kv,n,"cs"); JKV ck[24]; int cn=o&&o->t=='o'?js_parse(o->v,ck,24):-1;
-    if(cn<0||!tag_hex8(pid)){ nfc.n_bad++; nfc.n_err++; snprintf(nfc.last,sizeof nfc.last,"decode"); toast_show(TR(TX_TAG_UNREADABLE),C_WARN,now); return; }
-    NfcCard c; card_clear(&c); c.valid=1; snprintf(c.pid,sizeof c.pid,"%s",pid); snprintf(c.uid,sizeof c.uid,"%s",uid);
-    c.gs=nfc_num(ck,cn,"gs"); c.pw=nfc_num(ck,cn,"pw"); c.bt=nfc_num(ck,cn,"bt"); c.bw=nfc_num(ck,cn,"bw");
-    for(int k=0;k<NCT;k++){ char t[300]; js_str(ck,cn,CT_KEY[k],t,sizeof t); card_text(c.t[k],t); }
+    NfcCard c; if(!nfc_card(kv,n,&c)){ nfc.n_bad++; nfc.n_err++; snprintf(nfc.last,sizeof nfc.last,"decode"); toast_show(TR(TX_TAG_UNREADABLE),C_WARN,now); return; }
     nfc.n_cs++; snprintf(nfc.last,sizeof nfc.last,"cs"); if(!strcmp(nfc.keyst,"found")) snprintf(nfc.keyst,sizeof nfc.keyst,"confirmed");
-    { int d=nfc_num(kv,n,"rd"); if(d>0) c.rd=d; }                 /* the tag's own roast date record */
     if(tagl.on&&!strcmp(pid,tagl.src)&&!strcmp(uid,tagl.card.uid)&&(rdw.on||(view==V_SYS&&xsel==X_DATE))) return;   /* this bean's tag while its date is set / saved: the helper writes it, nothing to apply */
     int rest=nfc_num(kv,n,"rest")==1;                             /* the helper found it at its first poll: resting at start, not a tap */
     if(!strcmp(pid,nfc.last_pid)&&now-nfc.t_pid<NFC_DEDUP_MS){ nfc.t_pid=now; return; }   /* field-edge flapping: the same payload again */
     snprintf(nfc.last_pid,sizeof nfc.last_pid,"%s",pid); nfc.t_pid=now;
-    if(rest&&tagl.on&&!strcmp(pid,tagl.src)){ if(c.rd>0) tagl.card.rd=c.rd; return; }             /* a tag resting at start that IS the stored recipe: nothing to do (§5.7) */
+    if(rest&&tagl.on&&!strcmp(pid,tagl.src)){ if(c.rd>0) tagl.card.rd=c.rd; return; }             /* a tag resting at start that IS the stored recipe: nothing to do (§5.7) — not even a library write */
+    { int li=lib_collect(&c); if(li>=0&&lib.b[li].k==lib_key(&c)) snprintf(c.lib,sizeof c.lib,"%s",lib.b[li].id);   /* every decoded tag is kept in the library (presets-spec §4.1) */
+      if(li==-2) toast_show(TR(TX_PR_LIBFULL),C_WARN,now); static_dirty=1; }
+    if(pe_view()) return;                                          /* a preset is being edited / written: the tap is kept in PRESETS, nothing replaces the view */
     idle_kick(now);
     if(!tag_ok(&c,0)&&!tag_ok(&c,1)&&!tag_ok(&c,2)){ tag_view(CV_INFO,&c,now); return; }   /* the card says why (note + footer) */
     if(nfcc.mode==NFM_ASK){ tag_view(CV_ASK,&c,now); return; }
     const char*g=tag_guard(now); if(g){ nfc.n_busy++; toast_show(g,C_WARN,now); return; }
     tag_apply_begin(&c,0,now);
 }
+static void wv_wr(const JKV*kv,int n,ms_t now); static void wv_target(const JKV*kv,int n,ms_t now); static void pe_step(ms_t now);
 static void nfc_line(const char*l,ms_t now){
     JKV kv[16]; int n=js_parse(l,kv,16); char ev[12]="", t[16];
     nfc.n_line++;
@@ -6326,7 +6745,8 @@ static void nfc_line(const char*l,ms_t now){
     else if(!strcmp(ev,"busy")) nfc.st=NST_BUSY;
     else if(!strcmp(ev,"gone")){}
     else if(!strcmp(ev,"tag")) nfc_tag(kv,n,now);
-    else if(!strcmp(ev,"wr")) rdw_end(nfc_num(kv,n,"ok")==1,now);
+    else if(!strcmp(ev,"wr")){ if(js_get(kv,n,"op")) wv_wr(kv,n,now); else rdw_end(nfc_num(kv,n,"ok")==1,now); }   /* a recipe write / undo has "op"; the roast date record has none */
+    else if(!strcmp(ev,"target")) wv_target(kv,n,now);
     else if(!strcmp(ev,"diag")){
         if(js_str(kv,n,"keyst",t,sizeof t)&&(!strcmp(t,"found")||!strcmp(t,"confirmed")||!strcmp(t,"none"))) snprintf(nfc.keyst,sizeof nfc.keyst,"%s",t);
         nfc.d_polls=nfc_num(kv,n,"polls"); nfc.d_reads=nfc_num(kv,n,"reads"); nfc.d_errs=nfc_num(kv,n,"errs");
@@ -6334,7 +6754,7 @@ static void nfc_line(const char*l,ms_t now){
     else nfc.n_bad++;
 }
 static int nfc_want_poll(ms_t now){
-    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&xsel==X_CLEAN);   /* a tag must not replace the cleaning view */
+    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE));   /* a tag must not replace the cleaning view */
 }
 static void nfc_step(ms_t now){
     if(nfc.pid>0){                                                 /* reap (the helper ends itself) */
@@ -6365,7 +6785,8 @@ static void nfc_step(ms_t now){
     if(rdw.on&&(now-rdw.t0>=RDW_MS||nfc.fd<0)) rdw_end(0,now);
     if(view==V_SYS&&((xsel==X_DATE&&!tagl.on)||((xsel==X_DATE||(xsel==X_TAG&&card_grind()))&&phase_active(phase_raw(now))))) sys_close(now);   /* an activity takes HOME; a cleared bean has no date */
     if(view==V_SYS&&xsel==X_TAG&&card_grind()&&(card_off(now)||rdw.on||tch.down)) tcv.t0=now;   /* the 8 s run only while there is nothing left to do: the dial in range, no date waiting for the tag */
-    if(view==V_SYS&&xsel==X_TAG&&(tcv.mode==CV_APPLIED||tcv.mode==CV_INFO)&&!tagap.active&&now-tcv.t0>=NFC_CARD_MS) sys_close(now);   /* the card after a tap closes by itself */
+    if(view==V_SYS&&xsel==X_TAG&&(tcv.mode==CV_APPLIED||tcv.mode==CV_INFO)&&!tagap.active&&now-tcv.t0>=NFC_CARD_MS) sys_close(now);
+    pe_step(now);
 }
 /* card texts (shared w/ the selftest and the SIM state) */
 static const short TAG_PR[8]={TX_NONE,TX_TAG_PR1,TX_TAG_PR2,TX_TAG_PR3,TX_TAG_PR4,TX_TAG_PR5,TX_NONE,TX_TAG_PR7};   /* code 6 ("Wet-Panting" in the generators) has no agreed meaning: not shown (R7) */
@@ -6403,6 +6824,439 @@ static uint32_t tag_note(char*o,size_t n,const NfcCard*c){
     if(card_grind()&&c==&tcv.c){ o[0]=0; return C_TXT3; }                     /* the ruler says it */
     if(c->gs>=0){ snprintf(o,n,TR(TX_TAG_GRINDER),c->gs); return C_TXT2; }
     snprintf(o,n,"%s",TR(TX_TAG_NOGRIND)); return C_TXT3;
+}
+/* ================= the preset editor (presets-spec §7.3–§7.5) =================
+ * A preset opens as its own page (PG_PCARD): the card IS the editor. Every line and number is a tap target; a change is saved to the
+ * library as soon as it is confirmed (DONE on the keyboard, SAVE on a number, a choice in a pick list) — there is no separate edit mode
+ * and nothing to lose by going back. The details (type, origins, elevation, process, roast, flavours, picture) are a list page
+ * (PG_PDET) with a pick list per detail (PG_PICK). The views over the card: X_KBD (text), X_PNUM (a number), X_PMORE (update / copy /
+ * delete), X_PWRITE (writing the preset to a tag, §6). The open preset is named by its id (pe.id): indices move when entries go. */
+static const short PF_TX[NPF]={TX_PF_TYPE,TX_PF_O1,TX_PF_O2,TX_PF_O3,TX_PF_EL,TX_PF_PR,TX_PF_RL,TX_PF_F1,TX_PF_F2,TX_PF_F3,TX_PF_BGN};
+static const signed char PF_CT[NPF]={CT_CT,CT_O1,CT_O2,CT_O3,CT_EL,CT_PR,CT_RL,CT_F1,CT_F2,CT_F3,CT_BGN};
+/* the ranges a written recipe must satisfy (presets-spec §6.1): what Meraki+ applies AND what the writer application offers */
+static const struct { short lo, hi, step, def, tx; } PNR[NPN]={{100,300,1,180,TX_PR_T_DOSE},{10,99,1,36,TX_PR_T_YIELD},{85,96,1,93,TX_PR_T_TEMP},{1,30,1,12,TX_PR_T_GRIND},{0,4000,50,0,TX_PF_EL}};
+static int pe_i(void){ return pe.id[0]?lib_find_id(pe.id):-1; }
+static Bean* pe_b(void){ int i=pe_i(); return i<0?NULL:&lib.b[i]; }
+static int pe_page(int pg){ return pg==PG_PCARD||pg==PG_PDET||pg==PG_PICK; }
+static int pe_view(void){ return view==V_SYS&&(xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE); }
+static int ct_single(const NfcCard*c){ return strcmp(c->t[CT_CT],"0")!=0; }        /* anything but a blend has one origin, an elevation and a process */
+static int pn_get(const NfcCard*c,int f){ return f==PN_DOSE?c->pw:(f==PN_YIELD?c->bw:(f==PN_TEMP?c->bt:(f==PN_GRIND?c->gs:(c->t[CT_EL][0]?atoi(c->t[CT_EL]):0)))); }
+static void pn_put(NfcCard*c,int f,int v){
+    if(f==PN_DOSE) c->pw=v; else if(f==PN_YIELD) c->bw=v; else if(f==PN_TEMP) c->bt=v; else if(f==PN_GRIND) c->gs=v;
+    else if(v<=0) c->t[CT_EL][0]=0; else snprintf(c->t[CT_EL],NFC_TXT,"%d",v);
+}
+static int pn_ok(int f,int v){ if(f==PN_EL) return v==0||(v>=100&&v<=PNR[f].hi&&v%50==0); return v>=PNR[f].lo&&v<=PNR[f].hi&&(v-PNR[f].lo)%PNR[f].step==0; }
+static void pn_fmt(int f,int v,char*o,size_t n){
+    if(v<0){ snprintf(o,n,"-"); return; }
+    if(f==PN_DOSE) snprintf(o,n,"%d.%d %s",v/10,v%10,TR(TX_U_G)); else if(f==PN_YIELD) snprintf(o,n,"%d %s",v,TR(TX_U_G));
+    else if(f==PN_TEMP) snprintf(o,n,"%d\xC2\xB0",v); else if(f==PN_GRIND) snprintf(o,n,"%d",v);
+    else if(v>0) snprintf(o,n,TR(TX_TAG_ELEV),v); else snprintf(o,n,"%s",TR(TX_PK_NONE));
+}
+/* the pick lists' data: producing countries (A–Z by the shown name) and the stock picture catalogue (one flavour per picture, grouped
+ * like the flavour wheel: floral, fruity, fermented, roasted, spices, nutty & cocoa, sweet). The texts go onto the tag as shown. */
+#define NORI 30
+static const char*const ORI[NORI][2]={
+ {"BOLIVIA","BOLIVIA"},{"BRAZIL","BRASILIEN"},{"BURUNDI","BURUNDI"},{"CHINA","KINA"},{"COLOMBIA","COLOMBIA"},{"CONGO","CONGO"},
+ {"COSTA RICA","COSTA RICA"},{"ECUADOR","ECUADOR"},{"EL SALVADOR","EL SALVADOR"},{"ETHIOPIA","ETIOPIEN"},{"GUATEMALA","GUATEMALA"},
+ {"HAWAII","HAWAII"},{"HONDURAS","HONDURAS"},{"INDIA","INDIEN"},{"INDONESIA","INDONESIEN"},{"JAMAICA","JAMAICA"},{"KENYA","KENYA"},
+ {"LAOS","LAOS"},{"MEXICO","MEXICO"},{"MYANMAR","MYANMAR"},{"NICARAGUA","NICARAGUA"},{"PANAMA","PANAMA"},{"PAPUA NEW GUINEA","PAPUA NY GUINEA"},
+ {"PERU","PERU"},{"RWANDA","RWANDA"},{"TANZANIA","TANZANIA"},{"THAILAND","THAILAND"},{"UGANDA","UGANDA"},{"VIETNAM","VIETNAM"},{"YEMEN","YEMEN"} };
+#define NFLV 47
+static const struct { const char*code,*en,*da; } FLV[NFLV]={
+ {"1.1","BLACK TEA","SORT TE"},{"1.1.1","CHAMOMILE","KAMILLE"},{"1.1.2","ROSE","ROSE"},{"1.1.3","JASMINE","JASMIN"},
+ {"2.1.1","BLACKBERRY","BROMBÆR"},{"2.1.2","RASPBERRY","HINDBÆR"},{"2.1.3","BLUEBERRY","BLÅBÆR"},{"2.1.4","STRAWBERRY","JORDBÆR"},
+ {"2.2.1","RAISIN","ROSIN"},{"2.2.2","PRUNE","SVESKE"},{"2.3.1","COCONUT","KOKOS"},{"2.3.2","CHERRY","KIRSEBÆR"},{"2.3.3","POMEGRANATE","GRANATÆBLE"},
+ {"2.3.4","PINEAPPLE","ANANAS"},{"2.3.5","GRAPE","DRUE"},{"2.3.6","APPLE","ÆBLE"},{"2.3.7","PEACH","FERSKEN"},{"2.3.8","PEAR","PÆRE"},
+ {"2.4.1","GRAPEFRUIT","GRAPEFRUGT"},{"2.4.2","ORANGE","APPELSIN"},{"2.4.3","LEMON","CITRON"},{"2.4.4","LIME","LIME"},
+ {"3.2.1","WINE","VIN"},{"3.2.2","WHISKEY","WHISKY"},{"6.1","PIPE TOBACCO","PIBETOBAK"},{"6.2","TOBACCO","TOBAK"},{"6.3.3","SMOKY","RØGET"},{"6.4.2","MALT","MALT"},
+ {"7.1","PUNGENT","SKARP"},{"7.2","PEPPER","PEBER"},{"7.3.1","ANISE","ANIS"},{"7.3.2","NUTMEG","MUSKATNØD"},{"7.3.3","CINNAMON","KANEL"},{"7.3.4","CLOVE","NELLIKE"},
+ {"8.1.1","PEANUT","JORDNØD"},{"8.1.2","HAZELNUT","HASSELNØD"},{"8.1.3","ALMOND","MANDEL"},{"8.2","COCOA","KAKAO"},{"8.2.1","CHOCOLATE","CHOKOLADE"},{"8.2.2","DARK CHOCOLATE","MØRK CHOKOLADE"},
+ {"9.1","BROWN SUGAR","BRUN FARIN"},{"9.1.1","MOLASSES","MELASSE"},{"9.1.2","MAPLE SYRUP","AHORNSIRUP"},{"9.1.3","CARAMEL","KARAMEL"},{"9.1.4","HONEY","HONNING"},{"9.2","VANILLA","VANILJE"},{"9.4","SWEET","SØD"} };
+static const char* ori_name(int i){ return ORI[i][ui_lang==LANG_DA?1:0]; }
+static const char* flv_name(int i){ return ui_lang==LANG_DA?FLV[i].da:FLV[i].en; }
+static int flv_by_code(const char*code){ for(int i=0;i<NFLV;i++) if(!strcmp(FLV[i].code,code)) return i; return -1; }
+/* a text that names a list item (in either language, folded): its index, -1 = typed by hand */
+static int flv_by_text(const char*t){ char f[NFC_TXT*2]; tag_fold(t,f,sizeof f); if(!f[0]) return -1; for(int i=0;i<NFLV;i++) if(!strcmp(f,FLV[i].en)||!strcmp(f,FLV[i].da)) return i; return -1; }
+static int ori_by_text(const char*t){ char f[NFC_TXT*2]; tag_fold(t,f,sizeof f); if(!f[0]) return -1; for(int i=0;i<NORI;i++) if(!strcmp(f,ORI[i][0])||!strcmp(f,ORI[i][1])) return i; return -1; }
+static int pe_pic_ok(const char*bgn){                     /* a picture a written tag may name: one of the catalogue, or a file this machine has */
+    if(!bgn[0]) return 1; if(!bgn_ok(bgn)) return 0; if(flv_by_code(bgn)>=0) return 1;
+    char p[64]; snprintf(p,sizeof p,"/customer/imgs/nfc/%s.png",bgn); return access(rp(p),R_OK)==0;
+}
+/* why this recipe cannot be written to a tag (§6.1) — the card's footer says it in amber; NULL = it can */
+static const char* lib_wcheck(const NfcCard*c,char*o,size_t n){
+#define PW_ADD(tx_) do{ snprintf(o,n,TR(TX_PW_ADD),TR(tx_)); return o; }while(0)
+#define PW_FIX(tx_) do{ snprintf(o,n,TR(TX_PW_FIX),TR(tx_)); return o; }while(0)
+    if(!c->t[CT_N1][0]) PW_ADD(TX_PF_N1);
+    if(utf8_glyphs(c->t[CT_N1])>PE_NAME_MAX) PW_FIX(TX_PF_N1);
+    if(utf8_glyphs(c->t[CT_N2])>PE_NAME_MAX) PW_FIX(TX_PF_N2);
+    for(int f=PN_DOSE;f<=PN_GRIND;f++){ int v=pn_get(c,f); if(v<0) PW_ADD(PNR[f].tx); if(!pn_ok(f,v)) PW_FIX(PNR[f].tx); }
+    if(strcmp(c->t[CT_CT],"0")&&strcmp(c->t[CT_CT],"1")) PW_ADD(TX_PF_TYPE);
+    for(int k=CT_O1;k<=CT_F3;k++) if(utf8_glyphs(c->t[k])>PE_LIST_MAX) PW_FIX(PF_TX[k<=CT_O3?PF_O1+(k-CT_O1):PF_F1+(k-CT_F1)]);
+    if(!c->t[CT_F1][0]) PW_ADD(TX_PF_F1);
+    if(c->t[CT_EL][0]){ int v; if(!ct_single(c)||!tag_int(c->t[CT_EL],&v)||!pn_ok(PN_EL,v)) PW_FIX(TX_PF_EL); }
+    if(c->t[CT_PR][0]){ int v; if(!ct_single(c)||!tag_int(c->t[CT_PR],&v)||v<1||v>7||v==6) PW_FIX(TX_PF_PR); }
+    if(c->t[CT_RL][0]){ int v; if(!tag_int(c->t[CT_RL],&v)||v<1||v>7) PW_FIX(TX_PF_RL); }
+    if(!pe_pic_ok(c->t[CT_BGN])) PW_FIX(TX_PF_BGN);
+    if(lib_json_len(c)>TAG_JSON_MAX){ snprintf(o,n,"%s",TR(TX_PW_LONG)); return o; }
+    return NULL;
+#undef PW_ADD
+#undef PW_FIX
+}
+/* the machine's current recipe in tag units (stock arithmetic, §2.3); the grinder from the dial when it is read */
+static void pe_from_current(NfcCard*c,ms_t now){
+    c->pw=sv(S_GRINDW); c->bt=(sv(S_BREWT)+50)/10; c->bw=sv(S_BREWW)/10;
+    GSize g=gsize(now); if(g.ok&&g.g>=1) c->gs=g.g;
+}
+/* a preset changed: saved at once (lib_set_card may merge it with an equal one — the edited one stays, by id) */
+static void pe_set(const NfcCard*nc,ms_t now){
+    int i=pe_i(); if(i<0) return;
+    i=lib_set_card(i,nc); if(i<0) return;
+    int ok=lib_save(); if(!ok) toast_show(TR(TX_T_OWN_NOFILE),C_WARN,now);
+    static_dirty=1;
+}
+/* a fresh own entry with a name no other entry has; NULL = the library is full */
+static Bean* pe_add(NfcCard*c,const char*base){
+    if(lib.n>=LIB_MAX) return NULL;
+    for(int k=1;k<100;k++){
+        if(base) snprintf(c->t[CT_N1],NFC_TXT,k==1?"%s":"%s %d",base,k); else snprintf(c->t[CT_N1],NFC_TXT,TR(TX_PR_MYBEAN),k);
+        if(base&&k==1) continue;                                  /* a copy is "NAME 2" first */
+        int taken=lib_find_k(lib_key(c))>=0; char f[NFC_TXT*2],g[NFC_TXT*2]; tag_fold(c->t[CT_N1],f,sizeof f);
+        for(int i=0;i<lib.n&&!taken;i++){ tag_fold(lib.b[i].c.t[CT_N1],g,sizeof g); taken=!strcmp(f,g); }
+        if(!taken&&utf8_glyphs(c->t[CT_N1])<=PE_NAME_MAX&&lib_json_len(c)<=TAG_JSON_MAX) break;
+    }
+    return lib_add_own(c);
+}
+static void kb_open(int f,int sel,int ret,ms_t now);
+static void pe_open(int i,ms_t now){ if(i<0||i>=lib.n) return; snprintf(pe.id,sizeof pe.id,"%s",lib.b[i].id); scroll[PG_PCARD]=0; nav_open(PG_PCARD,now); }
+static void lib_open(int i,ms_t now){ pe_open(i,now); }
+/* + NEW: the machine's current recipe as a new preset ("MY BEAN n", single origin); its name is typed first */
+static void pe_new(ms_t now){
+    if(lib.n>=LIB_MAX){ toast_show(TR(TX_PR_FULLN),C_WARN,now); return; }
+    NfcCard c; card_clear(&c); c.valid=1; pe_from_current(&c,now); snprintf(c.t[CT_CT],NFC_TXT,"1");
+    Bean*b=pe_add(&c,NULL); if(!b) return;
+    lib_save(); snprintf(pe.id,sizeof pe.id,"%s",b->id); scroll[PG_PCARD]=0;
+    if(view==V_MAIN&&page==PG_PRESETS){ nav_open(PG_PCARD,now); pe.kb_pending=1; }
+    else { page=PG_PCARD; kb_open(CT_N1,1,PG_PCARD,now); }
+}
+/* MORE › MAKE A COPY: the copy is opened, its name first */
+static void pe_copy(ms_t now){
+    Bean*b=pe_b(); if(!b) return;
+    if(lib.n>=LIB_MAX){ toast_show(TR(TX_PR_FULLN),C_WARN,now); return; }
+    NfcCard c=b->c; char nm[NFC_TXT]; snprintf(nm,sizeof nm,"%s",c.t[CT_N1]);
+    while(utf8_glyphs(nm)>PE_NAME_MAX-3){ size_t l=strlen(nm); do l--; while(l>0&&((unsigned char)nm[l]&0xC0)==0x80); nm[l]=0; }
+    Bean*nb=pe_add(&c,nm[0]?nm:NULL); if(!nb) return;
+    lib_save(); snprintf(pe.id,sizeof pe.id,"%s",nb->id); page=PG_PCARD; kb_open(CT_N1,0,PG_PCARD,now);
+}
+static void pe_update(ms_t now){                           /* MORE › UPDATE FROM THE MACHINE */
+    Bean*b=pe_b(); if(!b) return; NfcCard c=b->c; pe_from_current(&c,now); pe_set(&c,now);
+    toast_show(TR(TX_PR_UPDATED),C_OK,now); sys_close(now);
+}
+static void pe_delete(ms_t now){                           /* MORE › DELETE (second tap). The active recipe stays applied; it only loses its link. */
+    int i=pe_i(); if(i<0){ sys_close(now); return; }
+    if(tagl.on&&!strcmp(tagl.card.lib,lib.b[i].id)){ tagl.card.lib[0]=0; pre_save(); }
+    lib_del(i); int ok=lib_save(); pe.id[0]=0; page=PG_PRESETS; static_dirty=1;
+    toast_show(TR(ok?TX_PR_DELETED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); sys_close(now);
+}
+/* APPLY: exactly as if its tag was tapped (the tag layer, word by word with rollback); the bean card then shows the applied bean */
+static void pe_apply(ms_t now){
+    int i=pe_i(); if(i<0) return;
+    if(lib_is_active(i)||tagap.active) return;
+    const char*g=tag_guard(now); if(g){ toast_show(g,C_WARN,now); return; }
+    NfcCard c; lib_card(i,&c);
+    if(!tag_ok(&c,0)&&!tag_ok(&c,1)&&!tag_ok(&c,2)){ tag_view(CV_INFO,&c,now); return; }
+    lib.b[i].used=clk_utc(); lib_save();
+    tag_apply_begin(&c,0,now);
+}
+/* the card's top line: what the tags of this entry carry (the newest tag first), else where it came from */
+static uint32_t pe_tagline(const Bean*b,char*o,size_t n){
+    for(int t=0;t<b->nt;t++) if(b->tg[t].f=='p'){ snprintf(o,n,"%s",TR(TX_PR_UNFIN)); return C_WARN; }
+    for(int t=0;t<b->nt;t++) if(b->tg[t].k==b->k){ snprintf(o,n,TR(TX_PR_INSYNC),b->tg[t].uid); return C_OK; }
+    if(b->nt){ if(b->tg[0].k){ snprintf(o,n,TR(TX_PR_DIFFERS),b->tg[0].uid); return C_WARN; } snprintf(o,n,TR(TX_PR_ONTAGU),b->tg[0].uid); return C_TXT2; }
+    snprintf(o,n,"%s",TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED))); return C_TXT3;
+}
+/* ---- the details (PG_PDET) and the pick lists (PG_PICK) ---- */
+static int pdet_rows(const NfcCard*c,Row*r){
+    int n=0, s=ct_single(c);
+    static const signed char ORD[NPF]={PF_TYPE,PF_O1,PF_O2,PF_O3,PF_EL,PF_PR,PF_RL,PF_F1,PF_F2,PF_F3,PF_BGN};
+    for(int q=0;q<NPF;q++){ int f=ORD[q];
+        if(s&&(f==PF_O2||f==PF_O3)) continue;                                 /* a single origin: one origin, an elevation and a process */
+        if(!s&&(f==PF_EL||f==PF_PR)) continue;                                /* a blend: up to three origins */
+        r[n].kind=RK_PF; r[n++].a=(signed char)f; }
+    return n;
+}
+static void pdet_value(const NfcCard*c,int f,char*o,size_t n){
+    const char*t=c->t[PF_CT[f]]; int v=atoi(t); o[0]=0;
+    if(f==PF_TYPE){ if(!strcmp(t,"0")) snprintf(o,n,"%s",TR(TX_TAG_CT0)); else if(!strcmp(t,"1")) snprintf(o,n,"%s",TR(TX_TAG_CT1)); }
+    else if(f==PF_EL){ if(t[0]) snprintf(o,n,TR(TX_TAG_ELEV),v); }
+    else if(f==PF_PR){ if(t[0]&&v>=1&&v<=7&&TAG_PR[v]!=TX_NONE) snprintf(o,n,"%s",TR(TAG_PR[v])); else if(t[0]) snprintf(o,n,"%s",t); }
+    else if(f==PF_RL){ if(t[0]&&v>=1&&v<=7) snprintf(o,n,"%s",TR(TAG_RL[v])); else if(t[0]) snprintf(o,n,"%s",t); }
+    else if(f==PF_BGN){ int i=flv_by_code(t); if(i>=0) snprintf(o,n,"%s",flv_name(i)); else snprintf(o,n,"%s",t); }
+    else tag_fold(t,o,n);
+}
+static int pick_n_opts(int f){ return f==PF_TYPE?2:(f<=PF_O3?NORI:(f==PF_PR?6:(f==PF_RL?7:NFLV))); }
+static const signed char PR_OPT[6]={1,2,3,4,5,7};          /* process 6 has no agreed meaning (nfc-plan R7): not offered */
+static int pick_rows(Row*r){
+    int f=pk.f, n=0;
+    if((f>=PF_O1&&f<=PF_O3)||(f>=PF_F1&&f<=PF_F3)){ r[n].kind=RK_OPT; r[n++].a=0; }           /* TYPE YOUR OWN … */
+    if(f!=PF_TYPE&&f!=PF_F1){ r[n].kind=RK_OPT; r[n++].a=1; }                                  /* NONE (the flavour is required, §6.1) */
+    int m=pick_n_opts(f); signed char ord[NFLV]; for(int i=0;i<m;i++) ord[i]=(signed char)i;
+    if(f>=PF_O1&&f<=PF_O3) for(int i=1;i<m;i++){ signed char x=ord[i]; int j=i; while(j>0&&strcmp(ori_name(ord[j-1]),ori_name(x))>0){ ord[j]=ord[j-1]; j--; } ord[j]=x; }   /* A–Z as shown (Æ Ø Å last) */
+    for(int i=0;i<m&&n<ROW_MAX;i++){ r[n].kind=RK_OPT; r[n++].a=(signed char)(2+ord[i]); }
+    return n;
+}
+static const char* pick_label(int f,int a,char*o,size_t n){
+    if(a==0) return TR(TX_PK_OWN); if(a==1) return TR(TX_PK_NONE);
+    int i=a-2;
+    if(f==PF_TYPE) return TR(i?TX_TAG_CT0:TX_TAG_CT1);
+    if(f<=PF_O3) return ori_name(i);
+    if(f==PF_PR) return TR(TAG_PR[(int)PR_OPT[i]]);
+    if(f==PF_RL) return TR(TAG_RL[i+1]);
+    snprintf(o,n,"%s",flv_name(i)); return o;
+}
+static const char* pick_code(int f,int a){ return (f>=PF_F1&&f<=PF_BGN&&a>=2)?FLV[a-2].code:NULL; }   /* the picture of a flavour / picture option */
+/* is option a what the entry holds? (own text: a typed text that is not in the list; none: empty) */
+static int pick_cur(const NfcCard*c,int f,int a){
+    const char*t=c->t[PF_CT[f]];
+    if(a==1) return !t[0];
+    if(f==PF_TYPE) return a>=2&&!strcmp(t,a==2?"1":"0");
+    if(f<=PF_O3) return a==0?(t[0]&&ori_by_text(t)<0):ori_by_text(t)==a-2;
+    if(f==PF_PR) return a>=2&&t[0]&&atoi(t)==PR_OPT[a-2];
+    if(f==PF_RL) return a>=2&&t[0]&&atoi(t)==a-1;
+    if(f==PF_BGN) return a>=2&&!strcmp(t,FLV[a-2].code);
+    return a==0?(t[0]&&flv_by_text(t)<0):flv_by_text(t)==a-2;
+}
+static void pick_open(int f,ms_t now);
+static void pn_open(int f,ms_t now);
+static void pdet_tap(int f,ms_t now){ if(f==PF_EL) pn_open(PN_EL,now); else pick_open(f,now); }
+static void pick_open(int f,ms_t now){
+    Bean*b=pe_b(); if(!b) return; pk.f=f;
+    Row r[ROW_MAX]; int n=pick_rows(r), sel=-1; for(int k=0;k<n;k++) if(pick_cur(&b->c,f,r[k].a)){ sel=k; break; }
+    scroll[PG_PICK]=0; if(sel>2) scroll[PG_PICK]=(float)((sel-1)*ROW_P);       /* the current choice in view */
+    nav_open(PG_PICK,now); scroll[PG_PICK]=clampf(scroll[PG_PICK],0,scroll_max(PG_PICK));
+}
+static void pick_tap(int a,ms_t now){
+    Bean*b=pe_b(); if(!b) return; int f=pk.f, ct=PF_CT[f];
+    if(a==0){ kb_open(ct,0,PG_PDET,now); return; }
+    NfcCard c=b->c; int i=a-2;
+    if(a==1) c.t[ct][0]=0;
+    else if(f==PF_TYPE){ snprintf(c.t[CT_CT],NFC_TXT,"%s",i?"0":"1");
+        if(i){ c.t[CT_EL][0]=c.t[CT_PR][0]=0; } else { c.t[CT_O2][0]=c.t[CT_O3][0]=0; } }   /* as the writer application: a blend has no elevation / process, a single origin one origin */
+    else if(f<=PF_O3) snprintf(c.t[ct],NFC_TXT,"%s",ori_name(i));
+    else if(f==PF_PR) snprintf(c.t[ct],NFC_TXT,"%d",PR_OPT[i]);
+    else if(f==PF_RL) snprintf(c.t[ct],NFC_TXT,"%d",i+1);
+    else if(f==PF_BGN) snprintf(c.t[ct],NFC_TXT,"%s",FLV[i].code);
+    else { int old=flv_by_text(c.t[CT_F1]);
+        snprintf(c.t[ct],NFC_TXT,"%s",flv_name(i));
+        if(f==PF_F1&&(!c.t[CT_BGN][0]||(old>=0&&!strcmp(c.t[CT_BGN],FLV[old].code)))) snprintf(c.t[CT_BGN],NFC_TXT,"%s",FLV[i].code); }   /* the first flavour brings its picture, unless one was chosen by hand */
+    if(lib_json_len(&c)>TAG_JSON_MAX&&lib_json_len(&c)>lib_json_len(&b->c)){ toast_show(TR(TX_KB_FULL),C_WARN,now); return; }
+    pe_set(&c,now); nav_back(now);
+}
+/* ---- X_KBD: the on-screen keyboard (§7.5). Upper case only, the caret at the end; a pre-filled text is selected until the first key
+ * (a key replaces it, ⌫ clears it). DONE saves the field, the chevron / a swipe down leaves it as it was. ---- */
+static const char*const KB_ROW[2][3]={{"QWERTYUIOP","ASDFGHJKL\xC3\x86","ZXCVBNM\xC3\x98\xC3\x85"},{"1234567890","-.,/'()!?","+%:\xC2\xB0\xC2\xB7"}};
+static int kb_lim(int f){ return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
+/* the k-th glyph of a key row (UTF-8), 0 = none */
+static int kb_glyph(int row,int col,char*o){
+    const char*s=KB_ROW[kb.num][row]; int c=0;
+    while(*s){ int l=((unsigned char)*s&0x80)?2:1; if(c==col){ memcpy(o,s,(size_t)l); o[l]=0; return 1; } s+=l; c++; }
+    o[0]=0; return 0;
+}
+static int kb_row_n(int row){ int n=0; for(const char*s=KB_ROW[kb.num][row];*s;s++) n+=((unsigned char)*s&0xC0)!=0x80; return n; }
+static Rect kb_key_r(int k){
+    if(k<10) return R(42+40*k,KB_Y0,36,KB_KH);
+    if(k<20) return R(42+40*(k-10),KB_Y0+KB_RP,36,KB_KH);
+    if(k<29){ int off=kb_row_n(2)<9?2:0; return R(42+40*(k-20+off),KB_Y0+2*KB_RP,36,KB_KH); }
+    if(k==KB_BS) return R(402,KB_Y0+2*KB_RP,36,KB_KH);
+    if(k==KB_MODE) return R(92,KB_Y0+3*KB_RP,64,KB_KH);
+    if(k==KB_SP) return R(162,KB_Y0+3*KB_RP,156,KB_KH);
+    return R(324,KB_Y0+3*KB_RP,72,KB_KH);
+}
+static int kb_key_ok(int k){ if(k>=KB_BS) return 1; char g[4]; return kb_glyph(k/10,k%10,g); }
+static int kb_hit(int x,int y){
+    for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); if(x>=r.x0-2&&x<r.x1+2&&y>=r.y0-4&&y<r.y1+4) return T_KEY0+k; }
+    return T_NONE;
+}
+static int kb_is_key(int t){ return t>=T_KEY0&&t<T_KEY0+KB_N; }
+static void kb_open(int f,int sel,int ret,ms_t now){
+    Bean*b=pe_b(); if(!b) return;
+    memset(&kb,0,sizeof kb); kb.f=f; kb.ret=ret; snprintf(kb.raw,sizeof kb.raw,"%s",b->c.t[f]);
+    tag_fold(b->c.t[f],kb.t,sizeof kb.t); snprintf(kb.pre,sizeof kb.pre,"%s",kb.t); kb.sel=sel&&kb.t[0];
+    sys_open(X_KBD,now);
+}
+/* would the entry with this text still fit a tag? (only checked when the text grows) */
+static int kb_fits(const char*t){ Bean*b=pe_b(); if(!b) return 0; NfcCard c=b->c; snprintf(c.t[kb.f],NFC_TXT,"%s",t); return lib_json_len(&c)<=TAG_JSON_MAX; }
+static void kb_type(const char*g,ms_t now){
+    char t[NFC_TXT]; if(kb.sel){ t[0]=0; kb.sel=0; } else snprintf(t,sizeof t,"%s",kb.t);
+    size_t l=strlen(t);
+    if(g[0]==' '&&(!l||t[l-1]==' ')) { snprintf(kb.t,sizeof kb.t,"%s",t); return; }               /* no leading / double space */
+    if(utf8_glyphs(t)>=kb_lim(kb.f)||l+strlen(g)+1>sizeof t){ kb.t_full=now; snprintf(kb.t,sizeof kb.t,"%s",t); return; }
+    memcpy(t+l,g,strlen(g)+1);
+    if(!kb_fits(t)){ kb.t_full=now; return; }                                                       /* the tag-space limit applies live */
+    snprintf(kb.t,sizeof kb.t,"%s",t);
+}
+static void kb_bs(void){
+    if(kb.sel){ kb.t[0]=0; kb.sel=0; return; }
+    size_t l=strlen(kb.t); if(!l) return; do l--; while(l>0&&((unsigned char)kb.t[l]&0xC0)==0x80); kb.t[l]=0;
+}
+static void kb_done(ms_t now){
+    Bean*b=pe_b(); if(!b){ sys_close(now); return; }
+    char t[NFC_TXT]; snprintf(t,sizeof t,"%s",kb.t); size_t l=strlen(t); while(l&&t[l-1]==' ') t[--l]=0;
+    if(kb.f==CT_N1&&!t[0]){ kb.t_full=now; return; }                                                /* a preset has a name */
+    if(strcmp(t,kb.pre)){ NfcCard c=b->c; snprintf(c.t[kb.f],NFC_TXT,"%s",t); pe_set(&c,now); }    /* unchanged: the original text stays (unfolded) */
+    if(kb.ret==PG_PDET) page=PG_PDET;
+    sys_close(now);
+}
+static void kb_key(int k,ms_t now){
+    if(k==KB_DONE){ kb_done(now); return; }
+    if(k==KB_MODE){ kb.num=!kb.num; return; }
+    if(k==KB_BS){ kb_bs(); return; }
+    if(k==KB_SP){ kb_type(" ",now); return; }
+    char g[4]; if(kb_glyph(k/10,k%10,g)) kb_type(g,now);
+}
+/* ---- X_PNUM: one number of the recipe (the four tiles, the elevation) ---- */
+static void pn_open(int f,ms_t now){
+    Bean*b=pe_b(); if(!b) return;
+    pn.f=f; pn.v0=pn_get(&b->c,f); int v=pn.v0;
+    if(!pn_ok(f,v)){ v=v<0?PNR[f].def:v; if(f==PN_EL&&v>0&&v<100) v=100; v=clampi(v,PNR[f].lo,PNR[f].hi); if(f==PN_EL) v=v/50*50; }
+    pn.v=v; sys_open(X_PNUM,now);
+}
+static void pn_step(int dir,int mult){
+    int f=pn.f, v=pn.v+dir*PNR[f].step*mult;
+    if(f==PN_EL&&v>0&&v<100) v=dir>0?100:0;                 /* NONE, then 100 m */
+    pn.v=clampi(v,PNR[f].lo,PNR[f].hi);
+}
+static void pn_save(ms_t now){
+    Bean*b=pe_b(); if(!b){ sys_close(now); return; }
+    if(pn.v!=pn.v0){ NfcCard c=b->c; pn_put(&c,pn.f,pn.v); pe_set(&c,now); }
+    sys_close(now);
+}
+/* ---- X_PMORE ---- */
+static void pm_open(ms_t now){ pm.del=0; sys_open(X_PMORE,now); }
+static void pm_tap(int t,ms_t now){
+    if(t==T_PM0) pe_update(now);
+    else if(t==T_PM1) pe_copy(now);
+    else if(t==T_PM2){ if(!pm.del||now-pm.t0>=LIB_DEL_MS){ pm.del=1; pm.t0=now; return; } pe_delete(now); }
+}
+/* ---- X_PWRITE: writing the preset to a tag (§6). The helper reads every tag that comes in write mode (`target`); the UI decides with
+ * one rule (§6.2): a blank tag and a tag whose content this machine wrote are written at once; another recipe is saved to the library
+ * first and replaced only after a deliberate hold, bound to that tag and that content (UID + pid); anything else is refused. ---- */
+static int nfc_card(const JKV*kv,int n,NfcCard*c);
+static const char* wv_guard(void){
+    if(nfc.fd<0||nfc.st!=NST_READY||nfcc.mode==NFM_OFF) return TR(TX_PW_NOREADER);
+    if(!strcmp(nfc.keyst,"none")||!strcmp(nfc.key,"none")) return TR(TX_PW_NOKEY);
+    return NULL;
+}
+static void wv_open(ms_t now){
+    Bean*b=pe_b(); if(!b) return; char why[96];
+    if(lib_wcheck(&b->c,why,sizeof why)){ toast_show(why,C_WARN,now); return; }
+    const char*g=wv_guard(); if(g){ toast_show(g,C_WARN,now); return; }
+    b->keep=1; lib_save();                                          /* a preset that goes onto a tag is not dropped to make room */
+    memset(&wv,0,sizeof wv); snprintf(wv.id,sizeof wv.id,"%s",b->id); wv.st=WV_WAIT; wv.t0=now; wv.of=20;
+    nfc_send("wscan\n"); sys_open(X_PWRITE,now);
+}
+/* nothing was written: the tag's line goes back to what it was before the p line */
+static void wv_unp(void){
+    int bi=lib_find_id(wv.id); if(bi>=0) lib_tag_drop(&lib.b[bi],wv.uid);
+    if(wv.had){ int oi=lib_find_id(wv.howner); if(oi>=0) lib_tag_put(&lib.b[oi],wv.hline.uid,wv.hline.pid,wv.hline.f,wv.hline.k); }
+    wv.had=0; lib_save();
+}
+static void wv_close(ms_t now){
+    if(wv.st==WV_WRITING&&wv.n>0){ toast_show(TR(TX_PW_STILL),C_WARN,now); return; }   /* blocks are being written: the view stays until the helper answers */
+    nfc_send("wscan off\n");                                       /* drops a write / undo that has not started */
+    if(wv.sent&&wv.st==WV_WRITING) wv_unp();
+    wv.sent=0; wv.st=WV_WAIT; sys_close(now);
+}
+static void wv_send(ms_t now){
+    int bi=lib_find_id(wv.id); if(bi<0){ wv_close(now); return; }
+    Bean*b=&lib.b[bi]; char js[TAG_JSON_MAX+64], cmd[TAG_JSON_MAX*2+80]; int n=lib_json(&b->c,js,sizeof js);
+    if(n<0||n>TAG_JSON_MAX){ wv.st=WV_ERR; snprintf(wv.err,sizeof wv.err,"big"); return; }
+    int ti, li=lib_tag_find(wv.uid,&ti); wv.had=li>=0; if(wv.had){ snprintf(wv.howner,sizeof wv.howner,"%s",lib.b[li].id); wv.hline=lib.b[li].tg[ti]; }
+    lib_tag_put(b,wv.uid,wv.pid,'p',0); lib_save();                 /* recorded before the write: a cut-off write is recognised later (§6.4) */
+    int m=snprintf(cmd,sizeof cmd,"write %s %s %d ",wv.uid,wv.pid,b->c.rd>0?b->c.rd:0);
+    for(int i=0;i<n&&m+3<(int)sizeof cmd;i++) m+=snprintf(cmd+m,sizeof cmd-(size_t)m,"%02x",(unsigned char)js[i]);
+    snprintf(cmd+m,sizeof cmd-(size_t)m,"\n"); nfc_send(cmd);
+    wv.sent=1; wv.st=WV_WRITING; wv.n=0; wv.of=20; wv.repl=strcmp(wv.kind,"blank")!=0; wv.t0=now; static_dirty=1;
+}
+/* a tag came in (or the last one again after `changed`): what happens to it */
+static void wv_decide(ms_t now){
+    int bi=lib_find_id(wv.id); if(bi<0){ wv_close(now); return; }
+    wv.t0=now; wv.err[0]=0; static_dirty=1;
+    if(!strcmp(wv.kind,"locked")){ wv.st=WV_REFUSED; wv.why=TX_PW_LOCKED; return; }
+    if(!strcmp(wv.kind,"other")){ wv.st=WV_REFUSED; wv.why=TX_PW_TYPE; return; }
+    if(!strcmp(wv.kind,"nokey")){ wv.st=WV_ERR; snprintf(wv.err,sizeof wv.err,"nokey"); return; }
+    int ti, li=lib_tag_find(wv.uid,&ti);
+    if(!strcmp(wv.kind,"data")){ if(li>=0&&lib.b[li].tg[ti].f=='p') wv_send(now); else { wv.st=WV_REFUSED; wv.why=TX_PW_DATA; } return; }   /* an unfinished write of ours: finish it */
+    if(!strcmp(wv.kind,"blank")){ wv_send(now); return; }
+    if(strcmp(wv.kind,"cs")){ wv.st=WV_REFUSED; wv.why=TX_PW_DATA; return; }
+    uint32_t k=lib_key(&wv.tc);
+    if(k==lib.b[bi].k){ lib_tag_put(&lib.b[bi],wv.uid,wv.pid,'r',k); lib_save(); wv.st=WV_SAME; return; }   /* it already carries this recipe */
+    if(li>=0&&lib.b[li].tg[ti].f=='w'&&!strcmp(lib.b[li].tg[ti].pid,wv.pid)){ wv_send(now); return; }      /* a tag this machine wrote, unchanged since: ours to update */
+    int ci=lib_collect2(&wv.tc,0); if(ci>=0){ lib.b[ci].keep=1; lib_save(); }                               /* the tag's recipe is saved first, as its own entry (§6.3) */
+    wv.st=WV_VERIFY;
+}
+static void wv_target(const JKV*kv,int n,ms_t now){
+    if(!(view==V_SYS&&xsel==X_PWRITE)) return;
+    char kind[8]="", uid[24]="", pid[12]=""; js_str(kv,n,"kind",kind,sizeof kind); js_str(kv,n,"uid",uid,sizeof uid); js_str(kv,n,"pid",pid,sizeof pid);
+    if(!tag_uid_ok(uid)&&strcmp(kind,"other")) return;
+    int same=!strcmp(uid,wv.uid);
+    snprintf(wv.kind,sizeof wv.kind,"%s",kind); snprintf(wv.uid,sizeof wv.uid,"%s",uid); snprintf(wv.pid,sizeof wv.pid,"%s",tag_hex8(pid)?pid:"00000000"); wv.tgt=1;
+    card_clear(&wv.tc); if(!strcmp(kind,"cs")&&!nfc_card(kv,n,&wv.tc)) snprintf(wv.kind,sizeof wv.kind,"data");
+    if(wv.sent) return;                                               /* the write's own answer decides (`changed` comes next) */
+    if(same&&(wv.st==WV_DONE||wv.st==WV_UNDONE||wv.st==WV_UNDOING)) return;    /* the tag that was just written, again */
+    if(tch.down&&tch.target==T_ALT){ tch.target=T_NONE; static_dirty=1; }     /* a hold on REPLACE confirmed the tag shown before: it ends, a new hold is needed */
+    wv_decide(now);
+}
+static void wv_wr(const JKV*kv,int n,ms_t now){
+    char op[8]="", st[8]="", err[12]="", uid[24]="", pid[12]=""; js_str(kv,n,"op",op,sizeof op); js_str(kv,n,"stage",st,sizeof st);
+    js_str(kv,n,"err",err,sizeof err); js_str(kv,n,"uid",uid,sizeof uid); js_str(kv,n,"pid",pid,sizeof pid);
+    int open=view==V_SYS&&xsel==X_PWRITE; static_dirty|=open;
+    if(!strcmp(st,"write")){ wv.n=nfc_num(kv,n,"n"); wv.of=nfc_num(kv,n,"of"); if(wv.of<=0) wv.of=20; if(wv.st==WV_MOVED) wv.st=WV_WRITING; return; }
+    if(!strcmp(st,"moved")){ if(wv.sent) wv.st=WV_MOVED; return; }
+    int ok=nfc_num(kv,n,"ok")==1, bi=lib_find_id(wv.id); wv.t0=now;
+    if(!strcmp(op,"recipe")){
+        if(ok&&tag_uid_ok(uid)&&tag_hex8(pid)){
+            if(bi>=0){ lib_tag_put(&lib.b[bi],uid,pid,'w',lib.b[bi].k); lib.b[bi].keep=1; } lib_save();
+            snprintf(wv.npid,sizeof wv.npid,"%s",pid); wv.sent=0; wv.st=WV_DONE; wv.had=0;
+            if(!open) toast_show(TR(TX_PW_DONE),C_OK,now);
+            return;
+        }
+        wv.sent=0; snprintf(wv.err,sizeof wv.err,"%s",err[0]?err:"?");
+        if(!strcmp(err,"changed")){ wv_unp(); if(open&&wv.tgt) wv_decide(now); else wv.st=WV_WAIT; return; }   /* the tag is not what was confirmed: start over with what it is now */
+        if(wv.n==0||!strcmp(err,"ro")||!strcmp(err,"locked")||!strcmp(err,"type")||!strcmp(err,"mode")||!strcmp(err,"nokey")||!strcmp(err,"big")||!strcmp(err,"json")||!strcmp(err,"cmd")||!strcmp(err,"store")) wv_unp();   /* nothing reached the tag */
+        wv.st=WV_ERR; return;
+    }
+    if(!strcmp(op,"undo")){
+        wv.sent=0;
+        if(ok&&tag_uid_ok(uid)&&tag_hex8(pid)){
+            if(bi>=0) lib_tag_drop(&lib.b[bi],uid);
+            if(!strcmp(wv.kind,"cs")){ uint32_t k=lib_key(&wv.tc); int ci=lib_find_k(k); if(ci>=0) lib_tag_put(&lib.b[ci],uid,pid,'r',k); }   /* the tag carries the replaced recipe again */
+            lib_save(); wv.st=WV_UNDONE; return;
+        }
+        snprintf(wv.err,sizeof wv.err,"%s",err[0]?err:"?"); wv.st=WV_ERR;
+    }
+}
+static void wv_undo(ms_t now){
+    if(wv.st!=WV_DONE||!wv.repl) return;
+    char cmd[64]; snprintf(cmd,sizeof cmd,"undo %s %s\n",wv.uid,wv.npid); nfc_send(cmd); wv.sent=1; wv.st=WV_UNDOING; wv.t0=now; static_dirty=1;
+}
+/* the write view's buttons: n = 1 (one centred) or 2 (left | right); returns the labels */
+static int wv_btns(const char**l,const char**r,int*rt){
+    *l=*r=NULL; *rt=T_SAVE;
+    switch(wv.st){
+    case WV_VERIFY: *l=TR(TX_PW_REPLACE); *r=TR(TX_PW_KEEP); return 2;
+    case WV_DONE: *r=TR(TX_KB_DONE); if(wv.repl){ *l=TR(TX_PW_UNDO); return 2; } return 1;
+    case WV_UNDONE: case WV_SAME: *r=TR(TX_KB_DONE); return 1;
+    default: *r=TR(TX_B_CANCEL); *rt=T_CANCEL; return 1;
+    }
+}
+/* once per frame (from nfc_step): the editor's timers */
+static void pe_step(ms_t now){
+    if(pm.del&&now-pm.t0>=LIB_DEL_MS){ pm.del=0; static_dirty=1; }
+    if(view==V_SYS&&xsel==X_PWRITE){
+        if(nfc.fd<0&&wv.st!=WV_ERR){ wv.st=WV_ERR; snprintf(wv.err,sizeof wv.err,"reader"); wv.sent=0; static_dirty=1; }
+        if(wv.st==WV_VERIFY&&now-wv.t0>=WV_VERIFY_MS&&!(tch.down&&tch.target==T_ALT)){ wv.st=WV_WAIT; wv.t0=now; static_dirty=1; }   /* the confirmation lapses */
+        if(!wv.sent&&wv.st!=WV_VERIFY&&now-wv.t0>=WV_IDLE_MS){ int w=wv.st==WV_WAIT; wv_close(now); if(w) toast_show(TR(TX_PW_NOTAG),C_TXT,now); }
+    }
 }
 /* DIAGNOSTICS › NFC · COFFEESENSE (shared w/ the selftest) */
 static void diag_nfc_text(char rd[28],uint32_t*rc,char key[28],uint32_t*kc,char last[28],char cnt[28],char rec[72],uint32_t*recc){
@@ -6455,8 +7309,8 @@ static int dl_grab(int dx,int dy,ms_t now){
     int ax=tch.axis, sk[2];
     if(view==V_MAIN&&page==PG_HOME) return ax==2&&dy>0&&tch.y0<PULL_ZONE&&!stop_btns(now,sk)?DLK_SHEET:DLK_NONE;
     if(view==V_MAIN&&page==PG_SYS&&ax==2) return dy<0&&(tch.y0<LIST_VY0||tch.y0>=LIST_VY1)?DLK_SHEET:DLK_NONE;
-    int back= view==V_MAIN? page!=PG_LOG : view==V_DETAIL? 1 : view==V_SYS? !(xsel==X_CLEAN&&clean_live()) : 0;
-    int held=tch.target==T_MINUS||tch.target==T_PLUS||(tch.target>=T_WH0&&tch.target<=T_WH2);
+    int back= view==V_MAIN? page!=PG_LOG : view==V_DETAIL? 1 : view==V_SYS? !(xsel==X_CLEAN&&clean_live())&&!(xsel==X_PWRITE&&wv.st==WV_WRITING&&wv.n>0) : 0;   /* blocks being written: the write view stays */
+    int held=tch.target==T_MINUS||tch.target==T_PLUS||(tch.target>=T_WH0&&tch.target<=T_WH2)||(view==V_SYS&&xsel==X_PWRITE&&tch.target==T_ALT);   /* + HOLD · REPLACE */
     if(!back||held) return DLK_NONE;
     if(ax==1&&dx>0) return DLK_RIGHT;
     if(ax==2&&dy>0&&(view!=V_MAIN||tch.y0<LIST_VY0)) return DLK_DOWN;
@@ -6531,12 +7385,14 @@ static void ui_touch(int ev,int x,int y,ms_t now){
         memset(&tch,0,sizeof tch); tch.down=1; tch.x0=tch.x=x; tch.y0=tch.y=y; tch.t0=now;
         tch.target=hit_test(x,y,now); tch.scroll0=scroll[page];
         if((tch.target==T_MINUS||tch.target==T_PLUS)&&!sav.active){
-            if(view==V_SYS) x_edit=(tch.target==T_PLUS);               /* BOOT UI: − = ORIGINAL, + = MERAKIPLUS */
+            if(view==V_SYS&&xsel==X_PNUM){ pn_step(tch.target==T_PLUS?1:-1,1); tch.rep_next=now+420; }   /* a preset's number: steps + repeats like an editor */
+            else if(view==V_SYS) x_edit=(tch.target==T_PLUS);          /* BOOT UI: − = ORIGINAL, + = MERAKIPLUS */
             else { edit_step(tch.target==T_PLUS?1:-1,1); tch.rep_next=now+420; }
         }
     } else if(ev==TE_MOVE&&tch.down){
         tch.x=x; tch.y=y; int dx=x-tch.x0, dy=y-tch.y0;
         if(dl.drag){ dl_follow(now); return; }
+        if(view==V_SYS&&xsel==X_KBD&&kb_is_key(tch.target)){ int t2=kb_hit(x,y); if(t2&&t2!=tch.target){ tch.target=t2; tch.t0=now; tch.fired=0; } return; }   /* sliding over the keys: the key under the finger */
         if(!tch.moved&&(abs(dx)>14||abs(dy)>14)){
             tch.moved=1; tch.axis=abs(dy)>abs(dx)?2:1;                       /* v6.11: axis lock at first movement (1 = horizontal, 2 = vertical) */
             int k=dl_grab(dx,dy,now); if(k){ dl_begin(k,now); return; }     /* the drag moves a layer from here on */
@@ -7021,6 +7877,7 @@ static void sr_track(ms_t now,int p){
         }
     }
 }
+static void pn_step(int dir,int mult); static void kb_bs(void); static void wv_send(ms_t now); static void pe_frame(ms_t now); static int kb_hit(int x,int y);
 static void ui_update(ms_t now){
     if(ui_start<0){ ui_start=now; ui_last=now; }
     float dt=(float)(now-ui_last); if(dt>200)dt=200; ui_last=now; ui_anim=0;
@@ -7082,6 +7939,18 @@ static void ui_update(ms_t now){
             ui_anim=1;
             if(!tch.fired&&now-tch.t0>=HOLD_MS){ tch.fired=1; act_request(ACT_STEAM,now); }
         }
+        if((tch.target==T_MINUS||tch.target==T_PLUS)&&view==V_SYS&&xsel==X_PNUM){
+            while(now>=tch.rep_next){ tch.rep_n++; pn_step(tch.target==T_PLUS?1:-1,tch.rep_n>28?5:1); tch.rep_next+= tch.rep_n<5?170:(tch.rep_n<14?90:45); }
+            ui_anim=1;
+        }
+        if(tch.target==T_KEY0+KB_BS&&view==V_SYS&&xsel==X_KBD){          /* ⌫ held: deletes on, after KB_REP0 */
+            if(now-tch.t0>=KB_REP0){ if(!tch.fired){ tch.fired=1; tch.rep_next=now; } while(now>=tch.rep_next){ kb_bs(); tch.rep_next+=KB_REP; } }
+            ui_anim=1;
+        }
+        if(tch.target==T_ALT&&view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_VERIFY){   /* HOLD · REPLACE: only a held press replaces another recipe (§6.3) */
+            ui_anim=1;
+            if(!tch.fired&&now-tch.t0>=WV_HOLD_MS){ tch.fired=1; wv_send(now); }
+        }
         if((tch.target==T_MINUS||tch.target==T_PLUS)&&view==V_DETAIL&&!sav.active){
             while(now>=tch.rep_next){
                 tch.rep_n++; int mult=tch.rep_n>28?5:1;
@@ -7092,6 +7961,7 @@ static void ui_update(ms_t now){
         }
     }
     if(view==V_SYS&&xsel==X_DATE) ui_anim|=dte_anim(dt);
+    pe_frame(now);
     arc_targets(now);
     if(garc.vis&&view!=V_SPLASH) ui_anim|=arc_ease(&garc,dt);
     if(parc.vis) ui_anim|=arc_ease(&parc,dt);
@@ -7147,7 +8017,7 @@ static void overlays_draw(ms_t now){
 }
 
 /* ================= page: HOME ================= */
-enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB };   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
+enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2 };   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
 /* latest chart scale (state JSON "chart" + selftest) */
 static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop; } cst;   /* wmax/wtop: weight line, mode 0 */
 static int cmp_int(const void*a,const void*b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
@@ -7167,6 +8037,13 @@ static void bean_pill_name(char*o,size_t n){ tag_fold(tagl.card.t[CT_N1],o,n-4);
 static int bean_pill(Rect*r){
     if(!tagl.on||view!=V_MAIN||page!=PG_HOME||cst.active||hm.res||(hm.ph!=PH_READY&&hm.ph!=PH_HEAT)) return 0;
     char nm[NFC_TXT*2]; bean_pill_name(nm,sizeof nm); int w=text_w(nm,F_XS)+80; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1;
+}
+/* no bean, but a library: a dim PRESETS pill in the bean pill's place opens the list (presets-spec §7.1). The cleaning reminder wins. */
+static int clean_pill(Rect*r);
+static int presets_pill(Rect*r){
+    if(tagl.on||!lib.n||view!=V_MAIN||page!=PG_HOME||cst.active||hm.res||(hm.ph!=PH_READY&&hm.ph!=PH_HEAT)) return 0;
+    Rect c; if(clean_pill(&c)) return 0;
+    int w=text_w(TR(TX_PR_TITLE),F_XS)+72; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1;
 }
 /* the reminder as a pill (sparkle · CLEANING IS DUE · >) where the bean pill would be; with an active bean it is a plain line under that pill */
 static int clean_pill(Rect*r){ if(!hm.hint3||hm.hint1[0]||tagl.on) return 0; int w=text_w(hm.hint3,F_XS)+72; *r=R(CX-w/2,BPILL_Y,w,BPILL_H); return 1; }
@@ -7202,6 +8079,13 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         const char*l2=m->hint1[0]?m->hint1:(m->hint3?m->hint3:m->hint2);   /* hint1 is only set when a start is blocked */ if(l2) text_c(CX,281,l2,F_XS,l2==m->hint1?m->hc1:(l2==m->hint3?C_TXT2:C_TXT3),255);   /* a reason a start is blocked, or the planned pre-heat */
         cst.full=cst.top=0; return;
     }
+    { Rect pp; if(!active&&presets_pill(&pp)){                             /* no bean, but a library: the dim PRESETS pill (a tap = the list); the hint line goes under it */
+        int pw_=pp.x1-pp.x0, ph=pp.y1-pp.y0, pr=pressed(T_PRESETS);
+        rrect(pp.x0,pp.y0,pw_,ph,ph/2.f,pr?C_SURF3:rgb(14,16,21),pr?255:200); text_at(pp.x0+13,pp.y0+7,IC_BEAN,F_IC,C_TXT3,255);
+        text_at(pp.x0+40,pp.y0+12,TR(TX_PR_TITLE),F_XS,C_TXT2,255); text_at(pp.x1-22,pp.y0+12,">",F_XS,C_TXT3,255);
+        const char*l2=m->hint1[0]?m->hint1:m->hint2; if(l2) text_c(CX,281,l2,F_XS,l2==m->hint1?m->hc1:C_TXT3,255);
+        cst.full=cst.top=0; return;
+    } }
     if(!active){
         /* at rest the field has no chart at all (no dashed baseline, no maintenance-pulse ticks: nothing of value); only a hint, if any */
         const char*h1=m->hint1[0]?m->hint1:m->hint3; uint32_t c1=m->hint1[0]?m->hc1:C_TXT2;   /* issue #25: the cleaning reminder takes the first line when no start is blocked */
@@ -7428,7 +8312,7 @@ static void draw_home(ms_t now){
 static void static_home(void){ }   /* the wordmark is drawn by W_CLOCK (draw_home) */
 /* a page's title. Feature pages: the feature's icon in its colour + its name (the same icon as on HOME, so the page is
  * recognisably "the thing behind that button"); SYSTEM / DIAGNOSTICS: the name. */
-static const char* page_title(int pg){ return pg==PG_DIAG?TR(TX_PG_DIAG):(pg==PG_LOG?TR(TX_PG_LOG):TR(TIER_NAME[clampi(tier_of_page(pg),0,4)])); }
+static const char* page_title(int pg){ return pg==PG_DIAG?TR(TX_PG_DIAG):(pg==PG_LOG?TR(TX_PG_LOG):(pg==PG_PRESETS?TR(TX_PR_TITLE):(pg==PG_PDET?TR(TX_PF_TITLE):(pg==PG_PICK?TR(PF_TX[clampi(pk.f,0,NPF-1)]):(pg==PG_PCARD?"":TR(TIER_NAME[clampi(tier_of_page(pg),0,4)])))))); }
 static float page_title_w(int pg){ return text_wf(page_title(pg),F_M)+(pg_feat(pg)?text_wf(ACT_ICON[pg-PG_GRIND],F_IC)+8:0); }
 static void static_page_title(void){
     const char*t=page_title(page); float x=CX-page_title_w(page)/2;
@@ -7482,6 +8366,9 @@ static void xrow_text(int x,const char**label,const char**sub,const char**val,in
         static char nm[NFC_TXT*2]; *label=TR(TX_X_TAG); *lock=0; *val=NULL; nm[0]=0;
         if(tagl.on){ tag_fold(tagl.card.t[CT_N1],nm,sizeof nm-4); if(!nm[0]) tag_recipe(nm,sizeof nm-4,&tagl.card); fit_text(nm,F_XS,280); }
         *sub=nm[0]?nm:TR(TX_X_TAG_NONE);
+    } else if(x==X_PRESET){              /* SYSTEM › COFFEESENSE › PRESETS: the bean library */
+        static char cn[48]; *label=TR(TX_PR_TITLE); *lock=0; *val=NULL;
+        if(lib.n){ snprintf(cn,sizeof cn,TR(TX_PR_COUNT),lib.n,lib_ontags()); *sub=cn; } else *sub=TR(TX_PR_NONE);
     } else {
         *label=TR(TX_X_SWITCH); *lock=switch_locked(); *val=NULL;
         *sub=TR(*lock?TX_SW_LOCK:TX_X_SWITCH_SUB);
@@ -7523,6 +8410,8 @@ static uint32_t ota_line(char*o,size_t n,int ro){
 static uint32_t page_live_text(int pg,char*o,size_t n,ms_t now){
     char a[16],b[16]; o[0]=0;
     if(pg==PG_SYS) return ota_line(o,n,ro_mode);                                   /* + TRIAL / FALLBACK / FAILED / vendor update */
+    if(pg==PG_PRESETS){ if(lib.n) snprintf(o,n,TR(TX_PR_COUNT),lib.n,lib_ontags()); return C_TXT3; }
+    if(pg==PG_PDET||pg==PG_PICK){ Bean*b=pe_b(); if(b) tag_fold(b->c.t[CT_N1],o,n); return C_TXT3; }   /* which preset */
     if(!pg_feat(pg)) return C_TXT3;
     int k=pg-PG_GRIND, up=link_up(now); const char*g=act_guard(k,now);
     if(g&&g!=TR(TX_G_WAIT)&&!guard_heat(g)){ snprintf(o,n,"%s",g); return C_WARN; }   /* heating: the live temperatures, in amber (the pill below says HEATING) */
@@ -7621,6 +8510,238 @@ static void gs_draw(int oy,ms_t now,int rec,int rlo,int rhi,int step,uint32_t sc
     if(step||!rbw||rbx>x0+wc) text_at(x0-4,fy,TR(TX_GS_COARSE),F_XS,C_TXT3,255);
     if(step||!rbw||rbx+rbw<x1-wf) text_r(x1+4,fy,TR(TX_GS_FINE),F_XS,C_TXT3,255);
 }
+static void draw_backch(void);
+/* ================= drawing: the preset editor ================= */
+static void thumb_draw(const char*bgn,float cx,float cy,float r); static int th_gen;
+/* a recipe tile's value (DOSE 18.0 G, YIELD 36 G, TEMP 93°, GRIND 12): the number, the unit, the colour (missing: dim; outside §6.1: amber) */
+static uint32_t pc_tile(const NfcCard*c,int k,char*v,size_t vn,const char**u){
+    int x=pn_get(c,k); *u="";
+    if(x<0){ snprintf(v,vn,"-"); return C_TXT3; }
+    if(k==PN_DOSE){ snprintf(v,vn,"%d.%d",x/10,x%10); *u=TR(TX_U_G); } else if(k==PN_YIELD){ snprintf(v,vn,"%d",x); *u=TR(TX_U_G); }
+    else if(k==PN_TEMP) snprintf(v,vn,"%d\xC2\xB0",x); else snprintf(v,vn,"%d",x);
+    return pn_ok(k,x)?C_TXT:C_WARN;
+}
+/* the details as two lines: origins · elevation · process · type · roast / the flavours */
+static void pc_details(const NfcCard*c,char*d1,size_t n1,char*d2,size_t n2){
+    char o[NFC_TXT*4], m[160]; tag_join(o,sizeof o,c,CT_O1,CT_O3); tag_meta(m,sizeof m,c);
+    snprintf(d1,n1,"%s%s%s",o,o[0]&&m[0]?" \xC2\xB7 ":"",m); tag_join(d2,n2,c,CT_F1,CT_F3);
+}
+static void draw_pcard(ms_t now){
+    Bean*b=pe_b(); if(!b) return; const NfcCard*c=&b->c; int i=pe_i(); (void)now;
+    draw_pback();
+    char tl[120]; uint32_t tc=pe_tagline(b,tl,sizeof tl-4); fit_text(tl,F_XS,300);
+    if(W_begin(W_PC_TAG,R(CX-160,PC_TAG_Y-4,320,20),hi(hs(H0,tl),(int)tc))){ text_c(CX,PC_TAG_Y,tl,F_XS,tc,255); W_end(); }
+    char nm[NFC_TXT*2+8], ro[NFC_TXT*2+8]; tag_fold(c->t[CT_N1],nm,sizeof nm-4); tag_fold(c->t[CT_N2],ro,sizeof ro-4);
+    int pn_=pressed(T_PNAME), pr_=pressed(T_PROAST);
+    if(W_begin(W_PC_NAME,R(64,PC_NAME_Y-8,352,PC_ROAST_Y+22-(PC_NAME_Y-8)),hi(hi(hs(hs(H0,nm),ro),pn_*2+pr_),ui_lang))){
+        if(pn_) rrect(70,PC_NAME_Y-6,340,36,14,C_SURF3,230);
+        if(pr_) rrect(90,PC_ROAST_Y-6,300,24,12,C_SURF3,230);
+        int nf=text_w(nm,F_M)<=320?F_M:F_S; fit_text(nm,nf,320); if(!nm[0]) snprintf(nm,sizeof nm,"?");
+        text_c(CX,PC_NAME_Y+(nf==F_M?0:3),nm,nf,C_TXT,255);
+        float w=text_wf(nm,nf); for(float x=CX-w/2;x<CX+w/2;x+=6) capsule(x,PC_NAME_Y+27,x+2,PC_NAME_Y+27,0.6f,C_TXT3,160);   /* a dotted line: it can be changed */
+        if(ro[0]){ fit_text(ro,F_XS,290); text_c(CX,PC_ROAST_Y,ro,F_XS,C_TXT2,255); } else text_c(CX,PC_ROAST_Y,TR(TX_PR_ADDROAST),F_XS,C_ACC,255);
+        W_end();
+    }
+    char d1[240], d2[200]; pc_details(c,d1,sizeof d1-4,d2,sizeof d2-4); int pd=pressed(T_PDET);
+    if(W_begin(W_PC_DET,R(64,PC_DET_Y-8,352,48),hi(hi(hs(hs(H0,d1),d2),pd),ui_lang))){
+        if(pd) rrect(70,PC_DET_Y-6,340,44,14,C_SURF3,230);
+        if(!d1[0]&&!d2[0]) text_c(CX,PC_DET_Y+9,TR(TX_PR_ADDDET),F_XS,C_ACC,255);
+        else { fit_text(d1,F_XS,312); fit_text(d2,F_XS,312); int y=d1[0]&&d2[0]?PC_DET_Y:PC_DET_Y+9;
+            if(d1[0]){ text_c(CX,y,d1,F_XS,C_TXT2,255); y+=19; } if(d2[0]) text_c(CX,y,d2,F_XS,C_TXT2,255); }
+        text_at(396,PC_DET_Y+9,">",F_XS,C_TXT3,255);
+        W_end();
+    }
+    { uint32_t h=hi(H0,ui_lang); for(int k=0;k<4;k++) h=hi(hi(h,pn_get(c,k)),pressed(T_PT0+k));
+      if(W_begin(W_PC_TILES,R(57,PC_TILE_Y-2,366,PC_TILE_H+4),h)){
+        static const short TL[4]={TX_PR_T_DOSE,TX_PR_T_YIELD,TX_PR_T_TEMP,TX_PR_T_GRIND};
+        for(int k=0;k<4;k++){ Rect r=pc_tile_r(k); int p=pressed(T_PT0+k), w=r.x1-r.x0, cx=(r.x0+r.x1)/2; char v[16]; const char*u; uint32_t vc=pc_tile(c,k,v,sizeof v,&u);
+            rrect_g(r.x0,r.y0,w,PC_TILE_H,16,p?C_SURF3:C_SURF2,p?C_SURF2:C_SURF,232);
+            char lb[24]; snprintf(lb,sizeof lb,"%s",TR(TL[k])); fit_text(lb,F_XS,w-8); text_c(cx,r.y0+10,lb,F_XS,C_TXT3,255);
+            float vw=text_wf(v,F_M), uw=u[0]?text_wf(u,F_XS)+3:0; float x=cx-(vw+uw)/2; text_at(x,r.y0+28,v,F_M,vc,255);
+            if(u[0]) text_at(x+vw+3,r.y0+28+(int)(FS[F_M].cap-FS[F_XS].cap),u,F_XS,C_TXT2,255); }
+        W_end(); } }
+    int jl=lib_json_len(c), pct=(jl*100+TAG_JSON_MAX-1)/TAG_JSON_MAX; uint32_t sc=pct>100?C_ERR:(pct>=90?C_WARN:C_TXT3);
+    if(W_begin(W_PC_SPACE,R(150,PC_SPACE_Y-3,180,30),hi(hi(H0,pct),ui_lang))){
+        char sp[40]; snprintf(sp,sizeof sp,TR(TX_PR_SPACE),pct); text_c(CX,PC_SPACE_Y,sp,F_XS,sc,255);
+        rrect(170,PC_SPACE_Y+18,140,4,2,C_SURF3,255); int fw=140*clampi(pct,0,100)/100; if(fw>0) rrect(170,PC_SPACE_Y+18,fw<4?4:fw,4,2,pct>100?C_ERR:(pct>=90?C_WARN:C_ACC),255);
+        W_end(); }
+    char wf[120]; const char*why=lib_wcheck(c,wf,sizeof wf-4); int wok=!why, pw_=pressed(T_PWRITE);
+    if(W_begin(W_PC_BTNW,R(100,PC_BTN_Y-2,136,54),hi(hi(hi(H0,wok),pw_),ui_lang))){
+        draw_pill_btn(R(108,PC_BTN_Y,124,48),TR(TX_PR_WRITE),F_XS,wok?C_SURF3:C_SURF2,wok?C_SURF2:C_SURF,wok?C_TXT:C_TXT3,pw_); W_end(); }
+    int act=lib_is_active(i), linked=!act&&tagl.on&&!strcmp(tagl.card.lib,b->id), aok=!act&&!tagap.active, pa=pressed(T_PAPPLY);
+    const char*al=TR(act?TX_PR_B_ACTIVE:(linked?TX_PR_APPLYCHG:TX_TAG_B_APPLY));
+    if(W_begin(W_PC_BTNA,R(244,PC_BTN_Y-2,136,54),hi(hi(hi(hs(H0,al),aok),pa),act))){
+        if(aok) draw_pill_btn(R(248,PC_BTN_Y,124,48),al,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pa);
+        else draw_pill_btn(R(248,PC_BTN_Y,124,48),al,F_XS,C_SURF2,C_SURF,act?C_OK:C_DIS,0);
+        W_end(); }
+    int pm_=pressed(T_PMORE);
+    if(W_begin(W_PC_MORE,R(CX-74,PC_MORE_Y-2,148,42),hi(hi(H0,pm_),ui_lang))){
+        rrect_g(CX-68,PC_MORE_Y,136,36,18,pm_?C_SURF3:C_SURF2,pm_?C_SURF2:C_SURF,225);
+        const char*m=TR(TX_PR_MORE); float mw=text_wf(m,F_XS), x=CX-(mw+24)/2;
+        for(int k=0;k<3;k++) disc(x+3+k*7,PC_MORE_Y+18,2.2f,C_TXT2,255);
+        text_at(x+24,PC_MORE_Y+13,m,F_XS,C_TXT2,255); W_end(); }
+    char sl[96]; lib_src_line(i,sl,sizeof sl-4); fit_text(sl,F_XS,300); if(!b->nt) sl[0]=0;   /* without a tag the top line already says where it came from */
+    const char*l1=why?wf:TR(TX_PR_HINT); char l1b[128]; snprintf(l1b,sizeof l1b-4,"%s",l1); fit_text(l1b,F_XS,320);
+    if(W_begin(W_XFOOT,R(70,PC_FOOT_Y-4,340,42),hi(hs(hs(H0,l1b),sl),wok))){ text_c(CX,PC_FOOT_Y,l1b,F_XS,why?C_WARN:C_TXT3,255); text_c(CX,PC_FOOT_Y+18,sl,F_XS,C_TXT3,255); W_end(); }
+}
+/* list rows of the editor (draw_list): + NEW, a detail, an option */
+static void row_new(int y,int pr){
+    int full=lib.n>=LIB_MAX;
+    if(full){ rrect_g(72,y,336,ROW_H,16,C_SURF2,C_SURF,255); text_c(CX,y+8,TR(TX_PR_NEW),F_S,C_DIS,255); text_c(CX,y+31,TR(TX_PR_FULLN),F_XS,C_TXT3,255); return; }
+    rrect(72,y,336,ROW_H,16,C_ACC,pr?255:170); rrect_g(74,y+2,332,ROW_H-4,14,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+    text_c(CX,y+18,TR(TX_PR_NEW),F_S,C_ACC,255);
+}
+static void row_pf(int y,int pr,int f){
+    Bean*b=pe_b(); if(!b) return; char v[NFC_TXT*2+8]; pdet_value(&b->c,f,v,sizeof v-4);
+    rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+    const char*lab=TR(PF_TX[f]); text_at(94,y+18,lab,F_S,C_TXT,255);
+    int xr=372; if(f==PF_BGN&&b->c.t[CT_BGN][0]){ thumb_draw(b->c.t[CT_BGN],xr-14,y+25,15); xr-=36; }
+    int room=xr-(94+text_w(lab,F_S)+14);
+    if(!v[0]) text_r(xr,y+20,"-",F_XS,C_TXT3,255);
+    else { int vf=text_w(v,F_S)<=room?F_S:F_XS; if(vf==F_XS) fit_text(v,F_XS,room); text_r(xr,y+(vf==F_S?18:20),v,vf,C_ACC,255); }
+    text_at(380,y+19,">",F_XS,C_TXT3,255);
+}
+static void row_opt(int y,int pr,int a){
+    Bean*b=pe_b(); if(!b) return; int f=pk.f, cur=pick_cur(&b->c,f,a); char lb[NFC_TXT*2];
+    const char*l=pick_label(f,a,lb,sizeof lb); const char*code=pick_code(f,a);
+    rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:(cur?C_SURF3:C_SURF2),pr?C_SURF2:(cur?C_SURF2:C_SURF),255);
+    int x=94; if(code){ thumb_draw(code,104,y+25,16); x=130; }
+    char t[NFC_TXT*2+8]; snprintf(t,sizeof t-4,"%s",l); fit_text(t,F_S,350-x);
+    text_at(x,y+18,t,F_S,a<2?C_TXT2:(cur?C_ACC:C_TXT),255);
+    if(a==0&&cur){ char v[NFC_TXT*2+8]; tag_fold(b->c.t[PF_CT[f]],v,sizeof v-4); fit_text(v,F_XS,360-(x+text_w(t,F_S)+12)); text_r(360,y+20,v,F_XS,C_ACC,255); }
+    if(cur) text_at(372,y+14,IC_CHECK,F_IC,C_ACC,255);
+}
+/* an empty library: a tag with its waves, what to do */
+static void presets_empty(int y){
+    float cx=CX, cy=(float)y+46; rrect(CX-30,(int)cy-38,60,76,12,C_LINE,255); rrect(CX-28,(int)cy-36,56,72,10,C_SURF,255);
+    for(int k=0;k<3;k++) arc_aa(cx-6,cy,10.f+k*9,1.6f,-45,45,k?C_TXT3:C_ACC,255);
+    text_c(CX,y+104,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+132,TR(TX_PR_EMPTY2),F_XS,C_TXT3,255);
+}
+/* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
+static void draw_kbd(ms_t now){
+    draw_backch();
+    int lim=kb_lim(kb.f), ng=utf8_glyphs(kb.t), full=now-kb.t_full<1500, tfull=full&&!kb_fits(kb.t)?0:full;
+    const char*lab=TR(kb.f==CT_N1?TX_PF_N1:(kb.f==CT_N2?TX_PF_N2:PF_TX[kb.f<=CT_O3?PF_O1+(kb.f-CT_O1):PF_F1+(kb.f-CT_F1)]));
+    char cnt[32]; snprintf(cnt,sizeof cnt,TR(TX_KB_MAX),ng,lim); int tagfull=tfull&&ng<lim&&kb.t[0]&&!kb.sel;
+    if(W_begin(W_DCHG,R(56,74,368,78),hi(hi(hi(hs(hs(H0,kb.t),cnt),kb.sel*4+full*2+tagfull),ui_lang),kb.f))){
+        text_at(86,82,lab,F_XS,C_TXT3,255);
+        if(tagfull) text_r(394,82,TR(TX_KB_FULL),F_XS,C_WARN,255); else text_r(394,82,cnt,F_XS,(ng>=lim||full)?C_WARN:C_TXT3,255);
+        rrect(70,100,340,48,16,C_ACC,200); rrect(72,102,336,44,14,C_SURF2,255);
+        float tw=text_wf(kb.t,F_M); int x0=tw<=296?(int)(CX-tw/2):(int)(392-tw);
+        set_clip(R(80,100,320,48));
+        if(kb.sel&&kb.t[0]) rrect(x0-4,110,(int)tw+8,28,6,C_ACC,80);
+        text_at(x0,113,kb.t,F_M,C_TXT,255);
+        set_clip(R(56,74,368,78));
+        if(!kb.sel){ float cx=kb.t[0]?x0+tw+3:CX; capsule(cx,110,cx,138,1.3f,C_ACC,255); }   /* the caret, always at the end */
+        W_end();
+    }
+    int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=!(kb.f==CT_N1&&!kb.t[0]);
+    if(W_begin(W_DHERO,R(36,152,408,268),hi(hi(hi(hi(H0,pk_),kb.num),dok),ui_lang))){
+        for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); int w=r.x1-r.x0, h=r.y1-r.y0, p=k==pk_, cx=(r.x0+r.x1)/2;
+            if(k==KB_DONE){ if(dok) draw_pill_btn(r,TR(TX_KB_DONE),F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,p); else draw_pill_btn(r,TR(TX_KB_DONE),F_XS,C_SURF2,C_SURF,C_DIS,0); continue; }
+            rrect_g(r.x0,r.y0,w,h,9,p?C_SURF3:(k>=KB_BS?C_SURF2:C_SURF3),p?C_SURF2:(k>=KB_BS?C_SURF:C_SURF2),255);
+            int cy=r.y0+h/2;
+            if(k==KB_BS){ capsule(cx-8,cy,cx-3,cy-6,1.4f,C_TXT,255); capsule(cx-8,cy,cx-3,cy+6,1.4f,C_TXT,255); capsule(cx-3,cy-6,cx+9,cy-6,1.4f,C_TXT,255); capsule(cx-3,cy+6,cx+9,cy+6,1.4f,C_TXT,255);
+                capsule(cx+9,cy-6,cx+9,cy+6,1.4f,C_TXT,255); capsule(cx+1,cy-3,cx+6,cy+3,1.1f,C_TXT,255); capsule(cx+6,cy-3,cx+1,cy+3,1.1f,C_TXT,255); }
+            else if(k==KB_MODE) text_c(cx,cy-(int)FS[F_XS].cap/2,kb.num?"ABC":"123",F_XS,C_TXT2,255);
+            else if(k==KB_SP) text_c(cx,cy-(int)FS[F_XS].cap/2,TR(TX_KB_SPACE),F_XS,C_TXT3,255);
+            else { char g[4]; kb_glyph(k/10,k%10,g); text_c(cx,cy-(int)FS[F_S].cap/2,g,F_S,C_TXT,255); } }
+        if(pk_>=0&&pk_<KB_BS){ Rect r=kb_key_r(pk_); int cx=(r.x0+r.x1)/2; char g[4]; kb_glyph(pk_/10,pk_%10,g);   /* the key, enlarged above the finger */
+            rrect(cx-27,r.y0-58,54,58,14,rgb(0,0,0),80); rrect(cx-26,r.y0-60,52,56,14,C_SURF3,255); text_c(cx,r.y0-32-(int)FS[F_L].cap/2,g,F_L,C_TXT,255); }
+        W_end();
+    }
+}
+/* X_PMORE: three big rows — UPDATE FROM THE MACHINE (with the machine's numbers now) · MAKE A COPY · DELETE (two taps) */
+static void draw_pmore(ms_t now){
+    draw_backch(); Bean*b=pe_b(); if(!b) return;
+    NfcCard cur=b->c; pe_from_current(&cur,now); char rc[64], now_[96]; tag_recipe(rc,sizeof rc,&cur); snprintf(now_,sizeof now_-4,TR(TX_PM_NOW),rc); fit_text(now_,F_XS,PM_W-28);
+    for(int k=0;k<3;k++){ int y=PM_Y0+k*PM_P, p=pressed(T_PM0+k), del=k==2&&pm.del;
+        const char*l=TR(k==0?TX_PM_UPDATE:(k==1?TX_PM_COPY:(del?TX_PM_DELSURE:TX_PR_DELETE))), *sb=k==0?now_:TR(k==1?TX_PM_COPYSUB:TX_PM_DELSUB);
+        if(W_begin(W_PM0+k,R(PM_X0-4,y-2,PM_W+8,PM_H+6),hi(hi(hi(hs(hs(H0,l),sb),p),del),ui_lang))){
+            if(del) rrect_g(PM_X0,y,PM_W,PM_H,18,C_STOP_T,C_STOP_B,255); else rrect_g(PM_X0,y,PM_W,PM_H,18,p?C_SURF3:C_SURF2,p?C_SURF2:C_SURF,255);
+            char t[96]; snprintf(t,sizeof t-4,"%s",l); fit_text(t,F_S,PM_W-24);
+            text_c(CX,y+11,t,F_S,del?C_STOP_FG:(k==2?C_ERR:C_TXT),255); text_c(CX,y+36,sb,F_XS,del?C_STOP_FG:C_TXT3,255);
+            W_end(); } }
+    char sl[96]; lib_src_line(pe_i(),sl,sizeof sl-4); fit_text(sl,F_XS,300);
+    if(W_begin(W_XFOOT,R(70,392,340,40),hs(H0,sl))){ text_c(CX,398,sl,F_XS,C_TXT3,255); W_end(); }
+}
+/* X_PWRITE: the picture of what happens (a tag with waves / the progress ring / ✓ / !) · what to do · the buttons */
+static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc){
+    Bean*b=pe_b(); char rc[64]="", nm[NFC_TXT*2+8]=""; if(b){ tag_recipe(rc,sizeof rc,&b->c); tag_fold(b->c.t[CT_N1],nm,sizeof nm); }
+    *hc=C_TXT; *stc=C_TXT2; *ntc=C_TXT3; st[0]=nt[0]=0;
+    switch(wv.st){
+    case WV_WAIT: *hero=TR(TX_PW_HOLD); { char g[160]; snprintf(g,sizeof g,"%s \xC2\xB7 %s",nm,rc); snprintf(st,sn,TR(TX_PW_GETS),g); } break;
+    case WV_WRITING: *hero=TR(TX_PW_STILL); *hc=C_ACC; snprintf(st,sn,"%s %d / %d",TR(TX_PW_WRITING),wv.n,wv.of); break;
+    case WV_MOVED: *hero=TR(TX_PW_STILL); *hc=C_WARN; snprintf(st,sn,"%s",TR(TX_PW_MOVED)); *stc=C_WARN; snprintf(nt,nn,"%s %d / %d",TR(TX_PW_WRITING),wv.n,wv.of); break;
+    case WV_VERIFY: *hero=TR(TX_PW_OTHER); *hc=C_WARN; { char tn[NFC_TXT*2+8]; tag_fold(wv.tc.t[CT_N1],tn,sizeof tn); snprintf(nt,nn,TR(TX_PW_STAYS),tn[0]?tn:"?"); *ntc=C_OK; } break;
+    case WV_DONE: *hero=TR(TX_PW_DONE); *hc=C_OK; snprintf(st,sn,"%s",TR(TX_PW_DONESUB)); snprintf(nt,nn,TR(TX_PR_ONTAGU),wv.uid); break;
+    case WV_UNDOING: *hero=TR(TX_PW_UNDOING); *hc=C_ACC; snprintf(st,sn,"%s",TR(TX_PW_STILL)); break;
+    case WV_UNDONE: *hero=TR(TX_PW_UNDONE); *hc=C_OK; snprintf(st,sn,"%s",TR(TX_PW_UNDOSUB)); break;
+    case WV_SAME: *hero=TR(TX_PW_SAME); *hc=C_OK; snprintf(st,sn,TR(TX_PR_ONTAGU),wv.uid); break;
+    case WV_REFUSED: *hero=TR(wv.why?wv.why:TX_PW_DATA); *hc=C_WARN; snprintf(st,sn,"%s",TR(TX_PW_ANOTHER)); break;
+    default: *hero=TR(TX_PW_NOTW); *hc=C_WARN;
+        if(!strcmp(wv.err,"verify")) snprintf(st,sn,"%s",TR(TX_PW_E_VERIFY));
+        else if(!strcmp(wv.err,"timeout")) snprintf(st,sn,"%s",TR(TX_PW_E_TIME));
+        else if(!strcmp(wv.err,"nokey")) snprintf(st,sn,"%s",TR(TX_PW_NOKEY));
+        else if(!strcmp(wv.err,"ro")||!strcmp(wv.err,"locked")) snprintf(st,sn,"%s",TR(TX_PW_LOCKED));
+        else if(!strcmp(wv.err,"type")) snprintf(st,sn,"%s",TR(TX_PW_TYPE));
+        else { char e[16]; snprintf(e,sizeof e,"%s",wv.err); for(char*q=e;*q;q++) if(*q>='a'&&*q<='z') *q-=32; snprintf(st,sn,TR(TX_PW_E_OTHER),e); }
+        if(wv.n>0&&strcmp(wv.err,"verify")) snprintf(nt,nn,"%s",TR(TX_PW_E_TORN));
+        break;
+    }
+}
+static void draw_pwrite(ms_t now){
+    draw_backch();
+    const char*hero; uint32_t hc,stc,ntc; char st[200],nt[160]; wv_texts(&hero,&hc,st,sizeof st-4,&stc,nt,sizeof nt-4,&ntc);
+    int ph=(int)((now/40)%40), anim=wv.st==WV_WAIT||wv.st==WV_WRITING||wv.st==WV_MOVED||wv.st==WV_UNDOING;
+    if(wv.st==WV_VERIFY){                                           /* the recipe on the tag ↓ the one that would replace it */
+        Bean*b=pe_b(); char a[NFC_TXT*2+8], ar[64], bn[NFC_TXT*2+8]="", br[64]=""; tag_fold(wv.tc.t[CT_N1],a,sizeof a-4); tag_recipe(ar,sizeof ar,&wv.tc);
+        if(b){ tag_fold(b->c.t[CT_N1],bn,sizeof bn-4); tag_recipe(br,sizeof br,&b->c); }
+        if(W_begin(W_DHERO,R(48,119,384,148),hi(hs(hs(hs(H0,a),bn),hero),ui_lang))){
+            text_c(CX,122,hero,F_XS,C_WARN,255);
+            rrect_g(80,142,320,50,14,C_SURF3,C_SURF2,255); fit_text(a,F_S,296); text_c(CX,149,a,F_S,C_TXT,255); text_c(CX,172,ar,F_XS,C_TXT2,255);
+            capsule(CX,198,CX,210,1.5f,C_TXT3,255); capsule(CX-5,205,CX,210,1.5f,C_TXT3,255); capsule(CX+5,205,CX,210,1.5f,C_TXT3,255);
+            rrect(80,215,320,50,14,C_ACC,120); rrect(82,217,316,46,12,C_SURF2,255); fit_text(bn,F_S,296); text_c(CX,222,bn,F_S,C_ACC,255); text_c(CX,245,br,F_XS,C_TXT2,255);
+            W_end(); }
+        if(W_begin(W_XNOTE,R(40,268,400,17),hs(H0,nt))){ fit_text(nt,F_XS,380); text_c(CX,271,nt,F_XS,ntc,255); W_end(); }   /* clear of the buttons' rects (286) */
+    } else {
+        if(W_begin(W_DHERO,R(60,120,360,92),hi(hi(hi(hi(H0,wv.st),anim?ph:0),wv.n*64+wv.of),ui_lang))){
+            float cx=CX, cy=166;                                      /* the rect ends at 212, above the hero text: the rings repaint every frame */
+            if(wv.st==WV_DONE||wv.st==WV_UNDONE||wv.st==WV_SAME){ disc(cx,cy,32,wv.st==WV_SAME?C_SURF3:C_OK,255); float iw=text_wf(IC_CHECK,F_ICL); text_at(cx-iw/2,(int)cy-15,IC_CHECK,F_ICL,wv.st==WV_SAME?C_OK:rgb(10,32,22),255); }
+            else if(wv.st==WV_REFUSED||wv.st==WV_ERR){ disc(cx,cy,32,C_WARN,255); text_c((int)cx,(int)cy-(int)FS[F_L].cap/2,"!",F_L,rgb(40,26,6),255); }
+            else {                                                    /* the tag: a card with its waves; around it rings (waiting) or the progress */
+                rrect((int)cx-18,(int)cy-24,36,48,7,C_TXT2,255); rrect((int)cx-16,(int)cy-22,32,44,5,C_SURF,255);
+                for(int k=0;k<3;k++) arc_aa(cx-5,cy,6.f+k*6,1.3f,-45,45,k?C_TXT3:C_ACC,255);
+                if(wv.st==WV_WAIT) for(int k=0;k<2;k++){ float q=fmodf(ph/40.f+k*0.5f,1.f); ring(cx,cy,34+q*10,35.5f+q*10,C_ACC,(int)(200*(1-q))); }
+                else { float f=wv.of>0?clampf((float)wv.n/wv.of,0,1):0; uint32_t rc_=wv.st==WV_MOVED?C_WARN:C_ACC;
+                    ring(cx,cy,40,43,C_SURF3,255); if(f>0) arc_aa(cx,cy,41.5f,2.2f,-90,-90+360*f,rc_,255);
+                    if(wv.st==WV_UNDOING||(wv.st==WV_WRITING&&f<=0)){ float a0=(float)(ph*9); arc_aa(cx,cy,41.5f,2.2f,a0,a0+70,rc_,255); } }
+            }
+            W_end(); }
+        int hf=text_w(hero,F_M)<=330?F_M:F_S;
+        if(W_begin(W_DCHG,R(40,212,400,66),hi(hi(hi(hs(hs(hs(H0,hero),st),nt),(int)hc),(int)stc),(int)ntc))){
+            char h2[160]; snprintf(h2,sizeof h2-4,"%s",hero); fit_text(h2,hf,370); text_c(CX,218,h2,hf,hc,255);
+            fit_text(st,F_XS,370); text_c(CX,246,st,F_XS,stc,255); fit_text(nt,F_XS,360); text_c(CX,265,nt,F_XS,ntc,255); W_end(); }
+    }
+    const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt), pl=pressed(T_ALT), pr=pressed(rt);
+    if(nb==2){
+        int hold=wv.st==WV_VERIFY&&pl; float f=hold?clampf((float)(now-tch.t0)/WV_HOLD_MS,0,1):0;
+        if(W_begin(W_CANCEL,R(100,286,136,60),hi(hi(hi(hs(H0,l),pl),(int)(f*40)),wv.st))){
+            draw_pill_btn(R(108,292,124,48),l,F_XS,C_SURF3,C_SURF2,wv.st==WV_VERIFY?C_ERR:C_TXT,0);
+            if(f>0){ set_clip(R(108,288,(int)(124*f),56)); draw_pill_btn(R(108,292,124,48),l,F_XS,C_STOP_T,C_STOP_B,C_STOP_FG,0); set_clip(R(100,286,136,60)); }
+            W_end(); }
+        if(W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,r),pr),wv.st))){ draw_pill_btn(R(248,292,124,48),r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr); W_end(); }
+    } else {
+        int pri=rt==T_SAVE;
+        if(W_begin(W_CANCEL,R(170,286,140,60),hi(hi(hi(hs(H0,r),pr),pri),wv.st==WV_WRITING&&wv.n>0))){
+            int dim=wv.st==WV_WRITING&&wv.n>0;
+            if(pri) draw_pill_btn(R(178,292,124,48),r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
+            else draw_pill_btn(R(178,292,124,48),r,F_XS,C_SURF2,C_SURF,dim?C_DIS:C_TXT,pr&&!dim);
+            W_end(); }
+    }
+    const char*f1=wv.st==WV_WAIT?TR(TX_PW_F1):"", *f2=wv.st==WV_WAIT?TR(TX_PW_F2):wv.st==WV_VERIFY?TR(TX_PW_HOLDF):"";
+    if(W_begin(W_XFOOT,R(70,392,340,40),hs(hs(H0,f1),f2))){ text_c(CX,398,f1,F_XS,C_TXT3,255); text_c(CX,416,f2,F_XS,C_TXT3,255); W_end(); }
+}
 #define WMAN_Y0 170          /* the manual-only WATER page's three lines (title F_S, two F_XS lines) */
 static void draw_list(ms_t now){
     Row rw[ROW_MAX]; int n=rows_get(page,rw), vy1=list_vy1(page); int sc=(int)lroundf(scroll[page]); int prow=-1;
@@ -7630,7 +8751,11 @@ static void draw_list(ms_t now){
     if(tch.down&&!tch.moved&&tch.target>=T_ROW0) prow=tch.target-T_ROW0;
     char dgs[16]; uint32_t dgc=diag_row_text(dgs,sizeof dgs,now);
     uint32_t h=hi(hi(hi(hi(H0,sc),prow),page),sec_open*8+ui_lang);
-    for(int k=0;k<n;k++){ h=hi(h,rw[k].kind*64+rw[k].a); if(rw[k].kind==RK_SET){ const Setting*q=&SET[rw[k].a]; h=hi(hi(h,q->val),q->loaded); } }
+    for(int k=0;k<n;k++){ h=hi(h,rw[k].kind*64+rw[k].a); if(rw[k].kind==RK_SET){ const Setting*q=&SET[rw[k].a]; h=hi(hi(h,q->val),q->loaded); }
+        if(rw[k].kind==RK_BEAN){ const Bean*b=&lib.b[(int)rw[k].a]; h=hi(hi(hi(h,(int)b->k),lib_is_active(rw[k].a)),b->nt*4+b->src); for(int t=0;t<b->nt;t++) h=hi(h,(int)b->tg[t].k^b->tg[t].f); } }
+    if(page==PG_PRESETS) h=hi(h,lib.n);
+    if(pe_page(page)){ Bean*b=pe_b(); h=hi(hi(h,b?(int)b->k:0),pk.f); }
+    h=hi(h,th_gen);                                                                  /* a thumbnail came in */
     h=hi(h,sv(S_TUNIT));
     if(page==PG_GRIND) h=hi(hi(gs_sig(h,now),tagl.on?tagl.card.gs:-1),tagl.on?bean_age(tagl.card.rd):-1);                                  /* the grind size ruler */
     int wman=page==PG_WATER&&n==0; if(wman) h=hi(h,100+wd_why());      /* the manual-only WATER page */
@@ -7691,6 +8816,18 @@ static void draw_list(ms_t now){
                 text_at(94,y+18,TR(TX_RA_ROW),F_S,C_TXT,255);
                 text_r(366,y+20,ras,F_XS,rac,255);
                 text_at(380,y+19,">",F_XS,C_TXT3,255);
+            } else if(rw[k].kind==RK_BEAN){   /* the bean library: name + roaster (or where it came from) | the recipe + its state */
+                char nm[NFC_TXT*2], sb[NFC_TXT*2], rc[40], st[24]; uint32_t stc=lib_row_text(rw[k].a,nm,sizeof nm,sb,sizeof sb,rc,sizeof rc,st,sizeof st);
+                rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+                int rw1=text_w(rc,F_XS), rw2=text_w(st,F_XS);
+                fit_text(nm,F_S,388-rw1-14-94); fit_text(sb,F_XS,388-rw2-14-94);
+                thumb_draw(lib.b[(int)rw[k].a].c.t[CT_BGN],100,y+25,17);
+                fit_text(nm,F_S,388-rw1-14-126); fit_text(sb,F_XS,388-rw2-14-126);
+                text_at(126,y+10,nm,F_S,C_TXT,255); text_at(126,y+31,sb,F_XS,C_TXT3,255);
+                text_r(388,y+10,rc,F_XS,C_ACC,255); text_r(388,y+31,st,F_XS,stc,255);
+            } else if(rw[k].kind==RK_NEW){ row_new(y,pr);
+            } else if(rw[k].kind==RK_PF){ row_pf(y,pr,rw[k].a);
+            } else if(rw[k].kind==RK_OPT){ row_opt(y,pr,rw[k].a);
             } else {                          /* the DIAGNOSTICS entry (advanced) w. the machine's status */
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
                 text_at(94,y+18,TR(TX_PG_DIAG),F_S,C_TXT,255);
@@ -7698,6 +8835,7 @@ static void draw_list(ms_t now){
                 text_at(380,y+19,">",F_XS,C_TXT3,255);
             }
         }
+        if(page==PG_PRESETS&&!lib.n) presets_empty(row_y0(page,1)-sc);   /* an empty library: + NEW, then what to do */
         if(page==PG_GRIND){ int lo=0,hi_=0; if(tagl.on&&bean_gs_ok(&tagl.card)) bean_range(tagl.card.gs,bean_age(tagl.card.rd),&lo,&hi_); gs_draw(-sc,now,lo?tagl.card.gs:0,lo,hi_,0,0); }
         if(c0>=0){ int ya=c0<LIST_VY0?LIST_VY0:c0, yb=c1>vy1?vy1:c1; if(yb>ya) fill_rect(64,ya,2,yb-ya,C_ACC,150); }   /* the open section's rows are tied together by a thin accent rail */
         if(wman){   /* v6.22: no dosing — what START does here, and why there is no weight target (docs/water-dosing-compat.md §5.2) */
@@ -7813,6 +8951,7 @@ typedef struct { const char*title,*sub,*hero,*status,*note,*l1,*l2,*ok,*cancel; 
 static uint32_t date_age(char*o,size_t n,int rd){ int a=bean_age(rd); if(a<0){ o[0]=0; return C_TXT3; } const char*f=TR(fresh_tx(a));
     if(a==0) snprintf(o,n,TR(TX_DT_TODAY),f); else if(a==1) snprintf(o,n,TR(TX_DT_YEST),f); else snprintf(o,n,TR(TX_DT_AGO),a,f); return fresh_col(a); }
 static void date_roasted(char*o,size_t n,int rd){ int y,m,d; dte_ymd(rd,&y,&m,&d); snprintf(o,n,TR(TX_DT_ROASTED),d,TR(TX_MO1+m-1)); }
+static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc);
 static void sys_text(SysT*t){
     static char st[96],nt[96],sb[96]; int lock=sys_locked();
     memset(t,0,sizeof *t); t->c_status=C_TXT3; t->c_note=C_TXT2; t->c_l1=C_TXT3; t->cancel=TR(lock?TX_B_BACK:TX_B_CANCEL);
@@ -7922,6 +9061,17 @@ static void sys_text(SysT*t){
             else { snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFT),left/60,left%60); t->status=sv_; }
             t->l1=TR(TX_RA_F1_OPEN); t->l2=TR(TX_RA_F2_OPEN);
         }
+    } else if(xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE||xsel==X_KBD){   /* the preset editor's views: the preset's name under the title */
+        Bean*b=pe_b(); tag_fold(b?b->c.t[CT_N1]:"",sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; t->cancel=TR(TX_B_CANCEL); t->ok=TR(TX_B_SAVE); t->note=""; t->l1=""; t->l2="";
+        if(xsel==X_PNUM){ static char hv[32], was[48], rg[64]; char a[24],c2[24];
+            t->title=TR(PNR[pn.f].tx); pn_fmt(pn.f,pn.v,hv,sizeof hv); t->hero=hv;
+            if(pn.v!=pn.v0){ pn_fmt(pn.f,pn.v0,a,sizeof a); snprintf(was,sizeof was,TR(TX_Y_CHANGED),a); t->status=was; t->c_status=C_ACC; }
+            pn_fmt(pn.f,pn.f==PN_EL?100:PNR[pn.f].lo,a,sizeof a); pn_fmt(pn.f,PNR[pn.f].hi,c2,sizeof c2); snprintf(rg,sizeof rg,TR(TX_PN_RANGE),a,c2); t->note=rg; t->c_note=C_TXT3;
+            t->l1=TR(TX_PN_F1); }
+        else if(xsel==X_PMORE) t->title=TR(TX_PR_MORE);
+        else if(xsel==X_KBD) t->title=TR(kb.f==CT_N1?TX_PF_N1:TX_PF_N2);
+        else { static char st2[200], nt2[160]; uint32_t hc,stc,ntc; t->title=TR(TX_PW_TITLE); wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
+            const char*l,*r; int rt; wv_btns(&l,&r,&rt); t->ok=r; t->cancel=l?l:r; }
     } else {   /* X_EXIT */
         t->title=TR(TX_Y_EXIT_TITLE); t->sub=TR(TX_Y_EXIT_SUB); t->ok=TR(TX_B_EXIT); t->cancel=TR(TX_B_BACK);
         t->note=TR(TX_Y_EXIT_NOTE); t->c_note=C_TXT3;
@@ -7929,9 +9079,9 @@ static void sys_text(SysT*t){
     }
 }
 /* the exit reminder's body text: TX_Y_EXIT_L1 / _L2 + the command TX_Y_EXIT_CMD */
-static int sys_hero_font(const char*hero){ if(xsel==X_BOOTUI) return F_H; int f=F_XL; while(f>F_M&&text_wf(hero,f)>296) f=(f==F_XL)?F_L:F_M; return f; }   /* BOOT UI: both choices in the SAME font */
+static int sys_hero_font(const char*hero){ if(xsel==X_BOOTUI) return F_H; int f=F_XL, mw=xsel==X_PNUM?228:296; while(f>F_M&&text_wf(hero,f)>mw) f=(f==F_XL)?F_L:F_M; return f; }   /* BOOT UI: both choices in the SAME font */
 static void static_sys(void){
-    if(xsel==X_TAG&&card_grind()) return;                                   /* the bean card draws its own head (draw_bean) */
+    if((xsel==X_TAG&&card_grind())||xsel==X_KBD) return;                   /* the bean card / the keyboard draw their own head */
     SysT t; sys_text(&t);
     if(xsel==X_EXIT){
         float iw=text_wf(IC_WARN,F_IC), tw=text_wf(t.title,F_S); float x=CX-(iw+9+tw)/2;
@@ -8060,6 +9210,9 @@ static void draw_clean(ms_t now,const SysT*t){
 static void draw_sys(ms_t now){
     if(xsel==X_DATE){ draw_backch(); draw_date(); return; }
     if(xsel==X_TAG&&card_grind()){ draw_backch(); draw_bean(now); return; }
+    if(xsel==X_KBD){ draw_kbd(now); return; }
+    if(xsel==X_PMORE){ draw_pmore(now); return; }
+    if(xsel==X_PWRITE){ draw_pwrite(now); return; }
     SysT t; sys_text(&t); int lock=sys_locked(), one=sys_one(); draw_backch();
     if(xsel==X_EXIT){
         if(W_begin(W_DHERO,R(60,130,360,102),hi(H0,xsel))){
@@ -8095,12 +9248,12 @@ static void draw_sys(ms_t now){
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
         uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT);   /* REMOTE ACCESS open / in use: amber */
-        if(W_begin(W_DHERO,xsel==X_BOOTUI?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
+        if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
             text_c(CX,173-(int)FS[f].cap/2,t.hero,f,hc,255);
             W_end();
         }
-        for(int k=0;k<2&&xsel==X_BOOTUI;k++){
-            int cx=k?396:84, tt=k?T_PLUS:T_MINUS; int en=!lock&&(k?!x_edit:x_edit); int pr=pressed(tt);
+        for(int k=0;k<2&&(xsel==X_BOOTUI||xsel==X_PNUM);k++){
+            int cx=k?396:84, tt=k?T_PLUS:T_MINUS; int en=!lock&&(xsel==X_PNUM?(k?pn.v<PNR[pn.f].hi:pn.v>PNR[pn.f].lo):(k?!x_edit:x_edit)); int pr=pressed(tt);
             if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
                 if(!lock){
                     disc(cx,186,30,rgb(0,0,0),70);
@@ -8611,20 +9764,25 @@ static int bgn_ok(const char*s){ int dots=0,dg=0; for(;*s;s++){ if(*s=='.'){ if(
 enum { BB_NONE=0, BB_OK, BB_MISSING, BB_BAD };
 __attribute__((unused)) static const char*const BB_KEY[4]={"none","ok","missing","bad"};
 static struct { char bgn[12]; int st; uint32_t*px; } bb;
+/* /customer/imgs/nfc/<bgn>.png decoded to W x H (cover): 1 = ok, 0 = not a picture, -1 = no such file. bgn must have passed bgn_ok(). */
+static int png_file(const char*bgn,uint32_t*px){
+    char p[64]; snprintf(p,sizeof p,"/customer/imgs/nfc/%s.png",bgn); int fd=open(rp(p),O_RDONLY|O_CLOEXEC); struct stat sb; if(fd<0) return -1;
+    int ok=0;
+    if(fstat(fd,&sb)==0&&S_ISREG(sb.st_mode)&&sb.st_size>32&&sb.st_size<=(off_t)PNG_FILE_MAX){
+        size_t n=(size_t)sb.st_size,g=0; uint8_t*f=malloc(n); ssize_t k; while(f&&g<n&&(k=read(fd,f+g,n-g))>0) g+=(size_t)k;
+        ok=f&&g==n&&png_cover(f,n,px); free(f); }
+    close(fd); return ok;
+}
 static int bean_bg(const char*bgn){                                        /* 1 = bb.px holds the picture for bgn (decoded once per bean) */
     if(strcmp(bgn,bb.bgn)||bb.st==BB_NONE){
         snprintf(bb.bgn,sizeof bb.bgn,"%s",bgn); bb.st=BB_MISSING; if(strlen(bgn)>=sizeof bb.bgn||!bgn_ok(bgn)){ bb.st=bgn[0]?BB_BAD:BB_NONE; return 0; }
-        char p[64]; snprintf(p,sizeof p,"/customer/imgs/nfc/%s.png",bgn); int fd=open(rp(p),O_RDONLY|O_CLOEXEC); struct stat sb;
-        if(fd>=0){ bb.st=BB_BAD;
-            if(fstat(fd,&sb)==0&&S_ISREG(sb.st_mode)&&sb.st_size>32&&sb.st_size<=(off_t)PNG_FILE_MAX){
-                size_t n=(size_t)sb.st_size,g=0; uint8_t*f=malloc(n); ssize_t k; while(f&&g<n&&(k=read(fd,f+g,n-g))>0) g+=(size_t)k;
-                if(!bb.px) bb.px=malloc((size_t)W*H*4);
-                if(f&&g==n&&bb.px&&png_cover(f,n,bb.px)){ bb.st=BB_OK;
-                    uint64_t lum=0; for(int i=0;i<W*H;i++){ uint32_t c=bb.px[i]; lum+=((c>>16&255)*54+(c>>8&255)*183+(c&255)*19)>>8; } lum/=W*H;
-                    if(lum>BEAN_BG_LUM){ int a=(int)(255*BEAN_BG_LUM/lum); for(int i=0;i<W*H;i++) bb.px[i]=mix(rgb(0,0,0),bb.px[i],a); }
-                    for(int i=0;i<W*H;i++){ uint32_t c=bb.px[i]; int v[3]={(int)(c>>16&255),(int)(c>>8&255),(int)(c&255)}; for(int k=0;k<3;k++) if(v[k]>150) v[k]=150+(v[k]-150)/4; bb.px[i]=rgb(v[0],v[1],v[2]); } }   /* highlights: at most 176 */
-                free(f); }
-            close(fd); }
+        if(!bb.px) bb.px=malloc((size_t)W*H*4);
+        int r=bb.px?png_file(bgn,bb.px):-1;
+        if(r==0) bb.st=BB_BAD;
+        if(r==1){ bb.st=BB_OK;
+            uint64_t lum=0; for(int i=0;i<W*H;i++){ uint32_t c=bb.px[i]; lum+=((c>>16&255)*54+(c>>8&255)*183+(c&255)*19)>>8; } lum/=W*H;
+            if(lum>BEAN_BG_LUM){ int a=(int)(255*BEAN_BG_LUM/lum); for(int i=0;i<W*H;i++) bb.px[i]=mix(rgb(0,0,0),bb.px[i],a); }
+            for(int i=0;i<W*H;i++){ uint32_t c=bb.px[i]; int v[3]={(int)(c>>16&255),(int)(c>>8&255),(int)(c&255)}; for(int k=0;k<3;k++) if(v[k]>150) v[k]=150+(v[k]-150)/4; bb.px[i]=rgb(v[0],v[1],v[2]); } }   /* highlights: at most 176 */
     }
     return bb.st==BB_OK;
 }
@@ -8637,7 +9795,50 @@ static void bean_bg_paint(const char*bgn,int card){
         else { float dx=(x-CX)/225.f, dy=(y-250)/235.f, t=clampf(1-(dx*dx+dy*dy),0,1); a=0.90f-0.36f*t*(2-t); }
         bgbase[y*W+x]=mix(bgbase[y*W+x],bb.px[y*W+x],(int)(255*a)); }
 }
-static int bean_bg_on(void){ return bb.st==BB_OK&&((view==V_MAIN&&page==PG_HOME&&tagl.on)||(view==V_SYS&&xsel==X_TAG&&tcv.mode!=CV_NONE)); }
+static int bean_bg_on(void){ return bb.st==BB_OK&&((view==V_MAIN&&page==PG_HOME&&tagl.on)||(view==V_SYS&&xsel==X_TAG&&tcv.mode!=CV_NONE)||(view==V_MAIN&&page==PG_PCARD&&pe_b()&&!strcmp(bb.bgn,pe_b()->c.t[CT_BGN]))); }   /* + a preset's card */
+/* ---- picture thumbnails (the PRESETS list, a preset's PICTURE, the flavour and picture pick lists): 36 x 36, cached by bgn, at most one
+ * decode per frame (a list fills in over a few frames); a missing picture is a disc in its flavour family's colour ---- */
+#define TH_N 16
+#define TH_D 36
+static struct { char bgn[12]; int st; unsigned use; uint32_t px[TH_D*TH_D]; } th[TH_N];
+static unsigned th_clk; static int th_gen, th_load, th_want; static uint32_t*th_tmp;
+static int th_get(const char*bgn){
+    for(int i=0;i<TH_N;i++) if(th[i].st&&!strcmp(th[i].bgn,bgn)){ th[i].use=++th_clk; return i; }
+    if(th_load){ th_want=1; return -1; }
+    th_load=1; int j=-1; for(int i=0;i<TH_N&&j<0;i++) if(!th[i].st) j=i;
+    if(j<0){ j=0; for(int i=1;i<TH_N;i++) if(th[i].use<th[j].use) j=i; }
+    snprintf(th[j].bgn,sizeof th[j].bgn,"%s",bgn); th[j].use=++th_clk; th[j].st=2; th_gen++;
+    if(!th_tmp) th_tmp=malloc((size_t)W*H*4);
+    if(th_tmp&&png_file(bgn,th_tmp)==1){ th[j].st=1;
+        for(int ty=0;ty<TH_D;ty++) for(int tx=0;tx<TH_D;tx++){ unsigned r=0,g=0,b=0,n=0;
+            for(int y=ty*H/TH_D;y<(ty+1)*H/TH_D;y+=2) for(int x=tx*W/TH_D;x<(tx+1)*W/TH_D;x+=2){ uint32_t c=th_tmp[y*W+x]; r+=c>>16&255; g+=c>>8&255; b+=c&255; n++; }
+            th[j].px[ty*TH_D+tx]=n?rgb((int)(r/n),(int)(g/n),(int)(b/n)):0; } }
+    return j;
+}
+static uint32_t th_family(const char*bgn){
+    switch(bgn[0]){ case '1': return rgb(176,112,150); case '2': return rgb(178,72,84); case '3': return rgb(128,72,118); case '6': return rgb(116,90,72);
+                    case '7': return rgb(180,108,62); case '8': return rgb(134,94,66); case '9': return rgb(196,150,76); default: return C_SURF3; }
+}
+static void thumb_draw(const char*bgn,float cx,float cy,float r){
+    int i=bgn[0]&&bgn_ok(bgn)?th_get(bgn):-2;
+    if(i<0||th[i].st!=1){ disc(cx,cy,r,th_family(bgn),255); ring(cx,cy,r-1.2f,r,rgb(255,255,255),40);
+        if(!bgn[0]){ capsule(cx-r*0.18f,cy-r*0.45f,cx+r*0.18f,cy+r*0.45f,1.2f,C_TXT3,255); } return; }   /* no picture: a plain disc (the bean's crease when it has none at all) */
+    int y0=(int)floorf(cy-r-1), y1=(int)ceilf(cy+r+1), x0=(int)floorf(cx-r-1), x1=(int)ceilf(cx+r+1);
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ float dx=x+0.5f-cx, dy=y+0.5f-cy, d=sqrtf(dx*dx+dy*dy), cov=r+0.5f-d; if(cov<=0) continue; if(cov>1) cov=1;
+        int tx=clampi((int)((dx+r)*TH_D/(2*r)),0,TH_D-1), ty=clampi((int)((dy+r)*TH_D/(2*r)),0,TH_D-1); pset(x,y,th[i].px[ty*TH_D+tx],(int)(255*cov)); }
+    ring(cx,cy,r-1,r+0.4f,rgb(0,0,0),70);
+}
+/* once per frame (ui_update): thumbnails still to load keep the frames coming; the keyboard after + NEW; a preset that is gone closes its pages */
+static void pe_frame(ms_t now){
+    th_load=0; if(th_want){ th_want=0; ui_anim=1; }
+    if(pe.kb_pending&&view==V_MAIN&&page==PG_PCARD&&!ui_moving()){ pe.kb_pending=0; kb_open(CT_N1,1,PG_PCARD,now); }
+    if(!ui_moving()&&pe_i()<0){
+        if(view==V_MAIN&&pe_page(page)) go_page(PG_PRESETS,-1,now);
+        else if(pe_view()&&!(xsel==X_PWRITE&&wv.sent)){ if(xsel==X_PWRITE) nfc_send("wscan off\n"); page=PG_PRESETS; sys_close(now); }
+    }
+    if(view==V_SYS&&xsel==X_PWRITE&&(wv.st==WV_WAIT||wv.st==WV_WRITING||wv.st==WV_MOVED||wv.st==WV_UNDOING)) ui_anim=1;   /* the rings / the progress */
+    if(view==V_SYS&&xsel==X_KBD&&now-kb.t_full<1600) ui_anim=1;
+}
 /* ================= composition ================= */
 static void static_build(void){
     memcpy(bgbase,bgpure,(size_t)W*H*4);
@@ -8648,6 +9849,7 @@ static void static_build(void){
     else if(view==V_MAIN){
         if(pg_list(page)) static_list();
         else if(page==PG_DIAG||page==PG_LOG) static_diag();
+        else if(page==PG_PCARD){ Bean*b=pe_b(); if(b&&b->c.t[CT_BGN][0]) bean_bg_paint(b->c.t[CT_BGN],1); }   /* the preset's picture behind its card */
         else { if(tagl.on) bean_bg_paint(tagl.card.t[CT_BGN],0); static_home(); }
     }
     memcpy(slay,bgbase,(size_t)W*H*4);
@@ -8671,6 +9873,7 @@ static void compose(ms_t now){
     else if(page==PG_HOME) draw_home(now);
     else if(page==PG_DIAG) draw_diag(now);
     else if(page==PG_LOG) draw_log();
+    else if(page==PG_PCARD) draw_pcard(now);
     else draw_list(now);
     tx_halo=0; overlays_draw(now);
     force_all=0;
@@ -9026,6 +10229,8 @@ static void sim_env(void){
     else snprintf(clr_path,sizeof clr_path,"%s/new_customer/merakiplus/clean",sysroot);         /* issue #25: the cleaning record */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))){ if(strlen(e)>=sizeof pre_path) sim_die(2,"MERAKIPLUS_PRESETFILE is too long"); snprintf(pre_path,sizeof pre_path,"%s",e); }
     else snprintf(pre_path,sizeof pre_path,"%s/new_customer/merakiplus/presets",sysroot);
+    if((e=getenv("MERAKIPLUS_LIBFILE"))){ if(strlen(e)>=sizeof lib_path) sim_die(2,"MERAKIPLUS_LIBFILE is too long"); snprintf(lib_path,sizeof lib_path,"%s",e); }
+    else snprintf(lib_path,sizeof lib_path,"%s/new_customer/merakiplus/library",sysroot);
     if((e=getenv("MERAKIPLUS_SIM_CLOCK"))&&*e){ int64_t u=sim_parse_utc(e); if(u<0) sim_die(2,"MERAKIPLUS_SIM_CLOCK: expected YYYY-MM-DDTHH:MM:SSZ"); clk_off=u-(int64_t)time(NULL); }   /* the wall clock (UTC) */
     sim_env_path("MERAKIPLUS_SIM_TTY",sim_tty,sizeof sim_tty,1);
     sim_env_path("MERAKIPLUS_SIM_FB",sim_fb_path,sizeof sim_fb_path-8,1);
@@ -9182,14 +10387,14 @@ static int sim_bye_on=0; static ms_t sim_bye_until=0;
 static const char* sim_page_key(void){
     if(view==V_BYE) return "bye"; if(view==V_DETAIL) return "detail"; if(view==V_SYS) return "sys"; if(view==V_OFF) return "off";
     if(view==V_SPLASH||page==PG_HOME) return "home";
-    return page==PG_DIAG?"diag":(page==PG_LOG?"log":"settings");
+    return page==PG_DIAG?"diag":(page==PG_LOG?"log":(page==PG_PRESETS?"presets":(page==PG_PCARD?"pcard":(page==PG_PDET?"pdet":(page==PG_PICK?"pick":"settings")))));
 }
 static const char* sim_bpr(int r){ static const char*const k[]={"none","ok","noack","blocked","nocfg","skipped"}; return k[r]; }
 static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's content changed, or 90 ms have passed */
     if(!sim_sf) return;
     static char buf[12288]; JB j={buf,buf+sizeof buf-4};
     static const char*const VW[]={"splash","main","detail","sys","bye","off"};
-    static const char*const TAB[]={"home","grind","brew","water","steam","system","diag"};   /* one page per feature + SYSTEM */
+    static const char*const TAB[NPAGE]={"home","grind","brew","water","steam","system","diag","log","presets","pcard","pdet","pick"};   /* one page per feature + SYSTEM … */
     static const short SHOWN[]={0,1,2,3,4,6,9,11,14,16,17,19,20,22,23,24,25,33,34,35,36,37,38,39,40,41,42,44,45,46,47,48,50,51,52,58,62,63,112,113,114};   /* 44, 46 = the wand switch; 62, 63 = heat stages; issue #25: 20, 45 = cleaning armed, the lever */
     int pr=phase_raw(now); struct stat st; char rn[340], stamp[160]="", a[40], b[40];
     static uint32_t last_h; jb(&j,"\"client\":\"merakiplus-sim\",\"version\":\"" MERAKIPLUS_VERSION "\"");
@@ -9281,9 +10486,14 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean"};
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,7)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_PWRITE+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_PWRITE)],x_edit,sys_locked()?"true":"false");
+        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%s,\"text\":",CT_KEY[kb.f],kb.sel?"true":"false",kb.num?"true":"false"); jb_s(&j,kb.t); jb(&j,"}"); }
+        if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
+        if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s}",pm.del?"true":"false");
+        if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\"}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err); }
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -9342,11 +10552,23 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
           for(int k=0;k<NTF;k++){ jb(&j,",\"%s\":",TAG_FK[k]); if(tagl.has[k]) jb(&j,"%d",tagl.val[k]); else jb(&j,"null"); jb(&j,",\"%s_base\":%d",TAG_FK[k],tagl.base[k]); }
           jb(&j,"}"); }
       else jb(&j,",\"layer\":null");
-      if(view==V_SYS&&xsel==X_TAG){ tag_fold(tcv.c.t[CT_N1],nm,sizeof nm); jb(&j,",\"card\":{\"mode\":\"%s\",\"pid\":\"%s\",\"name\":",CV_KEY[tcv.mode],tcv.c.pid); jb_s(&j,nm); jb(&j,"}"); }
+      if(view==V_SYS&&xsel==X_TAG){ tag_fold(tcv.c.t[CT_N1],nm,sizeof nm); jb(&j,",\"card\":{\"mode\":\"%s\",\"pid\":\"%s\",\"lib\":\"%s\",\"name\":",CV_KEY[tcv.mode],tcv.c.pid,tcv.c.lib); jb_s(&j,nm); jb(&j,"}"); }
       else jb(&j,",\"card\":null");
       { Rect b; GSize g=gsize(now); int lo=0,hi_=0,a=tagl.on?bean_age(tagl.card.rd):-1, gk=tagl.on&&bean_gs_ok(&tagl.card); if(gk) bean_range(tagl.card.gs,a,&lo,&hi_);
         jb(&j,",\"bean\":{\"pill\":%s,\"bg\":\"%s\",\"age\":%d,\"range\":[%d,%d],\"off\":%d,\"roast_day\":%d,\"tag_write\":%s,\"edit_day\":%d}",
            bean_pill(&b)?"true":"false",BB_KEY[tagl.on?bb.st:0],a,lo,hi_,gk&&g.ok?grind_off(g.g,lo,hi_):0,tagl.on?tagl.card.rd:0,rdw.on?"true":"false",view==V_SYS&&xsel==X_DATE?dte_day():0); }
+      jb(&j,"}"); }
+    { Rect b; Row r[ROW_MAX]; int nr=rows_get(PG_PRESETS,r), ai=-1; char nm[NFC_TXT*2];   /* PRESETS: the bean library, in list order (newest first) */
+      for(int i=0;i<lib.n;i++) if(lib_is_active(i)) ai=i;
+      jb(&j,",\"lib\":{\"n\":%d,\"on_tags\":%d,\"file\":\"%s\",\"pill\":%s,\"active\":",lib.n,lib_ontags(),lib.src==SCS_FILE?"file":(lib.src==SCS_SESSION?"session":"default"),presets_pill(&b)?"true":"false");
+      if(ai>=0) jb(&j,"\"%s\"",lib.b[ai].id); else jb(&j,"null");
+      jb(&j,",\"list\":[");
+      for(int k=0,c=0;k<nr;k++){ if(r[k].kind!=RK_BEAN) continue; const Bean*e=&lib.b[(int)r[k].a]; tag_fold(e->c.t[CT_N1],nm,sizeof nm);
+          jb(&j,"%s{\"id\":\"%s\",\"src\":\"%s\",\"keep\":%d,\"tags\":%d,\"name\":",c++?",":"",e->id,LS_KEY[e->src],e->keep,e->nt); jb_s(&j,nm);
+          jb(&j,",\"pw\":%d,\"bw\":%d,\"bt\":%d,\"gs\":%d,\"lines\":[",e->c.pw,e->c.bw,e->c.bt,e->c.gs);
+          for(int t=0;t<e->nt;t++) jb(&j,"%s\"%s %s %c\"",t?",":"",e->tg[t].uid,e->tg[t].pid,e->tg[t].f);
+          jb(&j,"]}"); }
+      jb(&j,"],\"open\":"); { Bean*pb=pe_b(); if(pb){ char wf[120]; const char*why=lib_wcheck(&pb->c,wf,sizeof wf); jb(&j,"{\"id\":\"%s\",\"json\":%d,\"writable\":%s,\"why\":",pb->id,lib_json_len(&pb->c),why?"false":"true"); jb_s(&j,why?why:""); jb(&j,"}"); } else jb(&j,"null"); }
       jb(&j,"}"); }
     /* config */
     jb(&j,",\"config_missing\":%s,\"config_writes\":%d,\"config_md5\":\"%s\",\"config_oor\":[",cfg_ok?"false":"true",cfg_writes,cfg_md5);
@@ -9505,6 +10727,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 if(js_str(kv,n,"section",sn,sizeof sn)) for(int k=0;k<NSEC;k++) if(!strcmp(sn,SECK[k])){ sec_open=k; scroll[PG_SYS]=clampf((float)(k*ROW_P),0,scroll_max(PG_SYS)); } }
             if(page!=np) go_page(np,1,now); }
         else if(!strcmp(name,"diag")){ if(page!=PG_DIAG){ diag_from=PG_SYS; go_page(PG_DIAG,1,now); } }
+        else if(!strcmp(name,"presets")){ if(page!=PG_PRESETS) nav_open(PG_PRESETS,now); }   /* SYSTEM › COFFEESENSE › PRESETS (back = HOME) */
         else if(!strcmp(name,"detail")){ int idx=param[0]?sim_param_idx(param):S_GRINDW; if(idx<0) ok=0; else { sim_set_row(idx); detail_open(idx,now); } }
         else if(!strcmp(name,"sys")){ sim_set_stock(); sys_open(js_int(kv,n,"x",X_BOOTUI)==X_SWITCH?X_SWITCH:X_BOOTUI,now); }
         else if(!strcmp(name,"updates")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_UPD,now); }
@@ -9518,6 +10741,25 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         static char ln[1100]; int ok=js_str(kv,n,"line",ln,sizeof ln)&&ln[0];
         if(ok){ nfc_line(ln,now); ui_kick=1; }
         jb(&j,"{\"ok\":%s,\"state\":\"%s\",\"layer\":%s,\"applying\":%s",ok?"true":"false",NST_KEY[nfc.st],tagl.on?"true":"false",tagap.active?"true":"false");
+    }
+    else if(!strcmp(cmd,"lib")){                            /* PRESETS: {"op":"open|apply|delete|write|new","index":N (list order) | "id":"<8 hex>"} — the card's own code paths */
+        char op[12]="", id[16]=""; js_str(kv,n,"op",op,sizeof op); js_str(kv,n,"id",id,sizeof id); int i=id[0]?lib_find_id(id):-1, ok=1;
+        if(i<0&&!id[0]){ Row r[ROW_MAX]; int nr=rows_get(PG_PRESETS,r), k=js_int(kv,n,"index",-1); if(k>=0&&k<nr&&r[k].kind==RK_BEAN) i=r[k].a; }
+        if(!strcmp(op,"new")){ sim_go_main(); if(page!=PG_PRESETS) nav_open(PG_PRESETS,now); tr.type=0; dl.kind=0; pe_new(now); }
+        else if(i<0) ok=0;
+        else if(!strcmp(op,"open")) lib_open(i,now);
+        else if(!strcmp(op,"apply")){ snprintf(pe.id,sizeof pe.id,"%s",lib.b[i].id); pe_apply(now); }
+        else if(!strcmp(op,"delete")){ snprintf(pe.id,sizeof pe.id,"%s",lib.b[i].id); pe_delete(now); }
+        else if(!strcmp(op,"write")){ snprintf(pe.id,sizeof pe.id,"%s",lib.b[i].id); if(view==V_SYS) sys_close(now); tr.type=0; wv_open(now); ok=view==V_SYS&&xsel==X_PWRITE; }
+        else ok=0;
+        ui_kick=1; jb(&j,"{\"ok\":%s,\"n\":%d,\"id\":\"%s\"",ok?"true":"false",lib.n,pe.id);
+    }
+    else if(!strcmp(cmd,"kbd")){                            /* the on-screen keyboard: {"text":"GUJI 2","clear":true,"done":true} — typed key by key (kb_type: the same limits) */
+        static char tx[300]; js_str(kv,n,"text",tx,sizeof tx); int ok=view==V_SYS&&xsel==X_KBD;
+        if(ok){ if(js_get(kv,n,"clear")&&js_int(kv,n,"clear",0)) { kb.t[0]=0; kb.sel=0; }
+            for(const char*q=tx;*q;){ char g[5]={0}; int l=((unsigned char)*q&0xE0)==0xC0?2:(((unsigned char)*q&0xF0)==0xE0?3:1); memcpy(g,q,(size_t)l); q+=l; kb_type(g,now); }
+            if(js_get(kv,n,"done")&&js_int(kv,n,"done",0)) kb_done(now); }
+        ui_kick=1; jb(&j,"{\"ok\":%s,\"text\":",ok?"true":"false"); jb_s(&j,kb.t);
     }
     else if(!strcmp(cmd,"touch")){ sim_touch_inject(js_int(kv,n,"x",CX),js_int(kv,n,"y",CY),js_int(kv,n,"ms",80),now); jb(&j,"{\"ok\":true"); }
     else if(!strcmp(cmd,"boot_flag")){                      /* SYSTEM -> BOOT UI -> choose -> SAVE (sys_confirm -> boot_flag_set w/ guard) */
@@ -9583,8 +10825,15 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             else if(locked) LT_R("back",170,284,140,64);
             else if(view==V_SYS&&xsel==X_UPDI){ LT_R("next_start",CX-4-UPD_BTN_W,284,UPD_BTN_W,64); LT_R("install_now",CX+4,284,UPD_BTN_W,64); }
             else if(view==V_SYS&&xsel==X_DATE){ static const char*const WN[3]={"wheel_day","wheel_month","wheel_year"}; for(int k=0;k<3;k++) LT_R(WN[k],WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208); LT_R("only_now",CX-132,346,130,54); LT_R("save_to_tag",CX+2,346,130,54); }
+            else if(view==V_SYS&&xsel==X_KBD){ for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); char nm[16], g[4];          /* the keyboard: key_<glyph>, key_bs, key_mode, key_space, key_done */
+                    if(k==KB_BS) snprintf(nm,sizeof nm,"key_bs"); else if(k==KB_MODE) snprintf(nm,sizeof nm,"key_mode"); else if(k==KB_SP) snprintf(nm,sizeof nm,"key_space"); else if(k==KB_DONE) snprintf(nm,sizeof nm,"key_done");
+                    else { kb_glyph(k/10,k%10,g); snprintf(nm,sizeof nm,"key_%s",g); }
+                    LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }
+            else if(view==V_SYS&&xsel==X_PMORE){ static const char*const MN[3]={"update","copy","delete"}; for(int k=0;k<3;k++) LT_R(MN[k],PM_X0,PM_Y0+k*PM_P,PM_W,PM_H); }
+            else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
+                if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284,140,64); else { LT_R(wv.st==WV_VERIFY?"replace":"undo",100,284,136,64); LT_R(wv.st==WV_VERIFY?"keep":"done",244,284,136,64); } }
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
-            else { if(view==V_DETAIL||xsel==X_BOOTUI){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
+            else { if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
             if(view==V_SYS) LT_R("close",BACK_X0,BACK_Y0,BACK_W,BACK_H);
             if(view==V_SYS&&xsel==X_UPD) LT_R("changelog",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
             if(view==V_SYS&&xsel==X_UPDI&&upd_nnotes()>4) LT_R("changelog",60,124,360,100);
@@ -9596,15 +10845,23 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             if(diag_hint_shown()) LT_R("diag",CX-HINT_W/2,236,HINT_W,58);
             if(clean_hint_shown()) LT_R("clean_hint",CX-HINT_W/2,236,HINT_W,58);   /* issue #25 */
             { Rect b; if(bean_pill(&b)){ LT_R("bean",b.x0-4,b.y0-5,b.x1-42-b.x0+4,b.y1-b.y0+10); LT_R("bean_exit",b.x1-42,b.y0-5,48,b.y1-b.y0+10); } }
+            { Rect b; if(presets_pill(&b)) LT_R("presets",b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10); }
             if(sres.vis) LT_C("result_close",sres.xcx,SR_X_Y,SR_X_HIT);      /* issue #15 */
             LT_R("gear",PULL_X0,PULL_Y0,PULL_W,PULL_H);   /* (the name is the E2E's: it opens SYSTEM) */
+        } else if(view==V_MAIN&&page==PG_PCARD){                               /* a preset's card: as pcard_hit */
+            static const char*const TN[4]={"tile_dose","tile_yield","tile_temp","tile_grind"};
+            LT_R("back",CX-80,6,160,44); LT_R("name",70,PC_NAME_Y-6,340,36); LT_R("roaster",90,PC_ROAST_Y-6,300,24); LT_R("details",70,PC_DET_Y-6,340,44);
+            for(int k=0;k<4;k++){ Rect r=pc_tile_r(k); LT_R(TN[k],r.x0-3,r.y0,r.x1-r.x0+6,r.y1-r.y0+4); }
+            LT_R("write",100,PC_BTN_Y-6,136,60); LT_R("apply",244,PC_BTN_Y-6,136,60); LT_R("more",150,PC_MORE_Y-6,180,50);
         } else if(view==V_MAIN){                                               /* every page but HOME: "back" (the header) */
             LT_R("back",PBACK_X0,PBACK_Y0,PBACK_W,PBACK_H);
             if(pg_list(page)){
                 static const char*const SECK[]={"sec_display","sec_clock","sec_schedule","sec_stock","sec_nfc"};
+                static char BEAN_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(BEAN_LT[k],sizeof BEAN_LT[k],"bean_%d",k);   /* PRESETS rows in list order */
+                static const char*const PFK[NPF]={"type","o1","o2","o3","el","pr","rl","f1","f2","f3","picture"}; static char OPT_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(OPT_LT[k],sizeof OPT_LT[k],"opt_%d",k);   /* pick list rows: opt_0 = own text, opt_1 = none, opt_2.. the options in table order */
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":"switch_now"))))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_BEAN?BEAN_LT[k%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":"switch_now")))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -9767,6 +11024,7 @@ int main(int argc,char**argv){
     if((e=getenv("MERAKIPLUS_SCHEDFILE"))) snprintf(sched_path,sizeof sched_path,"%s",e);
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))) snprintf(snd_path,sizeof snd_path,"%s",e);
     if((e=getenv("MERAKIPLUS_PRESETFILE"))) snprintf(pre_path,sizeof pre_path,"%s",e);      /* CoffeeSense NFC: the presets file (nfc= + [tag]) */
+    if((e=getenv("MERAKIPLUS_LIBFILE"))) snprintf(lib_path,sizeof lib_path,"%s",e);          /* the bean library (PRESETS) */
     if(getenv("MERAKIPLUS_SWITCH_DRY")) sw_dry=1;
     if(getenv("MERAKIPLUS_NOBOOTPUSH")) bp_on=0;
     SIM_ENV
@@ -11562,7 +12820,7 @@ static void st_v617(void){
       printf("       %d settings: GRIND %d · BREW %d · WATER %d · STEAM %d · SYSTEM %d in %d sections + %d actions (v6.16: BREW 9 · STEAM·WATER 5 · SYSTEM 15 + 2 actions, three flat lists)\n",NSET,
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
-               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==3&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
+               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==4&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
       st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 6, WATER 2, STEAM 2 — each at most 2 rows away from fitting without scrolling (4 rows are in view above START)",
                page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==6&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=2*ROW_P); }
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
@@ -13298,6 +14556,322 @@ static void st_nfc(const char*dir){
     unlink(pre_path); snprintf(pre_path,sizeof pre_path,"%s",kpp); snprintf(cfg_path,sizeof cfg_path,"%s",kcp);
     memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); sim_reset();
 }
+/* a tag line in the library file, with the recipe key the tag carries */
+static int lib_tag_line_ok(const char*head,uint32_t k){ char w[80]; snprintf(w,sizeof w,"tag=%s %08x\n",head,(unsigned)k); return file_has(lib_path,w); }
+/* PRESETS — the bean library (docs/presets-spec.md §3–§7) */
+static void st_lib(const char*dir){
+    printf("== selftest: PRESETS — the bean library (every scanned recipe once; the file; the list; the card's APPLY / DELETE) ==\n");
+    char kpp[256], kcp[sizeof cfg_path], cfgc[400], m0[33], m1[33], ln[1200], wire[400];
+    snprintf(kpp,sizeof kpp,"%s",pre_path); snprintf(pre_path,sizeof pre_path,"%s/presets_lib",dir); unlink(pre_path);
+    snprintf(kcp,sizeof kcp,"%s",cfg_path); snprintf(cfgc,sizeof cfgc,"%s/lib_config.json",dir); copy_file(kcp,cfgc); snprintf(cfg_path,sizeof cfg_path,"%s",cfgc);
+    unlink(lib_path); settings_load(); st_home(); wq.sim_ack=1; st_file_md5(cfg_path,m0); int cw0=cfg_writes;
+    memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); nfc.st=NST_READY; nfcc.mode=NFM_TAP;
+    /* (1) the content key: the writers' "00" and surrounding spaces are the same as empty; any other change is a different recipe */
+    { NfcCard a,b; card_clear(&a); a.valid=1; a.pw=180; a.bt=93; a.bw=36; a.gs=12; card_text(a.t[CT_N1],"Example"); card_text(a.t[CT_O3],"");
+      b=a; card_text(b.t[CT_O3],"00"); card_text(b.t[CT_N1],"  Example "); snprintf(b.uid,sizeof b.uid,"ABCD"); snprintf(b.pid,sizeof b.pid,"12345678"); b.rd=20000;
+      uint32_t ka=lib_key(&a); int same=ka==lib_key(&b);
+      b=a; b.bw=37; int d1=ka!=lib_key(&b); b=a; card_text(b.t[CT_F3],"Plum"); int d2=ka!=lib_key(&b); b=a; card_text(b.t[CT_N1],"EXAMPLE"); int d3=ka!=lib_key(&b);
+      st_check("PRESETS key: \"00\" (the official writer's empty), spaces around a text, UID, payload CRC and roast date do not make a new recipe; yield, a flavour or the case of the name do",same&&d1&&d2&&d3); }
+    /* (2) a tap collects; the same recipe re-encoded (other pid) stays one entry; the presets file links the layer to it */
+    sys_close(sim_now); tr.type=0; txq_len=0; nfc.last_pid[0]=0;
+    st_csl(ln,sizeof ln,"11111111",188,93,36,12,"Bean A"); nfc_line(ln,sim_now); sim_run(800);
+    int c1=lib.n==1&&lib.b[0].src==LS_SCAN&&!lib.b[0].keep&&lib.b[0].nt==1&&!strcmp(lib.b[0].tg[0].uid,"3B9C11F0")&&!strcmp(lib.b[0].tg[0].pid,"11111111")&&lib.b[0].tg[0].f=='r'
+           &&file_has(lib_path,"[bean]\nid=")&&file_has(lib_path,"c.n1=Bean A\n")&&lib_tag_line_ok("3B9C11F0 11111111 r",lib.b[0].k)&&lib.src==SCS_FILE;
+    char la[12]; snprintf(la,sizeof la,"%s",lib.b[0].id); char want[40]; snprintf(want,sizeof want,"bw=360\nlib=%s\n",la);
+    int c2=file_has(pre_path,want)&&!strcmp(tagl.card.lib,la)&&lib_is_active(0);
+    sys_close(sim_now); tr.type=0; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"22222222",188,93,36,12,"Bean A"); nfc_line(ln,sim_now); sim_run(800);
+    int c3=lib.n==1&&lib.b[0].nt==1&&!strcmp(lib.b[0].tg[0].pid,"22222222");
+    if(!(c1&&c2&&c3)) printf("     c1 %d c2 %d c3 %d n %d\n",c1,c2,c3,lib.n);
+    st_check("PRESETS collect: a tap keeps the recipe in the library file (src=scan, tag=UID pid r key) and the presets file's [tag] says lib=<id>; the same recipe with another payload CRC stays ONE entry (the tag line follows)",c1&&c2&&c3);
+    /* (3) another recipe on the same tag: a second entry, the UID moves to it */
+    sys_close(sim_now); tr.type=0; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"33333333",180,92,40,10,"Bean B"); nfc_line(ln,sim_now); sim_run(800);
+    int ib=lib_find_id(tagl.card.lib), ia=lib_find_id(la);
+    st_check("PRESETS: a tag rewritten with another recipe = a second entry; its UID line moves from the old entry to the new one (one tag carries one recipe)",
+             lib.n==2&&ia>=0&&ib>=0&&ia!=ib&&lib.b[ia].nt==0&&lib.b[ib].nt==1&&lib_is_active(ib)&&!lib_is_active(ia));
+    /* (4) the file round trip */
+    { Bean k0=lib.b[0], k1=lib.b[1]; int n0=lib.n; lib_load();
+      int rt=lib.n==n0&&!strcmp(lib.b[0].id,k0.id)&&lib.b[0].k==k0.k&&lib.b[1].k==k1.k&&lib.b[1].nt==k1.nt&&lib.b[0].used==k0.used&&!strcmp(lib.b[1].c.t[CT_F1],k1.c.t[CT_F1])&&lib.b[1].c.pw==k1.c.pw;
+      st_check("PRESETS file: save -> load gives the same entries (id, content key, tags, last use, every field)",rt); }
+    /* (5) a hostile file: bad values dropped, blocks without an id or content dropped, duplicate ids / recipes dropped, no crash */
+    { const char*hf="# x\nv=1\n[bean]\nid=zzzz\nc.n1=No Id\n[bean]\nid=0000000a\n[bean]\nid=0000000b\nsrc=own\nused=-5\nk=deadbeef\nc.n1=Good\nc.pw=18.5\nc.bt=abc\ntag=XYZ 1234 r\ntag=0A0B0C0D 12345678 q\n"
+                    "[bean]\nid=0000000b\nc.n1=Same Id\n[bean]\nid=0000000c\nc.n1=Good\nc.pw=18.5\nsrc=own\n[other]\nid=0000000d\nc.n1=Other\n[bean]\nid=0000000e\nsrc=edit\nko=0badf00d\nc.n1=Edited\nc.bw=40\n";
+      put_bytes(lib_path,hf,(int)strlen(hf)); lib_load();
+      int i=lib_find_id("0000000b"), e=lib_find_id("0000000e");
+      int ok=lib.n==2&&i>=0&&e>=0&&lib.b[i].src==LS_OWN&&lib.b[i].keep&&lib.b[i].used==0&&lib.b[i].c.bt<0&&lib.b[i].c.pw==185&&lib.b[i].nt==0&&lib.b[i].k==lib_key(&lib.b[i].c)
+             &&lib.b[e].src==LS_EDIT&&lib.b[e].ko==0x0badf00du&&lib.b[e].keep;
+      if(!ok) printf("     hostile: n %d i %d e %d\n",lib.n,i,e);
+      static char junk[LIB_FILE_MAX+40]; memset(junk,'[',sizeof junk); put_bytes(lib_path,junk,(int)sizeof junk); lib_load(); int big=lib.n==0;
+      st_check("PRESETS file: hostile input — no id / bad id / no content / a duplicate id / a duplicate recipe / a foreign section are dropped, bad values ignored (k recomputed); a file over 16 KiB is ignored",ok&&big); }
+    /* (6) full: the least recently used entry without `keep` makes room; all kept -> PRESETS FULL, the tag still applies */
+    { memset(&lib,0,sizeof lib); for(int i=0;i<LIB_MAX;i++){ Bean*b=&lib.b[i]; memset(b,0,sizeof *b); card_clear(&b->c); b->c.valid=1; b->c.pw=150+i; snprintf(b->c.t[CT_N1],NFC_TXT,"Bean %d",i);
+          snprintf(b->id,sizeof b->id,"%08x",0x100+i); b->used=1000+i; b->keep=i==0; b->k=lib_key(&b->c); lib.n++; }
+      lib_save(); sys_close(sim_now); tr.type=0; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"44444444",190,93,36,12,"Bean New"); nfc_line(ln,sim_now); sim_run(800);
+      int lru=lib.n==LIB_MAX&&lib_find_id("00000100")>=0&&lib_find_id("00000101")<0&&lib_find_id(tagl.card.lib)>=0;
+      for(int i=0;i<lib.n;i++) lib.b[i].keep=1;
+      sys_close(sim_now); tr.type=0; toast.dur=0; nfc.last_pid[0]=0; txq_len=0; st_csl(ln,sizeof ln,"55555555",191,93,36,12,"Bean Full"); nfc_line(ln,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+      int full=lib.n==LIB_MAX&&!tagl.card.lib[0]&&sv(S_GRINDW)==191&&!strcmp(wire,"4:191");
+      if(!(lru&&full)) printf("     lru %d full %d n %d wire '%s'\n",lru,full,lib.n,wire);
+      st_check("PRESETS full (32): the least recently used entry that was never edited / kept makes room; when every entry is kept the tag still applies (no lib= link) and nothing is dropped",lru&&full); }
+    /* (7) the list: newest first; the empty page draws; the SYSTEM row */
+    { memset(&lib,0,sizeof lib); unlink(lib_path); tagl.on=0; card_clear(&tagl.card); st_home(); wq.sim_ack=1;
+      nav_open(PG_PRESETS,sim_now); static_dirty=1; force_all=1; ui_frame(sim_now); Row r[ROW_MAX]; int e0=rows_get(PG_PRESETS,r)==1&&r[0].kind==RK_NEW&&page==PG_PRESETS;
+      nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"66666666",188,93,36,12,"Old Bean"); nfc_line(ln,sim_now); sim_run(800); clk_fake=clk_utc()+60;
+      sys_close(sim_now); tr.type=0; nfc.last_pid[0]=0; st_csl(ln,sizeof ln,"77777777",180,92,38,11,"New Bean"); nfc_line(ln,sim_now); sim_run(800); clk_fake=PV_CLK;
+      sys_close(sim_now); tr.type=0; nav_open(PG_PRESETS,sim_now); static_dirty=1; force_all=1; ui_frame(sim_now);
+      int n=rows_get(PG_PRESETS,r), ord=n==3&&r[2].kind==RK_NEW&&r[0].kind==RK_BEAN&&!strcmp(lib.b[(int)r[0].a].c.t[CT_N1],"New Bean")&&!strcmp(lib.b[(int)r[1].a].c.t[CT_N1],"Old Bean");
+      char nm[64],sb[64],rc[40],st[24]; uint32_t sc=lib_row_text(r[0].a,nm,sizeof nm,sb,sizeof sb,rc,sizeof rc,st,sizeof st);
+      int txt=!strcmp(nm,"NEW BEAN")&&!strcmp(sb,"EXAMPLE ROASTER")&&strstr(rc,"18.0")&&strstr(rc,"38 G")&&!strcmp(st,TR(TX_PR_ACTIVE))&&sc==C_OK;
+      if(!txt) printf("     row '%s' '%s' '%s' '%s'\n",nm,sb,rc,st);
+      lib_row_text(r[1].a,nm,sizeof nm,sb,sizeof sb,rc,sizeof rc,st,sizeof st); txt&=!strcmp(st,TR(TX_PR_SCANNED));   /* the one tag (same UID) now carries New Bean */
+      int sec=0; { const signed char*q=SEC_ROWS[SEC_NFC]; for(;*q!=-1;q++) if(*q==RX(X_PRESET)) sec=1; }
+      st_check("PRESETS list: empty page draws (+ NEW only); entries newest first as NAME / ROASTER | dose→yield · temp / ACTIVE (green) or SCANNED (its tag now carries another recipe), + NEW last; SYSTEM › COFFEESENSE has a PRESETS row; the chevron leads back",
+               e0&&ord&&txt&&sec&&page_parent(PG_PRESETS)==PG_HOME); }
+    /* (8) the card (its own page): APPLY = as if tapped (single-word frames); the chevron / a swipe never deletes; MORE › DELETE asks once more */
+    { Row r[ROW_MAX]; rows_get(PG_PRESETS,r); int io=r[1].a; char oid[12]; snprintf(oid,sizeof oid,"%s",lib.b[io].id);
+      sys_close(sim_now); tr.type=0; nav_open(PG_PRESETS,sim_now); sim_run(600); activate(T_ROW0+1,sim_now); sim_run(600);
+      int cv=view==V_MAIN&&page==PG_PCARD&&!strcmp(pe.id,oid)&&hit_test(150,PC_BTN_Y+20,sim_now)==T_PWRITE&&hit_test(320,PC_BTN_Y+20,sim_now)==T_PAPPLY&&hit_test(CX,PC_NAME_Y+10,sim_now)==T_PNAME
+             &&hit_test(CX,PC_MORE_Y+18,sim_now)==T_PMORE&&hit_test(CX,24,sim_now)==T_BACK&&page_parent(PG_PCARD)==PG_PRESETS;
+      activate(T_BACK,sim_now); sim_run(600); int kept=lib.n==2&&page==PG_PRESETS&&view==V_MAIN;
+      lib_open(io,sim_now); sim_run(600); txq_len=0; reg[4]=180; reg[11]=870; reg[23]=380; activate(T_PAPPLY,sim_now); sim_run(800); st_nfc_wire(wire,sizeof wire);
+      int ap=!strcmp(wire,"4:188 11:880 23:360")&&!strcmp(tagl.card.lib,oid)&&lib_is_active(lib_find_id(oid))&&file_has(pre_path,"lib=")&&view==V_SYS&&xsel==X_TAG&&tcv.mode==CV_APPLIED;
+      if(!(cv&&kept&&ap)) printf("     cv %d kept %d ap %d wire '%s' mode %d page %d\n",cv,kept,ap,wire,tcv.mode,page);
+      st_check("PRESETS card: a row opens the preset's own page (name · roaster · details · 4 tiles · WRITE TAG | APPLY · MORE); BACK / a swipe only closes; APPLY pushes the recipe like a tap (4:188 11:880 23:360), links the layer to the entry and shows the applied bean card",cv&&kept&&ap);
+      sys_close(sim_now); tr.type=0; sim_run(300); int under=view==V_MAIN&&page==PG_PCARD;
+      activate(T_PMORE,sim_now); sim_run(300); int mo=view==V_SYS&&xsel==X_PMORE&&hit_test(CX,PM_Y0+2*PM_P+20,sim_now)==T_PM2;
+      activate(T_PM2,sim_now); int arm=lib.n==2&&pm.del;
+      sim_run(LIB_DEL_MS+200); int lapse=!pm.del&&lib.n==2;
+      activate(T_PM2,sim_now); activate(T_PM2,sim_now); sim_run(400); int del=lib.n==1&&lib_find_id(oid)<0&&!tagl.card.lib[0]&&tagl.on&&sv(S_GRINDW)==188&&view==V_MAIN&&page==PG_PRESETS&&!strcmp(toast.msg,TR(TX_PR_DELETED))&&!file_has(lib_path,oid);
+      st_file_md5(cfg_path,m1);
+      if(!(under&&mo&&arm&&lapse&&del)) printf("     under %d more %d arm %d lapse %d del %d n %d view %d page %d\n",under,mo,arm,lapse,del,lib.n,view,page);
+      st_check("PRESETS DELETE (MORE): the first tap only asks (TAP AGAIN TO DELETE, lapses after 4 s), the second deletes and goes back to the list; deleting the active recipe keeps it applied (only the link goes); config.json is never written",under&&mo&&arm&&lapse&&del&&!strcmp(m0,m1)&&cfg_writes==cw0); }
+    unlink(pre_path); unlink(lib_path); snprintf(pre_path,sizeof pre_path,"%s",kpp); snprintf(cfg_path,sizeof cfg_path,"%s",kcp); memset(&lib,0,sizeof lib); settings_load();
+    memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); sim_reset();
+}
+/* PRESETS — the editor (docs/presets-spec.md §6–§7): the tag payload, what may be written, the keyboard, the pick lists, the numbers,
+ * + NEW / COPY / UPDATE, and the write view's decisions driven by injected helper events (the helper itself: tests/test_nfc.py) */
+static int pe_sp[2]={-1,-1};
+static void st_pe_cmds(char*o,size_t n){ size_t l=strlen(o); for(;;){ ssize_t r=read(pe_sp[1],o+l,n-1-l); if(r<=0) break; l+=(size_t)r; } o[l]=0; }
+static void st_pe_card(NfcCard*c,const char*n1){
+    card_clear(c); c->valid=1; c->pw=185; c->bt=93; c->bw=36; c->gs=12; card_text(c->t[CT_N1],n1); card_text(c->t[CT_CT],"1"); card_text(c->t[CT_O1],"Kenya");
+    card_text(c->t[CT_F1],"Cocoa"); card_text(c->t[CT_EL],"1200"); card_text(c->t[CT_PR],"3"); card_text(c->t[CT_RL],"3"); card_text(c->t[CT_BGN],"1.1.1");
+}
+/* one helper `target` event; c = the recipe of a CoffeeSense tag (NULL for the other kinds) */
+static void st_pe_tgt(char*o,size_t n,const char*kind,const char*uid,const char*pid,const NfcCard*c){
+    if(!c){ snprintf(o,n,"{\"ev\":\"target\",\"kind\":\"%s\",\"uid\":\"%s\",\"pid\":\"%s\"}",kind,uid,pid); return; }
+    snprintf(o,n,"{\"ev\":\"target\",\"kind\":\"cs\",\"uid\":\"%s\",\"pid\":\"%s\",\"cs\":{\"gs\":%d,\"pw\":%d,\"bt\":%d,\"bw\":%d,\"n1\":\"%s\",\"n2\":\"%s\",\"ct\":\"%s\",\"o1\":\"%s\",\"f1\":\"%s\",\"el\":\"%s\",\"pr\":\"%s\",\"rl\":\"%s\",\"bgn\":\"%s\"}}",
+             uid,pid,c->gs,c->pw,c->bt,c->bw,c->t[CT_N1],c->t[CT_N2],c->t[CT_CT],c->t[CT_O1],c->t[CT_F1],c->t[CT_EL],c->t[CT_PR],c->t[CT_RL],c->t[CT_BGN]);
+}
+/* the `write` command for uid / expect with the payload of entry b, as the helper must receive it */
+static int st_pe_wcmd(const char*cmds,const char*uid,const char*expect,const Bean*b){
+    char js[TAG_JSON_MAX+64], w[TAG_JSON_MAX*2+80]; int n=lib_json(&b->c,js,sizeof js); if(n<0) return 0;
+    int m=snprintf(w,sizeof w,"write %s %s %d ",uid,expect,b->c.rd>0?b->c.rd:0); for(int i=0;i<n;i++) m+=snprintf(w+m,sizeof w-(size_t)m,"%02x",(unsigned char)js[i]);
+    snprintf(w+m,sizeof w-(size_t)m,"\n"); return strstr(cmds,w)!=NULL;
+}
+static int st_pe_line(const char*uid,const char*id,char f){ int ti, li=lib_tag_find(uid,&ti); return id?(li>=0&&!strcmp(lib.b[li].id,id)&&lib.b[li].tg[ti].f==f):li<0; }
+static void st_pe(const char*dir){
+    printf("== selftest: PRESETS — the editor (tag payload, writable check, keyboard, pick lists, numbers, NEW / COPY / UPDATE, the write view) ==\n");
+    char kpp[256], kcp[sizeof cfg_path], cfgc[400], ln[1400], cmds[8192], w[200]; int ok;
+    snprintf(kpp,sizeof kpp,"%s",pre_path); snprintf(pre_path,sizeof pre_path,"%s/pe_presets",dir); unlink(pre_path);
+    snprintf(kcp,sizeof kcp,"%s",cfg_path); snprintf(cfgc,sizeof cfgc,"%s/pe_config.json",dir); copy_file(kcp,cfgc); snprintf(cfg_path,sizeof cfg_path,"%s",cfgc);
+    unlink(lib_path); memset(&lib,0,sizeof lib); settings_load(); st_home(); wq.sim_ack=1;
+    memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); nfc.st=NST_READY; nfcc.mode=NFM_TAP; tagl.on=0; card_clear(&tagl.card);
+    /* (1) the payload, byte for byte as the writer application's QJsonObject writes it */
+    { NfcCard c; st_pe_card(&c,"Test Bean"); char js[400]; int n=lib_json(&c,js,sizeof js);
+      const char*want="{\"bgn\":\"1.1.1\",\"bt\":93,\"bw\":36,\"ct\":\"1\",\"el\":\"1200\",\"f1\":\"Cocoa\",\"f2\":\"00\",\"f3\":\"00\",\"gs\":12,\"n1\":\"Test Bean\",\"n2\":\"00\",\"o1\":\"Kenya\",\"o2\":\"00\",\"o3\":\"00\",\"pr\":\"3\",\"pw\":18.5,\"rl\":\"3\"}";
+      int a=n==(int)strlen(want)&&!strcmp(js,want);
+      c.pw=180; card_text(c.t[CT_N2],"A\"B\\C"); lib_json(&c,js,sizeof js); int b=strstr(js,"\"pw\":18,")&&strstr(js,"\"n2\":\"A\\\"B\\\\C\"");
+      if(!a) printf("     %s\n",js);
+      st_check("PRESETS payload: the 17 keys sorted, gs / bt / bw integers, pw 18.5 or 18, every empty text \"00\", quotes and backslashes escaped — byte for byte the writer application's JSON",a&&b); }
+    /* (2) what may be written (§6.1): a name and a flavour, numbers in range, a type, short texts, one JSON that fits */
+    { NfcCard c, d; st_pe_card(&c,"Test Bean"); char o[120], e[120]; ok=lib_wcheck(&c,o,sizeof o)==NULL;
+#define WC(mod_,tx_,fix_) do{ d=c; mod_; snprintf(e,sizeof e,TR((fix_)?TX_PW_FIX:TX_PW_ADD),TR(tx_)); const char*r_=lib_wcheck(&d,o,sizeof o); if(!r_||strcmp(r_,e)){ ok=0; printf("     wcheck %s: got '%s'\n",#mod_,r_?r_:"(writable)"); } }while(0)
+      WC(d.t[CT_N1][0]=0,TX_PF_N1,0); WC(d.t[CT_F1][0]=0,TX_PF_F1,0); WC(d.t[CT_CT][0]=0,TX_PF_TYPE,0); WC(d.pw=-1,TX_PR_T_DOSE,0); WC(d.pw=99,TX_PR_T_DOSE,1);
+      WC(d.bw=100,TX_PR_T_YIELD,1); WC(d.bt=97,TX_PR_T_TEMP,1); WC(d.gs=31,TX_PR_T_GRIND,1); WC(card_text(d.t[CT_CT],"0"),TX_PF_EL,1); WC(card_text(d.t[CT_EL],"1234"),TX_PF_EL,1);
+      WC(card_text(d.t[CT_PR],"6"),TX_PF_PR,1); WC(card_text(d.t[CT_RL],"8"),TX_PF_RL,1); WC(card_text(d.t[CT_BGN],"9.9.9"),TX_PF_BGN,1);
+      WC(card_text(d.t[CT_N1],"ABCDEFGHIJKLMNOPQRSTUVWXY"),TX_PF_N1,1); WC(card_text(d.t[CT_F2],"ABCDEFGHIJKLMNOPQ"),TX_PF_F2,1);
+#undef WC
+      d=c; card_text(d.t[CT_CT],"0"); d.t[CT_EL][0]=d.t[CT_PR][0]=0; card_text(d.t[CT_O2],"Brazil"); d.t[CT_BGN][0]=0; ok&=lib_wcheck(&d,o,sizeof o)==NULL;   /* a blend, no picture */
+      d=c; card_text(d.t[CT_N1],"ABCDEFGHIJKLMNOPQRSTUVWX"); card_text(d.t[CT_N2],"ABCDEFGHIJKLMNOPQRSTUVWX");
+      for(int k=CT_O1;k<=CT_F3;k++) if(k!=CT_O2&&k!=CT_O3) card_text(d.t[k],"ABCDEFGHIJKLMNOP");
+      const char*r=lib_wcheck(&d,o,sizeof o); ok&=r&&!strcmp(r,TR(TX_PW_LONG))&&lib_json_len(&d)>TAG_JSON_MAX;
+      st_check("PRESETS writable: name + flavour required, dose / yield / temp / grind in range, a type, elevation and process only for a single origin (process 6 never), roast 1–7, a known picture, names <= 24 and list texts <= 16 glyphs, the JSON <= 239 bytes — each says what to add / change",ok); }
+    /* an own entry to edit */
+    NfcCard c0; st_pe_card(&c0,"Test Bean"); Bean*nb=lib_add_own(&c0); char id[12]; snprintf(id,sizeof id,"%s",nb->id); lib_save();
+    snprintf(pe.id,sizeof pe.id,"%s",id); nav_open(PG_PCARD,sim_now); sim_run(600);
+    /* (3) the keyboard */
+    { kb_open(CT_N1,1,PG_PCARD,sim_now); sim_run(400); int s1=view==V_SYS&&xsel==X_KBD&&kb.sel&&!strcmp(kb.t,"TEST BEAN");
+      kb_type("X",sim_now); int s2=!strcmp(kb.t,"X")&&!kb.sel;                                  /* a key replaces the selected text */
+      kb_bs(); kb_type(" ",sim_now); int s3=!kb.t[0];                                             /* no leading space */
+      for(int i=0;i<30;i++) kb_type(i==5||i==6?" ":"A",sim_now); int s4=utf8_glyphs(kb.t)==PE_NAME_MAX&&!strstr(kb.t,"  ")&&kb.t_full>0;   /* 24 glyphs, no double space */
+      kb.t[0]=0; kb_done(sim_now); int s5=view==V_SYS&&xsel==X_KBD&&!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],"Test Bean");   /* a preset keeps a name */
+      kb.num=1; kb_key(0,sim_now); kb.num=0; kb_key(KB_SP,sim_now); kb_key(20,sim_now); kb_key(KB_DONE,sim_now); sim_run(400);
+      int s6=!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],"1 Z")&&view==V_MAIN&&page==PG_PCARD&&lib.b[lib_find_id(id)].src==LS_OWN;
+      card_text(lib.b[lib_find_id(id)].c.t[CT_N1],"Café Nero"); lib.b[lib_find_id(id)].k=lib_key(&lib.b[lib_find_id(id)].c);
+      kb_open(CT_N1,1,PG_PCARD,sim_now); sim_run(300); kb_key(KB_DONE,sim_now); sim_run(300); int s7=!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],"Café Nero");   /* unchanged: the original text stays */
+      Bean*b=&lib.b[lib_find_id(id)]; NfcCard full=b->c; card_text(full.t[CT_N2],"ABCDEFGHIJKLMNOPQRSTUVWX"); for(int k=CT_O1;k<=CT_F3;k++) if(k!=CT_O2&&k!=CT_O3) card_text(full.t[k],"ABCDEFGHIJ");
+      card_text(full.t[CT_O2],""); int jl=lib_json_len(&full); b->c=full; b->k=lib_key(&b->c);
+      kb_open(CT_O2,0,PG_PCARD,sim_now); for(int i=0;i<16;i++) kb_type("Q",sim_now); int grow=(int)strlen(kb.t);
+      NfcCard t2=b->c; snprintf(t2.t[CT_O2],NFC_TXT,"%s",kb.t); int s8=lib_json_len(&t2)<=TAG_JSON_MAX&&grow<16&&jl<=TAG_JSON_MAX;   /* the tag-space limit stops the typing */
+      sys_close(sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; int s9=!b->c.t[CT_O2][0];                                   /* the chevron: nothing saved */
+      st_pe_card(&b->c,"Test Bean"); b->k=lib_key(&b->c); lib_save();
+      ok=1; { char bd[8]; for(int m=0;m<2;m++) for(int r=0;r<3;r++) if(!glyphs_ok(KB_ROW[m][r],bd,sizeof bd)){ ok=0; printf("     key '%s' has no glyph\n",bd); } }
+      if(!(s1&&s2&&s3&&s4&&s5&&s6&&s7&&s8&&s9)) printf("     kb %d %d %d %d %d %d %d %d %d (jl %d grow %d)\n",s1,s2,s3,s4,s5,s6,s7,s8,s9,jl,grow);
+      st_check("PRESETS keyboard: the text opens selected (a key replaces it), no leading / double space, at most 24 glyphs, the tag-space limit stops typing, DONE without a name does nothing, DONE unchanged keeps the original text (case, accents), the chevron saves nothing; every key has a glyph",
+               s1&&s2&&s3&&s4&&s5&&s6&&s7&&s8&&s9&&ok); }
+    /* (4) the pick lists */
+    { nav_open(PG_PDET,sim_now); sim_run(400); Bean*b=&lib.b[lib_find_id(id)];
+      Row r[ROW_MAX]; int n=pdet_rows(&b->c,r), single=n==9;
+      pick_open(PF_TYPE,sim_now); sim_run(300); int nt=pick_rows(r); pick_tap(3,sim_now); sim_run(400); b=&lib.b[lib_find_id(id)];
+      int blend=nt==2&&!strcmp(b->c.t[CT_CT],"0")&&!b->c.t[CT_EL][0]&&!b->c.t[CT_PR][0]&&page==PG_PDET&&pdet_rows(&b->c,r)==9;
+      pick_open(PF_O2,sim_now); sim_run(300); int o2=-1; n=pick_rows(r); for(int k=0;k<n;k++) if(r[k].a>=2&&!strcmp(ori_name(r[k].a-2),ori_name(1))) o2=r[k].a; pick_tap(o2,sim_now); sim_run(300);
+      b=&lib.b[lib_find_id(id)]; int ori=!strcmp(b->c.t[CT_O2],ori_name(1));
+      pick_open(PF_TYPE,sim_now); sim_run(300); pick_tap(2,sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; int back=!strcmp(b->c.t[CT_CT],"1")&&!b->c.t[CT_O2][0];
+      b->c.t[CT_BGN][0]=0; b->k=lib_key(&b->c);
+      pick_open(PF_F1,sim_now); sim_run(300); n=pick_rows(r); int noneless=r[0].a==0&&r[1].a==2; pick_tap(2+5,sim_now); sim_run(300); b=&lib.b[lib_find_id(id)];
+      int f1=!strcmp(b->c.t[CT_F1],flv_name(5))&&!strcmp(b->c.t[CT_BGN],FLV[5].code);
+      pick_open(PF_F1,sim_now); sim_run(300); pick_tap(2+7,sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; int f1b=!strcmp(b->c.t[CT_BGN],FLV[7].code);   /* the picture follows the first flavour */
+      pick_open(PF_BGN,sim_now); sim_run(300); pick_tap(2+1,sim_now); sim_run(300); pick_open(PF_F1,sim_now); sim_run(300); pick_tap(2+9,sim_now); sim_run(300);
+      b=&lib.b[lib_find_id(id)]; int hand=!strcmp(b->c.t[CT_BGN],FLV[1].code)&&!strcmp(b->c.t[CT_F1],flv_name(9));                                         /* … unless it was chosen by hand */
+      pick_open(PF_PR,sim_now); sim_run(300); n=pick_rows(r); int no6=1; for(int k=0;k<n;k++) if(r[k].a>=2&&PR_OPT[r[k].a-2]==6) no6=0;
+      pick_open(PF_O1,sim_now); sim_run(300); pick_tap(0,sim_now); sim_run(300); int own=view==V_SYS&&xsel==X_KBD&&kb.f==CT_O1&&kb.ret==PG_PDET;
+      kb.sel=0; kb.t[0]=0; kb_type("M",sim_now); kb_type("A",sim_now); kb_key(KB_DONE,sim_now); sim_run(300); b=&lib.b[lib_find_id(id)];
+      int ownok=!strcmp(b->c.t[CT_O1],"MA")&&view==V_MAIN&&page==PG_PDET;
+      if(!(single&&blend&&ori&&back&&noneless&&f1&&f1b&&hand&&no6&&own&&ownok)) printf("     pick %d %d %d %d %d %d %d %d %d %d %d\n",single,blend,ori,back,noneless,f1,f1b,hand,no6,own,ownok);
+      st_check("PRESETS pick lists: TYPE blend clears elevation / process and offers 3 origins, single origin clears origins 2–3; a choice saves and goes back; the flavour has no NONE and brings its picture unless one was picked by hand; process 6 is not offered; TYPE YOUR OWN opens the keyboard and comes back to DETAILS",
+               single&&blend&&ori&&back&&noneless&&f1&&f1b&&hand&&no6&&own&&ownok);
+      st_pe_card(&b->c,"Test Bean"); b->k=lib_key(&b->c); lib_save(); nav_back(sim_now); sim_run(400); }
+    /* (5) a number */
+    { pn_open(PN_DOSE,sim_now); sim_run(300); int a=pn.v==185; pn_step(1,1); pn_step(1,10); int b2=pn.v==196; for(int i=0;i<30;i++) pn_step(1,10); int c2=pn.v==300;
+      pn_save(sim_now); sim_run(300); Bean*b=&lib.b[lib_find_id(id)]; int sv_=b->c.pw==300&&view==V_MAIN;
+      pn_open(PN_EL,sim_now); sim_run(200); pn.v=0; pn_step(1,1); int e1=pn.v==100; pn_step(-1,1); int e2=pn.v==0; pn_step(1,1); pn_step(1,1); int e3=pn.v==150;
+      sys_close(sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; int e4=!strcmp(b->c.t[CT_EL],"1200");      /* the chevron: nothing saved */
+      b->c.bw=-1; b->k=lib_key(&b->c); pn_open(PN_YIELD,sim_now); sim_run(200); int d=pn.v==PNR[PN_YIELD].def; sys_close(sim_now); sim_run(300);
+      st_check("PRESETS numbers: ± steps (x10 when held), clamped to the range, SAVE writes the preset; the elevation goes NONE ↔ 100 m then in 50 m; the chevron keeps the old value; a missing number starts at its default",a&&b2&&c2&&sv_&&e1&&e2&&e3&&e4&&d);
+      b=&lib.b[lib_find_id(id)]; st_pe_card(&b->c,"Test Bean"); b->k=lib_key(&b->c); lib_save(); }
+    /* (6) + NEW, MAKE A COPY, UPDATE FROM MACHINE */
+    { int n0=lib.n; char mb1[40], mb2[40]; snprintf(mb1,sizeof mb1,TR(TX_PR_MYBEAN),1); snprintf(mb2,sizeof mb2,TR(TX_PR_MYBEAN),2); nav_open(PG_PRESETS,sim_now); sim_run(500); pe_new(sim_now); sim_run(1500); Bean*b=pe_b();
+      int n1=b&&lib.n==n0+1&&!strcmp(b->c.t[CT_N1],mb1)&&b->src==LS_OWN&&b->keep&&!strcmp(b->c.t[CT_CT],"1")&&b->c.pw==sv(S_GRINDW)&&b->c.bw==sv(S_BREWW)/10
+             &&view==V_SYS&&xsel==X_KBD&&kb.sel&&page==PG_PCARD;
+      kb_key(KB_DONE,sim_now); sim_run(400); nav_open(PG_PRESETS,sim_now); sim_run(500); pe_new(sim_now); sim_run(1500); b=pe_b(); int n2=b&&!strcmp(b->c.t[CT_N1],mb2);
+      sys_close(sim_now); sim_run(300);
+      snprintf(pe.id,sizeof pe.id,"%s",id); nav_open(PG_PCARD,sim_now); sim_run(500); pm_open(sim_now); sim_run(300); activate(T_PM1,sim_now); sim_run(400); b=pe_b();
+      int cp=b&&strcmp(b->id,id)&&!strcmp(b->c.t[CT_N1],"Test Bean 2")&&b->c.pw==185&&view==V_SYS&&xsel==X_KBD;
+      sys_close(sim_now); sim_run(300); char cid[12]; snprintf(cid,sizeof cid,"%s",b->id);
+      int bw0=SET[S_BREWW].val; SET[S_BREWW].val=440; pm_open(sim_now); sim_run(300); activate(T_PM0,sim_now); sim_run(400); b=pe_b();
+      int up=b&&!strcmp(b->id,cid)&&b->c.bw==44&&b->c.pw==sv(S_GRINDW)&&!strcmp(b->c.t[CT_N1],"Test Bean 2")&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_PR_UPDATED));
+      SET[S_BREWW].val=bw0;
+      int nfull=lib.n; Bean keepb[LIB_MAX]; memcpy(keepb,lib.b,sizeof keepb); for(int i=lib.n;i<LIB_MAX;i++){ lib.b[i]=lib.b[0]; snprintf(lib.b[i].id,sizeof lib.b[i].id,"%08x",0x900+i); lib.b[i].k^=(uint32_t)i<<8; }
+      lib.n=LIB_MAX; nav_open(PG_PRESETS,sim_now); sim_run(500); pe_new(sim_now); sim_run(300); int full=lib.n==LIB_MAX&&!strcmp(toast.msg,TR(TX_PR_FULLN))&&view==V_MAIN&&page==PG_PRESETS;
+      lib.n=nfull; memcpy(lib.b,keepb,sizeof keepb); lib_save();
+      if(!(n1&&n2&&cp&&up&&full)) printf("     new %d %d copy %d update %d full %d\n",n1,n2,cp,up,full);
+      st_check("PRESETS + NEW: the machine's recipe as MY BEAN 1, 2 … (own, kept, single origin), the keyboard opens on its name; MAKE A COPY = NAME 2, opened on its name; UPDATE FROM MACHINE takes the machine's dose / yield / temp and keeps the texts; a full library refuses + NEW",n1&&n2&&cp&&up&&full); }
+    /* (7) the write view: a reader on a socketpair; the test plays the helper */
+    socketpair(AF_UNIX,SOCK_STREAM,0,pe_sp); fcntl(pe_sp[0],F_SETFL,O_NONBLOCK); fcntl(pe_sp[1],F_SETFL,O_NONBLOCK);
+    nfc.fd=pe_sp[0]; nfc.restarts=NFC_MAX_RESTARTS; snprintf(nfc.key,sizeof nfc.key,"stock"); snprintf(nfc.keyst,sizeof nfc.keyst,"confirmed");
+    snprintf(pe.id,sizeof pe.id,"%s",id); nav_open(PG_PCARD,sim_now); sim_run(500); cmds[0]=0; st_pe_cmds(cmds,sizeof cmds); cmds[0]=0;
+    const char*UA="04A1B2C3D4E5F6", *UB="04FFEEDDCCBBAA";
+    { /* a blank tag: written at once; the p line is there before the write; progress; DONE without UNDO */
+      activate(T_PWRITE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds); int o1=view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT&&strstr(cmds,"wscan\n")&&lib.b[lib_find_id(id)].keep;
+      cmds[0]=0; st_pe_tgt(ln,sizeof ln,"blank",UA,"5a5a5a5a",NULL); nfc_line(ln,sim_now); st_pe_cmds(cmds,sizeof cmds);
+      int o2=wv.st==WV_WRITING&&st_pe_wcmd(cmds,UA,"5a5a5a5a",&lib.b[lib_find_id(id)])&&st_pe_line(UA,id,'p')&&file_has(lib_path,"5a5a5a5a p");
+      nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"stage\":\"write\",\"n\":5,\"of\":20}",sim_now); int o3=wv.n==5&&wv.of==20;
+      wv_close(sim_now); int o4=view==V_SYS&&xsel==X_PWRITE&&!strcmp(toast.msg,TR(TX_PW_STILL));                                  /* blocks are being written: it stays */
+      snprintf(w,sizeof w,"{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":1,\"uid\":\"%s\",\"pid\":\"11112222\"}",UA); nfc_line(w,sim_now);
+      const char*l,*r; int rt; int nb2=wv_btns(&l,&r,&rt); Bean*b=&lib.b[lib_find_id(id)]; char tl[120]; pe_tagline(b,tl,sizeof tl); char ins[120]; snprintf(ins,sizeof ins,TR(TX_PR_INSYNC),UA);
+      int o5=wv.st==WV_DONE&&!wv.repl&&nb2==1&&st_pe_line(UA,id,'w')&&!strcmp(b->tg[0].pid,"11112222")&&b->tg[0].k==b->k&&!strcmp(tl,ins);
+      if(!(o1&&o2&&o3&&o4&&o5)) printf("     blank %d %d %d %d %d\n",o1,o2,o3,o4,o5);
+      st_check("PRESETS write, blank tag: WRITE TAG keeps the preset and starts write mode (wscan); a blank tag is written at once — 'write UID expect day JSON-hex' with the exact payload, the tag's p line saved first; progress n / 20; the view cannot be left while blocks are written; ok → the w line (UID, new payload CRC, the preset's key), DONE without UNDO, the card says IN SYNC",
+               o1&&o2&&o3&&o4&&o5); }
+    { /* the same tag again after an edit: ours (w line, same payload CRC) → updated at once; the same recipe → ALREADY ON THIS TAG */
+      activate(T_SAVE,sim_now); sim_run(400); Bean*b=&lib.b[lib_find_id(id)]; NfcCard old=b->c; NfcCard e=b->c; e.bw=38; snprintf(pe.id,sizeof pe.id,"%s",id); pe_set(&e,sim_now); b=&lib.b[lib_find_id(id)];
+      char tl[120]; pe_tagline(b,tl,sizeof tl); char dif[120]; snprintf(dif,sizeof dif,TR(TX_PR_DIFFERS),UA); int d0=!strcmp(tl,dif);
+      cmds[0]=0; activate(T_PWRITE,sim_now); sim_run(300); cmds[0]=0; st_pe_tgt(ln,sizeof ln,"cs",UA,"11112222",&old); nfc_line(ln,sim_now); st_pe_cmds(cmds,sizeof cmds);
+      int d1=wv.st==WV_WRITING&&st_pe_wcmd(cmds,UA,"11112222",&lib.b[lib_find_id(id)]);
+      snprintf(w,sizeof w,"{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":1,\"uid\":\"%s\",\"pid\":\"33334444\"}",UA); nfc_line(w,sim_now); int d2=wv.st==WV_DONE&&wv.repl;
+      activate(T_SAVE,sim_now); sim_run(400); cmds[0]=0; activate(T_PWRITE,sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; st_pe_tgt(ln,sizeof ln,"cs",UA,"33334444",&b->c); nfc_line(ln,sim_now);
+      st_pe_cmds(cmds,sizeof cmds); int d3=wv.st==WV_SAME&&!strstr(cmds,"write ")&&st_pe_line(UA,id,'w');
+      if(!(d0&&d1&&d2&&d3)) printf("     own %d %d %d %d\n",d0,d1,d2,d3);
+      st_check("PRESETS write, our own tag: after an edit the card says the tag DIFFERS; holding it (w line, unchanged payload CRC) updates it at once; a tag that already carries the preset is not written (ALREADY ON THIS TAG)",d0&&d1&&d2&&d3);
+      activate(T_SAVE,sim_now); sim_run(400); }
+    { /* another recipe: saved first, a tap does nothing, a HOLD replaces it, bound to UID + payload CRC; `changed` starts over; UNDO */
+      NfcCard hb; st_pe_card(&hb,"House Blend"); hb.pw=200; hb.bw=42; hb.bt=94;
+      cmds[0]=0; activate(T_PWRITE,sim_now); sim_run(300); cmds[0]=0; st_pe_tgt(ln,sizeof ln,"cs",UB,"abcdef01",&hb); nfc_line(ln,sim_now); sim_run(100);
+      int hi_=lib_find_k(lib_key(&hb)); int v1=wv.st==WV_VERIFY&&hi_>=0&&lib.b[hi_].keep&&st_pe_line(UB,lib.b[hi_].id,'r');
+      st_hold(170,316,150); sim_run(100); st_pe_cmds(cmds,sizeof cmds); int v2=wv.st==WV_VERIFY&&!strstr(cmds,"write ")&&!strcmp(toast.msg,TR(TX_PW_HOLDHINT));
+      activate(T_ALT,sim_now); st_pe_cmds(cmds,sizeof cmds); int v3=wv.st==WV_VERIFY&&!strstr(cmds,"write ");
+      st_hold(170,316,WV_HOLD_MS+200); st_pe_cmds(cmds,sizeof cmds); char hid[12]; snprintf(hid,sizeof hid,"%s",lib.b[hi_].id);
+      int v4=wv.st==WV_WRITING&&st_pe_wcmd(cmds,UB,"abcdef01",&lib.b[lib_find_id(id)])&&st_pe_line(UB,id,'p')&&view==V_SYS&&xsel==X_PWRITE;
+      nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":0,\"err\":\"changed\"}",sim_now); int v5=wv.st==WV_VERIFY&&st_pe_line(UB,hid,'r');   /* the p line is undone, the tag is decided again */
+      cmds[0]=0; st_hold(170,316,WV_HOLD_MS+200); st_pe_cmds(cmds,sizeof cmds); int v6=wv.st==WV_WRITING&&st_pe_wcmd(cmds,UB,"abcdef01",&lib.b[lib_find_id(id)]);
+      nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"stage\":\"moved\"}",sim_now); int v7=wv.st==WV_MOVED;
+      nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"stage\":\"write\",\"n\":9,\"of\":20}",sim_now); v7&=wv.st==WV_WRITING&&wv.n==9;
+      snprintf(w,sizeof w,"{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":1,\"uid\":\"%s\",\"pid\":\"55556666\"}",UB); nfc_line(w,sim_now);
+      const char*l,*r; int rt; int v8=wv.st==WV_DONE&&wv.repl&&wv_btns(&l,&r,&rt)==2&&!strcmp(l,TR(TX_PW_UNDO))&&st_pe_line(UB,id,'w');
+      cmds[0]=0; activate(T_ALT,sim_now); st_pe_cmds(cmds,sizeof cmds); snprintf(w,sizeof w,"undo %s 55556666\n",UB); int v9=wv.st==WV_UNDOING&&strstr(cmds,w);
+      snprintf(w,sizeof w,"{\"ev\":\"wr\",\"op\":\"undo\",\"ok\":1,\"uid\":\"%s\",\"pid\":\"abcdef01\"}",UB); nfc_line(w,sim_now);
+      int v10=wv.st==WV_UNDONE&&st_pe_line(UB,hid,'r')&&!strcmp(lib.b[lib_find_id(hid)].tg[0].pid,"abcdef01");
+      { /* a hold that is under way when another tag arrives does not carry over to it */
+        activate(T_SAVE,sim_now); sim_run(300); activate(T_PWRITE,sim_now); sim_run(200); st_pe_tgt(ln,sizeof ln,"cs",UB,"abcdef01",&hb); nfc_line(ln,sim_now);
+        NfcCard g2; st_pe_card(&g2,"Other Bean"); cmds[0]=0; st_pe_cmds(cmds,sizeof cmds); cmds[0]=0; ms_t t=sim_now; ui_touch(TE_DOWN,170,316,t);
+        for(ms_t e=t+800;t<e;t+=11) ui_frame(t); st_pe_tgt(ln,sizeof ln,"cs","04ABABABABABAB","13131313",&g2); nfc_line(ln,t);
+        for(ms_t e=t+1200;t<e;t+=11) ui_frame(t); ui_touch(TE_UP,170,316,t); sim_now=t; st_pe_cmds(cmds,sizeof cmds);
+        v10&=wv.st==WV_VERIFY&&!strcmp(wv.uid,"04ABABABABABAB")&&!strstr(cmds,"write ");
+        activate(T_SAVE,sim_now); sim_run(300); }
+      if(!(v1&&v2&&v3&&v4&&v5&&v6&&v7&&v8&&v9&&v10)) printf("     other %d %d %d %d %d %d %d %d %d %d\n",v1,v2,v3,v4,v5,v6,v7,v8,v9,v10);
+      st_check("PRESETS write, another recipe: it is saved to PRESETS first (kept) and shown against the preset; a tap on REPLACE only explains, a 1.5 s HOLD writes — bound to that UID and payload CRC; 'changed' undoes the p line and asks again; the tag moved → HOLD IT AGAIN, then on; DONE offers UNDO, which restores the old recipe and its tag line; a hold under way when another tag arrives writes nothing",
+               v1&&v2&&v3&&v4&&v5&&v6&&v7&&v8&&v9&&v10);
+      activate(T_SAVE,sim_now); sim_run(400); }
+    { /* a scanned preset, edited, written back to its own tag: the tag's recipe is still another recipe — saved as its own entry first */
+      const char*uc_="04787878787878"; NfcCard sc; st_pe_card(&sc,"Shop Bean"); snprintf(sc.uid,sizeof sc.uid,"%s",uc_); snprintf(sc.pid,sizeof sc.pid,"9a9a9a9a");
+      int si=lib_collect(&sc); char sid[12]; snprintf(sid,sizeof sid,"%s",lib.b[si].id); uint32_t k0=lib.b[si].k; snprintf(pe.id,sizeof pe.id,"%s",sid);
+      NfcCard e=lib.b[si].c; e.pw=190; pe_set(&e,sim_now); si=lib_find_id(sid); int s0=lib.b[si].src==LS_EDIT&&lib.b[si].ko==k0&&st_pe_line(uc_,sid,'r');
+      nav_open(PG_PCARD,sim_now); sim_run(400); cmds[0]=0; activate(T_PWRITE,sim_now); sim_run(200); st_pe_tgt(ln,sizeof ln,"cs",uc_,"9a9a9a9a",&sc); nfc_line(ln,sim_now);
+      int oi=lib_find_k(k0); int s1=wv.st==WV_VERIFY&&oi>=0&&strcmp(lib.b[oi].id,sid)&&lib.b[oi].keep&&lib.b[oi].src==LS_SCAN&&st_pe_line(uc_,lib.b[oi].id,'r');
+      cmds[0]=0; st_pe_cmds(cmds,sizeof cmds); cmds[0]=0; st_hold(170,316,WV_HOLD_MS+200); st_pe_cmds(cmds,sizeof cmds); int s2=wv.st==WV_WRITING&&st_pe_wcmd(cmds,uc_,"9a9a9a9a",&lib.b[lib_find_id(sid)]);
+      snprintf(w,sizeof w,"{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":1,\"uid\":\"%s\",\"pid\":\"bcbcbcbc\"}",uc_); nfc_line(w,sim_now);
+      int s3=wv.st==WV_DONE&&st_pe_line(uc_,sid,'w')&&lib_find_k(k0)>=0;
+      if(!(s0&&s1&&s2&&s3)) printf("     edited scan %d %d %d %d\n",s0,s1,s2,s3);
+      st_check("PRESETS write, an edited scan back onto its own tag: the tag still carries the original — it is confirmed like another recipe and saved as its own entry before the HOLD replaces it (what the view says stays in PRESETS does)",s0&&s1&&s2&&s3);
+      activate(T_SAVE,sim_now); sim_run(400); snprintf(pe.id,sizeof pe.id,"%s",id); }
+    { /* refused kinds, a torn write finished, the timers */
+      int ok2=1; static const char*const K[4]={"locked","other","data","nokey"}; static const int ST[4]={WV_REFUSED,WV_REFUSED,WV_REFUSED,WV_ERR}; static const short WHY[4]={TX_PW_LOCKED,TX_PW_TYPE,TX_PW_DATA,0};
+      for(int k=0;k<4;k++){ activate(T_PWRITE,sim_now); sim_run(200); cmds[0]=0; st_pe_cmds(cmds,sizeof cmds); cmds[0]=0;
+        st_pe_tgt(ln,sizeof ln,K[k],"04121212121212","00000000",NULL); nfc_line(ln,sim_now); st_pe_cmds(cmds,sizeof cmds);
+        if(!(wv.st==ST[k]&&(!WHY[k]||wv.why==WHY[k])&&!strstr(cmds,"write "))){ ok2=0; printf("     kind %s: st %d\n",K[k],wv.st); }
+        activate(T_CANCEL,sim_now); sim_run(300); if(view!=V_MAIN) ok2=0; }
+      activate(T_PWRITE,sim_now); sim_run(200); st_pe_tgt(ln,sizeof ln,"blank","04343434343434","77777777",NULL); nfc_line(ln,sim_now);
+      nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"stage\":\"write\",\"n\":12,\"of\":20}",sim_now); nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":0,\"err\":\"verify\"}",sim_now);
+      int t1=wv.st==WV_ERR&&st_pe_line("04343434343434",id,'p');                                                           /* half written: the p line stays */
+      char tl[120]; pe_tagline(&lib.b[lib_find_id(id)],tl,sizeof tl); t1&=!strcmp(tl,TR(TX_PR_UNFIN));
+      cmds[0]=0; st_pe_tgt(ln,sizeof ln,"data","04343434343434","88888888",NULL); nfc_line(ln,sim_now); st_pe_cmds(cmds,sizeof cmds);
+      int t2=wv.st==WV_WRITING&&st_pe_wcmd(cmds,"04343434343434","88888888",&lib.b[lib_find_id(id)]);                     /* that tag again: finished */
+      nfc_line("{\"ev\":\"wr\",\"op\":\"recipe\",\"ok\":0,\"err\":\"timeout\"}",sim_now); int t3=wv.st==WV_ERR&&st_pe_line("04343434343434",id,'p');   /* nothing more reached it: still unfinished */
+      activate(T_CANCEL,sim_now); sim_run(300);
+      NfcCard hb; st_pe_card(&hb,"Guest Bean"); activate(T_PWRITE,sim_now); sim_run(200); st_pe_tgt(ln,sizeof ln,"cs","04565656565656","12121212",&hb); nfc_line(ln,sim_now);
+      int l0=wv.st==WV_VERIFY; sim_run(WV_VERIFY_MS+300); int l1=l0&&wv.st==WV_WAIT;                                      /* the confirmation lapses */
+      sim_run(WV_IDLE_MS+300); int l2=view==V_MAIN&&!strcmp(toast.msg,TR(TX_PW_NOTAG));                                    /* no tag: write mode ends */
+      st_pe_cmds(cmds,sizeof cmds); int l3=strstr(cmds,"wscan off\n")!=NULL;
+      nfc.fd=-1; activate(T_PWRITE,sim_now); sim_run(200); int l4=view==V_MAIN&&!strcmp(toast.msg,TR(TX_PW_NOREADER)); nfc.fd=pe_sp[0];
+      Bean*b=&lib.b[lib_find_id(id)]; b->c.t[CT_F1][0]=0; b->k=lib_key(&b->c); activate(T_PWRITE,sim_now); sim_run(200); char e[96]; snprintf(e,sizeof e,TR(TX_PW_ADD),TR(TX_PF_F1));
+      int l5=view==V_MAIN&&!strcmp(toast.msg,e); st_pe_card(&b->c,"Test Bean"); b->k=lib_key(&b->c);
+      if(!(ok2&&t1&&t2&&t3&&l1&&l2&&l3&&l4&&l5)) printf("     refused %d torn %d %d %d lapse %d %d %d %d %d\n",ok2,t1,t2,t3,l1,l2,l3,l4,l5);
+      st_check("PRESETS write, refused / errors / timers: a locked tag, another tag type, other data are refused (nothing sent), no key is an error; a write cut off after blocks keeps the p line (card: NOT FINISHED) and that tag is finished when it comes back; an error before any block leaves the tag as it was; the confirmation lapses after 20 s, write mode ends after 60 s without a tag (wscan off); no reader / a preset that cannot be written: WRITE TAG only says why",
+               ok2&&t1&&t2&&t3&&l1&&l2&&l3&&l4&&l5); }
+    /* (8) layout: every target inside the round display; the option names fit their rows */
+    { ok=1; for(int k=0;k<KB_N;k++){ Rect r=kb_key_r(k); int xs[2]={r.x0,r.x1}, ys[2]={r.y0,r.y1}; for(int a=0;a<2;a++) for(int b=0;b<2;b++){ float dx=xs[a]-CX, dy=ys[b]-CY; if(dx*dx+dy*dy>238.f*238.f){ ok=0; printf("     key %d outside\n",k); } } }
+      for(int k=0;k<4;k++){ Rect r=pc_tile_r(k); float dx=(r.x0<CX?r.x0:r.x1)-CX, dy=r.y1-CY; if(dx*dx+dy*dy>238.f*238.f) ok=0; }
+      int lg0=ui_lang; char bd[8];
+      for(int lg=0;lg<NLANG;lg++){ ui_lang=lg; for(int i=0;i<NORI;i++) if(text_w(ori_name(i),F_S)>250||!glyphs_ok(ori_name(i),bd,sizeof bd)){ ok=0; printf("     origin %s\n",ori_name(i)); }
+        for(int i=0;i<NFLV;i++) if(text_w(flv_name(i),F_S)>230||!glyphs_ok(flv_name(i),bd,sizeof bd)){ ok=0; printf("     flavour %s\n",flv_name(i)); }
+        static const short TL[4]={TX_PR_T_DOSE,TX_PR_T_YIELD,TX_PR_T_TEMP,TX_PR_T_GRIND}; Rect tr=pc_tile_r(0);
+        for(int k=0;k<4;k++) if(text_w(TR(TL[k]),F_XS)>tr.x1-tr.x0-8){ ok=0; printf("     tile label %s\n",TR(TL[k])); }
+        if(text_w(TR(TX_PR_EMPTY2),F_XS)>360){ ok=0; printf("     empty line %s\n",TR(TX_PR_EMPTY2)); } }
+      ui_lang=lg0;
+      st_check("PRESETS layout: every keyboard key and tile inside the round display; every origin / flavour name, tile label and the empty-list line (EN, DA) has its glyphs and fits",ok); }
+    close(pe_sp[0]); close(pe_sp[1]); pe_sp[0]=pe_sp[1]=-1; memset(&wv,0,sizeof wv); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; pe.id[0]=0;
+    if(view!=V_MAIN) sys_close(sim_now);
+    unlink(pre_path); unlink(lib_path); snprintf(pre_path,sizeof pre_path,"%s",kpp); snprintf(cfg_path,sizeof cfg_path,"%s",kcp); memset(&lib,0,sizeof lib); settings_load(); sim_reset();
+}
 /* the bean's background, HOME pill, grind range and roast date */
 static size_t st_png(uint8_t*o,int w,int h,int ct,int filt,uint8_t v){        /* a stored-block PNG, one colour with a gradient, filter `filt` on every row (CRCs are not checked by the decoder) */
     int c=ct==6?4:(ct==2?3:1); size_t n=0, raw=(size_t)(w*c+1)*(size_t)h; static const uint8_t SIG[8]={0x89,'P','N','G',13,10,26,10};
@@ -13412,6 +14986,8 @@ static void st_bean_home(const char*dir){
 }
 static int selftest(const char*cfgsrc){
     int base_lang=ui_lang;
+    { char d0[300]; snprintf(d0,sizeof d0,"/tmp/merakiplus_v6_selftest_%d",(int)getpid()); mkdir(d0,0755);   /* the bean library: never the real path in a selftest */
+      snprintf(lib_path,sizeof lib_path,"%s/library",d0); unlink(lib_path); memset(&lib,0,sizeof lib); }
     printf("== selftest (UI language during the test: %s) ==\n",LANG_CODE[ui_lang]);
     printf("== selftest: frame vectors (observed bytes) ==\n");
     snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); settings_load();
@@ -14122,6 +15698,8 @@ static int selftest(const char*cfgsrc){
     st_result();                       /* issue #15: the persistent shot result */
     st_bean_home(dir);
     st_nfc(dir);                       /* CoffeeSense NFC read: tag events -> tag recipe, bean card, DIAGNOSTICS */
+    st_lib(dir);                       /* PRESETS: the bean library (collect, file, list, card APPLY / DELETE) */
+    st_pe(dir);                        /* PRESETS: the editor and the write view */
     st_graph();
     printf("== selftest [%s]: %s (%d checks, %d failed) — work dir %s ==\n",LANG_CODE[base_lang],st_fail?"FAILED":"ALL OK",st_n,st_fail,dir);
     return st_fail?1:0;
@@ -14172,6 +15750,7 @@ int main(int argc,char**argv){
     snprintf(snd_path,sizeof snd_path,"%s/_preview_sound",out);           /* likewise */
     snprintf(clr_path,sizeof clr_path,"%s/_preview_clean",out); unlink(clr_path);   /* issue #25: likewise (and no record left from an earlier run) */
     snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
+    if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); }   /* the bean library (PRESETS) */
     if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--dump-strings")){ dump_strings(); return 0; }
@@ -14429,6 +16008,45 @@ int main(int argc,char**argv){
       PV_BEAN(12,12); sys_close(sim_now); sim_run(400); page=PG_GRIND; static_dirty=1; sim_run(600); dump(out,"154_page_grind_bean_range");
       memset(&tagl,0,sizeof tagl);
 #undef PV_BEAN
+      /* PRESETS: the bean library list (one active), a card, DELETE?, the empty page, HOME's dim pill */
+      { static const struct { const char*pid,*n1; int pw,bt,bw,gs; } PB[]={{"a1000001","Ethiopia Guji Natural",180,92,38,8},{"a1000002","Brazil Cerrado",190,94,40,14},
+          {"a1000003","Kenya Nyeri AA",175,93,40,10},{"a1000004","Colombia Huila Washed",185,93,37,12},{"a1000005","House Blend",200,94,42,15}};
+#define PV_LIB() do{ PV_NFC(); unlink(lib_path); memset(&lib,0,sizeof lib); for(unsigned i_=0;i_<sizeof PB/sizeof PB[0];i_++){ clk_fake=PV_CLK-3600*(int64_t)(5-i_); nfc.last_pid[0]=0; \
+            st_csl(ln,sizeof ln,PB[i_].pid,PB[i_].pw,PB[i_].bt,PB[i_].bw,PB[i_].gs,PB[i_].n1); nfc_line(ln,sim_now); sim_run(900); sys_close(sim_now); sim_run(300); } clk_fake=PV_CLK; toast.dur=0; }while(0)
+        PV_LIB(); nav_open(PG_PRESETS,sim_now); sim_run(900); dump(out,"184_presets_list");
+#define PV_CARD() do{ PV_LIB(); nav_open(PG_PRESETS,sim_now); sim_run(600); { Row r_[ROW_MAX]; rows_get(PG_PRESETS,r_); lib_open(r_[2].a,sim_now); } sim_run(900); }while(0)
+        PV_CARD(); dump(out,"185_presets_card");
+        pm_open(sim_now); sim_run(600); pm.del=1; pm.t0=sim_now; static_dirty=1; sim_run(100); dump(out,"186_presets_more_delete_ask");
+        PV_NFC(); unlink(lib_path); memset(&lib,0,sizeof lib); nav_open(PG_PRESETS,sim_now); sim_run(900); dump(out,"187_presets_empty");
+        PV_LIB(); bean_exit(sim_now); sim_run(1500); sys_close(sim_now); sim_run(900); dump(out,"188_home_presets_pill");
+        /* the editor: details, pick lists, keyboard, a number, MORE, + NEW, a preset that cannot be written yet, the write view's states */
+        PV_CARD(); nav_open(PG_PDET,sim_now); sim_run(900); dump(out,"189_presets_details");
+        PV_CARD(); nav_open(PG_PDET,sim_now); sim_run(600); pick_open(PF_F1,sim_now); sim_run(900); dump(out,"190_presets_pick_flavour");
+        PV_CARD(); nav_open(PG_PDET,sim_now); sim_run(600); pick_open(PF_O1,sim_now); sim_run(900); dump(out,"191_presets_pick_origin");
+        PV_CARD(); kb_open(CT_N1,0,PG_PCARD,sim_now); sim_run(600); kb_type(" ",sim_now); kb_type("2",sim_now); tch.down=1; tch.moved=0; tch.target=T_KEY0+2; static_dirty=1; sim_run(100); dump(out,"192_presets_keyboard"); memset(&tch,0,sizeof tch);
+        PV_CARD(); kb_open(CT_N2,1,PG_PCARD,sim_now); sim_run(600); kb.num=1; static_dirty=1; sim_run(100); dump(out,"193_presets_keyboard_123_selected");
+        PV_CARD(); pn_open(PN_DOSE,sim_now); sim_run(600); pn_step(1,1); pn_step(1,1); pn_step(1,1); static_dirty=1; sim_run(100); dump(out,"194_presets_number");
+        PV_CARD(); pm_open(sim_now); sim_run(900); dump(out,"195_presets_more");
+        PV_LIB(); nav_open(PG_PRESETS,sim_now); sim_run(600); pe_new(sim_now); sim_run(1500); dump(out,"196_presets_new_keyboard");
+        PV_LIB(); nav_open(PG_PRESETS,sim_now); sim_run(600); pe_new(sim_now); sim_run(1500); sys_close(sim_now); sim_run(900); dump(out,"197_presets_new_card_not_writable");
+#define PV_WV(st_) do{ PV_CARD(); memset(&wv,0,sizeof wv); snprintf(wv.id,sizeof wv.id,"%s",pe.id); wv.st=(st_); wv.of=20; snprintf(wv.uid,sizeof wv.uid,"04A1B2C3D4E5F6"); snprintf(wv.kind,sizeof wv.kind,"cs"); \
+            card_clear(&wv.tc); wv.tc.valid=1; wv.tc.pw=200; wv.tc.bt=94; wv.tc.bw=42; card_text(wv.tc.t[CT_N1],"House Blend"); wv.t0=sim_now; \
+            if(pvsp[0]<0){ socketpair(AF_UNIX,SOCK_STREAM,0,pvsp); fcntl(pvsp[0],F_SETFL,O_NONBLOCK); fcntl(pvsp[1],F_SETFL,O_NONBLOCK); } \
+            nfc.fd=pvsp[0]; nfc.restarts=NFC_MAX_RESTARTS; { char dr_[512]; while(read(pvsp[1],dr_,sizeof dr_)>0); } sys_open(X_PWRITE,sim_now); }while(0)
+        int pvsp[2]={-1,-1};   /* the write view's previews: a reader that takes the commands and says nothing */
+        PV_WV(WV_WAIT); sim_run(900); dump(out,"198_presets_write_wait");
+        PV_WV(WV_VERIFY); sim_run(900); dump(out,"199_presets_write_other_recipe");
+        PV_WV(WV_VERIFY); sim_run(600); tch.down=1; tch.moved=0; tch.target=T_ALT; tch.t0=sim_now; tch.fired=1; sim_now+=900; static_dirty=1; compose(sim_now); dump(out,"200_presets_write_hold_replace"); memset(&tch,0,sizeof tch);
+        PV_WV(WV_WRITING); wv.n=7; sim_run(900); dump(out,"201_presets_writing");
+        PV_WV(WV_DONE); wv.repl=1; sim_run(900); dump(out,"202_presets_write_done");
+        PV_WV(WV_REFUSED); wv.why=TX_PW_DATA; sim_run(900); dump(out,"203_presets_write_refused");
+        PV_WV(WV_ERR); snprintf(wv.err,sizeof wv.err,"verify"); wv.n=12; sim_run(900); dump(out,"204_presets_write_error");
+        memset(&wv,0,sizeof wv); sys_close(sim_now); sim_run(300); nfc.fd=-1; nfc.restarts=0; if(pvsp[0]>=0){ close(pvsp[0]); close(pvsp[1]); }
+#undef PV_WV
+#undef PV_CARD
+        unlink(lib_path); memset(&lib,0,sizeof lib); memset(&tagl,0,sizeof tagl);
+#undef PV_LIB
+      }
       unlink(pre_path); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap);
 #undef PV_NFC
     }

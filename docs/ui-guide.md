@@ -554,9 +554,9 @@ Display only: the page reads `rel/` when it opens and writes nothing.
 
 Machines with the NFC reader (an RC522-compatible reader on the display board) read the **CoffeeSense tags** made for the
 original UI — vendor and roaster tags, and tags written with the generators described in
-[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). The recipe on a tag is **only read, never changed**; the one thing
-Meraki+ can write is a roast date, when you tap SAVE (below). Details and the key handling:
-[nfc-plan.md](nfc-plan.md) §5, §6, §13 and §14.
+[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). Tapping a tag only reads it; Meraki+ writes to a tag only when
+you ask it to — a roast date (SAVE TO TAG, below) or a whole recipe from PRESETS (§26.1). Details and the key handling:
+[nfc-plan.md](nfc-plan.md) §5, §6, §13 and §14; [presets-spec.md](presets-spec.md).
 
 * **Tap a tag** (machine idle): dose, brew temperature and yield are set like the original UI sets them, and the
   **bean card** opens — name, roaster, origin, flavours, the recipe (*18.8 G → 36 G · 93°* — the tag's temperature is the
@@ -595,6 +595,35 @@ Meraki+ can write is a roast date, when you tap SAVE (below). Details and the ke
 * **DIAGNOSTICS › NFC · COFFEESENSE:** the reader (*READY · 0x92*, *NO READER*, *GPIO0 OFF*, *STOCK UI ACTIVE*), the tag
   key's source and state (*STOCK · FOUND*, *… · OK* after the first good tag — never the key itself), the last tag,
   counters and the active recipe.
+
+### 26.1 PRESETS — your recipes, and writing tags (v6.29)
+
+**SYSTEM › COFFEESENSE › PRESETS** (or the dim *PRESETS* pill on HOME when no bean is active) is a library of bean
+recipes. Every tag you tap is kept there once; you can make your own, change them, apply them without a tag and write
+them to a tag that works on any Meraki, the original UI included.
+
+* **The list:** newest first, each with its picture, name, roaster and recipe, and *ACTIVE* / *SCANNED* / *EDITED* /
+  *MADE HERE*. **+ NEW** at the end makes a preset from the machine's current dose, temperature, yield and grinder, and
+  opens the keyboard on its name. Up to 32 presets; when full, scanned ones you never touched make room first.
+* **A preset's page:** tap the name or roaster to type (the on-screen keyboard: *123* for digits and signs, ⌫ held
+  repeats, DONE saves, the chevron cancels), tap the detail lines for **DETAILS** (type, origin, elevation, process, roast,
+  flavours, picture — each a list to pick from, or *TYPE YOUR OWN …*), tap a tile (DOSE, YIELD, TEMP, GRIND) to change
+  the number. Every change is saved at once, and only the preset changes — never the machine. *TAG SPACE* shows how
+  full a tag would be. **APPLY** sets the recipe exactly like tapping its tag (*APPLY EDIT* after you changed the active
+  one). **MORE:** *UPDATE FROM MACHINE* (take the numbers you dialled in), *MAKE A COPY*, *DELETE* (tap twice; tags are not
+  touched).
+* **WRITE TAG** (a name and a flavour are needed; the page says what is missing): hold a MIFARE Classic tag to the
+  reader.
+  * A blank tag, or one this machine wrote, is written at once: *KEEP THE TAG STILL* (a few seconds), then *WRITTEN AND
+    CHECKED* — every block is read back.
+  * A tag with **another recipe** is never overwritten by accident: both recipes are shown, the one on the tag is saved
+    in PRESETS first, and only **holding REPLACE** for 1.5 s writes it (a tap does nothing; *KEEP TAG* leaves it). If the
+    tag is swapped or changed meanwhile, nothing is written. After a replace, **UNDO** puts the old recipe back.
+  * Tags with other data, locked tags and other tag types are refused. A write cut off by lifting the tag leaves the tag
+    unreadable, never wrong; hold it again to finish (*THE TAG MOVED — HOLD IT AGAIN*; later the page says *NOT FINISHED ·
+    WRITE THE TAG AGAIN*).
+* A tag written here, tapped later, is applied like any tag. The page's top line says whether your tag still matches
+  (*ON TAG … · IN SYNC*) or the preset changed since (*TAG … DIFFERS*).
 
 ## 27. Boiler readiness (v6.27)
 
