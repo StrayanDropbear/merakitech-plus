@@ -67,7 +67,7 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-VERSION = "6.27"
+VERSION = "6.28"
 REPO = "thomasgrastein/merakitech-plus"
 RAW_BASE = "https://raw.githubusercontent.com/" + REPO + "/{ref}/bin/{name}"
 RAW_AUDIO = "https://raw.githubusercontent.com/" + REPO + "/{ref}/audio/{name}"
@@ -88,11 +88,11 @@ def run_cmd(cmd):
 
 # md5 of the shipped device binaries in bin/ (kept in sync with bin/MD5SUMS by CI).
 BIN_MD5 = {
-    "merakiplus": "bf26fe3ad1d825e2eef375fd771ded13",
+    "merakiplus": "d766dec52e4de2c0780c5157be35030a",
     "switcher": "e02a463c16278545c04b8e4022b8369f",
     "grab_shim.so": "c42076c807c54d477a5868977404186d",
     "merakiplus_snd": "a7659c176b8ef78385b0b612a69e81ca",
-    "merakiplus_boot": "c0035acd75049bea2570a6ea99c4ab5d",
+    "merakiplus_boot": "b7d5eba2acc42a5b974419d8fe349f49",
     "merakiplus_upd": "8fa18c3f6d7fa39bc2f08968d53d7350",          # OTA phase 3: the on-device updater (in every release directory)
     "merakiplus_nfc": "e342db1e56c08eb22c3dbf2272ee7128",          # CoffeeSense NFC: the tag reader (in every release directory)
 }
@@ -105,11 +105,11 @@ AUDIO_MD5 = {
 # SHA-256 of the same files (docs/ota-plan.md phase 1a). Checked on the computer before upload, and on the display
 # when its busybox has sha256sum. md5 stays as well (the display always has md5sum; older docs/scripts quote it).
 BIN_SHA256 = {
-    "merakiplus": "7bf94511829cdddba9786e48f3e413f1921a64bd52fe243acdd27beab74314ce",
+    "merakiplus": "e6406b8fb2aa94a81bf6dc1fdac2278d5ec103437a251d363f93fb22eb9fc271",
     "switcher": "6af721e297e8d13dedc9ad9c14bf39d925eb7d4cc7ae9fab49f99b428873d5bf",
     "grab_shim.so": "c02f61b53ec4613f04950966bcfab7e7aa2ad53dfe1035eae22a542861d268d7",
     "merakiplus_snd": "84c06c507a04d0c06ae9250a60405f10bcf05b105e481144869180fd30d479cb",
-    "merakiplus_boot": "4cbcc5fb20469ba25b79ee1523b4639a2a81af84e96b996e97d2af0d535fd8ed",
+    "merakiplus_boot": "c8b8e8c95d56743e9042d7bfecbaf602d705a60b9bd98279f2d1e79eacaf80be",
     "merakiplus_upd": "06ba06e1eaa11ec6386e2ac201622bf72d38296fc380fba6ed196aadde72e65e",
     "merakiplus_nfc": "0410e999ed8cd620e64061121140a4d633e01219d2523d123f12084f30218cc2",
 }

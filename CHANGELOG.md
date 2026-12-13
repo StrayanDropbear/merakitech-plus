@@ -2,18 +2,111 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
-## Unreleased — UI polish, illustrated cleaning guide
-**Buttons that stay clear of the gauge, a brew that reads like a recipe, and a cleaning cycle that shows what to do on the
-machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-guide.md](docs/ui-guide.md) §3, §18.2,
-§28.
+## [6.28] — 2026-12-13
+**The shot time is the big number while you brew and after, the brew temperature reads like the stock UI, telnet is
+closed while Meraki+ runs, and a calmer HOME with an illustrated cleaning guide.**
+**Hardware status:** the brew temperature is verified on a Gen 1, 230 V machine (stock 1.1.1-69, controller V5.1.4). The
+release's development build ran on the same display on 2026-12-13: the installer found telnet closed, SYSTEM › REMOTE
+ACCESS opened it, and the shot time stayed the hero after a brew.
 ### On the machine
+- Shot time is the big number
+- Brew temp reads 5 higher, as stock
+- Same heat in the cup as before
+- Telnet closed while Meraki+ runs
+- REMOTE ACCESS opens it for 15 min
+- Above 96: pick a new brew temp
+- Stock 85-89 no longer blocks starts
+- Pull down from the top for SYSTEM
 - Buttons clear of rings and chart
 - Flow in g/s, target ratio shown
 - Cleaning steps now illustrated
-- Pull down from the top for SYSTEM
 - Swipes follow; START is one tap
-- New splash; no READY/HEATING tag
-### Changed
+
+### Shot time while brewing
+**While brewing and after it, the big number is the shot time.** Display only: no new frame; one new sub-line string (*DOSE 18.0 G · 1:2.0*). Seen on a machine (development build, 2026-12-13). Details: [docs/ui-guide.md](docs/ui-guide.md) (HOME per phase).
+#### Changed
+- **Brewing shows the shot time as the hero** ([#37](https://github.com/thomasgrastein/merakitech-plus/issues/37)): during
+  pre-infusion and extraction the big number is the time since the brew start (*TIME* / *TID*, in S). The weight stops the
+  shot by itself (*STOPS AT 36.0 G* stays as the sub-line), so it moves to the first stat field: WEIGHT · ≈BAR · FLOW (with
+  steam on top: WEIGHT · ≈BAR · MILK). The gauge, the inner weight/target ring and the chart are unchanged. Grind and hot
+  water keep the weight as the hero.
+- **The shot time stays the hero after the shot** (DONE and the persistent shot result): *TIME* · the shot's duration in
+  S, the yield stays in the first stat field (WEIGHT · ≈BAR · BREW TEMP), and the sub-line is the dose and the real ratio,
+  *DOSE 18.0 G · 1:2.0* / *DOSIS 18.0 G · 1:2.0* (before: the yield was the hero again, *DONE IN 28.9 S · 1:2.0*, stats
+  DOSE · ≈BAR · BREW TEMP). Nothing jumps when the shot ends: the time and the weight stay where they were.
+#### Tests
+- Issue #37: two new self-test checks (time hero + WEIGHT stat during pre-infusion and extraction, not during grind / water;
+  updated: the time stays the hero at DONE / on the result, WEIGHT first, dose + ratio in the sub-line); the concurrent-steam, dead band and signed-tare checks read the brew weight
+  from the WEIGHT stat field.
+
+### Brew temperature like the stock UI
+**Brew temperature like the stock UI: the same number, the same range.**
+**Hardware status:** verified on a Gen 1, 230 V machine (stock 1.1.1-69, controller V5.1.4): Meraki+ and the stock UI show
+the same brew temperature. Read from the stock display program (builds 1.1.1-69 and 1.1.1-70); a 120 V owner's machine on
+1.1.1-70 agrees (a stored 830 that the stock UI shows as 88 °C).
+**BREW TEMP is now shown and limited exactly like the stock UI. Nothing changes in the cup for a value both accept.**
+Details: [docs/ui-guide.md](docs/ui-guide.md) §4.1, [docs/dev/PARITY.md](docs/dev/PARITY.md) (setting 4).
+#### Fixed
+- **The number.** The stock UI stores the brew temperature 5.0 °C below what it shows (it stores roller × 10 − 50 and
+  shows the stored value + 5.0 °C). Meraki+ showed the stored value, so the same setting read 5 °C lower than on the
+  stock UI: the stock default was *87.0°* in Meraki+ and 92 °C on stock. Meraki+ now adds the 5.0 °C wherever the set
+  temperature is shown: the BREW TEMP row and editor, *BREWS AT 92.0°* / *HEATING TO 99.5° · BREWS AT 92.0°* on HOME, and
+  BREW TEMP in the shot result. Your stored value and what the controller gets do not change — only the number does.
+  Measured temperatures (boiler, group) are unchanged.
+- **The range.** The stock roller is 85–96 °C, which is 800..910 stored. Meraki+ accepted 850..960. A stock setting of
+  85–89 °C was therefore reported as *CONFIG OUT OF SPEC* and blocked every start until it was raised (reported by an owner
+  on stock 1.1.1-70; it happens on 1.1.1-69 too). It is now accepted and shown as on stock.
+- **The top end.** 92.0–96.0 in Meraki+ up to v6.27 sent 920..960 to the controller — up to 5 °C hotter than the stock
+  brew-temperature page can set. BREW TEMP now ends at 96.0 = 910. **If you had saved 92.0 or more in an earlier version,**
+  the row is *OUT OF SPEC* after the update and starts are blocked until you open BREW TEMP and pick a value (96.0 is the
+  highest; your old 92.0 is now called 97.0 and is no longer offered).
+#### Changed
+- **CoffeeSense tags:** a tag's temperature is the number BREW TEMP shows, so the bean card says *18.8 G → 36 G · 93°*
+  without the *(SET 88.0°)* it used to add. Tags from 85 to 96 °C are applied (before: 90 to 101); a tag above 96 °C is
+  shown but its temperature is not set.
+- No frame, write band or guard changed. The frame policy's range for word 11 follows the setting (800..910).
+#### Tests
+- UI self-test **745 / 0** in English and Danish (merged with the shot-time change above); `sim/selftest.py` 208 / 0; all
+  81 end-to-end scenarios pass; the
+  settings matrix scenario regenerated from the corrected `sim/fixtures/parity_spec.json`.
+- On the machine (Gen 1, 230 V, stock `1.1.1-69`, controller `V5.1.4`): BREW TEMP, HOME, the shot result and the stock
+  UI all show the same brew temperature.
+
+### Telnet closed while Meraki+ runs
+**The display's open root shell (telnet, port 23) is closed while Meraki+ runs. You open it from the screen for 15 minutes
+when you need it.** Not yet verified on a machine. Details: [docs/remote-access.md](docs/remote-access.md),
+[docs/ui-guide.md](docs/ui-guide.md) §29.
+#### Added
+- **Telnet is stopped while Meraki+ runs.** Once a second, Meraki+ stops any telnetd it did not start itself, but never
+  while a session is connected to port 23. The installer that started Meraki+ therefore finishes first, and its telnet
+  closes when it disconnects. In a slot-B boot the first check runs before Wi-Fi is up. The firmware starts telnet at
+  every boot from a RAM file system, so it cannot be closed for good.
+- **SYSTEM › REMOTE ACCESS** (the last row of SYSTEM). OPEN starts the display's own busybox telnetd for 15 minutes. While
+  a session is connected, the window is extended a minute at a time, at most 1 hour after OPEN. CLOSE NOW stops every
+  telnetd at once. The window survives a reload into a new release or a restart, but not a power cycle. Read-only mode
+  leaves telnet alone (*AS STOCK*).
+- **Recovery is kept.** When Meraki+ exits in order (SWITCH TO ORIGINAL NOW, run.sh mode, SIGTERM), it starts the
+  vendor's `telnetd -l sh` again if none runs. The launcher (version 2) does the same before it falls back to the stock
+  UI.
+- **Installer:** after an install, it asks Meraki+ to close telnet as soon as the installer has disconnected, and says
+  so. If port 23 refuses the connection, `install.sh` and `--scan` now tell you to open REMOTE ACCESS on the screen.
+#### Known limits
+- Whenever the stock UI runs, telnet is open, as before: every boot without `--persist`, after a revert, after the stock
+  fallback.
+- A Meraki+ that freezes without crashing now leaves no telnet. With `--persist` that holds after every power cycle, until
+  the freeze is gone.
+#### Tests
+- UI self-test **758 / 0** in English and Danish, with a new section *remote access*. Previews 176–179.
+- `tests/test_launcher.py`: the stock fallback restores telnet only when none runs, and `--dry` starts nothing.
+- `tests/test_installer.py` scenario `remote_access`.
+- `sim/selftest.py`, all 81 end-to-end scenarios (`ia_navigation` counts the new row), the switcher test and
+  `tests/hygiene.py` pass.
+
+### UI polish, illustrated cleaning guide
+**Buttons that stay clear of the gauge, a brew that reads like a recipe, and a cleaning cycle that shows what to do on the
+machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-guide.md](docs/ui-guide.md) §3, §18.2,
+§28.
+#### Changed
 - **STOP / HOLD STEAM while something runs** sit in the action dock, the gauge's open bottom (y 392..432; one pill
   156 × 40, two pills 124 × 40 with 10 px between them). Before, the 54 px pills at y 342 reached into the weight ring,
   its ticks and the chart.
@@ -42,101 +135,11 @@ machine itself.** Display only: no new frame, no new setting. Details: [docs/ui-
 - **The splash shows the machine:** a front view in the cleaning pictures' line style above *MERAKI+* and the version; it
   eases in (the picture rises while it fades in, its display lights, then the text) and has no ring. *CONFIG LOADED* and
   the tagline are gone; *CONFIG MISSING* still shows, in amber.
-### Added
+#### Added
 - **Illustration format:** `src/illus/*.ill`, small text vector files (fills, round strokes, arcs, animation groups) in the
   UI's colour roles, drawn by the UI's own anti-aliasing; `tools/gen_illus_h.py` builds `src/merakiplus_illus.h`
   (`--check` verifies it is current).
 
-## Unreleased — telnet closed while Meraki+ runs
-**The display's open root shell (telnet, port 23) is closed while Meraki+ runs. You open it from the screen for 15 minutes
-when you need it.** Not yet verified on a machine. Details: [docs/remote-access.md](docs/remote-access.md),
-[docs/ui-guide.md](docs/ui-guide.md) §29.
-### On the machine
-- Telnet closed while Meraki+ runs
-- REMOTE ACCESS on the screen opens it
-- Open for 15 min, then closes
-- The stock UI opens it as before
-### Added
-- **Telnet is stopped while Meraki+ runs.** Once a second, Meraki+ stops any telnetd it did not start itself, but never
-  while a session is connected to port 23. The installer that started Meraki+ therefore finishes first, and its telnet
-  closes when it disconnects. In a slot-B boot the first check runs before Wi-Fi is up. The firmware starts telnet at
-  every boot from a RAM file system, so it cannot be closed for good.
-- **SYSTEM › REMOTE ACCESS** (the last row of SYSTEM). OPEN starts the display's own busybox telnetd for 15 minutes. While
-  a session is connected, the window is extended a minute at a time, at most 1 hour after OPEN. CLOSE NOW stops every
-  telnetd at once. The window survives a reload into a new release or a restart, but not a power cycle. Read-only mode
-  leaves telnet alone (*AS STOCK*).
-- **Recovery is kept.** When Meraki+ exits in order (SWITCH TO ORIGINAL NOW, run.sh mode, SIGTERM), it starts the
-  vendor's `telnetd -l sh` again if none runs. The launcher (version 2) does the same before it falls back to the stock
-  UI.
-- **Installer:** after an install, it asks Meraki+ to close telnet as soon as the installer has disconnected, and says
-  so. If port 23 refuses the connection, `install.sh` and `--scan` now tell you to open REMOTE ACCESS on the screen.
-### Known limits
-- Whenever the stock UI runs, telnet is open, as before: every boot without `--persist`, after a revert, after the stock
-  fallback.
-- A Meraki+ that freezes without crashing now leaves no telnet. With `--persist` that holds after every power cycle, until
-  the freeze is gone.
-### Tests
-- UI self-test **758 / 0** in English and Danish, with a new section *remote access*. Previews 176–179.
-- `tests/test_launcher.py`: the stock fallback restores telnet only when none runs, and `--dry` starts nothing.
-- `tests/test_installer.py` scenario `remote_access`.
-- `sim/selftest.py`, all 81 end-to-end scenarios (`ia_navigation` counts the new row), the switcher test and
-  `tests/hygiene.py` pass.
-
-## Unreleased — brew temperature like the stock UI
-**Brew temperature like the stock UI: the same number, the same range.**
-**Hardware status:** verified on a Gen 1, 230 V machine (stock 1.1.1-69, controller V5.1.4): Meraki+ and the stock UI show
-the same brew temperature. Read from the stock display program (builds 1.1.1-69 and 1.1.1-70); a 120 V owner's machine on
-1.1.1-70 agrees (a stored 830 that the stock UI shows as 88 °C).
-### On the machine
-- Brew temp reads like the stock UI
-- Your brew temp now reads 5 higher
-- Same heat in the cup as before
-- Stock 85-89 no longer blocks starts
-- Above 96: pick a new brew temp
-
-### Brew temperature
-**BREW TEMP is now shown and limited exactly like the stock UI. Nothing changes in the cup for a value both accept.**
-Details: [docs/ui-guide.md](docs/ui-guide.md) §4.1, [docs/dev/PARITY.md](docs/dev/PARITY.md) (setting 4).
-#### Fixed
-- **The number.** The stock UI stores the brew temperature 5.0 °C below what it shows (it stores roller × 10 − 50 and
-  shows the stored value + 5.0 °C). Meraki+ showed the stored value, so the same setting read 5 °C lower than on the
-  stock UI: the stock default was *87.0°* in Meraki+ and 92 °C on stock. Meraki+ now adds the 5.0 °C wherever the set
-  temperature is shown: the BREW TEMP row and editor, *BREWS AT 92.0°* / *HEATING TO 99.5° · BREWS AT 92.0°* on HOME, and
-  BREW TEMP in the shot result. Your stored value and what the controller gets do not change — only the number does.
-  Measured temperatures (boiler, group) are unchanged.
-- **The range.** The stock roller is 85–96 °C, which is 800..910 stored. Meraki+ accepted 850..960. A stock setting of
-  85–89 °C was therefore reported as *CONFIG OUT OF SPEC* and blocked every start until it was raised (reported by an owner
-  on stock 1.1.1-70; it happens on 1.1.1-69 too). It is now accepted and shown as on stock.
-- **The top end.** 92.0–96.0 in Meraki+ up to v6.27 sent 920..960 to the controller — up to 5 °C hotter than the stock
-  brew-temperature page can set. BREW TEMP now ends at 96.0 = 910. **If you had saved 92.0 or more in an earlier version,**
-  the row is *OUT OF SPEC* after the update and starts are blocked until you open BREW TEMP and pick a value (96.0 is the
-  highest; your old 92.0 is now called 97.0 and is no longer offered).
-#### Changed
-- **CoffeeSense tags:** a tag's temperature is the number BREW TEMP shows, so the bean card says *18.8 G → 36 G · 93°*
-  without the *(SET 88.0°)* it used to add. Tags from 85 to 96 °C are applied (before: 90 to 101); a tag above 96 °C is
-  shown but its temperature is not set.
-- No frame, write band or guard changed. The frame policy's range for word 11 follows the setting (800..910).
-#### Tests
-- UI self-test **745 / 0** in English and Danish (merged with the shot-time change below); `sim/selftest.py` 208 / 0; all
-  81 end-to-end scenarios pass; the
-  settings matrix scenario regenerated from the corrected `sim/fixtures/parity_spec.json`.
-- On the machine (Gen 1, 230 V, stock `1.1.1-69`, controller `V5.1.4`): BREW TEMP, HOME, the shot result and the stock
-  UI all show the same brew temperature.
-
-## Unreleased — shot time while brewing
-**While brewing, the big number is the shot time.** Display only: no new frame, no new string. Built on v6.27. Not yet verified on a machine. Details: [docs/ui-guide.md](docs/ui-guide.md) (HOME per phase).
-### On the machine
-- Brewing: shot time is the big number
-### Changed
-- **Brewing shows the shot time as the hero** ([#37](https://github.com/thomasgrastein/merakitech-plus/issues/37)): during
-  pre-infusion and extraction the big number is the time since the brew start (*TIME* / *TID*, in S). The weight stops the
-  shot by itself (*STOPS AT 36.0 G* stays as the sub-line), so it moves to the first stat field: WEIGHT · ≈BAR · FLOW (with
-  steam on top: WEIGHT · ≈BAR · MILK). The gauge, the inner weight/target ring and the chart are unchanged. When the shot
-  ends, the yield is the hero again (DONE and the shot result). Grind and hot water keep the weight as the hero.
-### Tests
-- Issue #37: two new self-test checks (time hero + WEIGHT stat during pre-infusion and extraction, not during grind / water;
-  the yield is back at DONE / on the result); the concurrent-steam, dead band and signed-tare checks read the brew weight
-  from the WEIGHT stat field.
 ### Installer
 - **Easier install on Windows** (and anywhere without git): every release carries **`merakiplus-installer.pyz`**, the
   installer in one file (a zip of `tools/merakiplus.py`, built by `tools/make_pyz.py`). With Python 3.8+ it runs by a

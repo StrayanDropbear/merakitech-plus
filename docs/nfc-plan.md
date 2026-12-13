@@ -113,7 +113,7 @@ itself is not reproduced here.
 > **The 5 °C offset.** A tag's `bt` is not the stored value of the BREW TEMP setting. Stock sends `bt × 10 − 50` to word 11
 > and stores the same number as `brewTemper`; its brew-temperature page shows word 11 + 5.0 °C, so a tag that says 92 reads
 > 92 °C there ([PARITY](dev/PARITY.md), setting 4, corrected 2026-12-11). Stock presets carry the same +5.0 °C. Meraki+
-> copies the arithmetic exactly (§5.4) and, from the release after v6.27, shows BREW TEMP the same way — the bean card
+> copies the arithmetic exactly (§5.4) and, from v6.28, shows BREW TEMP the same way — the bean card
 > needs one number only (§5.6). Up to v6.27 Meraki+ showed word 11 unchanged (87.0 for that tag) and the card showed both
 > numbers. [presets-spec Q-P1](presets-spec.md#11-open-questions) is answered.
 
@@ -662,8 +662,8 @@ Effort estimates were planning figures and are not kept. Phase status is in §8 
 |---|---|---|
 | R1 | **Key lookup on other firmware builds.** Verified on two builds (§6.1). A build without symbols, or with a different key, breaks the default source | Phase 0 records the build on each tester's machine. Fallbacks §6.3. The structure check fails closed |
 | R2 | **Does the same key cover roaster and third-party tags?** Generator-written tags work on stock, so they must use the stock key — but this is inference until V3 | §9.3 V3 with tags from several sources |
-| R3 | **The 5 °C offset (Q-P1) — closed 2026-12-11.** The stock brew-temperature page shows word 11 + 5.0 °C (code, stock 1.1.1-69 and 1.1.1-70; an owner's machine agrees), so a tag's `bt` is the number the page shows. Meraki+ shows it the same way from the release after v6.27 | — |
-| R4 | **Range parity.** Stock applies any value; Meraki+ skips values outside the editor range. Generators allow `bt` 85–100. With BREW TEMP at the stock roller's range (85–96 shown, from the release after v6.27) 85–96 is applied and 97–100 is skipped; stock's NFC path would send those (word 11 = 920..950), its settings page cannot. Up to v6.27 it was 90–101 applied, 85–89 skipped | Collect the values on real tags (V2). If real tags need it, decide separately whether the BREW TEMP range itself is too narrow — a tag never widens it |
+| R3 | **The 5 °C offset (Q-P1) — closed 2026-12-11.** The stock brew-temperature page shows word 11 + 5.0 °C (code, stock 1.1.1-69 and 1.1.1-70; an owner's machine agrees), so a tag's `bt` is the number the page shows. Meraki+ shows it the same way from v6.28 | — |
+| R4 | **Range parity.** Stock applies any value; Meraki+ skips values outside the editor range. Generators allow `bt` 85–100. With BREW TEMP at the stock roller's range (85–96 shown, from v6.28) 85–96 is applied and 97–100 is skipped; stock's NFC path would send those (word 11 = 920..950), its settings page cannot. Up to v6.27 it was 90–101 applied, 85–89 skipped | Collect the values on real tags (V2). If real tags need it, decide separately whether the BREW TEMP range itself is too narrow — a tag never widens it |
 | R5 | **`gs` scale.** Generators allow 0–100; stock presets use 0–40 for the same display slot; stock applies no clamp on the NFC path. What stock shows for `gs` > 40, and whether 0 means "no recommendation", is unknown | Tap test under stock with `gs` 0, 40, 41, 100. Until then: show 0..100 as given, copy to a preset only when 0..40 (presets-spec Q-P4) |
 | R6 | **Background PNGs per firmware.** The reference lists 47 codes; which files exist on a given machine, their size and PNG type are unknown | Phase 0 listing (names, sizes, IHDR). Fallback is the plain card |
 | R7 | **Stock labels** for `pr`/`rl`/`ct`, and the meaning of process code 6 (generators call it "Wet-Panting") | V2 observation; Meraki+ uses its own labels and shows nothing for a code it cannot name |
