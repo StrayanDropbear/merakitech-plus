@@ -24,7 +24,7 @@ from the start-up path; run `./install.sh` again afterwards ([Security and OTA](
 **Brew temperature note (up to v6.27):** if the brew temperature in the stock UI is set below 90 °C, Meraki+ reports
 *CONFIG OUT OF SPEC* and blocks starts until you set *BREW TEMP* to 85.0 or higher in Meraki+. This happens on every
 stock display build, not only `1.1.1-70`: these versions show the stored value, where the stock UI shows it 5 °C higher.
-The release after v6.27 shows and accepts brew temperatures exactly like the stock UI ([CHANGELOG](../CHANGELOG.md)).
+Meraki+ v6.28 shows and accepts brew temperatures exactly like the stock UI ([CHANGELOG](../CHANGELOG.md)).
 
 ## Not confirmed yet
 

@@ -57,7 +57,7 @@ What it changes:
 > **Brew temperature offset (Q-P1, answered 2026-12-11).** Stock stores and shows brew temperatures as
 > **word 11 + 5.0 °C** everywhere: preset capture adds 50, apply and the NFC path subtract 50, and its own
 > brew-temperature page does the same (it stores roller × 10 − 50 and shows word 11 + 50;
-> [dev/PARITY.md](dev/PARITY.md), setting 4). From the release after v6.27 Meraki+ shows `brewTemper` / word 11 the same
+> [dev/PARITY.md](dev/PARITY.md), setting 4). From v6.28 Meraki+ shows `brewTemper` / word 11 the same
 > way, so a tag that says 92 reads 92.0 on both UIs. Meraki+ presets and the tag recipe still store the **raw config
 > value**, the same unit as the `SET` row. Importing a stock preset (§6) or applying a CoffeeSense tag
 > ([nfc-plan.md §5.4](nfc-plan.md#54-validate-and-normalize)) subtracts 50. Up to v6.27 Meraki+ showed the raw value
@@ -461,7 +461,7 @@ Circle-clip check as usual.
 
 * **Q-P1 — answered 2026-12-11.** Brew temp +5.0 °C (§2 box): yes, stock's main brew page shows word 11 + 5.0 °C and stores
   what it shows − 5.0 °C (the parity table was wrong; [dev/PARITY.md](dev/PARITY.md), setting 4). An owner's machine agrees
-  (config 830, stock shows 88 °C). Meraki+ follows from the release after v6.27: BREW TEMP is 800..910 stored, shown + 5.0 °C.
+  (config 830, stock shows 88 °C). Meraki+ follows from v6.28: BREW TEMP is 800..910 stored, shown + 5.0 °C.
 * **Q-P2** Naming: is a character roller acceptable on the 480 px round screen, or are names only set via import, tag and the
   installer tool (`tools/merakiplus.py presets edit`, a later option)?
 * **Q-P3** Should a preset optionally include `headTemper`? It is excluded for now (machine setting).
