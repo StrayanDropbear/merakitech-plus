@@ -1492,7 +1492,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_WAND_NOSTOP, KSUB, "RELEASE THE WAND TO STOP", "SLIP WAND FOR AT STOPPE") \
  X(TX_H_DONE_RISE, KSUB, "DONE IN %s · RISES ≈%s° MORE", "FÆRDIG PÅ %s · STIGER ≈%s° TIL") \
  X(TX_H_DONE_AT, KCHIP, "DONE · %s", "FÆRDIG · %s") \
- X(TX_H_DONE_RATIO, KSUB, "DONE IN %s · 1:%s", "FÆRDIG PÅ %s · 1:%s") \
+ X(TX_H_DONE_DOSE_R, KSUB, "DOSE %s G · 1:%s", "DOSIS %s G · 1:%s") \
  X(TX_H_NORESP, KSUB, "NO CONNECTION TO THE MACHINE", "INGEN FORBINDELSE TIL MASKINEN") \
  X(TX_H_WAKING, KSUB, "WAKING UP…", "VÅGNER…") \
  X(TX_H_HEATING_TO, KSUB, "HEATING TO %s° · BREWS AT %s°", "PÅ VEJ MOD %s° · BRYG VED %s°") \
@@ -6632,20 +6632,22 @@ static void sr_model(HomeM*m,ms_t now){
     char a[24],b[24],tb[24]; int k=sres.kind, shot=k==SRK_SHOT, wg=k==SRK_GRIND||k==SRK_WATER;
     int cph=shot?PH_DONE:(k==SRK_GRIND?PH_GRIND:(k==SRK_WATER?PH_WATER:PH_STEAM));     /* the colour: DONE for a shot, else the activity's own */
     m->res=1; m->eff=shot?PH_EXT:(k==SRK_GRIND?PH_GRIND:(k==SRK_WATER?PH_WATER:PH_STEAM)); m->hi=ph_hi(cph); m->lo=ph_lo(cph);
-    m->conc=0; m->badge=NULL; m->pvis=0; m->pf=0; m->sk=k==SRK_STEAM?sres.sk:SK_NONE; m->lcol=0;
+    m->conc=0; m->badge=NULL; m->pvis=0; m->pf=0; m->sk=k==SRK_STEAM?sres.sk:SK_NONE; m->lcol=0; m->tw=0;
     if(sres.clk){ fmt_hm(a,sizeof a,sres.hh,sres.mm,1); snprintf(m->chipb,sizeof m->chipb,TR(TX_H_DONE_AT),a);
                   if(text_w(m->chipb,F_S)>SR_CHIP_TW){ fmt_hm(a,sizeof a,sres.hh,sres.mm,0); snprintf(m->chipb,sizeof m->chipb,TR(TX_H_DONE_AT),a); } }   /* 12 h: drop A.M./P.M. if it does not fit */
     else snprintf(m->chipb,sizeof m->chipb,"%s",TR(TX_PH_DONE));
     m->chip=m->chipb;
     sr_secs(tb,sizeof tb,sres.dur_ms);
     if(shot){
-        snprintf(m->label,sizeof m->label,"%s",TR(TX_H_CUP));
-        fmt_fix(m->hero,sizeof m->hero,sres.yield10,1); m->unit=TR(TX_U_G);
-        if(sres.dose10>0){ fmt_fix(a,sizeof a,(sres.yield10*10+sres.dose10/2)/sres.dose10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_RATIO),tb,a); }
-        else snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
+        /* issue #37: the shot time stays the hero after the brew (as during it); the yield stays the first stat field (WEIGHT),
+         * the dose and the real ratio are the sub-line */
+        snprintf(m->label,sizeof m->label,"%s",TR(TX_ST_TIME)); m->tw=1;
+        snprintf(m->hero,sizeof m->hero,"%d.%d",sres.dur_ms/1000,(sres.dur_ms%1000)/100); m->unit=TR(TX_U_S);
+        m->sub[0]=0;
+        if(sres.dose10>0){ fmt_fix(a,sizeof a,sres.dose10,1); fmt_fix(b,sizeof b,(sres.yield10*10+sres.dose10/2)/sres.dose10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_DOSE_R),a,b); }
         m->gf=sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0; m->gmark=1/1.15f;   /* the ring: yield vs. the target (as during the brew) */
-        m->sl[0]=TR(TX_ST_DOSE); m->sl[1]=TR(cd.raw?TX_ST_PRAW:TX_ST_BAR); m->sl[2]=TR(TX_ST_BREWT);
-        fmt_fix(a,sizeof a,sres.dose10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
+        m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(cd.raw?TX_ST_PRAW:TX_ST_BAR); m->sl[2]=TR(TX_ST_BREWT);
+        fmt_fix(a,sizeof a,sres.yield10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
         if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(sres.pk));
         else { float pb=p_bar(sres.pk); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }
         fmt_t10(a,sizeof a,sres.brewt10+BREW_SHOW_OFS10,1); snprintf(m->svv[2],16,"%s°",a);   /* brewt10 = word 11 as captured */
@@ -6745,9 +6747,11 @@ static void home_model(ms_t now){
             if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(pd));   /* the RAW view = word 51 as a raw number (label PRESSURE RAW) */
             else { float pb=p_bar(pd); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }   /* ≈bar; pulse > 20 bar = no number */
             fmt_flow(m->svv[2],16,now);
-            if(ph!=PH_DONE){                                        /* issue #37: while brewing the SHOT TIME is the hero — the weight stops itself
-                                                                     * (STOPS AT …), the time is what says grind finer / coarser. The weight moves
-                                                                     * to the first stat field; the ring keeps weight/target. DONE keeps the yield. */
+            {                                                       /* issue #37: while brewing AND after it the SHOT TIME is the hero — the weight
+                                                                     * stops itself (STOPS AT …), the time is what says grind finer / coarser. The
+                                                                     * weight moves to the first stat field; the ring keeps weight/target. At DONE
+                                                                     * the sub-line is the dose and the real ratio (the time is the hero). */
+                if(ph==PH_DONE){ int d=shot_dose10(now); m->sub[0]=0; if(d>0){ fmt_fix(a,sizeof a,d,1); fmt_fix(b,sizeof b,(w*10+d/2)/d,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_DOSE_R),a,b); } }
                 snprintf(m->svv[0],16,"%s %s",m->hero,TR(TX_U_G));
                 snprintf(m->hero,sizeof m->hero,"%ld.%ld",(long)(el/1000),(long)((el%1000)/100)); m->unit=TR(TX_U_S);
                 snprintf(m->label,sizeof m->label,"%s",TR(TX_ST_TIME)); m->tw=1;
@@ -10531,8 +10535,8 @@ static void st_phases(void){
              !hm.conc&&!hm.badge&&act.ph==PH_EXT&&stm.kind==SK_NONE&&hm.sl[2]==TR(TX_ST_FLOW)&&act.t_act0==tb0);
     reg[39]=352; st_s33(0x2101,t+=2936); ui_frame(t); st_s0(0x0101,0,0x000C,0,600,t+=180); ui_frame(t);
     { char tbx[24]; snprintf(tbx,sizeof tbx,"%ld.%ld",(long)(act.done_ms/1000),(long)((act.done_ms%1000)/100));
-      st_check("the brew stops: DONE for the BREW (weight in hero, 'DONE IN' = the whole brew time from pre-infusion — not the steam time)",
-               act.ph==PH_DONE&&act.last_ph==PH_EXT&&hm.unit==TR(TX_U_G)&&st_has(hm.sub,tbx)&&act.done_ms>26000&&act.done_ms<27500); }
+      st_check("the brew stops: DONE for the BREW (issue #37: the shot time stays the hero = the whole brew time from pre-infusion — not the steam time; the weight is WEIGHT · G)",
+               act.ph==PH_DONE&&act.last_ph==PH_EXT&&hm.tw&&hm.unit==TR(TX_U_S)&&!strcmp(hm.hero,tbx)&&hm.sl[0]==TR(TX_ST_WEIGHT)&&st_has(hm.svv[0]," G")&&act.done_ms>26000&&act.done_ms<27500); }
     /* ---- (5) variants ---- */
     t=st_home(); reg[39]=120;
     st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); st_s0(0x5327,1,0x000C,0,310,t+=100); ui_frame(t);
@@ -12063,11 +12067,11 @@ static void st_stop(void){
       st_check("issue #37: during PRE-INF. and EXTRACTION the hero is the shot time (label TIME, unit S) and the weight is the first stat field (WEIGHT x G); GRIND and WATER keep the weight as the hero",okh); }
     { sim_reset(); sim_run(400); sim_tick=tick_brew; sim_t0=sim_now; sim_run(19500); home_model(sim_now);
       char e[24]; snprintf(e,sizeof e,"%ld.%ld",(long)((sim_now-act.t_act0)/1000),(long)(((sim_now-act.t_act0)%1000)/100)); int live=act.ph==PH_EXT&&hm.tw&&!strcmp(hm.hero,e);
-      int done=1, nd=0; for(int q=0;q<120;q++){ sim_run(100); home_model(sim_now); if(act.ph==PH_DONE){ nd++; if(hm.tw||hm.unit!=TR(TX_U_G)||(!hm.res&&hm.sl[0]!=TR(TX_ST_TIME))) done=0; } }
-      done=done&&!hm.tw&&hm.unit==TR(TX_U_G)&&!strcmp(hm.label,TR(TX_H_CUP));
+      int done=1, nd=0; for(int q=0;q<120;q++){ sim_run(100); home_model(sim_now); if(act.ph==PH_DONE){ nd++; if(!hm.tw||hm.unit!=TR(TX_U_S)||hm.sl[0]!=TR(TX_ST_WEIGHT)||!st_has(hm.svv[0]," G")) done=0; } }
+      done=done&&hm.tw&&hm.unit==TR(TX_U_S)&&!strcmp(hm.label,TR(TX_ST_TIME))&&hm.sl[0]==TR(TX_ST_WEIGHT)&&!strcmp(hm.hero,sres.on?(snprintf(e,sizeof e,"%d.%d",sres.dur_ms/1000,(sres.dur_ms%1000)/100),e):"");
       printf("       brew at 19.9 s: hero %s %s · %d DONE frames · then %s %s (%s)\n",e,TR(TX_U_S),nd,hm.hero,hm.unit,hm.label);
       sim_tick=NULL;
-      st_check("issue #37: the hero counts the brew time from the brew start (pre-infusion included); at DONE and on the result the yield is the hero again (IN THE CUP · G; a bare DONE frame has TIME in the stats, the result DOSE)",live&&done); }
+      st_check("issue #37: the hero counts the brew time from the brew start (pre-infusion included); at DONE and on the result the shot time STAYS the hero (TIME · S = the shot's duration), the yield stays the first stat field (WEIGHT · G)",live&&done); }
     t=st_home(); st_s0(0x0101,0,0x000C,0,300,t+=100); ui_frame(t); sn=stop_btns(t,sk);
     st_check("idle (0101): no STOP button — the start icons are there",sn==0&&hit_test(ACT_X[0],ACT_Y,t)==T_ACT0&&hit_test(240,DOCK_TY,t)!=T_STOP);
     st_s0(0x4121,1,0x000C,0,300,t+=100); ui_frame(t); sn=stop_btns(t,sk);
@@ -12850,20 +12854,20 @@ static void st_result(void){
     sim_run(9000); home_model(sim_now);
     st_check("shot end: ONE capture (kind shot), time = the brew's own duration (28.0..29.0 s), the post-drip is followed as a running max (34.4 -> 36.6 g)",
              on0&&dur>=28000&&dur<=29000&&sres.yield10==366&&w_stop>=330&&w_stop<=350&&!sres.settle);
-    st_check("after the old 8 s DONE (phase READY) HOME still shows the RESULT: chip 'DONE · 16:35', hero = the yield, 'DONE IN 28.x S · 1:2.0', the ring = yield vs. target",
-             act.ph==PH_READY&&sres.vis&&hm.res&&!strcmp(hm.hero,"36.6")&&hm.unit==TR(TX_U_G)&&st_has(hm.chip,"16:35")&&st_has(hm.sub,"1:2.0")&&st_has(hm.sub,"28.")&&
+    st_check("after the old 8 s DONE (phase READY) HOME still shows the RESULT: chip 'DONE · 16:35', issue #37: hero = the shot time (TIME 28.x S), WEIGHT 36.6 G, 'DOSE 18.5 G · 1:2.0', the ring = yield vs. target",
+             act.ph==PH_READY&&sres.vis&&hm.res&&hm.tw&&st_has(hm.hero,"28.")&&hm.unit==TR(TX_U_S)&&!strcmp(hm.label,TR(TX_ST_TIME))&&st_has(hm.svv[0],"36.6")&&st_has(hm.chip,"16:35")&&st_has(hm.sub,"1:2.0")&&st_has(hm.sub,"18.5")&&
              fabsf(hm.gf-clampf(366/(float)sv(S_BREWW)/1.15f,0,1))<1e-4f&&fabsf(hm.gmark-1/1.15f)<1e-4f&&!hm.pvis);
     { float pb=p_bar(pk); snprintf(a,sizeof a,"%.1f",pb); fmt_t10(b,sizeof b,(reg_seen[11]?reg[11]:sv(S_BREWT))+BREW_SHOW_OFS10,1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);   /* shown like the set temperature: word 11 + 5.0 °C */
       reg[51]=60; reg[52]=0; reg[39]=12; sim_run(400); home_model(sim_now);       /* the idle machine: ~0.7 bar, flow 0, cup gone */
       float live=p_bar((float)reg[51]); char lv[16]; snprintf(lv,sizeof lv,"%.1f",live);
-      st_check("stats = the SHOT's (DOSE · ≈BAR · BREW TEMP): ≈BAR is the highest pressure held 2 s in the brew (not the start spike, not the live 0.7); later cup lift / live values change nothing",
-               hm.sl[0]==TR(TX_ST_DOSE)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_BREWT)&&!strcmp(hm.svv[1],a)&&strcmp(hm.svv[1],lv)&&!strcmp(hm.svv[2],t2)&&
-               pb>14.f&&pb<16.f&&!strcmp(hm.hero,"36.6")&&st_has(hm.svv[0],"18.5")); }
+      st_check("stats = the SHOT's (WEIGHT · ≈BAR · BREW TEMP): ≈BAR is the highest pressure held 2 s in the brew (not the start spike, not the live 0.7); later cup lift / live values change nothing",
+               hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_BREWT)&&!strcmp(hm.svv[1],a)&&strcmp(hm.svv[1],lv)&&!strcmp(hm.svv[2],t2)&&
+               pb>14.f&&pb<16.f&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")&&st_has(hm.sub,"18.5")); }
     /* (2) the curve is frozen; persistent without timeout */
     { int n=sres.n, span=sres.span; float c0=sres.cp[n/2], w0=sres.cw[n-1]; int ns=sres.n_cap;
       sim_run(10*60000); home_model(sim_now); st_chart_now();
       st_check("10 min later (no timeout): still the result; the frozen curve (>= 200 samples over the shot's 28.x s, pressure + weight) is unchanged although the live 40 s chart window holds no brew any more",
-               sres.on&&sres.vis&&n>=200&&span==dur&&sres.n==n&&sres.cp[n/2]==c0&&sres.cw[n-1]==w0&&sres.n_cap==ns&&cst.active&&cst.mode==0&&cst.n==n&&cst.wmax>=300&&!strcmp(hm.hero,"36.6")); }
+               sres.on&&sres.vis&&n>=200&&span==dur&&sres.n==n&&sres.cp[n/2]==c0&&sres.cw[n-1]==w0&&sres.n_cap==ns&&cst.active&&cst.mode==0&&cst.n==n&&cst.wmax>=300&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")); }
     /* (3) the ✕ */
     { int x=sres.xcx, f0=hit_test(x,SR_X_Y,sim_now)==T_SRX, f1=hit_test(x+21,SR_X_Y,sim_now)==T_SRX&&hit_test(x,SR_X_Y+21,sim_now)==T_SRX, f2=hit_test(x+30,SR_X_Y,sim_now)!=T_SRX&&hit_test(CX-60,SR_X_Y,sim_now)!=T_SRX;
       int ic=1; for(int k=0;k<4;k++) ic&=hit_test(ACT_X[k],ACT_Y,sim_now)==T_ACT0+k;
@@ -12879,12 +12883,12 @@ static void st_result(void){
     { int sk[2], sn=stop_btns(sim_now,sk); int live=!sres.vis&&!hm.res&&hm.chip==TR(TX_PH_STEAM_AUTO)&&sn==1&&sk[0]==ACT_STEAM&&sres.on;
       sim_run(35000); home_model(sim_now);
       st_check("steam after the shot: while it runs the live STEAM·AUTO view + STOP STEAM; afterwards the SAME shot result (36.6 g) with 'STEAM 30.x S' in the third stat field (purple) — it never replaces the shot",
-               live&&sres.kind==SRK_SHOT&&sres.n_shot==1&&st_sr_line_is(SRL_STEAM,29500,31000)&&sres.vis&&!strcmp(hm.hero,"36.6")&&hm.sl[2]==TR(TX_ST_STEAMR)&&st_has(hm.svv[2],"30.")&&hm.lcol==ph_hi(PH_STEAM)&&hm.sl[0]==TR(TX_ST_DOSE)); }
+               live&&sres.kind==SRK_SHOT&&sres.n_shot==1&&st_sr_line_is(SRL_STEAM,29500,31000)&&sres.vis&&st_has(hm.svv[0],"36.6")&&hm.tw&&hm.sl[2]==TR(TX_ST_STEAMR)&&st_has(hm.svv[2],"30.")&&hm.lcol==ph_hi(PH_STEAM)&&hm.sl[0]==TR(TX_ST_WEIGHT)); }
     /* (5) hot water after the shot ADDS a line too */
     sim_tick=tick_water; sim_t0=sim_now; sim_run(4000); home_model(sim_now);
     { int live=!sres.vis&&act.ph==PH_WATER&&sres.on; sim_run(10000); home_model(sim_now);
       st_check("hot water after the shot: live WATER view while it runs; afterwards the shot result with 'WATER 9.0 S' (blue) — not cleared, not replaced (the latest line wins)",
-               live&&sres.kind==SRK_SHOT&&sres.n_shot==1&&st_sr_line_is(SRL_WATER,8500,9500)&&sres.vis&&!strcmp(hm.hero,"36.6")&&hm.sl[2]==TR(TX_ST_WATERR)&&hm.lcol==ph_hi(PH_WATER)); }
+               live&&sres.kind==SRK_SHOT&&sres.n_shot==1&&st_sr_line_is(SRL_WATER,8500,9500)&&sres.vis&&st_has(hm.svv[0],"36.6")&&hm.tw&&hm.sl[2]==TR(TX_ST_WATERR)&&hm.lcol==ph_hi(PH_WATER)); }
     /* (6) a wand purge (< SR_PURGE_MS) does not touch it */
     { int l0=sres.line, m0=sres.line_ms; sim_tick=tick_wand; sim_t0=sim_now; sim_run(2500); sim_tick=NULL; reg[33]=0x0101; reg[44]=0x000C; reg[46]=0; sim_run(1000);
       st_check("a 2 s wand purge after the shot changes nothing (line, values, kind)",sres.on&&sres.kind==SRK_SHOT&&sres.line==l0&&sres.line_ms==m0&&sres.n_shot==1); }
@@ -12909,7 +12913,7 @@ static void st_result(void){
       st_check("a grind clears the shot result at its START; its end gives the GRIND result (no 8 s DONE) — still there after the old 8 s",c&&dn&&act.ph==PH_READY&&sres.on&&sres.kind==SRK_GRIND&&sres.vis);
       sim_tick=tick_brew; sim_t0=sim_now; sim_run(31500); home_model(sim_now);
       st_check("the shot after a grind uses the MEASURED dose (18.6 g on the grind scale) — 'DOSE 18.6 G', ratio 1:2.0; the brew START cleared the grind result",
-               sres.on&&sres.kind==SRK_SHOT&&sres.dose_meas&&sres.dose10==186&&st_has(hm.svv[0],"18.6")&&st_has(hm.sub,"1:2.0")); }
+               sres.on&&sres.kind==SRK_SHOT&&sres.dose_meas&&sres.dose10==186&&st_has(hm.sub,"18.6")&&st_has(hm.sub,"1:2.0")); }
     /* (10) sleep clears; an error hides it (it comes back) */
     reg[36]=0x0001; sim_run(400); home_model(sim_now);
     { int hid=sres.on&&!sres.vis&&act.ph==PH_ERROR&&!hm.res; reg[36]=0; sim_run(400); home_model(sim_now);
@@ -13009,7 +13013,7 @@ static void st_result(void){
         LAY((float)tot,256.f,"result chip + ✕ (chip widget 260)",hm.chip);
         LAY(text_wf(hm.chip,F_S),(float)SR_CHIP_TW,"result chip text",hm.chip);
         LAY(text_wf(hm.sub,F_S),(float)(SUB_W-8),"result subline (F_S)",hm.sub);
-        static const short TRIO[][3]={{TX_ST_DOSE,TX_ST_BAR,TX_ST_BREWT},{TX_ST_DOSE,TX_ST_PRAW,TX_ST_STEAMR},{TX_ST_DOSE,TX_ST_BAR,TX_ST_WATERR},{TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},
+        static const short TRIO[][3]={{TX_ST_WEIGHT,TX_ST_BAR,TX_ST_BREWT},{TX_ST_WEIGHT,TX_ST_PRAW,TX_ST_STEAMR},{TX_ST_WEIGHT,TX_ST_BAR,TX_ST_WATERR},{TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},
                                       {TX_ST_TIME,TX_ST_TARGETR,TX_ST_GRINDSTEP},{TX_ST_TIME,TX_ST_TARGETR,TX_ST_BOILER}};   /* shot (+ lines), steam, grind, water */
         for(unsigned q=0;q<sizeof TRIO/sizeof TRIO[0];q++){ float w[3]; for(int i=0;i<3;i++) w[i]=text_wf(TR(TRIO[q][i]),F_XS)+((TRIO[q][i]==TX_ST_STEAMR||TRIO[q][i]==TX_ST_WATERR)?22:0);   /* the same rules as HOME's trios; a line = its pill */
             LAY(w[0],2*(CX-STAT_PITCH-96),"result stat label L",TR(TRIO[q][0])); LAY(w[2],2*(384-CX-STAT_PITCH),"result stat label R (+ pill)",TR(TRIO[q][2]));

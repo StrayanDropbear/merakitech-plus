@@ -70,8 +70,8 @@ always the largest:
 | PRE-INFUSION / EXTRACTION | **the shot time** since the brew start (pre-infusion included), label *TIME* / *TID*, sub-line *STOPS AT 36.0 G · 1:1.9* (the target is stated once; + the recipe's ratio, target ÷ dose — the shot's own grind, else GRIND DOSE). The hero is the time because the weight stops the shot by itself, and the time is what tells you to grind finer or coarser (issue #37) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | **weight** (39, conditioned + dead band), ≈bar, flow in **g/s** (the slope of the cup weight over the chart's last ≥ 1 s; before: the flow meter's raw count, word 52) |
 | HOT WATER | weight (39) | weight / target | time, flow (g/s), boiler |
 | STEAM | milk temp (word 48) | 20–80 °C, marker = target | time, boiler (word 47), level |
-| DONE (8 s) — a short wand purge | final value (a brew: the yield again — or straight to its result, §24) | as for the activity | "DONE IN x S" |
-| **SHOT RESULT** (after a brew; persistent, §24) | the yield, frozen (label *IN THE CUP*), chip *DONE · 16:34* + ✕ | yield / target, marker = target | dose, ≈bar (held), brew temp — or *STEAM / WATER x S* in the third field |
+| DONE (8 s) — a short wand purge | final value (a brew: the shot time stays the hero, sub-line *DOSE 18.0 G · 1:2.0* — or straight to its result, §24) | as for the activity | "DONE IN x S" (a brew: weight, ≈bar, flow) |
+| **SHOT RESULT** (after a brew; persistent, §24) | the shot time, frozen (label *TIME* / *TID*, S), chip *DONE · 16:34* + ✕ (issue #37) | yield / target, marker = target | weight (the yield), ≈bar (held), brew temp — or *STEAM / WATER x S* in the third field |
 | **GRIND RESULT** (persistent, §24) | the dose on the grind scale (word 38), frozen (label *DOSE*) | weight / target, marker = target | time, target, grind size |
 | **WATER RESULT** (persistent, §24) | the dispensed weight, frozen (label *IN THE CUP*) | weight / target (manual: no marker) | time, target (or *MAN.*), boiler |
 | **STEAM RESULT** (persistent, §24) | the milk temp, frozen | 20–80 °C, marker = target | time, boiler, level |
@@ -489,10 +489,10 @@ until you close it. The hero number and the stats follow the activity: a shot sh
 | Element | Shot result | Grind result | Hot-water result | Steam result |
 |---|---|---|---|---|
 | Chip | *DONE · 16:34* / *FÆRDIG · 16:34* (local time of the end; 12 h drops A.M./P.M. if it does not fit) + a round ✕ | same, in grind's colour | same, in water's colour | same, in steam's colour |
-| Label · hero | *IN THE CUP* · the yield (g) | *DOSE* / *DOSIS* · the weight on the grind scale (word 38, g) | *IN THE CUP* · the dispensed weight (g) | *MILK · TARGET 65.0°* (wand: *MILK PROBE*) · the milk temperature |
-| Sub-line | *DONE IN 28.9 S · 1:2.0* (yield : dose) | *DONE IN 9.5 S* | *DONE IN 9.0 S* | *DONE IN 30.2 S* (auto-stop: *· RISES ≈4° MORE* while it still rises) |
+| Label · hero | *TIME* / *TID* · the shot's duration (S; issue #37 — the yield is the first stat) | *DOSE* / *DOSIS* · the weight on the grind scale (word 38, g) | *IN THE CUP* · the dispensed weight (g) | *MILK · TARGET 65.0°* (wand: *MILK PROBE*) · the milk temperature |
+| Sub-line | *DOSE 18.0 G · 1:2.0* / *DOSIS 18.0 G · 1:2.0* (dose, yield : dose; empty without a dose) | *DONE IN 9.5 S* | *DONE IN 9.0 S* | *DONE IN 30.2 S* (auto-stop: *· RISES ≈4° MORE* while it still rises) |
 | Chart | the shot's own pressure area + weight line, over the shot's duration | the weight + the target line | the pressure area + weight line | the milk temperature + the target line |
-| Stats | *DOSE · ≈BAR · BREW TEMP* | *TIME · TARGET · SIZE* (*TID · MÅL · GRAD*) | *TIME · TARGET · BOILER* (manual run: *MAN.*) | *TIME · BOILER · LEVEL* |
+| Stats | *WEIGHT · ≈BAR · BREW TEMP* (*VÆGT*) | *TIME · TARGET · SIZE* (*TID · MÅL · GRAD*) | *TIME · TARGET · BOILER* (manual run: *MAN.*) | *TIME · BOILER · LEVEL* |
 | Ring | yield vs. the brew target (marker = target) | weight vs. the grind target | weight vs. the water target (manual: no marker) | milk vs. target |
 
 * **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). ≈BAR = the highest
