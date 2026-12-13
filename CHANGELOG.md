@@ -18,6 +18,7 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - WRITE TAG in the stock format
 - Other recipes: hold REPLACE first
 - UNDO after replacing a tag
+- Place tags on the NFC mark
 ### Added
 - **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
@@ -33,6 +34,13 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
   `shown.kbd` / `number` / `more` / `write`; scenarios `presets_edit` and `presets_write_chain` (sim/CONTRACT.md v6.29).
 ### Changed
 - The library card is a page of its own (`PG_PCARD`); DELETE moved into MORE (tap twice).
+- The reader sits under the machine's printed NFC mark, not behind the display (spec Q-P6 answered): the write view and
+  the empty library draw that mark (a bean in rings) and every placement text says *ON THE MARK*.
+- PRESETS list: `+ NEW` is the first row; a state word only when it says something (*ACTIVE*, *ON TAG*, *EDITED*).
+- The rim gauge is drawn on the presets screens only when it shows something (a number in its range, the hold to
+  replace, the write); no empty gauge behind the keyboard, MORE or the write view.
+- UPDATE FROM MACHINE needs two taps and is grey when nothing would change; DELETE ignores a second tap within 400 ms.
+- WRITE TAG with one missing field (*+ FLAVOUR*) opens that field instead of the write view.
 ### Fixed
 - SIM state: the page key and the view key tables had fewer entries than pages / views (an out-of-bounds read on the
   newer ones).

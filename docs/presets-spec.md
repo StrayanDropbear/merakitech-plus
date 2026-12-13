@@ -324,7 +324,7 @@ wrote itself.** Everything else that is a valid recipe needs the extra verificat
 | A payload this machine wrote and verified (`tag=<UID> <pid> w` with the same `pid`), for any entry | **Write** (an update of the owner's own tag) |
 | An unfinished write of ours: `tag=<UID> <pid> p` for this UID, and the tag's payload does not decode | **Write** (finish it) |
 | A different valid CoffeeSense recipe (a roaster's tag, a tag written elsewhere, or a version this machine did not write) | **Stop and verify** (§6.3) |
-| Non-zero data that does not decode; a payload under another key; a MAD or foreign data in sectors 1–7 | **Refused**, no override (`THIS TAG HOLDS OTHER DATA`) |
+| Non-zero data that does not decode; a payload under another key; a MAD or foreign data in sectors 1–7 | **Refused**, no override (`NOT A COFFEE TAG`) |
 | Sector keys other than the transport key A, or access bits that do not let key A write the data blocks | **Refused** (`TAG IS LOCKED`) |
 | Not a MIFARE Classic 1K tag | **Refused** (`THIS TAG TYPE CAN'T BE WRITTEN`) |
 
@@ -342,7 +342,7 @@ above the recipe that would replace it. Then:
    showed. The helper re-reads the tag immediately before writing and refuses on any difference (`err changed`). A tag
    that is swapped, lifted and replaced by another, or rewritten in between, voids the confirmation; the screen decides
    again with what the tag holds now.
-4. The confirmation is valid for one write only and lapses after 20 s (back to *HOLD A TAG HERE*).
+4. The confirmation is valid for one write only and lapses after 20 s (back to *PLACE A TAG ON THE MARK*).
 
 ### 6.4 Write protocol (helper)
 
@@ -405,86 +405,116 @@ pitch, no long-press except the deliberate hold of §6.3 and the ⌫ / ± repeat
 ```
   ⌄
   PRESETS
-  6 BEANS · 3 ON TAGS
-  [pic] GUJI NATURAL        ● ACTIVE
-        TIM WENDELBOE   18.0→36 G · 93°
-  [pic] HOUSE BLEND            ◉ TAG
-        LA CABRA        19.0→40 G · 92°
-  [pic] KENYA AA             SCANNED
-        2 D AGO         17.5→38 G · 94°
-        ( + NEW )
+  5 SAVED · 1 ON TAG
+  (          + NEW          )
+  [pic] HOUSE BLEND       ▯ ACTIVE
+        EXAMPLE ROASTER  20.0 → 42 G
+  [pic] KENYA NYERI AA      ON TAG
+        EXAMPLE ROASTER  17.5 → 40 G
 ```
 
-* One row per entry, newest use first: a 36 px thumbnail of its picture (`bgn`; a disc in the flavour family's colour
-  while it loads or when the picture is missing), name / roaster and the recipe, and its state: `ACTIVE`, `SCANNED`
-  (its tag now carries another recipe), `EDITED`, `MADE HERE`.
-* Tapping a row opens the preset's page (§7.3). There is no apply-on-tap in the list: the page is one tap away and shows
-  what will be applied.
-* `+ NEW` is the last row (§4.4); at 32 it is dim with `32 OF 32 — DELETE ONE FIRST`.
-* Empty library: an illustration of a tag and *TAP A TAG OR MAKE YOUR OWN*, with `+ NEW`.
+* `+ NEW` is the first row (§4.4); at 32 it is dim with `32 OF 32 — DELETE ONE FIRST`. The presets follow, newest use
+  first.
+* A row: a 36 px thumbnail of its picture (`bgn`; a disc in the flavour family's colour while it loads or when the
+  picture is missing), the name with its state, the roaster (or where it came from) with a short recipe
+  `20.0 → 42 G` (the temperature is on the card, so the roaster keeps its room).
+* The state word appears only when it says something: `ACTIVE` (green, and the row gets a green edge), `ON TAG`,
+  `EDITED`. An active preset that is also on a tag shows a small tag before `ACTIVE`. Long names end in `…` before it.
+* Tapping a row opens the preset's card (§7.3). There is no apply-on-tap in the list.
+* Empty library: the machine's NFC mark (§7.4), *NO PRESETS YET* / *PLACE A TAG ON THE MARK* / *OR MAKE YOUR OWN WITH + NEW*, below `+ NEW`.
 
 ### 7.3 The card is the editor
 
-The preset has its own page (`PG_PCARD`, parent PRESETS), with the entry's picture behind a scrim. Top to bottom:
+The preset has its own page (`PG_PCARD`, parent PRESETS), with the entry's picture behind a scrim. Every position is
+fixed, so the buttons never move. Top to bottom:
 
-* **Tag line:** `ON TAG 04A1… · IN SYNC` (green), `TAG 04A1… DIFFERS` (amber), `NOT FINISHED · WRITE THE TAG AGAIN`
-  (amber, a `p` line), `ON TAG …`, or — without a tag — where it came from (`SCANNED`, `EDITED`, `MADE HERE`).
-* **Name** (dotted underline) and **roaster** (`+ ROASTER` when empty): tap → the keyboard (§7.5).
-* **Details**, two lines (origins · elevation · process · type · roast / the flavours; `+ ORIGIN · FLAVOURS` when empty):
-  tap → **DETAILS** (`PG_PDET`), one row per field — TYPE, ORIGIN (1–3 for a blend), ELEVATION and PROCESS (single
-  origin), ROAST, FLAVOUR 1–3, PICTURE. A row opens a pick list (`PG_PICK`), ELEVATION the number view:
+* **Top line:** `ON TAG 04A1… · IN SYNC` (green), `TAG 04A1… DIFFERS` (amber), `NOT FINISHED · WRITE THE TAG AGAIN`
+  (amber, a `p` line), `ON TAG …`, or, without a tag, where it came from: `FROM A TAG`, `EDITED`, `YOUR OWN`.
+* **Name** (dotted underline) and **roaster** (dotted underline; `+ ROASTER` in grey when empty): tap → the keyboard
+  (§7.5).
+* **Details**, a list-style box with a chevron: origins · process / the flavours (the roast only when nothing else is
+  set). Empty: `+ ORIGIN · + FLAVOUR`, the flavour part amber while flavour 1 is missing. Tap → **DETAILS**
+  (`PG_PDET`), one row per field: TYPE, ORIGIN (1–3 for a blend), ELEVATION and PROCESS (single origin), ROAST,
+  FLAVOUR 1–3, PICTURE. TYPE and FLAVOUR 1 show `NEEDED` (amber) while empty. A row opens a pick list (`PG_PICK`),
+  ELEVATION the number view:
   * origins: 30 producing countries A–Z (EN/DA names), `TYPE YOUR OWN …` (keyboard), `NONE`;
-  * flavours and picture: the writer application's 47 picture codes, each with its thumbnail; `TYPE YOUR OWN …`; `NONE`
-    except for flavour 1 (required). Choosing flavour 1 sets the picture to that flavour's image unless the picture was
-    picked by hand;
-  * type: SINGLE ORIGIN / BLEND (a blend drops elevation and process, a single origin drops origins 2–3, as in the writer
-    application); process: the stock labels without 6; roast 1–7.
+  * flavours and picture: the writer application's 47 picture codes in the stock flavour-wheel order, each with its
+    thumbnail and a bar in its family's colour at the row's edge; `TYPE YOUR OWN …`; `NONE` except for flavour 1
+    (required). Choosing flavour 1 sets the picture to that flavour's image unless the picture was picked by hand;
+  * type: SINGLE ORIGIN / BLEND (a blend drops elevation and process, a single origin drops origins 2–3, as in the
+    writer application); process: the stock labels without 6; roast 1–7.
   The list opens scrolled to the current choice; a choice saves and goes back.
-* **Four tiles** DOSE, YIELD, TEMP, GRIND: tap → the number view (`X_PNUM`): − / + (held: repeats, then ×10), the
-  range, *CHANGED · WAS …*, CANCEL / SAVE, footer *ONLY THE PRESET CHANGES*.
-* **Tag space** `TAG SPACE 72 %` with a bar (amber from 90 %, red over 100 %).
+* **Four tiles** DOSE, YIELD, TEMP, GRIND, values in amber (red when the machine cannot do it): tap → the number view
+  (`X_PNUM`): − / + (held: repeats, then ×10), the rim gauge shows the value in its range with a mark at the old value,
+  *CHANGED · WAS …*, CANCEL / SAVE, footer *ONLY THE PRESET CHANGES*.
+* **Tag space**, only from 80 %: `TAG SPACE 84 %` with a bar; from 90 % `TAG ALMOST FULL · 93 %` in amber; red over
+  100 %.
 * **WRITE TAG** | **APPLY** (`ACTIVE` when it is the active recipe, `APPLY EDIT` when the active recipe is this entry
-  edited). WRITE TAG is dim while the entry cannot be written and then only says why.
-* **••• MORE** (`X_PMORE`): UPDATE FROM MACHINE (with the machine's numbers now), MAKE A COPY, DELETE (§4.3–§4.5).
-* **Footer:** what to add or change before it can be written (amber), else *TAP A LINE OR A NUMBER*; and the source line.
+  edited). When one thing a tag needs is missing, WRITE TAG shows it on a second line (`+ FLAVOUR`, `+ TYPE`, …) and a
+  tap opens exactly that (the keyboard, the number view or the pick list). When it cannot be fixed in one tap (too much
+  text), WRITE TAG is dim and the footer says why in amber.
+* **••• MORE** (`X_PMORE`), three rows:
+  * UPDATE FROM MACHINE, with *MACHINE: 20.0 → 42 G · GRIND 16*. Two taps: the armed row turns amber, *TAP AGAIN TO
+    UPDATE · REPLACES …* (the preset's recipe). Grey, *SAME AS THE MACHINE*, when nothing would change;
+  * MAKE A COPY (*A NEW PRESET TO CHANGE*);
+  * DELETE (*YOUR TAGS STAY AS THEY ARE*). Two taps: red, *TAP AGAIN TO DELETE*.
+  The second tap counts from 400 ms after the first (a bounce is ignored) until 4 s after it.
+* **Footer:** *TAP ANY VALUE TO CHANGE IT* (or why it cannot be written), then the tag line.
 
 ### 7.4 Writing
 
-1. `WRITE TAG` → **HOLD A TAG HERE** (`X_PWRITE`): rings around a tag symbol, *THE TAG GETS: NAME · recipe*, CANCEL,
-   footer *BLANK OR YOUR OWN: AT ONCE / ANOTHER RECIPE: ASKS FIRST*. The view sends `wscan` (and `wscan off` when it
-   closes). It closes after 60 s without a tag (*NO TAG · NOTHING WRITTEN*). The entry gets `keep=1`.
+The reader is under a printed NFC mark on the machine, not behind the display (Q-P6). The write view draws the same
+mark (a bean in rings, the outer ring open at the bottom) and every placement text says *ON THE MARK*. Title
+`WRITE TAG`, the preset's name below it.
+
+1. `WRITE TAG` → **PLACE A TAG ON THE MARK** (`X_PWRITE`): the mark's rings light outwards while it listens; the recipe
+   the tag will get (`18.5 G → 37 G · 93° · GRIND 12`); CANCEL; footer *IF IT HOLDS ANOTHER RECIPE, / YOU ARE ASKED
+   FIRST*. The view sends `wscan` (and `wscan off` when it closes) and closes after 60 s without a tag. The entry gets
+   `keep=1`.
 2. A tag arrives → the `target` event decides (§6.2):
-   * blank / ours (`w` line, same `pid`) / unfinished (`p` line, `data`) → **writing**: a progress ring, *KEEP THE TAG
-     STILL*, *WRITING 7 / 20*; the view cannot be left while blocks are being written;
+   * blank / ours (`w` line, same `pid`) / unfinished (`p` line, `data`) → **writing**: *DON'T MOVE THE TAG*,
+     *WRITING 35 %*, the progress on the rim. No button and no chevron while blocks are being written;
    * already this recipe → *ALREADY ON THIS TAG*, nothing written;
-   * another recipe → **THIS TAG HOLDS ANOTHER RECIPE** (§6.3);
-   * data / locked / another type → the reason and *USE ANOTHER TAG*; `nokey` → *NOT WRITTEN*. The view keeps waiting.
-3. `ok` → **WRITTEN AND CHECKED**, *READ BACK OK · WORKS ON ANY MERAKI*, the UID, and `DONE`; plus `UNDO` when something
-   was replaced (it sends `undo` with the new `pid`; the helper only undoes while the tag still holds that write).
-   UNDO → *TAG RESTORED*, and the replaced recipe's tag line comes back. Another tag can be written right after.
-4. `moved` → *THE TAG MOVED — HOLD IT AGAIN* (the write resumes on return); `changed` → decided again with the new
-   content; any other error → *NOT WRITTEN* with the reason (*THE TAG DID NOT READ BACK THE SAME*, *NO TAG CAME IN TIME*,
-   *TAG ERROR (ro)*, …).
+   * another recipe → **REPLACE THIS RECIPE?** (§6.3): *ON THE TAG NOW* with its recipe, *↓ REPLACED BY ↓* this
+     preset, *HOUSE BLEND STAYS IN PRESETS* (green), then `HOLD TO REPLACE` | `DON'T REPLACE` (the safe default).
+     Holding 1.5 s fills the button red (*KEEP HOLDING*) and the rim with it; the footer says *LET GO TO STOP*.
+     Otherwise *NO ANSWER: NOTHING WRITTEN* / *CLOSES IN 20 S* (paused while held);
+   * non-coffee data / locked / another type → amber: *NOT A COFFEE TAG*, *THIS TAG IS LOCKED*, *THIS TAG TYPE CAN'T
+     BE WRITTEN*, then *PLACE ANOTHER TAG ON THE MARK*, footer *NOTHING WAS WRITTEN*. The view keeps listening.
+3. `ok` → **WRITTEN AND CHECKED**, *WORKS ON ANY MERAKI* (or *REPLACED HOUSE BLEND*), `DONE`; plus `UNDO` when
+   something was replaced (footer *UNDO NEEDS THE TAG IN PLACE*). UNDO sends `undo` with the new `pid`; the helper only
+   undoes while the tag still holds that write. UNDO → *TAG RESTORED*, and the replaced recipe's tag line comes back.
+   Another tag can be written right after.
+4. Errors are red, with the cause in the footer and what to do in the body:
+   * cut off after some blocks → **NOT FINISHED**, *PLACE THE SAME TAG AGAIN TO FINISH*, `LATER`; footer *THE TAG LOST
+     CONTACT* / *TAG WON'T LOAD UNTIL THEN* (amber). Placing the same tag again finishes the write;
+   * `moved` → *THE TAG MOVED — PLACE IT AGAIN* (the write resumes on return); `changed` → decided again;
+   * anything else → **NOT WRITTEN** with the cause (*THE CHECK AFTER WRITING FAILED*, *NO TAG CAME IN TIME*,
+     *TAG ERROR (RO)*, …) and *LIFT THE TAG AND PLACE IT AGAIN* or *PLACE ANOTHER TAG ON THE MARK*.
 5. A tag written this way, tapped later, is applied like any tag and found in the library by its `k`.
 
 ### 7.5 On-screen keyboard
 
-A reusable view (`X_KBD`) for any text field: the field name, the text in a 340 px field with a caret and a
-`12 / 24` counter, and a key grid laid out inside the circle:
+A reusable view (`X_KBD`) for any text field: the field name and a `12 / 24` counter (amber from two before the limit),
+the text with a caret, and a key grid laid out inside the circle:
 
 ```
   Q W E R T Y U I O P
-  A S D F G H J K L Æ
-  Z X C V B N M Ø Å ⌫
-   123   SPACE   DONE
+   A S D F G H J K L Æ
+    Z X C V B N M Ø Å   ⌫
+    123    SPACE    DONE
 ```
 
-* Keys 36 × 44 px on a 40/52 px pitch, every key inside the circle. Key down shows the key enlarged above the finger;
-  sliding moves to the key under the finger; a key fires on release; ⌫ repeats while held (after 450 ms, every 80 ms).
-* `123` switches to `1 2 3 4 5 6 7 8 9 0` / `- . , / ' ( ) ! ?` / `+ % : ° ·` and back — only glyphs the stroke font
-  has (the selftest checks every key). Text is upper case by design; the caret is always at the end.
-* An existing text opens with the caret at its end; a new preset's name opens selected (the first key replaces it,
-  ⌫ clears it). No leading or double space.
+* Keys are 48 px tall. The upper rows use the wide part of the circle (40 px keys); the lower rows are limited by its
+  edge. ⌫ is wide and set apart. No empty rim gauge behind the keyboard.
+* Key down lights the key and shows it enlarged (amber) above the finger; sliding moves to the key under the finger; a
+  key fires on release; ⌫ repeats while held (after 450 ms, every 80 ms).
+* `123` switches to `1 2 3 4 5 6 7 8 9 0` / `- . , / ' ( ) ! ?` / `+ % ° : * = _ $ ·` and back — only glyphs the
+  stroke font has (the selftest checks every key). Text is upper case by design; the caret is always at the end (names
+  are short: ⌫ and retype).
+* Long text steps down one font size, then scrolls with its start faded.
+* An existing text opens with the caret at its end; a new preset's name opens selected (amber; the first key replaces
+  it, ⌫ clears it). No leading or double space.
 * `DONE` saves the field (a name is required; an unchanged text keeps its original spelling and case); the chevron or a
   swipe down cancels. Names ≤ 24 glyphs, list texts ≤ 16; the tag-space limit applies live (*THE TAG IS FULL*).
 
@@ -559,8 +589,8 @@ another recipe, tap vs. hold, written and read back, UNDO; no controller write a
 * **Q-P4** Stock's grind dial range 0..40 versus a tag's `gs` (generators up to 100, the writer application 1–30): written
   tags use 1–30 (§6.1); what stock shows for other values is nfc-plan R5.
 * **Q-P5** Does the stock bean card draw upper-case text and ÆØÅ from a Meraki+-written tag correctly? (HW17)
-* **Q-P6** Where is the reader antenna behind the glass (nfc-plan H7)? The HOLD A TAG HERE rings are drawn at the screen
-  centre until it is known.
+* **Q-P6 — answered 2026-12-13.** The reader is not behind the display: it sits under a printed NFC mark on the machine (a
+  coffee bean in concentric rings, the outer ring open at the bottom). The UI draws that mark and says *ON THE MARK* (§7.4).
 
 ## 12. Phases and hardware checks
 

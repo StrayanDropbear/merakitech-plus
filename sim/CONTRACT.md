@@ -618,14 +618,16 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   keep, tags, name, pw, bw, bt, gs, lines: ["<UID> <pid> <w|r|p>", …]}]`, newest first; `pw`/`bw` in tenths of a gram,
   `-1` = not set), `open` (the open preset: `{id, json: payload length, writable, why}` or `null`).
 * **State JSON `shown`** (view `sys`): `x` adds `kbd`, `number`, `more`, `write`, with `shown.kbd {field, sel, num, text}`,
-  `shown.number {field, value, was}`, `shown.more {delete_armed}`, `shown.write {state: wait|verify|writing|moved|done|
+  `shown.number {field, value, was}`, `shown.more {delete_armed, update_armed}`, `shown.write {state: wait|verify|writing|moved|done|
   undoing|undone|err|refused|same, uid, kind, n, of, sent, undo, err}`.
-* **`layout`:** PRESETS rows `bean_0`, `bean_1`, … (list order) and `new`; the preset's page `back`, `name`, `roaster`,
+* **`layout`:** PRESETS rows `new` (the first row), then `bean_0`, `bean_1`, … (the presets in list order, as the
+  ctrl `lib` index); the preset's page `back`, `name`, `roaster`,
   `details`, `tile_dose`, `tile_yield`, `tile_temp`, `tile_grind`, `write`, `apply`, `more`; DETAILS rows `type`, `o1`,
   `o2`, `o3`, `el`, `pr`, `rl`, `f1`, `f2`, `f3`, `picture` (only the rows on screen); pick list rows `opt_0` (type your
   own), `opt_1` (none), `opt_2`… (the options in table order); the keyboard `key_<glyph>` (`key_A`, `key_Æ`, `key_1`, …),
   `key_bs`, `key_mode`, `key_space`, `key_done`; the number `minus`, `plus`, `cancel`, `save`; MORE `update`, `copy`,
-  `delete`; the write view `cancel` or `done` (one button), else `replace`|`undo` and `keep`|`done`; HOME `presets` (the
+  `delete` (UPDATE and DELETE need two taps, the second ≥ 400 ms after the first); the write view `cancel` or `done`
+  (one button), else `replace`|`undo` and `keep`|`done` (as drawn: 184 px wide on the replace question); HOME `presets` (the
   dim pill, only while shown); SYSTEM row `presets`.
 * **Scenarios** (all `ui_only`): `presets_collect` (24 s, 38 checks), `presets_delete` (30 s, 30 checks),
   `presets_edit` (24 s, 34 checks: keyboard, number, pick list, nothing reaches the machine) and `presets_write_chain`
