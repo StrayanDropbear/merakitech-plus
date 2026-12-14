@@ -446,7 +446,7 @@ codes. The key is named `event_type` because that is what Home Assistant's event
 | `grind_setting` | The grinder dial position the controller reports | word 37 |
 | `pre_infusion` | Switch, pressure choice (3 or 4) and time, Companion's key names | words 112, 113 |
 | `pump` | Mean raw pump value in each phase, and the labelled estimate | word 51 |
-| `preset` | `{id, name}` of the active preset once [presets](presets-spec.md) exist, else null | presets file |
+| `preset` | `{id, name}` of the active bean recipe once the [presets library](presets-spec.md) exists, else null | presets and library files |
 | `bean` | Always null from the machine in version 1. The machine does not know which coffee is in the hopper. Bean, roaster, roast date, taste and rating belong to the journal that receives the record (Home Assistant, Beanconqueror, Companion) and are attached there by `seq`. | — |
 | `curve` | Parallel arrays. `t` is milliseconds since the previous sample and `weight` is decigrams since the previous sample — **Beanconqueror's `flow` encoding** [S10], which is also the controller's native 0.1 g unit. `flow_raw` and `pump_raw` are absolute. Four samples per second; `fidelity` becomes `downsampled` for brews over 120 s. | words 39, 52, 51 |
 

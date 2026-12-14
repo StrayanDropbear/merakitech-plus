@@ -554,9 +554,9 @@ Display only: the page reads `rel/` when it opens and writes nothing.
 
 Machines with the NFC reader (an RC522-compatible reader on the display board) read the **CoffeeSense tags** made for the
 original UI — vendor and roaster tags, and tags written with the generators described in
-[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). The recipe on a tag is **only read, never changed**; the one thing
-Meraki+ can write is a roast date, when you tap SAVE (below). Details and the key handling:
-[nfc-plan.md](nfc-plan.md) §5, §6, §13 and §14.
+[stock-coffeesense-nfc.md](stock-coffeesense-nfc.md). Tapping a tag only reads it; Meraki+ writes to a tag only when
+you ask it to — a roast date (SAVE TO TAG, below) or a whole recipe from PRESETS (§26.1). Details and the key handling:
+[nfc-plan.md](nfc-plan.md) §5, §6, §13 and §14; [presets-spec.md](presets-spec.md).
 
 * **Tap a tag** (machine idle): dose, brew temperature and yield are set like the original UI sets them, and the
   **bean card** opens — name, roaster, origin, flavours, the recipe (*18.8 G → 36 G · 93°* — the tag's temperature is the
@@ -595,6 +595,45 @@ Meraki+ can write is a roast date, when you tap SAVE (below). Details and the ke
 * **DIAGNOSTICS › NFC · COFFEESENSE:** the reader (*READY · 0x92*, *NO READER*, *GPIO0 OFF*, *STOCK UI ACTIVE*), the tag
   key's source and state (*STOCK · FOUND*, *… · OK* after the first good tag — never the key itself), the last tag,
   counters and the active recipe.
+
+### 26.1 PRESETS — your recipes, and writing tags (v6.29)
+
+**PRESETS** is one tap from HOME at rest: the *PRESETS* pill under the clock, or — next to an active bean's pill or the
+cleaning reminder — the round list button left of it (also *SYSTEM › COFFEESENSE › PRESETS*). It is a library of bean
+recipes. Every tag you tap is kept there once; you can make your own, change them, apply them without a tag and write
+them to a tag that works on any Meraki, the original UI included.
+
+* **The list:** **+ NEW** on top makes a preset from the machine's current dose, temperature, yield and grinder, and
+  opens the keyboard on its name (selected, so the first key replaces it). The presets follow, newest first, each with
+  its picture, name, roaster and a short recipe (*20.0 → 42 G*), and a state word only when it says something: *ACTIVE*
+  (green edge; a small tag before it when it is also on a tag), *ON TAG*, *EDITED*. Up to 32 presets; when full,
+  scanned ones you never touched make room first.
+* **A preset's page:** tap the name or roaster to type (the on-screen keyboard: 48 px keys, *123* for digits and signs,
+  ⌫ held repeats, DONE saves, the chevron cancels), tap the details box for **DETAILS** (type, origin, elevation,
+  process, roast, flavours, picture — each a list to pick from, or *TYPE YOUR OWN …*; the flavours in the stock
+  wheel's order with a family colour bar), tap a tile (DOSE, YIELD, TEMP, GRIND, values in amber) to change the number
+  (the rim shows the value in its range). Every change is saved at once, and only the preset changes — never the
+  machine. *TAG SPACE* appears from 80 % (*TAG ALMOST FULL* in amber from 90 %). **APPLY** sets the recipe exactly like
+  tapping its tag (*APPLY EDIT* after you changed the active one). **MORE:** *UPDATE FROM MACHINE* (shows the machine's
+  numbers; tap twice, grey when nothing would change), *MAKE A COPY*, *DELETE* (tap twice; your tags stay as they are).
+* No empty rim gauge: the outer ring is drawn on these screens only when it shows something (a number in its range,
+  the hold, the write).
+* **WRITE TAG** (a name and a flavour are needed): when one is missing the button says so (*+ FLAVOUR*) and a tap
+  opens it. The reader sits under the printed NFC mark on the machine (a bean in rings), and the write view draws that
+  mark: *PLACE A TAG ON THE MARK*, with the recipe the tag gets.
+  * A blank tag, or one this machine wrote, is written at once: *DON'T MOVE THE TAG*, *WRITING 35 %* with the progress
+    on the rim, then *WRITTEN AND CHECKED* — every block is read back.
+  * A tag with **another recipe** is never overwritten by accident: *REPLACE THIS RECIPE?* shows both recipes and that
+    the one on the tag stays in PRESETS (it is saved first). Only **HOLD TO REPLACE** for 1.5 s writes it (the button
+    and the rim fill red, *LET GO TO STOP*); *DON'T REPLACE* is the default, and with no answer it closes after 20 s.
+    If the tag is swapped or changed meanwhile, nothing is written. After a replace, **UNDO** puts the old recipe back
+    (the tag must still be in place).
+  * Tags with other data, locked tags and other tag types are refused in amber (*NOT A COFFEE TAG*, …; nothing was
+    written); the view keeps listening for another tag. A write cut off by lifting the tag leaves it unreadable, never
+    wrong: *NOT FINISHED* — place the same tag again to finish (later the page says *NOT FINISHED · WRITE THE TAG
+    AGAIN*).
+* A tag written here, tapped later, is applied like any tag. The page's top line says whether your tag still matches
+  (*ON TAG … · IN SYNC*) or the preset changed since (*TAG … DIFFERS*).
 
 ## 27. Boiler readiness (v6.27)
 
