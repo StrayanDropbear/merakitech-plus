@@ -222,6 +222,10 @@ Exit codes as in §6. `SIGTERM` gives exit 0 (a clean shutdown, like the device)
 * **`regs`** also contains words 2, 3, 6, 9, 16, 19, 22, 24, 37, 41 — the scenarios' `word` checks on 3/6/16/22/24 therefore measure the UI's real mirror (the reference client leaves them out, and the runner reads a missing word as 0).
 * **New hook `layout`:** returns the real touch targets in the current view (`{"name","x","y","r"}` or `{"name","x","y","w","h"}`, x/y = center). HOME: `grind` (150,372), `brew` (210,372), `water` (270,372), `steam` (330,372), all r 30; `revert`; the edge zones. Editor: `minus` (84,184), `plus` (396,184), `cancel`, `save`. Lists: one row per visible setting. Use it instead of `ref_client.BUTTONS` (`play.py` already does).
 * **`page`** takes `tab` (0–2) for `settings`, `param` for `detail` and `x` (0 = BOOT UI, 1 = SWITCH) for `sys`.
+* **`shown.x`** in a system view: `bootui`, `switch`, `exit`, `updates`, `install`, `tag`, `date`, `clean`, `remote` (was
+  reported as `clean`), `ota` (*UPDATING STOCK?*, issue #43). `switch` and `ota` also carry `title/hero/status/note/ok`.
+  **Layout:** SWITCH adds `updating_stock` (the amber pill) while BOOT UI = ORIGINAL; a tap opens `ota`, whose `save`
+  opens `bootui` with MERAKI+ picked; `cancel` / `save` there and `cancel` on `ota` return to `switch`.
 * **`save`** also accepts `ui_language` (0 = en, 1 = da; merakiplus's own language file) and the config key as `param`.
 
 ### C. Reference client ≠ the real UI: the UI profile

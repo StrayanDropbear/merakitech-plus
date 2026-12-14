@@ -8,6 +8,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Warning before a stock update
 - BOOT UI says where updates go
 - SWITCH shows the right gesture back
+- UPDATING STOCK? explains BOOT UI
 
 ### Stock updates
 A stock update goes where the boot flag points, not into the running slot. Without the flag it lands in slot B and
@@ -16,8 +17,10 @@ no new frame, no new device write.
 #### Changed
 - **BOOT UI** says where a stock update goes: *STOCK OTA KEEPS MERAKI+* · *OTA UPDATES THE ORIGINAL UI* for MERAKI+, and for ORIGINAL in amber
   *STOCK OTA REPLACES MERAKI+* · *PICK MERAKI+ BEFORE AN OTA* (before: *OTA MAY OVERWRITE THIS*).
-- **SWITCH TO ORIGINAL NOW** without the boot flag shows in amber *STOCK OTA? SET BOOT UI TO MERAKI+ FIRST* instead of
-  *FRESH START · READS CURRENT CONFIG*.
+- **SWITCH TO ORIGINAL NOW** without the boot flag shows an amber pill, *UPDATING STOCK? TAP HERE FIRST*, instead of
+  *FRESH START · READS CURRENT CONFIG*. It opens **UPDATING STOCK?**: set BOOT UI to MERAKI+ before switching, otherwise
+  the update replaces Meraki+, and we suggest waiting until the update is confirmed on GitHub. Its SET BOOT UI opens BOOT
+  UI with MERAKI+ picked, and SAVE returns to SWITCH, now without the pill.
 - **Installer:** `status` has a *stock updates* line (slot A and Meraki+ kept, or WOULD REPLACE Meraki+ and how to avoid
   it). When the stock UI runs from slot B, `status` explains that layout instead of the plain "install again" advice, and
   `install` warns that it replaces that stock UI (backup kept). An install without `--persist` ends with the reminder.
