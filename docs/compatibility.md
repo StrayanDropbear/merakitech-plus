@@ -18,13 +18,37 @@ runs; it does not mean that every function was tested.
 
 **Stock display build `1.1.1-70`** (offered by the manufacturer since December 2026): besides the report above, a
 file-by-file comparison with `1.1.1-69` (2026-12-10) found no change in anything Meraki+ relies on — see
-[issue #26](https://github.com/thomasgrastein/merakitech-plus/issues/26). A manufacturer update can remove Meraki+
-from the start-up path; run `./install.sh` again afterwards ([Security and OTA](../README.md#security-and-ota)).
+[issue #26](https://github.com/thomasgrastein/merakitech-plus/issues/26). Before you install it, read *Stock updates*
+below.
 
 **Brew temperature note (up to v6.27):** if the brew temperature in the stock UI is set below 90 °C, Meraki+ reports
 *CONFIG OUT OF SPEC* and blocks starts until you set *BREW TEMP* to 85.0 or higher in Meraki+. This happens on every
 stock display build, not only `1.1.1-70`: these versions show the stored value, where the stock UI shows it 5 °C higher.
 Meraki+ v6.28 shows and accepts brew temperatures exactly like the stock UI ([CHANGELOG](../CHANGELOG.md)).
+
+## Stock updates
+
+A stock (manufacturer) update is applied from the stock UI's own software-update page. Where it goes depends on the
+**boot flag** (`/customer/new`), not on which slot is running ([boot.md §7](boot.md#7-ota-interaction-important-risk),
+[issue #43](https://github.com/thomasgrastein/merakitech-plus/issues/43)):
+
+| Boot flag when you update | Set in Meraki+ as | The update | Afterwards |
+|---|---|---|---|
+| **set** | *SYSTEM › STOCK UI › BOOT UI* = MERAKI+ (or `--persist`) | goes into slot A (the stock UI's slot) and clears the flag | the machine starts the new stock UI. Meraki+ in slot B is kept. If the gesture no longer works, run `./install.sh` again; set BOOT UI again if you want Meraki+ at start-up |
+| **not set** | BOOT UI = ORIGINAL (the default without `--persist`) | goes into slot B and **replaces Meraki+**, then sets the flag | the machine starts the new stock UI from slot B. The gesture does nothing. Meraki+'s files and backups are kept, but it no longer starts |
+
+**Before a stock update, set BOOT UI to MERAKI+.** Meraki+ warns about this on *SWITCH TO ORIGINAL NOW* and in BOOT UI,
+and `./install.sh` and `status` say where an update would go.
+
+**If an update already went into slot B**, slot A still holds the older stock UI. You can stay on the new stock UI
+without Meraki+, or:
+
+1. Run `./install.sh` again. It puts Meraki+ back in slot B and keeps a backup of the new stock UI. Because the update set
+   the flag, the machine now starts Meraki+.
+2. Use *SWITCH TO ORIGINAL NOW*. It starts the older stock UI from slot A.
+3. Apply the stock update again from there. With the flag set, it goes into slot A this time.
+
+Not yet confirmed on a machine: whether the older stock UI offers the same update again.
 
 ## Not confirmed yet
 

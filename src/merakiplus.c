@@ -1558,7 +1558,9 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_BS_ORIG, K0, "NOW: ORIGINAL (A) AT BOOT", "NU: ORIGINAL (A) VED BOOT") \
  X(TX_BS_SLOTB, K0, "NOW: SLOT B (NOT " PRODUCT ") AT BOOT", "NU: SLOT B (IKKE " PRODUCT ") VED BOOT") \
  X(TX_BH1, KXSUB, "APPLIES AT NEXT RESTART", "GÆLDER NÆSTE GENSTART") \
- X(TX_BH2, KF1, "OTA MAY OVERWRITE THIS", "OTA KAN OVERSKRIVE DETTE") \
+ X(TX_BH_KEEP, KF1, "STOCK OTA KEEPS " PRODUCT, "STOCK-OTA BEHOLDER " PRODUCT) \
+ X(TX_BH_LOSE, KF1, "STOCK OTA REPLACES " PRODUCT, "STOCK-OTA FJERNER " PRODUCT) \
+ X(TX_BH_FIRST, KF2, "PICK " PRODUCT " BEFORE AN OTA", "VÆLG " PRODUCT " FØR STOCK-OTA") \
  X(TX_BH3, KF2, "CHOICE — SEE BOOT" LC ".md" UC " §7", "VALG — SE BOOT" LC ".md" UC " §7") \
  X(TX_SW_LOCK, KXSUB, "LOCKED · STOCK BINARY MISSING", "LÅST · STOCK-BINÆR MANGLER") \
  X(TX_SW_LOCK_L, KNOTE, LC SLOT_A_EXE UC " IS MISSING", LC SLOT_A_EXE UC " MANGLER") \
@@ -1584,6 +1586,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_Y_RUNSH, KF1, "RUN.SH MODE · CLEAN EXIT", "RUN.SH-TILSTAND · REN EXIT") \
  X(TX_Y_BACK_RUNSH, KF2, "BACK HERE: RUN.SH", "TILBAGE HERTIL: RUN.SH") \
  X(TX_Y_FRESH, KNOTE, "FRESH START · READS CURRENT CONFIG", "FRISK START · LÆSER AKTUEL CONFIG") \
+ X(TX_Y_UPD_FIRST, KNOTE, "STOCK OTA? SET BOOT UI TO " PRODUCT " FIRST", "STOCK-OTA? SÆT BOOT-UI TIL " PRODUCT " FØRST") \
  X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: 3 LONG PRESSES", "TILBAGE HERTIL: 3 LANGE TRYK") \
  X(TX_Y_BACK_GESTURE2, KF2, "TOP LEFT CORNER (1.5 S)", "ØVERST TIL VENSTRE (1.5 S)") \
  X(TX_Y_NOSWITCHER, KF1, "SWITCHER DAEMON NOT RUNNING", "SWITCHER-DAEMON KØRER IKKE") \
@@ -2423,6 +2426,9 @@ static int boot_next_kind(void){
     return bs.lock==BL_OK?BN_OURS:BN_SLOTB;
 }
 static const char* boot_next_name(void){ return TR(TX_BN_ORIGINAL+boot_next_kind()); }
+/* issue #43: a stock update goes where the boot flag points (docs/boot.md §7). With Meraki+ in slot B and no flag, an update
+ * applied in the stock UI is unpacked into slot B and replaces Meraki+; with the flag set it goes into slot A. */
+static int stock_upd_hits_b(void){ return bs.lock==BL_OK&&!bs.flag; }
 enum { SWF_NONE=0, SWF_NOBIN, SWF_FORK, SWF_DIED };
 static int sw_fail=SWF_NONE;                               /* why the latest launch failed (-> localised toast; err goes to the log) */
 static int switch_launch(char*err,size_t en){
@@ -7823,7 +7829,8 @@ static void sys_text(SysT*t){
         else if(chg){ snprintf(st,sizeof st,TR(TX_Y_CHANGED),TR(x_orig?TX_BN_OURS:TX_BN_ORIGINAL)); t->status=st; t->c_status=C_ACC; }
         t->note=lock?boot_lock_text(bs.lock,1):TR(TX_BH1); if(lock) t->c_note=C_WARN;
         if(lock){ t->l1=TR(bs.flag?TX_Y_FLAG_YES:TX_Y_FLAG_NO); t->l2=TR(TX_Y_FLAG_HANDSOFF); }
-        else { t->l1=TR(TX_BH2); t->l2=TR(TX_BH3); }
+        else if(x_edit){ t->l1=TR(TX_BH_KEEP); t->l2=TR(TX_BH3); }      /* the flag decides where a stock update goes (boot.md §7, issue #43) */
+        else { t->l1=TR(TX_BH_LOSE); t->c_l1=C_WARN; t->l2=TR(TX_BH_FIRST); }
     } else if(xsel==X_SWITCH){
         int cont=switch_mode()==SWM_CONT;
         snprintf(sb,sizeof sb,TR(TX_Y_NEXT),boot_next_name());      /* the runtime switch does not touch the boot choice */
@@ -7835,7 +7842,8 @@ static void sys_text(SysT*t){
             else { snprintf(nt,sizeof nt,TR(TX_Y_PAUSED_PID),bs.stock[0]); t->note=nt; }
             t->l1=TR(TX_Y_RUNSH); t->l2=TR(TX_Y_BACK_RUNSH);
         } else {
-            t->note=TR(TX_Y_FRESH);
+            if(stock_upd_hits_b()){ t->note=TR(TX_Y_UPD_FIRST); t->c_note=C_WARN; }   /* issue #43: an update from here would replace us */
+            else t->note=TR(TX_Y_FRESH);
             if(bs.sw_pid){ t->l1=TR(TX_Y_BACK_GESTURE1); t->l2=TR(TX_Y_BACK_GESTURE2); }
             else { t->l1=TR(TX_Y_NOSWITCHER); t->c_l1=C_WARN; t->l2=TR(bs.flag?TX_Y_BACK_RESTART:TX_Y_BACK_TELNET); }
         }
@@ -13866,12 +13874,20 @@ static int selftest(const char*cfgsrc){
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
-      ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn);
+      { SysT k; sys_text(&k); int keep=k.l1==TR(TX_BH_KEEP);
+        ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn); sys_text(&k);
+        st_check("issue #43: BOOT UI footer says where a stock update goes — MERAKIPLUS: STOCK OTA KEEPS MERAKI+; ORIGINAL: STOCK OTA REPLACES MERAKI+ (amber) + pick Meraki+ first",
+                 keep&&k.l1==TR(TX_BH_LOSE)&&k.c_l1==C_WARN&&k.l2==TR(TX_BH_FIRST)); }
       st_check("− selects ORIGINAL; nothing is written before SAVE",x_edit==0&&x_orig==1&&access(fl,F_OK)==0);
       activate(T_SAVE,tn); tr.type=0;
       st_check("SAVE removes the flag, closes the view and confirms",access(fl,F_OK)!=0&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_ORIG)));
       activate(T_ROW0+ns,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn); int e1=x_edit; activate(T_CANCEL,tn); tr.type=0;
       st_check("+ and then CANCEL: the flag is unchanged",e1==1&&access(fl,F_OK)!=0&&view==V_MAIN);
+      { SysT k; int ks=xsel, kv=view; view=V_SYS; xsel=X_SWITCH; boot_refresh(); sys_text(&k); int warn=k.note==TR(TX_Y_UPD_FIRST)&&k.c_note==C_WARN&&stock_upd_hits_b();
+        int fd=open(fl,O_WRONLY|O_CREAT,0644); if(fd>=0) close(fd); boot_refresh(); sys_text(&k); int fresh=k.note==TR(TX_Y_FRESH)&&!stock_upd_hits_b();
+        unlink(fl); boot_refresh(); xsel=ks; view=kv;
+        st_check("issue #43: SWITCH TO ORIGINAL NOW without the boot flag warns (amber) that a stock OTA from there replaces Meraki+ — set BOOT UI first; with the flag set the usual FRESH START note",
+                 warn&&fresh&&access(fl,F_OK)!=0); }
       if(geteuid()!=0){   /* §9.1: write error -> show the error, keep the old state */
           activate(T_ROW0+ns,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
           chmod(cdir,0555); activate(T_SAVE,tn); chmod(cdir,0755);

@@ -2,6 +2,31 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+**Meraki+ and the installer warn before a stock update would replace Meraki+.**
+### On the machine
+- Warning before a stock update
+- BOOT UI says where updates go
+
+### Stock updates
+A stock update goes where the boot flag points, not into the running slot. Without the flag it lands in slot B and
+replaces Meraki+ ([#43](https://github.com/thomasgrastein/merakitech-plus/issues/43)). Display and installer text only:
+no new frame, no new device write.
+#### Changed
+- **BOOT UI** says where a stock update goes: *STOCK OTA KEEPS MERAKI+* for MERAKI+, and for ORIGINAL in amber
+  *STOCK OTA REPLACES MERAKI+* · *PICK MERAKI+ BEFORE AN OTA* (before: *OTA MAY OVERWRITE THIS*).
+- **SWITCH TO ORIGINAL NOW** without the boot flag shows in amber *STOCK OTA? SET BOOT UI TO MERAKI+ FIRST* instead of
+  *FRESH START · READS CURRENT CONFIG*.
+- **Installer:** `status` has a *stock updates* line (slot A and Meraki+ kept, or WOULD REPLACE Meraki+ and how to avoid
+  it). When the stock UI runs from slot B, `status` explains that layout instead of the plain "install again" advice, and
+  `install` warns that it replaces that stock UI (backup kept). An install without `--persist` ends with the reminder.
+#### Documentation
+- [docs/compatibility.md](docs/compatibility.md#stock-updates): *Stock updates*, with the way back when an update already
+  went into slot B; README *Security and OTA*.
+- [docs/boot.md](docs/boot.md) §7 and [docs/ota-plan.md](docs/ota-plan.md) §2.3 corrected from the `-69` → `-70` report:
+  slot A keeps the older stock UI, that update shipped no `demo.sh`, and the surviving switcher takes the vendor program in
+  slot B for Meraki+.
+
 ## [6.28] — 2026-12-13
 **The shot time is the big number while you brew and after, the brew temperature reads like the stock UI, telnet is
 closed while Meraki+ runs, and a calmer HOME with an illustrated cleaning guide.**

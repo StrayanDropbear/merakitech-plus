@@ -243,11 +243,16 @@ slot branch:
 
 | Flag at OTA time | The OTA does | Consequence for us |
 |---|---|---|
-| `/customer/new` exists (B active) | unpacks into **/customer (A)**, **removes the flag** | next boot = stock A (new version). Our `demo.sh` guard line is **overwritten** by the OTA's demo.sh → the switcher no longer starts; the gesture is dead until a re-install. merakiplus in B untouched but inactive. |
-| no flag (A active) | unpacks into **/new_customer (B)**, **sets the flag** | next boot = **B = the vendor's new demo_v9 — our merakiplus is overwritten!** (the `demo_v9.vendor` backup and `merakiplus/boot/` survive, as the tar only touches its own paths). The machine boots vendor B without our knowledge. |
+| `/customer/new` exists (B active) | unpacks into **/customer (A)**, **removes the flag** | next boot = stock A (new version). merakiplus in B untouched but inactive. If the update ships its own `demo.sh`, our guard line is **overwritten** → the switcher no longer starts; the gesture is dead until a re-install. |
+| no flag (A active) | unpacks into **/new_customer (B)**, **sets the flag** | next boot = **B = the vendor's new demo_v9 — our launcher is overwritten!** (the `demo_v9.vendor` backup and `merakiplus/` survive, as the tar only touches its own paths). The machine boots vendor B without our knowledge; slot A keeps the older stock UI. If the guard line survived, the switcher still runs but takes the vendor program at `/new_customer/demo_v9` for Meraki+ (B mode) and ignores the gesture. |
 | mount failed | only unpacks into A | like row 1 without a flag change. |
 
 In addition, the OTA strips `softversion` from `config.json`, which changes the config md5.
+
+Seen on a Gen 1 ([issue #43](https://github.com/thomasgrastein/merakitech-plus/issues/43), stock `1.1.1-69` → `-70`, flag
+not set): row 2 exactly. `-70` went into slot B and set the flag, slot A kept `-69`, and `-70` did not ship a `demo.sh`
+(the guard line and the switcher survived). Users are told to set BOOT UI to Meraki+ before a stock update (row 1);
+Meraki+, `status` and the installer warn when the flag is not set ([compatibility.md](compatibility.md#stock-updates)).
 
 **Recommendation for persistence:** block `oss.sanbontft.com` (and optionally `pro.ip-api.com`) on the
 LAN firewall for as long as our UI should be persistent. Without blocking: accept that a vendor OTA can

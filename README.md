@@ -126,8 +126,10 @@ Settings you saved stay in effect in the stock UI; how to undo them: [docs/insta
   Meraki+ closes it while it runs (*SYSTEM › REMOTE ACCESS* opens it for 15 min), but the stock UI
   opens it again ([docs/remote-access.md](docs/remote-access.md)). Put the machine on a separate IoT
   network and block access from outside.
-- **Vendor updates can overwrite Meraki+.** To keep it, block `oss.sanbontft.com` in your router or
-  DNS. The installer and Meraki+ detect a vendor update and tell you.
+- **Stock updates can replace Meraki+.** Before you update the stock UI, set *SYSTEM › STOCK UI ›
+  BOOT UI* to MERAKI+: the update then goes into the stock UI's own slot and leaves Meraki+ alone
+  ([what happens otherwise](docs/compatibility.md#stock-updates)). To avoid updates altogether, block
+  `oss.sanbontft.com` in your router or DNS. The installer and Meraki+ detect a vendor update and tell you.
 - **Releases are signed** offline by the maintainer (Ed25519, key `26f673cde8584ba0`), and the
   installer and the on-display updater refuse anything unsigned, modified or older
   ([docs/signing.md](docs/signing.md)).
