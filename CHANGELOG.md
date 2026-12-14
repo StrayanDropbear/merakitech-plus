@@ -9,6 +9,7 @@ All notable changes to Meraki+. All dates are 2026.
 - BOOT UI says where updates go
 - SWITCH shows the right gesture back
 - UPDATING STOCK? explains BOOT UI
+- No gauge behind views and choices
 
 ### Stock updates
 A stock update goes where the boot flag points, not into the running slot. Without the flag it lands in slot B and
@@ -24,6 +25,9 @@ no new frame, no new device write.
 - **Installer:** `status` has a *stock updates* line (slot A and Meraki+ kept, or WOULD REPLACE Meraki+ and how to avoid
   it). When the stock UI runs from slot B, `status` explains that layout instead of the plain "install again" advice, and
   `install` warns that it replaces that stock UI (backup kept). An install without `--persist` ends with the reminder.
+- **The gauge is no longer a backdrop.** System views (BOOT UI, SWITCH, UPDATES, REMOTE ACCESS, the bean card, the exit
+  reminder, the cleaning view before it is armed) and choice editors (ON/OFF, a language, a mode) have no ring. It stays where
+  it measures: HOME while something runs, the editor of a number, the cleaning timer.
 #### Fixed
 - **SWITCH TO ORIGINAL NOW** named the old gesture back to Meraki+ (*3 LONG PRESSES · TOP LEFT CORNER*). It now
   says *BACK HERE: HOLD THE CENTER* · *ONE FINGER · 5 S*, the switcher's default since v6.12. The BOOT UI footer no

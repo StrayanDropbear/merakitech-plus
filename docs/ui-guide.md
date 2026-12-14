@@ -59,6 +59,10 @@ config.json could not be read, *· CONFIG MISSING* in amber. One motion, like th
 it fades in, its display lights in crema, then the text fades in (settled after ~1.1 s); after 1.5 s the cross-fade to HOME.
 Before: the bean icon, the wordmark, *ADVANCED BREWING INTERFACE* and *V6.x · CONFIG LOADED* inside a progress ring.
 
+**The gauge is a scale, never a backdrop.** It shows only where it measures something: HOME while something runs, the
+editor of a number (its value and the saved mark), and the cleaning timer. System views (BOOT UI, SWITCH, UPDATES, REMOTE
+ACCESS, …) and choice editors (ON/OFF, a language, a mode) have no ring.
+
 **HOME per phase** — the hero number and the gauge change meaning, so the most important value is
 always the largest:
 

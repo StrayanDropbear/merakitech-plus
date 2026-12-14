@@ -6886,16 +6886,14 @@ static void arc_targets(ms_t now){
         garc.vis=0; parc.vis=0; ui_anim=1;               /* the splash animates its picture; no ring (before: a progress ring that filled in 1.25 s) */
     } else if(view==V_DETAIL){
         const Setting*s=&SET[sel]; float span=(float)(s->hi-s->lo);
-        garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;
+        garc.vis=s->kind!=K_ENUM&&span>0; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;   /* the gauge is the value's scale: a number only (a choice list has no scale) */
         garc.f_t=span>0? clampf((edit_val-s->lo)/span,0,1) : 0;
         garc.mark=(span>0&&!(s->flags&SF_SENSOR))? clampf((edit_orig-s->lo)/span,0,1) : -1;
     } else if(view==V_SYS){
-        parc.vis=0; garc.vis=1; garc.mark=-1;
-        if(xsel==X_EXIT){ garc.c_hi=C_WARN; garc.c_lo=rgb(128,80,24); garc.f_t=1; }            /* full warning ring */
-        else {
+        parc.vis=0; garc.vis=0; garc.mark=-1;   /* no gauge as a backdrop: a sheet shows it only while it measures something (the cleaning timer) */
+        {
             garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=0;
-            if(xsel==X_BOOTUI&&!sys_locked()){ garc.f_t=x_edit?1:0; garc.mark=x_orig?1:0; }
-            if(xsel==X_CLEAN){                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
+            if(xsel==X_CLEAN&&cln.st>=CL_ARMING&&cln.st<=CL_DONE){ garc.vis=1;                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
                 if(cln.st==CL_ARMING) garc.f_t=1;
                 else if(cln.st==CL_ARMED) garc.f_t=clampf(1-(now-cln.t_st)/(float)CLEAN_ARM_MS,0,1);
                 else if(cln.st==CL_RUN||cln.st==CL_REST) garc.f_t=clampf((now-cln.t_run)/(float)CLEAN_TOTAL_MS,0,1);
