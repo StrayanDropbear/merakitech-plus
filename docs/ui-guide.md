@@ -34,15 +34,15 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 | Page | Opened by | Contents |
 |---|---|---|
 | **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip (not for READY / HEATING UP) · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · SYSTEM's handle at the top edge |
-| **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE, GRIND MODE · **GRIND SIZE** ruler: the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · START |
-| **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT, BREW TEMP, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
+| **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE (GRIND TIME in TIME mode, §30), GRIND MODE · **GRIND SIZE** ruler: the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · START |
+| **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT (BREW TIME in TIME mode, §30), BREW TEMP, BREW MODE, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
 | **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. On a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) there are no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
 | **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · START |
 | **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.28* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (§25). Closed: 6 rows, with UPDATES (and CLEANING) one short scroll below. A tap on a header opens it (and closes the other) |
 | **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), PRESSURE · ESTIMATE, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND, ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
 
 A feature page's live line turns **amber and names the reason** when a start is not possible (*NO
-CONNECTION*, *ERROR ACTIVE · START BLOCKED*, *GRIND = TIME · USE STOCK UI*, *CONFIG OUT OF SPEC · FIX
+CONNECTION*, *ERROR ACTIVE · START BLOCKED*, *CONFIG OUT OF SPEC · FIX
 FIRST*, …); START is then dimmed. **While an activity runs, no feature page is shown**: started
 from the page, on the machine or by the wand, the UI is on HOME, where the STOP button is. SYSTEM,
 DIAGNOSTICS and an open editor stay.
@@ -115,7 +115,7 @@ range and step are address-proven in PARITY.md §2 · **ESTIMATE** = min and ste
 estimate · **LOCKED** = shown without an editor · **SENSOR** = read-only measured value.
 
 The tables below keep the grouping of the spec (tier 1 espresso, tier 1 steam/water, config-only). The
-page each row appears on: GRIND DOSE, GRIND MODE → **GRIND** · BREW WEIGHT, BREW TEMP, PRE-INFUSION,
+page each row appears on: GRIND DOSE, GRIND MODE, GRIND TIME → **GRIND** · BREW WEIGHT, BREW TEMP, BREW MODE, BREW TIME, PRE-INFUSION,
 PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD → **BREW** · HOT WATER, WATER MODE → **WATER** (the WATER SENSOR
 is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · UI LANGUAGE, BRIGHTNESS, TEMP UNIT,
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
@@ -128,8 +128,11 @@ WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK U
 |---|---|---|---|---|---|---|
 | GRIND DOSE | `autoGrindWeight` | 4 | sub4 len1 | 10..309 / 1 | 1.0–30.9 g | **PROVEN** [0xf4984] |
 | GRIND MODE | `grindMode` | 2 | sub2 len1 | 1..2 | 1 WEIGHT / 2 TIME | **PROVEN** [0x122180] |
+| GRIND TIME | — (own file `timing`) | 5 in the start frame (§30) | — | 20..590 / 1 | 2.0–59.0 s; in TIME mode it takes GRIND DOSE's row | Meraki+ |
 | BREW WEIGHT | `autobrewWeight` | 23 | sub23 len1 | 100..990 / 10 | 10–99 g | **PROVEN** [0x12be5c] |
 | BREW TEMP | `brewTemper` | 11 | sub11 len1 | 800..910 / 10 | 85.0–96.0 °C (**stored value + 5.0 °C**, see below) | **PROVEN** [0x12bcfc], [0x12c404] |
+| BREW MODE | — (own file `timing`) | 13 + 23 in the start (§30) | — | 1..2 | 1 WEIGHT / 2 TIME | Meraki+ (stock has no brew by time) |
+| BREW TIME | — (own file `timing`) | — | — | 50..590 / 1 | 5.0–59.0 s from the brew start, pre-infusion included; in TIME mode it takes BREW WEIGHT's row | Meraki+ |
 | PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 | OFF / ON | **PROVEN** [0x103858] |
 | PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s | **ESTIMATE** (max) |
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
@@ -225,7 +228,7 @@ VALUE"*), and the first tap on −/+ brings it into range.
 | 3 | `sleepMode`/`sleepModeSetting` without an editor, timing hard-coded | removed |
 | 4 | word112 = `(switch<<8)\|pressure`, word113 = `(time<<8)\|pause`, word114 = `headTemper` in whole °C (MCU ×10) | `pack112`/`pack113` match exactly — tested for all combinations + 5 byte vectors (§10) |
 | 5 | MCU 0x1E10 only handles pressures 3 and 4; other values are ignored | range 3..4; the frame policy rejects word112 with any other pressure |
-| 6 | word13 = 60 (brew time limit, s) and word15 = 60 at boot; the controller does not change them (0x1E10 writes its pre-infusion targets to RAM, not to these words — PARITY §4) | merakiplus sends word13/15 = 60 as observed and does not otherwise touch them; the policy rejects other values |
+| 6 | word13 = 60 (brew time limit, s) and word15 = 60 at boot; the controller does not change them (0x1E10 writes its pre-infusion targets to RAM, not to these words — PARITY §4) | merakiplus sends word13/15 = 60 as observed; only BREW MODE = TIME puts a backstop of 3..60 in word 13 for one brew (§30). The policy accepts 3..60 in words 5 and 13, only 60 in word 15 |
 | 7 | `breakTime` is overwritten by the MCU | locked (§4.5). Before BREW, word113 is only compared on the **high byte**, otherwise the mirror (e.g. `0606` after a brew) would trigger an unnecessary re-sync every time |
 | 8 | A boot push exists: `fuart_thread` sends `sub1 len30` + `sub112 len3` | the reload semantics are in §5 |
 | 9 | Trigger words 3/6/9/26/27/30 must be 0 in normal blocks; word30 = 1 reboots the MCU | §7a |
@@ -808,3 +811,36 @@ opened).
 Self-test section *remote access*: the start-up stop and the late `/etc/profile` copy, a held session, the row and the
 view, OPEN, the deadline, the extension and the cap, the close request, a reload, CLOSE NOW, IN USE, the restore, and
 *AS STOCK*, with the layout checked in both languages.
+
+## 30. Stop by time (GRIND MODE / BREW MODE = TIME)
+
+A grind or a brew can stop at a set time instead of a weight. **GRIND MODE** is the stock setting (word 2; TIME was
+blocked up to v6.28 with *GRIND = TIME · USE STOCK UI*); **BREW MODE** is Meraki+'s own, since the stock UI has no brew
+by time. In TIME mode GRIND TIME and BREW TIME take the row of GRIND DOSE and BREW WEIGHT, which then stop nothing (the
+grind is still weighed, so the shot's dose and ratio stay measured). All three are kept in Meraki+'s own file
+`/new_customer/merakiplus/timing` (`grind_time=<0.1 s>`, `brew_mode=weight|time`, `brew_time=<0.1 s>`); SAVE writes no
+frame (*SAVED · MERAKI+ ONLY*).
+
+**Who stops it.** The controller's own time limits only tick once a second, from an arbitrary point in that second, so a
+9 s limit fires after 8–9 s. Meraki+ therefore times the run itself, from when the grind / brew bits come up (the same
+clock as HOME's hero), and sends the proven STOP frame (§18: word 6 = 0 / word 22 = 0) at the set time — to 0.1 s, once.
+This applies to every grind / brew while the mode is TIME, also one started on the machine.
+
+**The backstop.** The start frame carries the controller's own limit, set just past the time:
+
+| | Word | Stock | TIME mode | MCU |
+|---|---|---|---|---|
+| Grind | 5 (grind over_time, s) | 60 | ceil(GRIND TIME) + 1 | grind-ctl `0x1A6A`: stop when the counter ≥ word 5; word 2 = 2 only drops the weight stop (`0x1A30`) |
+| Brew | 13 (brew time limit, s) | 60 | ceil(BREW TIME) + 1 − PRE-INF. TIME (when on) | brew-ctl `0x1FD4`: stop when the counter ≥ word 13 + word 113 lo (the pre-infusion time) |
+| Brew | 23 (brew weight) | BREW WEIGHT | the highest BREW WEIGHT (99 g) | so the time decides |
+
+Both counters tick on the RTC (`0x8DDC` → `0x17EE`), so *ceil + 1* never fires before the set time; that is why both times end at 59.0 s (ceil + 1 ≤ 60, the most the policy allows). If the display hangs,
+the run stops about a second late instead of after a minute. **After the run** Meraki+ puts words 5 / 13 back to 60 and
+word 23 to BREW WEIGHT, so a grind or brew started on the machine or by the stock UI meets stock's values.
+
+**HOME** in TIME mode: the icon's target is the time (*8.5 S*), the hold line *HOLD · GRIND 8.5 S*, the running sub-line
+*STOPS AT 8.5 S*, and the ring fills with time / set time.
+
+Self-test section *stop by time*: the start frames, the policy, a brew and a grind stopped by time (10.0..10.1 s and
+8.5..8.6 s after the bits), the words put back, WEIGHT mode and read-only sending nothing, the rows, and the timing file.
+

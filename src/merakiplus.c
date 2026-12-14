@@ -1322,7 +1322,13 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SL_GRINDW, K0, "GRIND DOSE", "KVÆRN-DOSIS") \
  X(TX_SN_GRINDW, KNOTE, "STOPS AUTOMATICALLY AT THIS WEIGHT", "STOPPER AUTOMATISK VED DENNE VÆGT") \
  X(TX_SL_GRINDMODE, K0, "GRIND MODE", "KVÆRN-TILSTAND") \
- X(TX_SN_GRINDMODE, KNOTE, PRODUCT " STARTS WEIGHT MODE ONLY", PRODUCT " STARTER KUN VÆGT-TILSTAND") \
+ X(TX_SN_GRINDMODE, KNOTE, "TIME: STOPS AT GRIND TIME, NOT WEIGHT", "TID: STOPPER VED KVÆRNETID, IKKE VÆGT") \
+ X(TX_SL_GRINDTIME, K0, "GRIND TIME", "KVÆRNETID") \
+ X(TX_SN_GRINDTIME, KNOTE, "GRIND MODE TIME STOPS HERE", "KVÆRN-TILSTAND TID STOPPER HER") \
+ X(TX_SL_BREWMODE, K0, "BREW MODE", "BRYG-TILSTAND") \
+ X(TX_SN_BREWMODE, KNOTE, "TIME: STOPS AT BREW TIME, NOT WEIGHT", "TID: STOPPER VED BRYGTID, IKKE VÆGT") \
+ X(TX_SL_BREWTIME, K0, "BREW TIME", "BRYGTID") \
+ X(TX_SN_BREWTIME, KNOTE, "FROM THE START, PRE-INFUSION INCLUDED", "FRA START, INKL. PRE-INFUSION") \
  X(TX_SL_BREWW, K0, "BREW WEIGHT", "BRYG-VÆGT") \
  X(TX_SN_BREWW, KNOTE, "STOPS AUTOMATICALLY AT THIS WEIGHT", "STOPPER AUTOMATISK VED DENNE VÆGT") \
  X(TX_SL_BREWT, K0, "BREW TEMP", "BRYG-TEMP") \
@@ -1435,7 +1441,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_G_WAIT, KT, "ONE MOMENT…", "ET ØJEBLIK…") \
  X(TX_G_NOCFG, KT, "CONFIG MISSING · START BLOCKED", "CONFIG MANGLER · START SPÆRRET") \
  X(TX_G_OOR, KT, "CONFIG OUT OF SPEC · FIX FIRST", "CONFIG UDEN FOR SPEC · RET FØRST") \
- X(TX_G_GRINDTIME, KT, "GRIND = TIME · USE STOCK UI", "KVÆRN = TID · BRUG STOCK-UI") \
  X(TX_G_HEAT_BREW, KT, "BREW BOILER HEATING", "BRYGKEDLEN VARMER OP") \
  X(TX_G_HEAT_STEAM, KT, "STEAM BOILER HEATING", "DAMPKEDLEN VARMER OP") \
  X(TX_T_POLICY, KT, "BLOCKED BY A SAFETY RULE", "SPÆRRET AF EN SIKKERHEDSREGEL") \
@@ -1489,6 +1494,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_AUTOSTOP_G, KSUB, "STOPS AT %s G", "STOPPER VED %s G") \
  X(TX_H_AUTOSTOP_R, KSUB, "STOPS AT %s G · 1:%s", "STOPPER VED %s G · 1:%s") \
  X(TX_H_AUTOSTOP_T, KSUB, "STOPS AT %s°", "STOPPER VED %s°") \
+ X(TX_H_AUTOSTOP_S, KSUB, "STOPS AT %s S", "STOPPER VED %s S") \
  X(TX_H_WAND_NOSTOP, KSUB, "RELEASE THE WAND TO STOP", "SLIP WAND FOR AT STOPPE") \
  X(TX_H_DONE_RISE, KSUB, "DONE IN %s · RISES ≈%s° MORE", "FÆRDIG PÅ %s · STIGER ≈%s° TIL") \
  X(TX_H_DONE_AT, KCHIP, "DONE · %s", "FÆRDIG · %s") \
@@ -1500,6 +1506,8 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_STARTING, KSUB, "STARTING %s…", "STARTER %s…") \
  X(TX_H_HOLD_GRIND, KSUB, "HOLD · GRIND %s G", "HOLD · KVÆRN %s G") \
  X(TX_H_HOLD_BREW, KSUB, "HOLD · BREW %s G", "HOLD · BRYG %s G") \
+ X(TX_H_HOLD_GRIND_S, KSUB, "HOLD · GRIND %s S", "HOLD · KVÆRN %s S") \
+ X(TX_H_HOLD_BREW_S, KSUB, "HOLD · BREW %s S", "HOLD · BRYG %s S") \
  X(TX_H_HOLD_WATER, KSUB, "HOLD · HOT WATER %s G", "HOLD · VARMT VAND %s G") \
  X(TX_H_HOLD_STEAM, KSUB, "HOLD · STEAM TO %s°", "HOLD · DAMP TIL %s°") \
  X(TX_ST_TIME, K0, "TIME", "TID") \
@@ -1822,6 +1830,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_E_MIN30, K0, "30 MIN", "30 MIN") \
  X(TX_E_MIN60, K0, "60 MIN", "60 MIN") \
  X(TX_T_OWN_SAVED, KT, "SCHEDULE SAVED", "TIDSPLAN GEMT") \
+ X(TX_T_TMD_SAVED, KT, "SAVED · " PRODUCT " ONLY", "GEMT · KUN " PRODUCT) \
  X(TX_T_OWN_NOFILE, KT, "ACTIVE · FILE NOT SAVED", "AKTIV · FIL IKKE GEMT") \
  X(TX_SL_SOUND, K0, "SOUND", "LYD") \
  X(TX_SL_SNDRDY, K0, "READY TONE", "KLAR-TONE") \
@@ -2601,6 +2610,7 @@ enum { M_NONE=0, M_W4, M_W23, M_W11, M_W112, M_W113, M_W114, M_W25, M_W14, M_W17
 #define SF_HHMM   256 /* minutes after midnight, shown as hh:mm (12/24 h per timemode) */
 #define SF_SND    512 /* own file (sound) */
 #define SF_NFC    1024 /* CoffeeSense NFC: own file (presets, header line nfc=) */
+#define SF_TMD    2048 /* stop by time: own file (timing) — GRIND TIME, BREW MODE, BREW TIME */
 typedef struct {
     const char *key; short label, unit;
     int tier, ptier, min, max, step, dec, kind;
@@ -2629,7 +2639,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA,"TX_UL_* must follow LANG_*");
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -2680,6 +2690,11 @@ static Setting SET[NSET]={
  [S_NFC]      ={0,                    TX_SL_NFC,       TX_NONE,  4,0,    0,   2,  1, 0,K_ENUM,OPT_NFC,   M_NONE,SF_NFC,                   1,   2,TX_SN_NFC,0},
  /* ---- issue #25: the cleaning reminder — merakiplus's OWN file (/new_customer/merakiplus/clean, clr_save), a SCHEDULE row (SF_OWN) ---- */
  [S_CLEANREM] ={0,                    TX_SL_CLEANREM,  TX_NONE,  4,0,    0,   1,  1, 0,K_ENUM,OPT_OFFON, M_NONE,SF_OWN,                   1,   1,TX_SN_CLEANREM,0},
+ /* ---- stop by time — merakiplus's OWN file (/new_customer/merakiplus/timing, tmd_save), no config key; the controller words they
+  *      touch (5, 13, 23) go out only in a start frame and are put back after the run (tm_step). GRIND MODE (word 2) is the stock one. ---- */
+ [S_GRINDTIME]={0,                    TX_SL_GRINDTIME, TX_U_S,   0,0,   20, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 100, 590,TX_SN_GRINDTIME,0,0,0,0,0},
+ [S_BREWMODE] ={0,                    TX_SL_BREWMODE,  TX_NONE,  1,0,    1,   2,  1, 0,K_ENUM,OPT_GRINDM,M_NONE,SF_TMD,                   1,   2,TX_SN_BREWMODE,0,0,0,0,0},
+ [S_BREWTIME] ={0,                    TX_SL_BREWTIME,  TX_U_S,   1,0,   50, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 280, 590,TX_SN_BREWTIME,0,0,0,0,0},
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
@@ -3008,6 +3023,31 @@ static int snd_cfg_save(void){
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
     if(cn!=n||memcmp(chk,d,n)||rename(tmp,snd_path)!=0){ unlink(tmp); sndc.src=SCS_SESSION; return 0; }
     fsync_dir(snd_path); sndc.src=SCS_FILE; return 1;
+}
+/* ---- the timing file — stop by time, merakiplus's OWN settings (docs/ui-guide.md, "Stop by time") ----
+ * Text, one "key=value" per line: grind_time=<0.1 s>, brew_mode=weight|time, brew_time=<0.1 s>. Missing file / a value outside the
+ * row's range -> the default (10.0 s, weight, 28.0 s). Written atomically like the sound file. */
+static char tmd_path[256]="/new_customer/merakiplus/timing";
+static const char*const TMD_MODE_KEY[2]={"weight","time"};
+static struct { int grind10, brew_mode, brew10, src; } tmd={100,1,280,SCS_DEFAULT};
+static void tmd_load(void){
+    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.src=SCS_DEFAULT;
+    char b[256]; int fd=open(tmd_path,O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; tmd.src=SCS_FILE;
+    for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
+        char*e=strchr(l,'='); if(!e) continue; *e++=0; char*q; long v=strtol(e,&q,10);
+        if(!strcmp(l,"grind_time")&&q!=e&&!*q&&v>=20&&v<=590) tmd.grind10=(int)v;
+        else if(!strcmp(l,"brew_time")&&q!=e&&!*q&&v>=50&&v<=590) tmd.brew10=(int)v;
+        else if(!strcmp(l,"brew_mode")){ for(int k=0;k<2;k++) if(!strcmp(e,TMD_MODE_KEY[k])) tmd.brew_mode=k+1; }
+    }
+}
+static int tmd_save(void){
+    char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"grind_time=%d\nbrew_mode=%s\nbrew_time=%d\n",tmd.grind10,TMD_MODE_KEY[tmd.brew_mode==2],tmd.brew10);
+    snprintf(tmp,sizeof tmp,"%s.tmp",tmd_path);
+    if(!write_all(tmp,d,n,0)){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
+    int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
+    if(cn!=n||memcmp(chk,d,n)||rename(tmp,tmd_path)!=0){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
+    fsync_dir(tmd_path); tmd.src=SCS_FILE; return 1;
 }
 /* ---- JSON in: one flat object per line (the SIM ctrl socket and — CoffeeSense NFC — the merakiplus_nfc helper's events) ---- */
 typedef struct { const char*k; int kl; const char*v; int vl; char t; } JKV;   /* t: 's' string (without quotes), 'a' array, 'o' object, 'n' number/true/false/null */
@@ -3402,7 +3442,7 @@ static int64_t sched_once_target(int64_t u){
  * a value outside spec is shown as it is, marked, and blocks activity start
  * until the user has chosen a valid value. */
 static void settings_load(void){
-    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); pre_load(); lib_load();
+    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); tmd_load(); pre_load(); lib_load();
     for(int i=0;i<NSET;i++){
         Setting*s=&SET[i]; int v;
         s->lo=s->min; s->hi=s->max;
@@ -3411,6 +3451,7 @@ static void settings_load(void){
         if(s->flags&SF_OWN){ s->val=sched_val(i); s->loaded=1; continue; }   /* the schedule file (sched_load) */
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* the sound file (snd_cfg_load) */
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
+        if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
         if(cfg_get_int(s->key,&v)){ s->val=v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
         if(s->flags&SF_LOCK){ s->lo=s->hi=s->val; continue; }
@@ -3478,6 +3519,19 @@ static struct { int fault, due, man; long n_fault, n_stop; } wd;   /* fault: las
 
 /* ---- frame policy (declared at the write queue): per-word spec interval + trigger words ---- */
 static int word_in(int si,int v){ return set_valid(&SET[si],v); }
+/* ---- stop by time (GRIND MODE = TIME, BREW MODE = TIME) ----
+ * Meraki+ times the run itself from when its bits come up (the hero's clock) and sends the proven STOP frame (word 6 / word 22 = 0)
+ * at the set time, to 0.1 s. The controller's own limit stays as a BACKSTOP in the start frame: grind word 5 (MCU grind-ctl 0x1A6A:
+ * stop when the counter >= word 5; word 2 = 2 only drops the weight stop, 0x1A30) and brew word 13 (0x1FD4: stop when the counter
+ * >= word 13 + word 113 lo = the pre-infusion time). Both counters tick once a second (RTC tick 0x8DDC -> 0x17EE) from an arbitrary
+ * phase, so a limit of N fires after N-1..N s: ceil(T)+1 never fires before T. Stock sends 60 in both. */
+#define TM_W_MIN 3
+static int grind_by_time(void){ return sv(S_GRINDMODE)==2; }
+static int brew_by_time(void){ return sv(S_BREWMODE)==2; }
+/* GRIND TIME / BREW TIME end at 59.0 s: ceil + 1 must fit the controller limit (<= 60), or the backstop could fire before the set time */
+static int tm_backstop(int t10,int minus){ return clampi((t10+9)/10+1-minus,TM_W_MIN,60); }
+static int tm_brew_w13(void){ return tm_backstop(sv(S_BREWTIME),sv(S_PISW)?sv(S_PITIME):0); }
+static struct { ms_t t0; int sent, grind_dirty, brew_dirty; long n_stop, n_restore; } tm={-1,0,0,0,0,0};
 static int word_ok(int idx,uint16_t v){
     switch(idx){
     case 0:   return v<=1;                               /* power: 1 = PowerOn; 0 = PowerOff only w. I_POWEROFF (frame_policy) */
@@ -3485,7 +3539,8 @@ static int word_ok(int idx,uint16_t v){
     case 2:   return word_in(S_GRINDMODE,v);
     case 3: case 6: case 9: case 16: case 19: case 20: case 22: case 24: return v<=1;   /* start words (intent checked in frame_policy); 19 = manual water, 20 = back-flush */
     case 4:   return word_in(S_GRINDW,v);
-    case 5: case 13: case 15: return v==60;              /* hardcoded recipe words [fuart_thread 0x146810] */
+    case 5: case 13: return v>=TM_W_MIN&&v<=60;         /* stock: always 60 [fuart_thread 0x146810]; stop by time: a backstop 3..60 s (tm_backstop) */
+    case 15: return v==60;                               /* hardcoded recipe word [fuart_thread 0x146810] */
     case 11:  return word_in(S_BREWT,v);
     case 14:  return word_in(S_STEAMG,v);
     case 17:  return word_in(S_HOTW,v);
@@ -3551,17 +3606,20 @@ enum { ACT_NONE=-1, ACT_GRIND=0, ACT_BREW, ACT_WATER, ACT_STEAM };
 static int act_push(int kind){
     uint16_t w[18];
     switch(kind){
-    case ACT_GRIND: { uint16_t g[4]={1,(uint16_t)sv(S_GRINDW),60,1}; return wq_push_t(3,g,4,I_GRIND); }
+    case ACT_GRIND: { int bt=grind_by_time(); uint16_t g[4]={1,(uint16_t)sv(S_GRINDW),(uint16_t)(bt?tm_backstop(sv(S_GRINDTIME),0):60),1};
+        if(!wq_push_t(3,g,4,I_GRIND)) return 0; if(bt) tm.grind_dirty=1; return 1; }
     case ACT_BREW: {
         /* sync only if the MCU mirror differs from config (stock pushes its mirror at boot).
          * word113 is compared on the hi byte only: the MCU overwrites the lo byte itself (0x1E1E). */
-        if(reg_seen[23] && reg[23]!=(uint16_t)sv(S_BREWW)){ w[0]=(uint16_t)sv(S_BREWW); if(!wq_push(23,w,1)) return 0; }
+        int bt=brew_by_time(); uint16_t w23=(uint16_t)(bt?SET[S_BREWW].hi:sv(S_BREWW));   /* BREW MODE = TIME: the highest weight, so the time decides */
+        if(bt?(!reg_seen[23]||reg[23]!=w23):(reg_seen[23]&&reg[23]!=w23)){ w[0]=w23; if(!wq_push(23,w,1)) return 0; }
         if(reg_seen[112]&&reg_seen[113]&&reg_seen[114]){
             uint16_t p[3]={pack112(sv(S_PISW),sv(S_PIPRESS)),pack113(sv(S_PITIME),sv(S_BREAK)),(uint16_t)sv(S_HEADT)};
             if(p[0]!=reg[112]||(p[1]>>8)!=(reg[113]>>8)||p[2]!=reg[114]){ if(!wq_push(112,p,3)){ wq.n=0; return 0; } }
         }
-        uint16_t b[18]={60,0,0,0,1,0,(uint16_t)sv(S_BREWT),0,60,(uint16_t)sv(S_STEAMG),60,0,(uint16_t)sv(S_HOTW),0,0,0,0,1};
+        uint16_t b[18]={60,0,0,0,1,0,(uint16_t)sv(S_BREWT),0,(uint16_t)(bt?tm_brew_w13():60),(uint16_t)sv(S_STEAMG),60,0,(uint16_t)sv(S_HOTW),0,0,0,0,1};
         if(!wq_push_t(5,b,18,I_BREW)){ wq.n=0; return 0; }      /* never half sequences */
+        if(bt) tm.brew_dirty=1;
         return 1;
     }
     case ACT_WATER: {
@@ -5138,9 +5196,9 @@ enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
-static const signed char FEAT_ROWS[4][8]={
- {S_GRINDW,S_GRINDMODE,-1},
- {S_BREWW,S_BREWT,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,-1},
+static const signed char FEAT_ROWS[4][10]={
+ {S_GRINDW,S_GRINDTIME,S_GRINDMODE,-1},                           /* GRIND DOSE or GRIND TIME, by GRIND MODE (one of the two is a row) */
+ {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE */
  {S_HOTW,S_HOTMODE,-1},
  {S_STEAMT,S_STEAMG,-1} };
 static const signed char SEC_ROWS[NSEC][10]={
@@ -5160,6 +5218,7 @@ static int rows_get(int pg,Row*r){
     int n=0;
     if(pg_feat(pg)){ for(const signed char*p=FEAT_ROWS[pg-PG_GRIND];*p!=-1;p++){
         if(pg==PG_WATER&&!wd_dosing()) break;          /* no dosing -> the WATER page is manual-only (stock legacy page): no rows */
+        if(*p==(grind_by_time()?S_GRINDW:S_GRINDTIME)||*p==(brew_by_time()?S_BREWW:S_BREWTIME)) continue;   /* TIME mode: the stop time takes the target's row (the GRIND page has room for two rows above its size ruler) */
         r[n].kind=RK_SET; r[n++].a=*p; } }
     else if(pg==PG_SYS){
         for(int sc=0;sc<NSEC;sc++){
@@ -5309,7 +5368,6 @@ static const char* act_guard(int kind,ms_t now){
         if(!s->loaded) return TR(TX_G_NOCFG);
         if(set_oor(s)) return TR(TX_G_OOR);
     }
-    if(kind==ACT_GRIND&&sv(S_GRINDMODE)!=1) return TR(TX_G_GRINDTIME);
     { int b=act_boiler(kind); if(b>=0&&!boiler_ready(b)) return TR(b?TX_G_HEAT_STEAM:TX_G_HEAT_BREW); }
     return NULL;
 }
@@ -5356,6 +5414,12 @@ static void save_begin(ms_t now){
         int ok=snd_cfg_save();
         toast_show(TR(ok?TX_T_SND_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
         detail_close(now); snd_preview(now); return;
+    }
+    if(s->flags&SF_TMD){     /* stop by time — merakiplus's own file; no MCU write now, no config.json (the start frame carries it) */
+        s->val=edit_val; if(sel==S_GRINDTIME) tmd.grind10=edit_val; else if(sel==S_BREWMODE) tmd.brew_mode=edit_val; else tmd.brew10=edit_val;
+        int ok=tmd_save();
+        toast_show(TR(ok?TX_T_TMD_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
+        detail_close(now); return;
     }
     if(s->flags&SF_NFC){     /* CoffeeSense NFC: NFC TAGS — merakiplus's own file; no MCU write, no config.json (nfc_step starts/stops the helper) */
         s->val=edit_val; nfcc.mode=edit_val;
@@ -6027,6 +6091,25 @@ static void stop_step(ms_t now){
     if(!stop_running(stp.kind)){ stp.active=0; stp.n_ok++; toast_show(TR(STOP_DONE[stp.kind]),C_OK,now); return; }
     if(wq.seq!=stp.seq&&wq.result==WR_FAIL&&!wq_busy()){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_NOACK),C_ERR,now); return; }
     if(now-stp.t_req>=STOP_CONFIRM_MS){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_UNCONF),C_WARN,now); }
+}
+/* stop by time: the STOP at the set time, and afterwards the controller words put back to what stock leaves there (word 5 / 13 = 60,
+ * word 23 = BREW WEIGHT) — so a grind or brew started on the machine, or by the stock UI, never meets a short backstop or a 99 g target */
+static void tm_step(ms_t now,int p){
+    if(phase_active(p)&&act.t_act0!=tm.t0){ tm.t0=act.t_act0; tm.sent=0; }
+    int kind=p==PH_GRIND?ACT_GRIND:((p==PH_PRE||p==PH_EXT)?ACT_BREW:ACT_NONE);
+    if(kind!=ACT_NONE&&!tm.sent){
+        int t10=kind==ACT_GRIND?(grind_by_time()?sv(S_GRINDTIME):0):(brew_by_time()?sv(S_BREWTIME):0);
+        if(t10>0&&now-act.t_act0>=(ms_t)t10*100){
+            if(ro_mode) tm.sent=1;                                        /* read-only: nothing is sent (the backstop is stock's 60 s) */
+            else if(act_push_stop(kind)){ tm.sent=1; tm.n_stop++; }        /* a full queue: the next frame tries again */
+        }
+    }
+    if((tm.grind_dirty||tm.brew_dirty)&&!phase_active(p)&&act.pending==ACT_NONE&&link_up(now)&&!wq_busy()&&!sav.active&&!ro_mode&&!clean_busy(now)){
+        uint16_t v=60; int n0=wq.n, ok=1;
+        if(tm.grind_dirty) ok&=wq_push(5,&v,1);
+        if(tm.brew_dirty){ ok&=wq_push(13,&v,1); uint16_t w=(uint16_t)sv(S_BREWW); if(ok&&SET[S_BREWW].loaded&&set_valid(&SET[S_BREWW],w)) ok&=wq_push(23,&w,1); }
+        if(ok){ tm.grind_dirty=tm.brew_dirty=0; tm.n_restore++; } else wq.n=n0;
+    }
 }
 static void log_open(ms_t now); static void log_enter(int from,int anim,ms_t now);
 static void kb_open(int f,int sel,int ret,ms_t now); static void kb_key(int k,ms_t now); static int kb_is_key(int t); static void wv_open(ms_t now); static void wv_close(ms_t now); static void wv_undo(ms_t now);
@@ -7651,6 +7734,8 @@ static void home_model(ms_t now){
         else if((e==PH_PRE||e==PH_EXT)&&shot_dose10(now)>0){ int d=shot_dose10(now); fmt_fix(b,sizeof b,(tgt*10+d/2)/d,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_R),a,b); }   /* + the recipe's ratio */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_G),a);
         float fr=tgt>0? (float)w/tgt : 0;
+        int t10=e==PH_GRIND?(grind_by_time()?sv(S_GRINDTIME):0):((e==PH_PRE||e==PH_EXT)&&brew_by_time()?sv(S_BREWTIME):0);   /* stop by time */
+        if(t10>0){ fr=(float)el/((float)t10*100.f); if(ph!=PH_DONE){ fmt_fix(a,sizeof a,t10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_S),a); } }   /* the ring = time / set time */
         if(e==PH_PRE||e==PH_EXT){
             float pd=p_disp(now);                                   /* gauge + BAR = conditioned pressure (like the chart) */
             m->gf=clampf(pd/1600.f,0,1); m->pf=clampf(fr,0,1); m->pvis=1; ss=SS_BREW;
@@ -7746,6 +7831,8 @@ static void home_model(ms_t now){
     { char u[16];
       fmt_fix(u,sizeof u,sv(S_GRINDW),1); snprintf(m->alab[ACT_GRIND],16,"%s %s",u,TR(TX_U_G));
       fmt_fix(u,sizeof u,sv(S_BREWW),-1); snprintf(m->alab[ACT_BREW],16,"%s %s",u,TR(TX_U_G));
+      if(grind_by_time()){ fmt_fix(u,sizeof u,sv(S_GRINDTIME),1); snprintf(m->alab[ACT_GRIND],16,"%s %s",u,TR(TX_U_S)); }   /* stop by time: the icon says the time */
+      if(brew_by_time()){ fmt_fix(u,sizeof u,sv(S_BREWTIME),1); snprintf(m->alab[ACT_BREW],16,"%s %s",u,TR(TX_U_S)); }
       fmt_fix(u,sizeof u,sv(S_HOTW),-1);  snprintf(m->alab[ACT_WATER],16,"%s %s",u,TR(TX_U_G));
       int wml=water_manual(); if(wml) snprintf(m->alab[ACT_WATER],16,"%s",TR(TX_A_WATER_MAN));
       fmt_t10(u,sizeof u,sv(S_STEAMT),0); snprintf(m->alab[ACT_STEAM],16,"%s\xC2\xB0",u);
@@ -7763,7 +7850,9 @@ static void home_model(ms_t now){
     if(act.pending!=ACT_NONE&&!phase_active(ph)) snprintf(m->sub,sizeof m->sub,TR(TX_H_STARTING),TR(ACT_NAME[act.pending]));
     else if(tch.down&&!tch.moved&&tch.target>=T_ACT0&&tch.target<=T_ACT3&&!act_guard(tch.target-T_ACT0,now)){
         int k=tch.target-T_ACT0;
-        if(k==ACT_GRIND){ fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND),a); }
+        if(k==ACT_GRIND&&grind_by_time()){ fmt_fix(a,sizeof a,sv(S_GRINDTIME),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND_S),a); }
+        else if(k==ACT_BREW&&brew_by_time()){ fmt_fix(a,sizeof a,sv(S_BREWTIME),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_BREW_S),a); }
+        else if(k==ACT_GRIND){ fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND),a); }
         else if(k==ACT_BREW){ fmt_fix(a,sizeof a,sv(S_BREWW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_BREW),a); }
         else if(k==ACT_WATER&&water_manual()) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_HOLD_WATER_MAN));
         else if(k==ACT_WATER){ fmt_fix(a,sizeof a,sv(S_HOTW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_WATER),a); }
@@ -7966,6 +8055,7 @@ static void ui_update(ms_t now){
         else if(now-act.t_req>(act.pending==ACT_STEAM?15000:3500)){ act.pending=ACT_NONE; toast_show(TR(TX_T_NOSTART),C_WARN,now); }
     }
     stop_step(now);                                                  /* manual STOP: confirmation / failure */
+    tm_step(now,p);                                                  /* stop by time: the STOP at the set time, then the words put back */
     clr_step(now); clean_step(now);                                  /* issue #25: the back-flush view's state + nothing stays armed */
     save_step(now);
     /* v6.17: a feature page is the setup for something that is NOT running. As soon as an activity runs (started here, on the machine or
@@ -10347,6 +10437,8 @@ static void sim_env(void){
     else snprintf(sched_path,sizeof sched_path,"%s/new_customer/merakiplus/schedule",sysroot);
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))){ if(strlen(e)>=sizeof snd_path) sim_die(2,"MERAKIPLUS_SOUNDFILE is too long"); snprintf(snd_path,sizeof snd_path,"%s",e); }
     else snprintf(snd_path,sizeof snd_path,"%s/new_customer/merakiplus/sound",sysroot);
+    if((e=getenv("MERAKIPLUS_TIMINGFILE"))){ if(strlen(e)>=sizeof tmd_path) sim_die(2,"MERAKIPLUS_TIMINGFILE is too long"); snprintf(tmd_path,sizeof tmd_path,"%s",e); }
+    else snprintf(tmd_path,sizeof tmd_path,"%s/new_customer/merakiplus/timing",sysroot);         /* stop by time */
     if((e=getenv("MERAKIPLUS_CLEANFILE"))){ if(strlen(e)>=sizeof clr_path) sim_die(2,"MERAKIPLUS_CLEANFILE is too long"); snprintf(clr_path,sizeof clr_path,"%s",e); }
     else snprintf(clr_path,sizeof clr_path,"%s/new_customer/merakiplus/clean",sysroot);         /* issue #25: the cleaning record */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))){ if(strlen(e)>=sizeof pre_path) sim_die(2,"MERAKIPLUS_PRESETFILE is too long"); snprintf(pre_path,sizeof pre_path,"%s",e); }
@@ -10761,7 +10853,7 @@ static int sim_save_now(int idx,int val,const char*param,ms_t now){
     save_begin(now);
     if(sav.active){ ssave.state=SSV_PENDING; return 1; }
     if(was==val){ ssave.state=SSV_UNCHANGED; return 1; }    /* SAVE without a change just closes the editor */
-    if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC)){ ssave.state=SSV_OK; return 1; }
+    if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC|SF_TMD)){ ssave.state=SSV_OK; return 1; }
     ssave.state=SSV_REJECTED; if(view==V_DETAIL) detail_close(now);   /* a guard rejected it (toast shown): the user cancels */
     return 0;
 }
@@ -11145,6 +11237,7 @@ int main(int argc,char**argv){
     if((e=getenv("MERAKIPLUS_LANGFILE"))) snprintf(lang_path,sizeof lang_path,"%s",e);
     if((e=getenv("MERAKIPLUS_SCHEDFILE"))) snprintf(sched_path,sizeof sched_path,"%s",e);
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))) snprintf(snd_path,sizeof snd_path,"%s",e);
+    if((e=getenv("MERAKIPLUS_TIMINGFILE"))) snprintf(tmd_path,sizeof tmd_path,"%s",e);        /* stop by time */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))) snprintf(pre_path,sizeof pre_path,"%s",e);      /* CoffeeSense NFC: the presets file (nfc= + [tag]) */
     if((e=getenv("MERAKIPLUS_LIBFILE"))) snprintf(lib_path,sizeof lib_path,"%s",e);          /* the bean library (PRESETS) */
     if(getenv("MERAKIPLUS_SWITCH_DRY")) sw_dry=1;
@@ -12943,12 +13036,15 @@ static void st_v617(void){
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
                ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==4&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
-      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 6, WATER 2, STEAM 2 — each at most 2 rows away from fitting without scrolling (4 rows are in view above START)",
-               page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==6&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=2*ROW_P); }
+      { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==7&&scroll_max(PG_BREW)<=3*ROW_P;
+        SET[S_GRINDMODE].val=kg; SET[S_BREWMODE].val=kb;
+      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 7 (in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 3 rows away from fitting without scrolling (4 rows are in view above START)",
+               page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==7&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=3*ROW_P&&g3&&b8); } }
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
     { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
-          st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier;
+          st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier, kgm=SET[S_GRINDMODE].val, kbm=SET[S_BREWMODE].val;
+          if(i==S_GRINDTIME) SET[S_GRINDMODE].val=2; if(i==S_BREWTIME) SET[S_BREWMODE].val=2;   /* a stop time is a row only in its TIME mode (in the target's place) */
           if(pg_feat(pg)){ tap(ACT_X[pg-PG_GRIND],ACT_Y); taps++; st_settle(); }
           else { tap(CX,PULL_Y+8); taps++; st_settle(); tap(240,row_y0(PG_SYS,sec_of_set(i))+25); taps++; st_settle(); }
           int k=row_find(page,RK_SET,i);
@@ -12956,6 +13052,7 @@ static void st_v617(void){
           for(int q=0;q<8;q++){ int y=row_y0(page,k)-(int)scroll[page]; if(y>=LIST_VY0+10&&y+ROW_H<=list_vy1(page)-10) break; int g[]={240,300, 240,280, 240,200}; st_drag(g,3); sim_run(100); drags++; }
           tap(240,row_y0(page,k)-(int)scroll[page]+25); taps++; st_settle();
           if(!(view==V_DETAIL&&sel==i)){ ok=0; printf("     %s: the row tap did not open its editor (view %d sel %d)\n",TR(SET[i].label),view,sel); }
+          SET[S_GRINDMODE].val=kgm; SET[S_BREWMODE].val=kbm;
           tap(CX,57); st_settle(); if(!(view==V_MAIN&&page==pg)) ok=0;
           tap(CX,PG_TITLE_Y+6); st_settle(); if(page!=PG_HOME) ok=0;
           if(wq.n||txq_len){ ok=0; printf("     %s: navigating queued/sent a frame\n",TR(SET[i].label)); }
@@ -12992,10 +13089,10 @@ static void st_v617(void){
     /* ---- (4) the live line: values when a start is possible, the reason when it is not ---- */
     { st_home(); page=PG_BREW; uint32_t c=page_live_text(PG_BREW,a,sizeof a,sim_now); char t1[16],t2[16]; fmt_t10(t1,sizeof t1,reg[40],1); fmt_t10(t2,sizeof t2,reg[42],0); snprintf(b,sizeof b,TR(TX_LV_BREW),t1,t2);
       int v1=!strcmp(a,b)&&c==C_TXT2; page_live_text(PG_WATER,a,sizeof a,sim_now); snprintf(b,sizeof b,TR(TX_LV_WATER),t1); int v2=!strcmp(a,b);
-      int kg=SET[S_GRINDMODE].val; SET[S_GRINDMODE].val=2; c=page_live_text(PG_GRIND,a,sizeof a,sim_now); int g1=!strcmp(a,TR(TX_G_GRINDTIME))&&c==C_WARN; c=page_live_text(PG_BREW,a,sizeof a,sim_now); int g2=c==C_TXT2; SET[S_GRINDMODE].val=kg;
+      int kg=SET[S_GRINDMODE].val; SET[S_GRINDMODE].val=2; c=page_live_text(PG_GRIND,a,sizeof a,sim_now); int g1=c==C_TXT2&&!act_guard(ACT_GRIND,sim_now); c=page_live_text(PG_BREW,a,sizeof a,sim_now); int g2=c==C_TXT2; SET[S_GRINDMODE].val=kg;
       uint16_t w1[1]={(uint16_t)sv(S_BREWW)}; wq_push(23,w1,1); c=page_live_text(PG_BREW,a,sizeof a,sim_now); int bz=act_guard(ACT_BREW,sim_now)==TR(TX_G_WAIT)&&c==C_TXT2&&strcmp(a,TR(TX_G_WAIT)); memset(&wq,0,sizeof wq);
       sim_link=0; sim_run(3000); c=page_live_text(PG_STEAM,a,sizeof a,sim_now); int off=!strcmp(a,TR(TX_G_NOLINK))&&c==C_WARN; st_hold(CX,START_Y+START_H/2,80); int nf=wq.n==0&&act.pending==ACT_NONE&&toast.dur&&!strcmp(toast.msg,TR(TX_G_NOLINK)); sim_link=1; sim_run(400);
-      st_check("feature page live line: BREW 'BOILER 99.9° · GROUP 70°', WATER 'WATER 99.9°' (word 40 — the row that looked like a setting in v6.16); GRIND MODE = TIME shows the reason on GRIND only; a write in transit does not flicker 'ONE MOMENT…'",v1&&v2&&g1&&g2&&bz);
+      st_check("feature page live line: BREW 'BOILER 99.9° · GROUP 70°', WATER 'WATER 99.9°' (word 40 — the row that looked like a setting in v6.16); GRIND MODE = TIME starts like WEIGHT (stop by time: no 'USE STOCK UI' any more); a write in transit does not flicker 'ONE MOMENT…'",v1&&v2&&g1&&g2&&bz);
       st_check("feature page offline: the live line says NO CONNECTION (amber), START starts nothing and says why",off&&nf); }
     /* ---- (5) something starts running while a page is open: HOME (with STOP) takes over ---- */
     { st_home(); tap(ACT_X[ACT_GRIND],ACT_Y); st_settle(); int on=page==PG_GRIND; reg[33]=0x1307; sim_run(700); int h1=page==PG_HOME&&view==V_MAIN&&hit_test(160,DOCK_TY,sim_now)==T_STOP;   /* STOP BREW is the left slot (HOLD · STEAM right) */
@@ -14077,6 +14174,67 @@ static void st_log(const char*dir){
 }
 /* ============================ water dosing gate + MANUAL hot water (docs/water-dosing-compat.md) ============================ */
 static int st_rows_water(void){ Row r[ROW_MAX]; return rows_get(PG_WATER,r); }
+/* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
+static const WFrame* st_wq_sub(int sub){ for(int i=0;i<wq.n;i++) if(wq.q[i].sub==sub) return &wq.q[i]; return NULL; }
+static int st_tm_until_stop(int max_ms){ long n0=tm.n_stop; for(int q=0;q*33<max_ms&&tm.n_stop==n0;q++) sim_run(33); return tm.n_stop!=n0?(int)(sim_now-act.t_act0):-1; }
+static void st_tm(const char*dir){
+    printf("== selftest: stop by time — GRIND MODE / BREW MODE = TIME: Meraki+ sends the STOP at the set time, the controller's limit (word 5 / 13) is a backstop ==\n");
+    const WFrame*f; char a[48],b[48];
+    /* (1) the start frames */
+    sim_reset(); wq.n=0; SET[S_GRINDMODE].val=2; SET[S_GRINDTIME].val=101; act_push(ACT_GRIND); f=st_wq_sub(3);
+    int g1=f&&f->len==4&&f->w[0]==1&&f->w[1]==(uint16_t)sv(S_GRINDW)&&f->w[2]==12&&f->w[3]==1&&tm.grind_dirty;
+    wq.n=0; tm.grind_dirty=0; SET[S_GRINDMODE].val=1; act_push(ACT_GRIND); f=st_wq_sub(3); int g2=f&&f->w[2]==60&&!tm.grind_dirty;
+    st_check("GRIND start (sub3 len4): TIME 10.1 s -> word 5 = 12 (ceil + 1: the controller's 1 s counter fires after 11..12 s, never before 10.1); WEIGHT -> 60 as stock",g1&&g2);
+    wq.n=0; reg_seen[23]=1; reg[23]=360; SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=280; SET[S_PISW].val=1; SET[S_PITIME].val=6; act_push(ACT_BREW);
+    const WFrame*f23=st_wq_sub(23); f=st_wq_sub(5);
+    int b1=f23&&f23->w[0]==(uint16_t)SET[S_BREWW].hi&&f&&f->len==18&&f->w[8]==23&&f->w[0]==60&&f->w[17]==1&&tm.brew_dirty;
+    wq.n=0; SET[S_PISW].val=0; act_push(ACT_BREW); f=st_wq_sub(5); int b2=f&&f->w[8]==29;
+    wq.n=0; tm.brew_dirty=0; SET[S_BREWMODE].val=1; reg[23]=(uint16_t)SET[S_BREWW].hi; act_push(ACT_BREW); f23=st_wq_sub(23); f=st_wq_sub(5);
+    int b3=f23&&f23->w[0]==(uint16_t)sv(S_BREWW)&&f&&f->w[8]==60&&!tm.brew_dirty; wq.n=0;
+    st_check("BREW start: TIME 28.0 s -> word 23 = the highest BREW WEIGHT (the time decides), word 13 = 23 (+ the 6 s pre-infusion = 29 = ceil + 1); pre-infusion off -> 29; WEIGHT -> word 23 = BREW WEIGHT again, word 13 = 60",b1&&b2&&b3);
+    st_check("the longest times (59.0 s) still get a backstop past them: word 5 = 60, word 13 = 60 (pre-infusion off)",tm_backstop(SET[S_GRINDTIME].max,0)==60&&tm_backstop(SET[S_BREWTIME].max,0)==60&&(SET[S_BREWTIME].max+9)/10+1<=60);
+    st_check("frame policy: word 5 / 13 = 3..60 (a backstop), 2 and 61 rejected; word 15 is still only 60",
+             rej(5,W1(2),1,0,WJ_RANGE)&&rej(5,W1(61),1,0,WJ_RANGE)&&rej(13,W1(2),1,0,WJ_RANGE)&&rej(15,W1(30),1,0,WJ_RANGE)&&word_ok(5,3)&&word_ok(13,60)&&word_ok(5,12));
+    /* (2) a brew by time: the STOP at 10.0 s from the brew bits, once; the words are put back afterwards */
+    sim_reset(); SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=100; SET[S_PISW].val=1; SET[S_PITIME].val=6; reg[22]=0;
+    cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(1000);
+    act_push(ACT_BREW); act.pending=ACT_BREW; act.t_req=sim_now; act.seq=wq.seq; sim_run(400); int pre=reg[13]==5&&reg[23]==(uint16_t)SET[S_BREWW].hi&&reg[22]==1;
+    cs_ws=0x1107; sim_run(5000); home_model(sim_now); fmt_fix(a,sizeof a,100,1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_S),a); int sub=!strcmp(hm.sub,b);
+    cs_ws=0x1307; int el=st_tm_until_stop(8000); sim_run(300); int once=tm.n_stop==1&&reg[22]==0&&st_tx_is(ST_V_BREW);
+    sim_run(3000); once&=tm.n_stop==1;
+    st_check("BREW by time 10.0 s: the start frame leaves word 13 = 5 (+ 6 s pre-infusion) and word 23 = 99 g; HOME says 'STOPS AT 10.0 S'; the STOP (" ST_V_BREW ") goes out 10.0..10.1 s after the brew bits — once",pre&&sub&&el>=10000&&el<=10100&&once);
+    printf("       stop sent %d ms after the brew bits\n",el);
+    cs_ws=0x0101; sim_run(1500);
+    st_check("… after the brew: word 5 / 13 = 60 and word 23 = BREW WEIGHT again (a brew started on the machine or by the stock UI meets stock's values)",reg[5]==60&&reg[13]==60&&reg[23]==(uint16_t)sv(S_BREWW)&&!tm.brew_dirty&&tm.n_restore>=1);
+    /* (3) a grind by time */
+    sim_reset(); SET[S_GRINDMODE].val=2; SET[S_GRINDTIME].val=85; cs_ws=0x0101; cs_pulse=0; sim_tick=tick_cs; sim_run(1000);
+    act_push(ACT_GRIND); act.pending=ACT_GRIND; act.t_req=sim_now; act.seq=wq.seq; sim_run(400); int gw=reg[5]==10; home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S)); int lab=!strcmp(hm.alab[ACT_GRIND],b);
+    cs_ws=0x0141; sim_run(4250); st_chart_now(); home_model(sim_now); int ring=fabsf(hm.gf-clampf(0.5f/1.15f,0,1))<0.05f&&fabsf(hm.gmark-1/1.15f)<1e-4f;
+    el=st_tm_until_stop(8000); sim_run(300); int gs=st_tx_is(ST_V_GRIND); cs_ws=0x0101; sim_run(1500);
+    st_check("GRIND by time 8.5 s: word 5 = 10; the icon says '8.5 S'; half way the ring is half full (time / set time); the STOP (" ST_V_GRIND ") 8.5..8.6 s after the grind bits; word 5 = 60 afterwards",
+             gw&&lab&&ring&&el>=8500&&el<=8600&&gs&&reg[5]==60&&!tm.grind_dirty);
+    printf("       stop sent %d ms after the grind bits\n",el);
+    /* (4) WEIGHT mode and a read-only UI send no timed STOP */
+    sim_reset(); SET[S_GRINDMODE].val=1; SET[S_BREWMODE].val=1; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); long n0=tm.n_stop;
+    cs_ws=0x0141; sim_run(20000); cs_ws=0x0101; sim_run(1000); cs_ws=0x1307; sim_run(40000); int wm=tm.n_stop==n0;
+    sim_reset(); ro_mode=1; SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=100; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); cs_ws=0x1307; sim_run(12000); int ro=tm.n_stop==n0&&tm.sent; ro_mode=0;
+    st_check("WEIGHT mode: no timed STOP (a 20 s grind, a 40 s brew); read-only: nothing is sent",wm&&ro);
+    /* (5) the rows and the timing file */
+    sim_reset(); SET[S_GRINDMODE].val=1; SET[S_BREWMODE].val=1; int r0=row_find(PG_GRIND,RK_SET,S_GRINDTIME)<0&&row_find(PG_BREW,RK_SET,S_BREWTIME)<0&&row_find(PG_GRIND,RK_SET,S_GRINDW)==0&&row_find(PG_BREW,RK_SET,S_BREWW)==0;
+    SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int r1=row_find(PG_GRIND,RK_SET,S_GRINDTIME)==0&&row_find(PG_GRIND,RK_SET,S_GRINDW)<0&&row_find(PG_BREW,RK_SET,S_BREWTIME)==0&&row_find(PG_BREW,RK_SET,S_BREWW)<0&&row_find(PG_BREW,RK_SET,S_BREWMODE)==2&&GS_Y0>=row_y0(PG_GRIND,page_rows(PG_GRIND)-1)+ROW_H+8;
+    st_check("rows: in TIME mode GRIND TIME / BREW TIME take GRIND DOSE's / BREW WEIGHT's row (the GRIND page keeps two rows above its size ruler)",r0&&r1);
+    char keep[256]; snprintf(keep,sizeof keep,"%s",tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s/timing",dir); unlink(tmd_path);
+    { sim_reset(); settings_load(); int d=sv(S_GRINDTIME)==100&&sv(S_BREWMODE)==1&&sv(S_BREWTIME)==280&&tmd.src==SCS_DEFAULT;
+      SET[S_GRINDMODE].val=2; int s1=st_own_save(S_GRINDTIME,95,sim_now), s2=st_own_save(S_BREWMODE,2,sim_now); SET[S_BREWMODE].val=2; int s3=st_own_save(S_BREWTIME,305,sim_now);
+      char rb[128]; int fd=open(tmd_path,O_RDONLY); int rn=fd>=0?(int)read(fd,rb,sizeof rb-1):-1; if(fd>=0) close(fd); if(rn<0) rn=0; rb[rn]=0;
+      int file=!strcmp(rb,"grind_time=95\nbrew_mode=time\nbrew_time=305\n")&&wq.n==0;
+      settings_load(); int back=sv(S_GRINDTIME)==95&&sv(S_BREWMODE)==2&&sv(S_BREWTIME)==305&&tmd.src==SCS_FILE;
+      put_bytes(tmd_path,"grind_time=5\nbrew_mode=fast\nbrew_time=99999\n",43); settings_load(); int bad=sv(S_GRINDTIME)==100&&sv(S_BREWMODE)==1&&sv(S_BREWTIME)==280;
+      st_check("the timing file (merakiplus's own, no config key, no MCU word on SAVE): defaults 10.0 s / WEIGHT / 28.0 s; SAVE writes 'grind_time=95 / brew_mode=time / brew_time=305'; it loads back; values out of range -> defaults",
+               d&&s1&&s2&&s3&&file&&back&&bad&&!SET[S_GRINDTIME].key&&SET[S_BREWTIME].mcu==M_NONE&&(SET[S_BREWMODE].flags&SF_TMD)); }
+    unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); settings_load();
+    sim_reset(); sim_tick=NULL;
+}
 static void st_v622(void){
     printf("== selftest: v6.22 water dosing gate (stock mcu_has_hot_water_weight_ui 0x10885C: words 80..87 > 5.1.2; scale fault word 35 & 0x1400) + MANUAL hot water (sub19 len1) ==\n");
     char a[96],b[96]; int v[3], ok; ms_t t;
@@ -15344,7 +15502,7 @@ static int selftest(const char*cfgsrc){
     st_check("brewTemper 880 -> 870 (revert)",cfg_set_int("brewTemper",870));
     st_check("md5 after revert == baseline",!strcmp(cfg_md5,m0));
     /* the whole table: every editable field is saved as min, max and back */
-    { int ok=1,nf=0; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(s->flags&(SF_LOCK|SF_SENSOR|SF_LOCAL|SF_OWN|SF_SND|SF_NFC)) continue; int o; nf++;
+    { int ok=1,nf=0; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(s->flags&(SF_LOCK|SF_SENSOR|SF_LOCAL|SF_OWN|SF_SND|SF_NFC|SF_TMD)) continue; int o; nf++;
           if(!cfg_get_int(s->key,&o)||!cfg_set_int(s->key,s->min)||!cfg_set_int(s->key,s->max)||!cfg_set_int(s->key,o)){ ok=0; printf("     %s: %s\n",s->key,cfg_err); } }
       char nm[120]; snprintf(nm,sizeof nm,"all %d editable fields: save min -> max -> original",nf); st_check(nm,ok&&nf==21);
       st_check("md5 after a full table round trip == baseline",!strcmp(cfg_md5,m0)&&cfglen==on&&!memcmp(cfgbuf,orig,on)); }
@@ -15686,7 +15844,7 @@ static int selftest(const char*cfgsrc){
       { int ktu=SET[S_TUNIT].val; uint16_t kr[REGN]; int ks[REGN]; memcpy(kr,reg,sizeof reg); memcpy(ks,reg_seen,sizeof reg_seen); ms_t klr=last_rx_ms; char lv[96];
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; reg[38]=(uint16_t)-9999; reg[40]=reg[42]=reg[47]=reg[48]=1500; reg_seen[38]=reg_seen[40]=reg_seen[42]=reg_seen[47]=reg_seen[48]=1; reg[33]=0x0101; reg[34]=reg[35]=reg[36]=0; reg[1]=0; last_rx_ms=1000000000L;
             for(int pg=PG_GRIND;pg<=PG_SYS;pg++){ page_live_text(pg,lv,sizeof lv,1000000000L); LAY(text_wf(lv,F_XS),LIVE_W,"page live line",lv); LAY(text_wf(lv,F_XS),2*chord_half(PG_LIVE_Y,11)-12,"page live line (chord)",lv); } }
-        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_G_GRINDTIME,TX_DV_VERSION_RO};
+        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_DV_VERSION_RO};
           for(size_t i=0;i<sizeof gl/sizeof gl[0];i++) LAY(text_wf(TR(gl[i]),F_XS),LIVE_W,"page live line (guard text)",TR(gl[i])); }
         memcpy(reg,kr,sizeof reg); memcpy(reg_seen,ks,sizeof reg_seen); last_rx_ms=klr;
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; int kv[4]={SET[S_GRINDW].val,SET[S_BREWW].val,SET[S_HOTW].val,SET[S_STEAMT].val};
@@ -15822,6 +15980,7 @@ static int selftest(const char*cfgsrc){
     st_ready();                        /* boiler readiness */
     st_v619();
     st_v620();
+    st_tm(dir);
     st_v622();
     st_v624();
     st_bean();                         /* bean container (work_sta bit 8) */
@@ -15840,7 +15999,7 @@ static void dump_table(void){
     printf("#key\tlabel\tpage\tspec_tier\tmin\tmax\tstep\tdefault\thard\tlock\test\tsensor\tmcu\thint\n");
     static const char*const MW[]={"-","4","23","11","112","113","114","25","14","17","2"};
     for(int i=0;i<NSET;i++){ const Setting*s=&SET[i];
-        if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC)) continue;   /* merakiplus's own settings (UI language, schedule, sound, NFC TAGS) are not spec parameters */
+        if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC|SF_TMD)) continue;   /* merakiplus's own settings (UI language, schedule, sound, NFC TAGS, stop by time) are not spec parameters */
         printf("%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",s->key?s->key:"-",TR(s->label),TR(TIER_NAME[s->tier]),s->ptier,s->min,s->max,s->step,s->def,s->hard,
                !!(s->flags&SF_LOCK),!!(s->flags&SF_EST),!!(s->flags&SF_SENSOR),MW[s->mcu],s->hint?TR(s->hint):"-"); }
 }
@@ -15883,7 +16042,7 @@ int main(int argc,char**argv){
     snprintf(clr_path,sizeof clr_path,"%s/_preview_clean",out); unlink(clr_path);   /* issue #25: likewise (and no record left from an earlier run) */
     snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
     if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); }   /* the bean library (PRESETS) */
-    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
+    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--dump-strings")){ dump_strings(); return 0; }
     if(!strcmp(out,"--textw")){ for(int i=ai+1;i<argc;i++) printf("%4d %4d %4d %4d %4d  %s\n",text_w(argv[i],F_XS),text_w(argv[i],F_S),text_w(argv[i],F_M),text_w(argv[i],F_L),text_w(argv[i],F_XL),argv[i]); return 0; }
