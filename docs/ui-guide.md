@@ -39,7 +39,7 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 | **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. On a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) there are no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
 | **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · START |
 | **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.28* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (§25). Closed: 6 rows, with UPDATES (and CLEANING) one short scroll below. A tap on a header opens it (and closes the other) |
-| **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), PRESSURE · ESTIMATE, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND, ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
+| **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), POWER · WORD 51, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND, ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
 
 A feature page's live line turns **amber and names the reason** when a start is not possible (*NO
 CONNECTION*, *ERROR ACTIVE · START BLOCKED*, *GRIND = TIME · USE STOCK UI*, *CONFIG OUT OF SPEC · FIX
@@ -67,20 +67,20 @@ always the largest:
 | READY / HEATING UP | **the clock** (12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 92.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 92.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) |
 | ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
-| PRE-INFUSION / EXTRACTION | **the shot time** since the brew start (pre-infusion included), label *TIME* / *TID*, sub-line *STOPS AT 36.0 G · 1:1.9* (the target is stated once; + the recipe's ratio, target ÷ dose — the shot's own grind, else GRIND DOSE). The hero is the time because the weight stops the shot by itself, and the time is what tells you to grind finer or coarser (issue #37) | **raw pressure** (word 51, 0–1600) + inner ring = weight/target | **weight** (39, conditioned + dead band), ≈bar, flow in **g/s** (the slope of the cup weight over the chart's last ≥ 1 s; before: the flow meter's raw count, word 52) |
+| PRE-INFUSION / EXTRACTION | **the shot time** since the brew start (pre-infusion included), label *TIME* / *TID*, sub-line *STOPS AT 36.0 G · 1:1.9* (the target is stated once; + the recipe's ratio, target ÷ dose — the shot's own grind, else GRIND DOSE). The hero is the time because the weight stops the shot by itself, and the time is what tells you to grind finer or coarser (issue #37) | weight / target, marker = target | **weight** (39, conditioned + dead band), **DROPS** (the time from the brew start to the first 0.3 g that stays in the cup for 0.5 s; *--* until then), flow in **g/s** (the slope of the cup weight over the chart's last ≥ 1 s; before: the flow meter's raw count, word 52) |
 | HOT WATER | weight (39) | weight / target | time, flow (g/s), boiler |
 | STEAM | milk temp (word 48) | 20–80 °C, marker = target | time, boiler (word 47), level |
-| DONE (8 s) — a short wand purge | final value (a brew: the shot time stays the hero, sub-line *DOSE 18.0 G · 1:2.0* — or straight to its result, §24) | as for the activity | "DONE IN x S" (a brew: weight, ≈bar, flow) |
-| **SHOT RESULT** (after a brew; persistent, §24) | the shot time, frozen (label *TIME* / *TID*, S), chip *DONE · 16:34* + ✕ (issue #37) | yield / target, marker = target | weight (the yield), ≈bar (held), brew temp — or *STEAM / WATER x S* in the third field |
+| DONE (8 s) — a short wand purge | final value (a brew: the shot time stays the hero, sub-line *DOSE 18.0 G · 1:2.0* — or straight to its result, §24) | as for the activity | "DONE IN x S" (a brew: weight, drops, flow) |
+| **SHOT RESULT** (after a brew; persistent, §24) | the shot time, frozen (label *TIME* / *TID*, S), chip *DONE · 16:34* + ✕ (issue #37) | yield / target, marker = target | weight (the yield), drops, brew temp — or *STEAM / WATER x S* in the third field |
 | **GRIND RESULT** (persistent, §24) | the dose on the grind scale (word 38), frozen (label *DOSE*) | weight / target, marker = target | time, target, grind size |
 | **WATER RESULT** (persistent, §24) | the dispensed weight, frozen (label *IN THE CUP*) | weight / target (manual: no marker) | time, target (or *MAN.*), boiler |
 | **STEAM RESULT** (persistent, §24) | the milk temp, frozen | 20–80 °C, marker = target | time, boiler, level |
 
-**Pressure labelling:** the gauge still shows the raw scale. The bar
-value is labelled `≈BAR`, and the chart `PRESSURE` (the estimate is in the field right below). The conversion is a single linear
-anchor: the pre-infusion plateau in the recording (358 raw) = config `preInfusionPressure` (4 bar),
-i.e. k = 4/358 = 0.01117 bar per raw unit. Above 20 bar no number is shown (*PULSE*). Basis and
-caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610).
+**No pressure figure (issue #22):** v6.10–v6.28 showed word 51 scaled to *≈BAR*. Word 51 is the controller's
+metered **electrical power** in 0.1 W for the whole machine, not a pressure, and it barely moves at full pump drive,
+so it says nothing about the puck. A brew now shows what the machine does measure: the cup's weight, **DROPS**
+and **FLOW** (g/s). The chart is the flow area + the weight line, with a dashed tick where pre-infusion ended.
+The power is under DIAGNOSTICS → POWER · WORD 51 ([registermap.md](registermap.md)).
 
 **Touch zones** (for testing; pixel coordinates):
 
@@ -92,7 +92,6 @@ caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610).
 | SYSTEM's handle (HOME, top edge) | 184..295 × 0..47 (112 × 48 px; not while the dock holds STOP) | tap = SYSTEM (no frame). A pull down anywhere on HOME above the icons (started at y < 332) brings SYSTEM down with the finger; let go past half way (or thrown) it opens, else it goes back up. Before: a gear at the bottom (y 448) |
 | SYSTEM's handle (SYSTEM, bottom edge) | 184..295 × 406..479 | tap = back to HOME. SYSTEM pushed up from here or from its header goes back up with the finger; pulling it down does nothing |
 | Error / offline hint (HOME, only in those two states) | 88..392 × 236..294 | tap = DIAGNOSTICS |
-| The chart / the BAR field | the chart 118..362 × 240..294 when it shows pressure; the BAR field 193..287 × 298..338 during brewing | tap = toast with the basis (*PRE-INF. 4 BAR = RAW 358 · LINEAR*) — no frames |
 | **Page header** (every page but HOME) | 160..319 × 14..79 (160 × 66 px: chevron + title) | tap = back · pull down = back: the page moves down with the finger over the screen it returns to (SYSTEM: push up instead) |
 | Swipe right (every page and editor but HOME) | anywhere, not started on −/+; ≥ 60 px, started horizontally (axis lock in the first 14 px), ≤ ~30° skew | back: the view moves right with the finger over the screen it returns to; let go short of half way, or with the drag more than ~30° off, and it comes back (an editor keeps its unsaved value). A swipe left does nothing; HOME's only drag is SYSTEM's pull down |
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
@@ -482,7 +481,7 @@ stays *OFFLINE*, and only then reads bit 8 clear as the **BEAN** phase.
 
 The DONE view after a shot used to last 8 s. Now **every activity** (grind, brew, hot water, steam) is **captured when it ends** and HOME keeps showing its result
 until you close it. The hero number and the stats follow the activity: a shot shows yield · time · dose · ratio ·
-≈BAR · brew temp; a grind and hot water show the weight and the time; steam shows the milk temperature and the time.
+drops · brew temp; a grind and hot water show the weight and the time; steam shows the milk temperature and the time.
 
 **What is shown** (HOME's own layout, frozen; the four icons with their targets and SYSTEM's handle are unchanged):
 
@@ -491,12 +490,12 @@ until you close it. The hero number and the stats follow the activity: a shot sh
 | Chip | *DONE · 16:34* / *FÆRDIG · 16:34* (local time of the end; 12 h drops A.M./P.M. if it does not fit) + a round ✕ | same, in grind's colour | same, in water's colour | same, in steam's colour |
 | Label · hero | *TIME* / *TID* · the shot's duration (S; issue #37 — the yield is the first stat) | *DOSE* / *DOSIS* · the weight on the grind scale (word 38, g) | *IN THE CUP* · the dispensed weight (g) | *MILK · TARGET 65.0°* (wand: *MILK PROBE*) · the milk temperature |
 | Sub-line | *DOSE 18.0 G · 1:2.0* / *DOSIS 18.0 G · 1:2.0* (dose, yield : dose; empty without a dose) | *DONE IN 9.5 S* | *DONE IN 9.0 S* | *DONE IN 30.2 S* (auto-stop: *· RISES ≈4° MORE* while it still rises) |
-| Chart | the shot's own pressure area + weight line, over the shot's duration | the weight + the target line | the pressure area + weight line | the milk temperature + the target line |
-| Stats | *WEIGHT · ≈BAR · BREW TEMP* (*VÆGT*) | *TIME · TARGET · SIZE* (*TID · MÅL · GRAD*) | *TIME · TARGET · BOILER* (manual run: *MAN.*) | *TIME · BOILER · LEVEL* |
+| Chart | the shot's own flow area + weight line over the shot's duration, with the pre-infusion tick | the weight + the target line | the flow area + weight line | the milk temperature + the target line |
+| Stats | *WEIGHT · DROPS · BREW TEMP* (*VÆGT · DRÅBER · BRYGTEMP*) | *TIME · TARGET · SIZE* (*TID · MÅL · GRAD*) | *TIME · TARGET · BOILER* (manual run: *MAN.*) | *TIME · BOILER · LEVEL* |
 | Ring | yield vs. the brew target (marker = target) | weight vs. the grind target | weight vs. the water target (manual: no marker) | milk vs. target |
 
-* **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). ≈BAR = the highest
-  conditioned pressure **held for 2 s** during the brew (a start spike is not a peak). BREW TEMP = the brew setpoint
+* **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). DROPS = the time from
+  the brew start to the first 0.3 g that stays in the cup for 0.5 s (*--* if none came). BREW TEMP = the brew setpoint
   (word 11). DOSE = the grind measured since the previous shot (≤ 30 min old), otherwise the grind dose setting. The
   yield follows the post-drip for 5 s as a running maximum (the weight stop is predictive, the cup keeps gaining a
   little; lifting the cup does not lower it); the steam result's milk temperature likewise for 12 s (it keeps rising
@@ -681,7 +680,7 @@ page the live line keeps its temperatures, in amber, and START is an amber bar t
 **No hold progress.** There is no ring filling around a held icon, and HOLD·STEAM does not fill — the finger
 covers them. The sub-line still says what a hold will do (*HOLD · BREW 36.0 G*); the switch to the STOP button confirms the start.
 
-The gauge is unchanged while something runs (pressure during a brew, weight / target during grind and water, milk temperature
+The gauge is unchanged while something runs (weight / target during a brew, grind and water, milk temperature
 during steam) and on the persistent result.
 
 ## 28. Cleaning cycle (v6.27, issue #25)

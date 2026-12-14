@@ -1,81 +1,39 @@
-# Pressure estimate, graph and weight conditioning (calibration note)
+# Word 51, graph and weight conditioning (calibration note)
 
-**In short:** Meraki+ shows pressure as a **linear estimate** (labelled ≈BAR), anchored at a single
-point: the pre-infusion plateau in a UART recording (raw 358) is set equal to the config value
-`preInfusionPressure` (default 4 bar). This is **not** a calibration — only a physical measurement
-(a pressure gauge on a blind basket) can provide that. The raw value is always available under
-*DIAGNOSTICS → GRAPH = RAW*. The graph and the weight are filtered in the *display* only; all control
-logic, auto-stop and all safety guards use the raw values.
+**In short:** Meraki+ shows **no pressure**. Word 51, which v6.10–v6.28 scaled to a *≈BAR* figure, is
+the controller's metered **electrical power** in 0.1 W, not a pressure ([§16](#16-word-51-is-power-not-pressure-issue-22)).
+A brew shows what the machine does measure: the cup's weight, the time to the first drops and the flow
+in g/s. The graph and the weight are filtered in the *display* only; all control logic, auto-stop and all
+safety guards use the raw values.
 
-This is the only place the pressure estimate and the display conditioning are described. Help with a real calibration is very
-welcome: measure the pressure with a gauge and open an issue with the raw values from DIAGNOSTICS.
+## 16. Word 51 is power, not pressure (issue #22)
 
-## 16. Pressure estimate (v6.10)
+**Then (v6.10–v6.28):** a linear estimate, labelled *≈BAR*: the pre-infusion plateau in a UART recording
+(raw 358) was set equal to `preInfusionPressure` (4 bar), so k = 4/358 bar per raw unit, and the
+extraction plateau (~1346) read ≈15 bar.
 
-**The request:** pressure was shown as *UNCALIBRATED*. A reasonable anchor exists, so the UI now
-shows a defensible **estimate** in bar — clearly labelled as an estimate, with the raw value always
-available.
+**Why it went:** the MCU's own debug output calls word 51 `power_p1`, read from the metering IC, in
+0.1 W ([issue #22](https://github.com/thomasgrastein/merakitech-plus/issues/22), thanks to wilkinsm89). The evidence fits:
 
-### 16.1 The anchor and the scale
+* it covers the **whole machine**: the heaters (~1600 W) and the grinder (~200 W) move it as well as the pump;
+* at full pump drive it is **nearly constant** (~116–135 W) whatever the back pressure: free-flowing hot
+  water (~1300) and a choked shot (~1346) read the same, so it says nothing about the puck;
+* the controller regulates it to targets that depend on the voltage variant, which made the estimate read
+  ~25 % high on 120 V machines ([mains-voltage.md](mains-voltage.md)).
 
-| | Value | Source |
-|---|---|---|
-| **P0** (`P_ANCHOR_RAW`) | **358 raw** (word 51) | The pre-infusion plateau in a UART recording: brew 20:54:05–06.7, duration 6.06 s (= config `preInfusionTime` 6), median 356, range 332..366. A second recording gives ~360 / 6.84 s in two independent brews |
-| **Anchor pressure** | config **`preInfusionPressure`** (default 4 bar) | `/customer/config.json` (`preInfusionPressure: 4` during the recording). Read via the settings table (`SET[S_PIPRESS]`): if the config changes, the scale changes. Outside 1..15 bar or without a config: `P_ANCHOR_BAR_DEF` = 4 |
-| **k** | anchor pressure / P0 = 4 / 358 = **0.011173 bar per raw unit** | `p_k()` |
-| **Displayed bar** | word 51 (conditioned, §14) × k | `p_bar()` |
-| **Pulse limit** (`P_EST_MAX`) | **20 bar** (= 1790 raw at anchor 4) | Above the limit no number is shown |
+No calibration can turn it into a pressure, so the figure is gone rather than recalibrated.
 
-| Plateau (recording) | Raw | ≈bar (anchor 4) |
-|---|---|---|
-| Pre-infusion | 358 | **4.0** |
-| Extraction (median) | 1346 | **15.0** |
-| Extraction (start peak / end) | 1379 / 1325 | 15.4 / 14.8 |
-| Transition overshoot | 1481 | 16.5 |
-| Hot water (v2) | ~1300 | 14.5 |
-| Deadhead / maintenance / steam | 15 716..16 670 | (176..186 linear) → **PULSE**, no number |
+**Now:**
 
-The constants can be changed at build time: `-DP_ANCHOR_RAW=… -DP_ANCHOR_BAR_DEF=… -DP_EST_MAX=…`.
-
-### 16.2 What the screen shows
-
-| Where | Text (DA / EN) |
+| Where | Shows |
 |---|---|
-| HOME, the stat field during brewing | label **≈BAR**, value e.g. **15.0**; above 20 bar **PULS** / PULSE |
-| HOME, the chart caption (brew, water, idle after a brew) | **PRESSURE** / TRYK (the estimate is the ≈BAR field) |
-| HOME, tap on the chart or the BAR field | toast (the footnote): **PRÆ-INF. 4 BAR = RÅ 358 · LINEÆR** / PRE-INF. 4 BAR = RAW 358 · LINEAR |
-| DIAGNOSTICS, block **PRESSURE · ESTIMATE** (between GRAPH and ABOUT) | *ANCHOR · PRE-INF. IN RECORDING* → **4 BAR = RAW 358 · k 0.01117** · *NOW · WORD 51 · PUMP SIDE, LINEAR* → **RAW 1346 = ≈15.0 BAR**, or in amber **RAW 16670 · MAINTENANCE PULSE** (idle) / **RAW … · PULSE, NO PRESSURE** (during an activity) · notes: *ESTIMATE · PUMP SIDE · NOT AT THE PUCK* and *> 20 BAR = PULSE · RAW: GRAPH PILL* |
-| DIAGNOSTICS → GRAPH = **RAW** | the BAR field shows word 51 as a **raw number** under the label **PRESSURE RAW** (pulses too, unclamped); the chart is the unconditioned raw series (§14.3). Gauge and ring buffer are raw |
-| SIM state JSON | `press{raw, k, anchor_bar, p0, max_bar, bar, pulse}` — `bar` is `null` and `pulse` is `true` above the limit |
+| HOME during a brew | gauge = weight / target; stats **WEIGHT · DROPS · FLOW** (*VÆGT · DRÅBER · FLOW*). DROPS = brew start → the first 0.3 g that stays in the cup for 0.5 s (raw word 39, so the display filter's lag does not delay it); *--* until then |
+| HOME chart (brew, water) | the **flow** area (the cup weight's slope over ≥ 1 s, g/s; full scale at least 3 g/s) + the weight line + a dashed tick where pre-infusion ended. Caption *FLOW* |
+| SHOT RESULT | **WEIGHT · DROPS · BREW TEMP**; the frozen chart = flow + weight with the pre-infusion tick |
+| DIAGNOSTICS → **POWER · WORD 51** | *NOW · THE WHOLE MACHINE* **134.6 W**, *RAW · 0.1 W PER STEP* **1346** |
+| State JSON (SIM) | `power_w`, `w51`, `first_drops_ms`, `pre_end_ms`; the result has `first_drops_ms`, `pre_end_ms` |
 
-Display only: control logic, writes, auto-stop, guards and thresholds never use bar (build check:
-37 control, protocol and conditioning fragments are token-identical to the build before the estimate).
-
-### 16.3 Caveats — why an estimate (≈) and not a calibration
-
-These caveats are not printed on the screen any more; the raw series is still DIAGNOSTICS → GRAPH = RAW.
-
-* **(a) Pump side, not the puck.** The linear anchor gives extraction ≈ 15 bar. That is plausible
-  for a vibration pump **without an OPV** (budget machine; 12–15 bar is common), but it is the
-  pressure on the pump side — not the pressure at the puck, which is typically lower.
-* **(b) Pulses are not physical on a linear scale.** The deadhead/maintenance pulses at idle (raw up
-  to ~16 670) and the steam level (~16 650, steam recording §5.3) would be 175–186 bar. The UI therefore
-  never shows them as numbers: above 20 bar it shows *PULSE* (HOME) and *MAINTENANCE PULSE* /
-  *PULSE, NO PRESSURE* (DIAGNOSTICS); the chart at idle shows them as ticks on the baseline.
-* **(c) A two-point affine fit does not work.** Idle ≈ 0, pre = 4 bar and ext = 9 bar (the common
-  espresso norm) cannot lie on one straight line through 0 (1346/358 = 3.76, not 2.25), and the
-  pulses fit neither (anchors A/B of the recording). Word 51 may be non-linear, or a pump drive level
-  rather than a pressure ([registermap.md](registermap.md): SPI2 ADC channel 0xA, pressure *or* drive candidate). That is
-  why the number is an **estimate** and not a certified calibration.
-* **(d) The config anchor is an assumption.** Having the scale follow `preInfusionPressure` assumes
-  that the plateau *is* regulated to that pressure. P0 = 358 was measured at 4 bar. If the config is
-  set to 3, the UI uses k = 3/358, but it has not been measured whether the plateau then still sits
-  at 358 (or moves). Only 4 bar has been recorded.
-* **Physical verification** (a pressure gauge on a blind basket, or the sensor ID of the transducer)
-  is still the only path to a real calibration. The raw value is always
-  available: DIAGNOSTICS → GRAPH = RAW and the "now" line in PRESSURE · ESTIMATE.
-
----
+The chart conditioning below (§14) still runs on word 51 in the ring buffer, but nothing on HOME draws it.
 
 ## 14. Display conditioning and stable weight (v6.9)
 
