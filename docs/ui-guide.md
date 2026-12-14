@@ -107,6 +107,7 @@ caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610).
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
 | Swipe down (detail + system view) | anywhere, not started on −/+ | ≥ 70 px vertical, ≤ ~30° skew = CANCEL / BACK |
 | − / + | circles r=42 around (84,184) / (396,184) | tap = one step; hold = repeat (170 → 90 → 45 ms, ×5 steps after ~28 repeats) |
+| Two-value choice (OFF/ON, WEIGHT/TIME, AUTO/MANUAL, °F/°C, 12/24 H, ENGLISH/DANSK, BOOT UI) | two pills 62..233 and 246..417 × 150..217, instead of −/+ and the hero | tap = pick that value (the picked pill is filled); tapping the picked one again changes nothing. SAVE / CANCEL as in any editor |
 | CANCEL / SAVE | 100..236 / 244..380 × 284..348 | tap |
 | BACK (locked row / sensor) | 170..310 × 284..348 | tap; −/+ do not exist |
 

@@ -5585,6 +5585,15 @@ static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PIL
     return i==0?R(CX-STOP_GAP/2-STOP_PILL2_W,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(CX+STOP_GAP/2,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
 static int stop_font(int n){ return n>1?F_XS:F_S; }
 static int diag_hint(int ph){ return ph==PH_ERROR||ph==PH_OFFLINE; }      /* HOME's hint line points to DIAGNOSTICS -> it is a tap target */
+/* A choice between exactly two values (OFF/ON, WEIGHT/TIME, °F/°C, ENGLISH/DANSK, BOOT UI's ORIGINAL/MERAKI+) is two
+ * pills side by side instead of −/+: the left one is the lower value (−), the right one the higher (+). Both are centred on
+ * the old −/+ circles' row (y 184), so a tap at (84,184) / (396,184) still picks the same value. */
+#define PAIR_Y 150
+#define PAIR_H 68
+static Rect pair_rect(int k){ return k?R(246,PAIR_Y,172,PAIR_H):R(62,PAIR_Y,172,PAIR_H); }
+static int pair_detail(void){ if(view!=V_DETAIL||sel<0) return 0; const Setting*s=&SET[sel]; return s->kind==K_ENUM&&s->hi-s->lo==1&&!(s->flags&SF_LOCK); }
+static int pair_boot(void){ return view==V_SYS&&xsel==X_BOOTUI&&!sys_locked(); }
+static int pair_hit(int x,int y){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return k?T_PLUS:T_MINUS; } return T_NONE; }
 static int hit_test(int x,int y,ms_t now){
     if(view==V_SPLASH||view==V_BYE||view==V_OFF||ui_moving()) return T_NONE;
     if((view==V_SYS||view==V_DETAIL)&&in_r(x,y,BACK_X0,BACK_Y0,BACK_W,BACK_H)) return T_BACK;   /* close chevron at the top */
@@ -5594,6 +5603,7 @@ static int hit_test(int x,int y,ms_t now){
         if(xsel==X_CLEAN){ int one=sys_one(); Rect r=stop_hit(one?1:2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_CANCEL;   /* the action dock, as on HOME */
             if(!one){ r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_SAVE; } return T_NONE; }
         if(sys_one()){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }
+        if(pair_boot()){ int t=pair_hit(x,y); if(t) return t; }
         if(xsel==X_BOOTUI){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
         if(sw_ota_pill()&&in_r(x,y,60,244,360,38)) return T_OTAI;                    /* SWITCH: "UPDATING STOCK? TAP HERE FIRST" */
         if(xsel==X_DATE){ for(int k=0;k<3;k++) if(in_r(x,y,WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208)) return T_WH0+k; if(in_r(x,y,CX-132,346,130,54)) return T_ALT; if(in_r(x,y,CX+2,346,130,54)) return T_SAVE; return T_NONE; }
@@ -5605,6 +5615,7 @@ static int hit_test(int x,int y,ms_t now){
     }
     if(view==V_DETAIL){
         if(SET[sel].flags&SF_LOCK){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }   /* locked/sensor: BACK only */
+        if(pair_detail()){ int t=pair_hit(x,y); if(t) return t; }
         if(in_c(x,y,84,184,42)) return T_MINUS;
         if(in_c(x,y,396,184,42)) return T_PLUS;
         if(in_r(x,y,100,284,136,64)) return T_CANCEL;
@@ -7145,6 +7156,14 @@ static void draw_pill_btn(Rect r,const char*txt,int font,uint32_t bg_t,uint32_t 
     if(press) rrect(r.x0,r.y0,w,h,h/2.f,rgb(255,255,255),36);
     text_c((r.x0+r.x1)/2,r.y0+(h-(int)FS[font].cap)/2,txt,font,fg,255);
 }
+static void draw_pair(const char*l0,const char*l1,int cur,int en){   /* cur: 0 / 1 = the picked pill, -1 = neither (a value out of spec) */
+    for(int k=0;k<2;k++){
+        Rect r=pair_rect(k); const char*l=k?l1:l0; int pr=en&&pressed(k?T_PLUS:T_MINUS), w=r.x1-r.x0-24;
+        int f=F_M; while(f>F_XS&&text_wf(l,f)>w) f=(f==F_M)?F_S:F_XS;
+        if(cur==k) draw_pill_btn(r,l,f,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
+        else draw_pill_btn(r,l,f,C_SURF2,C_SURF,en?C_TXT2:C_DIS,pr);
+    }
+}
 static Rect toast_rect(ms_t now){ Rect z={0,0,0,0}; if(!toast.dur||now-toast.t0>=toast.dur) return z; return R(56,90,368,50); }
 static void overlays_damage(ms_t now){   /* the toast (no touch ripple: what is pressed shows it itself, and a drag moves what it holds) */
     Rect c0=toast_rect(now);
@@ -7782,7 +7801,11 @@ static void draw_detail(ms_t now){
     (void)now; draw_backch(); const Setting*s=&SET[sel]; char b[40],l[112];
     int lock=(s->flags&SF_LOCK)!=0; set_fmt(sel,edit_val,b,sizeof b); const char*u=set_unit(sel);
     int eoor=!lock&&!set_valid(s,edit_val);
-    if(W_begin(W_DHERO,R(122,128,236,90),hi(hs(hs(H0,b),u),eoor))){
+    if(pair_detail()){                                   /* two values: two pills, no hero, no −/+ */
+        char l0[40],l1[40]; set_fmt(sel,s->lo,l0,sizeof l0); set_fmt(sel,s->hi,l1,sizeof l1);
+        int cur=edit_val==s->lo?0:(edit_val==s->hi?1:-1), en=!sav.active;
+        if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(hi(hs(hs(H0,l0),l1),cur),en),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang))){ draw_pair(l0,l1,cur,en); W_end(); }
+    } else if(W_begin(W_DHERO,R(122,128,236,90),hi(hs(hs(H0,b),u),eoor))){
         float uw=(*u&&s->kind==K_NUM)?text_wf(u,F_M)+10:0;
         int f=(s->kind==K_NUM)?F_XXL:F_XL;                       /* largest font that fits in the field */
         while(f>F_M&&text_wf(b,f)+uw>228) f=(f==F_XXL)?F_XL:(f==F_XL?F_L:F_M);
@@ -7794,7 +7817,7 @@ static void draw_detail(ms_t now){
     int chg=edit_val!=edit_orig;
     { uint32_t stc=detail_status(l,sizeof l);
       if(W_begin(W_DCHG,R(100,224,280,22),hi(hs(H0,l),(int)stc))){ if(l[0]) text_c(CX,228,l,F_XS,stc,255); W_end(); } }
-    for(int k=0;k<2;k++){
+    for(int k=0;k<2&&!pair_detail();k++){
         int cx=k?396:84, t=k?T_PLUS:T_MINUS; int en=!lock&&!sav.active&&(eoor||(k?edit_val<s->hi:edit_val>s->lo)); int pr=pressed(t);
         if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
             if(!lock){
@@ -8121,11 +8144,13 @@ static void draw_sys(ms_t now){
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
         uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT);   /* REMOTE ACCESS open / in use: amber */
-        if(W_begin(W_DHERO,xsel==X_BOOTUI?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
+        if(pair_boot()){                                  /* BOOT UI: ORIGINAL | MERAKI+ as two pills */
+            if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(H0,x_edit),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang+4))){ draw_pair(TR(TX_BN_ORIGINAL),TR(TX_BN_OURS),x_edit?1:0,1); W_end(); }
+        } else if(W_begin(W_DHERO,xsel==X_BOOTUI?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
             text_c(CX,173-(int)FS[f].cap/2,t.hero,f,hc,255);
             W_end();
         }
-        for(int k=0;k<2&&xsel==X_BOOTUI;k++){
+        for(int k=0;k<2&&xsel==X_BOOTUI&&!pair_boot();k++){
             int cx=k?396:84, tt=k?T_PLUS:T_MINUS; int en=!lock&&(k?!x_edit:x_edit); int pr=pressed(tt);
             if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
                 if(!lock){
@@ -9613,7 +9638,8 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             else if(view==V_SYS&&xsel==X_UPDI){ LT_R("next_start",CX-4-UPD_BTN_W,284,UPD_BTN_W,64); LT_R("install_now",CX+4,284,UPD_BTN_W,64); }
             else if(view==V_SYS&&xsel==X_DATE){ static const char*const WN[3]={"wheel_day","wheel_month","wheel_year"}; for(int k=0;k<3;k++) LT_R(WN[k],WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208); LT_R("only_now",CX-132,346,130,54); LT_R("save_to_tag",CX+2,346,130,54); }
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
-            else { if(view==V_DETAIL||xsel==X_BOOTUI){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
+            else { if(pair_detail()||pair_boot()){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); LT_R(k?"plus":"minus",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }   /* a two-value choice: the pills keep the −/+ names */
+                   else if(view==V_DETAIL||xsel==X_BOOTUI){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
             if(view==V_SYS) LT_R("close",BACK_X0,BACK_Y0,BACK_W,BACK_H);
             if(view==V_SYS&&sw_ota_pill()) LT_R("updating_stock",60,244,360,38);
             if(view==V_SYS&&xsel==X_UPD) LT_R("changelog",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
@@ -13902,6 +13928,8 @@ static int selftest(const char*cfgsrc){
                  keep&&k.l1==TR(TX_BH_LOSE)&&k.c_l1==C_WARN&&k.l2==TR(TX_BH_FIRST)); }
       st_check("SWITCH's way-back hint names the switcher's default gesture (boot/switcher.c: ONE center hold, 5 s), not the old 3x corner",
                strstr(STR[LANG_EN][TX_Y_BACK_GESTURE1],"CENTER")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE1],"MIDTEN")&&strstr(STR[LANG_EN][TX_Y_BACK_GESTURE2],"5 S")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE2],"5 S"));
+      st_check("BOOT UI is two pills, ORIGINAL | MERAKI+: a tap anywhere on a pill picks it (not only on the old −/+ circles), a second tap on the picked one changes nothing",
+               pair_boot()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE&&x_edit==0&&(ui_touch(TE_DOWN,150,184,tn),ui_touch(TE_UP,150,184,tn),x_edit==0));
       st_check("− selects ORIGINAL; nothing is written before SAVE",x_edit==0&&x_orig==1&&access(fl,F_OK)==0);
       activate(T_SAVE,tn); tr.type=0;
       st_check("SAVE removes the flag, closes the view and confirms",access(fl,F_OK)!=0&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_ORIG)));
@@ -13961,6 +13989,11 @@ static int selftest(const char*cfgsrc){
       LAY(text_wf(TR(TX_Y_EXIT_L1),F_S),2*ring_half(138,14)-12,"exit line 1",TR(TX_Y_EXIT_L1)); LAY(text_wf(TR(TX_Y_EXIT_L2),F_S),2*ring_half(162,17)-12,"exit line 2",TR(TX_Y_EXIT_L2));
       LAY(text_wf(TR(TX_Y_EXIT_CMD),F_M)+40,2*ring_half(188,38)-12,"command field",TR(TX_Y_EXIT_CMD));
       st_check(stl("the system views (BOOT UI / SWITCH / exit reminder / UPDATING STOCK?): title, hero, status, note, footers and buttons fit in all states"),ok);
+      { int ok=1, n2=0; char a2[40];                                                     /* a two-value choice is two pills (pair_rect: 172 px wide) */
+        for(int i=0;i<NSET;i++){ Setting*q=&SET[i]; if(q->kind!=K_ENUM||q->hi-q->lo!=1) continue; n2++;
+            for(int k=0;k<2;k++){ set_fmt(i,k?q->hi:q->lo,a2,sizeof a2); LAY(text_wf(a2,F_S),172-24,"two-value pill",a2); } }
+        for(int k=0;k<2;k++) LAY(text_wf(TR(k?TX_BN_OURS:TX_BN_ORIGINAL),F_S),172-24,"BOOT UI pill",TR(k?TX_BN_OURS:TX_BN_ORIGINAL));
+        st_check(stl("every two-value choice (OFF/ON, WEIGHT/TIME, °F/°C, 12/24 H, ENGLISH/DANSK, BOOT UI) fits its pill in the S font"),ok&&n2>=10); }
       ok=1; view=V_MAIN;
       for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int a=0;a<2;a++) for(int x=0;x<=X_SWITCH;x++){
           const char*label,*sub,*val; int lk; bs.lock=lock; bs.flag=f; bs.a_bin=a; bs.n_stock=0; xrow_text(x,&label,&sub,&val,&lk);
@@ -14127,6 +14160,12 @@ static int selftest(const char*cfgsrc){
       const char*t_en=TR(TX_B_CANCEL); static_dirty=0;
       ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
       st_check("+ : LIVE — the whole UI switches to Danish immediately (lookup per render, static layer redrawn); nothing is written yet",edit_val==LANG_DA&&ui_lang==LANG_DA&&static_dirty==1&&TR(TX_B_CANCEL)!=t_en&&!strcmp(TR(TX_B_CANCEL),"ANNULLER")&&SET[S_UILANG].val==LANG_EN&&access(lp,F_OK)!=0);
+      { int pd=pair_detail()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE;
+        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn); int same=edit_val==LANG_DA;            /* the picked pill again: no wrap */
+        ui_touch(TE_DOWN,150,184,tn); ui_touch(TE_UP,150,184,tn); int left=edit_val==LANG_EN&&ui_lang==LANG_EN;
+        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn);
+        st_check("  a two-value editor is two pills (ENGLISH | DANSK): a tap anywhere on a pill picks it, the picked one again changes nothing; no −/+, no gauge",
+                 pd&&same&&left&&edit_val==LANG_DA&&!garc.vis); }
       ui_frame(tn+40); tr.type=0;
       { char l[112], sm[40]; detail_text(S_UILANG,l,sizeof l); sec_summary(SEC_DISPLAY,sm,sizeof sm); st_check("  the detail shows 'ENGLISH / DANSK' (endonyms); the DISPLAY header's summary is the live language's own name",!strcmp(l,"ENGLISH / DANSK")&&!strcmp(sm,"DANSK")); }
       activate(T_CANCEL,tn); tr.type=0;

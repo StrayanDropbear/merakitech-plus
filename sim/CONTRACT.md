@@ -224,7 +224,9 @@ Exit codes as in §6. `SIGTERM` gives exit 0 (a clean shutdown, like the device)
 * **`page`** takes `tab` (0–2) for `settings`, `param` for `detail` and `x` (0 = BOOT UI, 1 = SWITCH) for `sys`.
 * **`shown.x`** in a system view: `bootui`, `switch`, `exit`, `updates`, `install`, `tag`, `date`, `clean`, `remote` (was
   reported as `clean`), `ota` (*UPDATING STOCK?*, issue #43). `switch` and `ota` also carry `title/hero/status/note/ok`.
-  **Layout:** SWITCH adds `updating_stock` (the amber pill) while BOOT UI = ORIGINAL; a tap opens `ota`, whose `save`
+  **Layout:** a two-value choice (OFF/ON, WEIGHT/TIME, °F/°C, ENGLISH/DANSK, BOOT UI, …) is two pills; their targets keep
+  the names `minus` (the left, lower value) and `plus` (the right) but are rectangles (62..233 / 246..417 × 150..217).
+  SWITCH adds `updating_stock` (the amber pill) while BOOT UI = ORIGINAL; a tap opens `ota`, whose `save`
   opens `bootui` with MERAKI+ picked; `cancel` / `save` there and `cancel` on `ota` return to `switch`.
 * **`save`** also accepts `ui_language` (0 = en, 1 = da; merakiplus's own language file) and the config key as `param`.
 
