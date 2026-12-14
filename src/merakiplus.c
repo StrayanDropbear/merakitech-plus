@@ -1561,7 +1561,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_BH_KEEP, KF1, "STOCK OTA KEEPS " PRODUCT, "STOCK-OTA BEHOLDER " PRODUCT) \
  X(TX_BH_LOSE, KF1, "STOCK OTA REPLACES " PRODUCT, "STOCK-OTA FJERNER " PRODUCT) \
  X(TX_BH_FIRST, KF2, "PICK " PRODUCT " BEFORE AN OTA", "VÆLG " PRODUCT " FØR STOCK-OTA") \
- X(TX_BH3, KF2, "CHOICE — SEE BOOT" LC ".md" UC " §7", "VALG — SE BOOT" LC ".md" UC " §7") \
+ X(TX_BH_ORIG_UPD, KF2, "OTA UPDATES THE ORIGINAL UI", "OTA OPDATERER ORIGINAL-UI") \
  X(TX_SW_LOCK, KXSUB, "LOCKED · STOCK BINARY MISSING", "LÅST · STOCK-BINÆR MANGLER") \
  X(TX_SW_LOCK_L, KNOTE, LC SLOT_A_EXE UC " IS MISSING", LC SLOT_A_EXE UC " MANGLER") \
  X(TX_D_MEASURED, K0, "MEASURED VALUE · NOT A SETTING", "MÅLT VÆRDI · INGEN INDSTILLING") \
@@ -1587,8 +1587,8 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_Y_BACK_RUNSH, KF2, "BACK HERE: RUN.SH", "TILBAGE HERTIL: RUN.SH") \
  X(TX_Y_FRESH, KNOTE, "FRESH START · READS CURRENT CONFIG", "FRISK START · LÆSER AKTUEL CONFIG") \
  X(TX_Y_UPD_FIRST, KNOTE, "STOCK OTA? SET BOOT UI TO " PRODUCT " FIRST", "STOCK-OTA? SÆT BOOT-UI TIL " PRODUCT " FØRST") \
- X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: 3 LONG PRESSES", "TILBAGE HERTIL: 3 LANGE TRYK") \
- X(TX_Y_BACK_GESTURE2, KF2, "TOP LEFT CORNER (1.5 S)", "ØVERST TIL VENSTRE (1.5 S)") \
+ X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: HOLD THE CENTER", "TILBAGE HERTIL: HOLD MIDTEN") \
+ X(TX_Y_BACK_GESTURE2, KF2, "ONE FINGER · 5 S", "EN FINGER · 5 S") \
  X(TX_Y_NOSWITCHER, KF1, "SWITCHER DAEMON NOT RUNNING", "SWITCHER-DAEMON KØRER IKKE") \
  X(TX_Y_BACK_RESTART, KF2, "BACK HERE: RESTART", "TILBAGE HERTIL: GENSTART") \
  X(TX_Y_BACK_TELNET, KF2, "BACK HERE: TELNET ONLY", "TILBAGE HERTIL: KUN TELNET") \
@@ -7829,7 +7829,7 @@ static void sys_text(SysT*t){
         else if(chg){ snprintf(st,sizeof st,TR(TX_Y_CHANGED),TR(x_orig?TX_BN_OURS:TX_BN_ORIGINAL)); t->status=st; t->c_status=C_ACC; }
         t->note=lock?boot_lock_text(bs.lock,1):TR(TX_BH1); if(lock) t->c_note=C_WARN;
         if(lock){ t->l1=TR(bs.flag?TX_Y_FLAG_YES:TX_Y_FLAG_NO); t->l2=TR(TX_Y_FLAG_HANDSOFF); }
-        else if(x_edit){ t->l1=TR(TX_BH_KEEP); t->l2=TR(TX_BH3); }      /* the flag decides where a stock update goes (boot.md §7, issue #43) */
+        else if(x_edit){ t->l1=TR(TX_BH_KEEP); t->l2=TR(TX_BH_ORIG_UPD); }      /* the flag decides where a stock update goes (boot.md §7, issue #43) */
         else { t->l1=TR(TX_BH_LOSE); t->c_l1=C_WARN; t->l2=TR(TX_BH_FIRST); }
     } else if(xsel==X_SWITCH){
         int cont=switch_mode()==SWM_CONT;
@@ -13874,10 +13874,12 @@ static int selftest(const char*cfgsrc){
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
-      { SysT k; sys_text(&k); int keep=k.l1==TR(TX_BH_KEEP);
+      { SysT k; sys_text(&k); int keep=k.l1==TR(TX_BH_KEEP)&&k.l2==TR(TX_BH_ORIG_UPD);
         ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn); sys_text(&k);
-        st_check("issue #43: BOOT UI footer says where a stock update goes — MERAKIPLUS: STOCK OTA KEEPS MERAKI+; ORIGINAL: STOCK OTA REPLACES MERAKI+ (amber) + pick Meraki+ first",
+        st_check("issue #43: BOOT UI footer says where a stock update goes — MERAKIPLUS: STOCK OTA KEEPS MERAKI+ + OTA UPDATES THE ORIGINAL UI; ORIGINAL: STOCK OTA REPLACES MERAKI+ (amber) + pick Meraki+ first",
                  keep&&k.l1==TR(TX_BH_LOSE)&&k.c_l1==C_WARN&&k.l2==TR(TX_BH_FIRST)); }
+      st_check("SWITCH's way-back hint names the switcher's default gesture (boot/switcher.c: ONE center hold, 5 s), not the old 3x corner",
+               strstr(STR[LANG_EN][TX_Y_BACK_GESTURE1],"CENTER")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE1],"MIDTEN")&&strstr(STR[LANG_EN][TX_Y_BACK_GESTURE2],"5 S")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE2],"5 S"));
       st_check("− selects ORIGINAL; nothing is written before SAVE",x_edit==0&&x_orig==1&&access(fl,F_OK)==0);
       activate(T_SAVE,tn); tr.type=0;
       st_check("SAVE removes the flag, closes the view and confirms",access(fl,F_OK)!=0&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_ORIG)));

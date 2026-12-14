@@ -7,19 +7,24 @@ All notable changes to Meraki+. All dates are 2026.
 ### On the machine
 - Warning before a stock update
 - BOOT UI says where updates go
+- SWITCH shows the right gesture back
 
 ### Stock updates
 A stock update goes where the boot flag points, not into the running slot. Without the flag it lands in slot B and
 replaces Meraki+ ([#43](https://github.com/thomasgrastein/merakitech-plus/issues/43)). Display and installer text only:
 no new frame, no new device write.
 #### Changed
-- **BOOT UI** says where a stock update goes: *STOCK OTA KEEPS MERAKI+* for MERAKI+, and for ORIGINAL in amber
+- **BOOT UI** says where a stock update goes: *STOCK OTA KEEPS MERAKI+* · *OTA UPDATES THE ORIGINAL UI* for MERAKI+, and for ORIGINAL in amber
   *STOCK OTA REPLACES MERAKI+* · *PICK MERAKI+ BEFORE AN OTA* (before: *OTA MAY OVERWRITE THIS*).
 - **SWITCH TO ORIGINAL NOW** without the boot flag shows in amber *STOCK OTA? SET BOOT UI TO MERAKI+ FIRST* instead of
   *FRESH START · READS CURRENT CONFIG*.
 - **Installer:** `status` has a *stock updates* line (slot A and Meraki+ kept, or WOULD REPLACE Meraki+ and how to avoid
   it). When the stock UI runs from slot B, `status` explains that layout instead of the plain "install again" advice, and
   `install` warns that it replaces that stock UI (backup kept). An install without `--persist` ends with the reminder.
+#### Fixed
+- **SWITCH TO ORIGINAL NOW** named the old gesture back to Meraki+ (*3 LONG PRESSES · TOP LEFT CORNER*). It now
+  says *BACK HERE: HOLD THE CENTER* · *ONE FINGER · 5 S*, the switcher's default since v6.12. The BOOT UI footer no
+  longer points to *BOOT.md §7*.
 #### Documentation
 - [docs/compatibility.md](docs/compatibility.md#stock-updates): *Stock updates*, with the way back when an update already
   went into slot B; README *Security and OTA*.
