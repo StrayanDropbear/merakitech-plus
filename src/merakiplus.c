@@ -6019,6 +6019,8 @@ static struct { int st, n, of, sent, repl, why, had, tgt; ms_t t0; char id[12], 
 #define PC_BTN_Y 284
 #define PC_MORE_Y 342             /* the MORE pill: 42 high */
 #define PC_FOOT_Y 396
+#define PC_TAG_R  R(CX-160,PC_TAG_Y-4,320,16)                                   /* rows 48..63: the F_XS glyphs end at 63 */
+#define PC_NAME_R R(64,PC_NAME_Y-6,352,PC_ROAST_Y+22-(PC_NAME_Y-6))             /* from 64 (its pressed fill's top): it must not repaint the tag line's last rows */
 #define PM_X0 72
 #define PM_W 336
 #define PM_Y0 162
@@ -8722,10 +8724,10 @@ static void draw_pcard(ms_t now){
     Bean*b=pe_b(); if(!b) return; const NfcCard*c=&b->c; int i=pe_i(); (void)now;
     draw_pback();
     char tl[120]; uint32_t tc=pe_tagline(b,tl,sizeof tl-4); fit_text(tl,F_XS,300);
-    if(W_begin(W_PC_TAG,R(CX-160,PC_TAG_Y-4,320,20),hi(hs(H0,tl),(int)tc))){ text_c(CX,PC_TAG_Y,tl,F_XS,tc,255); W_end(); }
+    if(W_begin(W_PC_TAG,PC_TAG_R,hi(hs(H0,tl),(int)tc))){ text_c(CX,PC_TAG_Y,tl,F_XS,tc,255); W_end(); }
     char nm[NFC_TXT*2+8], ro[NFC_TXT*2+8]; tag_fold(c->t[CT_N1],nm,sizeof nm-4); tag_fold(c->t[CT_N2],ro,sizeof ro-4);
     int pn_=pressed(T_PNAME), pr_=pressed(T_PROAST);
-    if(W_begin(W_PC_NAME,R(64,PC_NAME_Y-8,352,PC_ROAST_Y+22-(PC_NAME_Y-8)),hi(hi(hs(hs(H0,nm),ro),pn_*2+pr_),ui_lang))){
+    if(W_begin(W_PC_NAME,PC_NAME_R,hi(hi(hs(hs(H0,nm),ro),pn_*2+pr_),ui_lang))){
         if(pn_) rrect(70,PC_NAME_Y-6,340,36,14,C_SURF3,230);
         if(pr_) rrect(90,PC_ROAST_Y-6,300,26,12,C_SURF3,230);
         int nf=text_w(nm,F_M)<=320?F_M:F_S; fit_text(nm,nf,320); if(!nm[0]) snprintf(nm,sizeof nm,"?");
@@ -14978,6 +14980,9 @@ static int st_pe_line(const char*uid,const char*id,char f){ int ti, li=lib_tag_f
 static void st_pe(const char*dir){
     printf("== selftest: PRESETS — the editor (tag payload, writable check, keyboard, pick lists, numbers, NEW / COPY / UPDATE, the write view) ==\n");
     char kpp[256], kcp[sizeof cfg_path], cfgc[400], ln[1400], cmds[8192], w[200]; int ok;
+    { Rect t=PC_TAG_R, n=PC_NAME_R;
+      st_check("preset card: the tag line's area holds its F_XS glyphs (to PC_TAG_Y + cap) and the name's area starts below it — a redraw of the name never cuts the tag line's last row",
+               t.y1>=PC_TAG_Y+(int)FS[F_XS].cap&&n.y0>=t.y1); }
     snprintf(kpp,sizeof kpp,"%s",pre_path); snprintf(pre_path,sizeof pre_path,"%s/pe_presets",dir); unlink(pre_path);
     snprintf(kcp,sizeof kcp,"%s",cfg_path); snprintf(cfgc,sizeof cfgc,"%s/pe_config.json",dir); copy_file(kcp,cfgc); snprintf(cfg_path,sizeof cfg_path,"%s",cfgc);
     unlink(lib_path); memset(&lib,0,sizeof lib); settings_load(); st_home(); wq.sim_ack=1;
