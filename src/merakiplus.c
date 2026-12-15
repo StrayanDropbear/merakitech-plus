@@ -6057,6 +6057,7 @@ static int pcard_hit(int x,int y){
     if(in_r(x,y,140,PC_MORE_Y-4,200,50)) return T_PMORE;
     return T_NONE;
 }
+#define WV_D 50   /* the write view (all but the replace question) sits this much lower than a standard sheet: room for the machine */
 static int kb_hit(int x,int y); static int wv_btns(const char**l,const char**r,int*rt); static int wv_by(void); static int wv_bw(void); static int wv_retry(void);
 static int hit_test(int x,int y,ms_t now){
     if(view==V_SPLASH||view==V_BYE||view==V_OFF||ui_moving()) return T_NONE;
@@ -6069,7 +6070,7 @@ static int hit_test(int x,int y,ms_t now){
         if(xsel==X_KBD) return kb_hit(x,y);
         if(xsel==X_PMORE){ for(int k=0;k<3;k++) if(in_r(x,y,PM_X0,PM_Y0+k*PM_P,PM_W,PM_H)) return T_PM0+k; return T_NONE; }
         if(xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
-            if(nb==1){ if(wv.st==WV_WRITING&&wv.n>0) return T_NONE; if(in_r(x,y,170,284,140,64)) return rt; } else { int by=wv_by(), bw=wv_bw(); if(in_r(x,y,CX-4-bw,by-8,bw,64)) return T_ALT; if(in_r(x,y,CX+4,by-8,bw,64)) return T_SAVE; } return T_NONE; }
+            if(nb==1){ if(wv.st==WV_WRITING&&wv.n>0) return T_NONE; if(in_r(x,y,170,284+WV_D,140,64)) return rt; } else { int by=wv_by(), bw=wv_bw(); if(in_r(x,y,CX-4-bw,by-8,bw,64)) return T_ALT; if(in_r(x,y,CX+4,by-8,bw,64)) return T_SAVE; } return T_NONE; }
         if(sys_one()){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }
         if(pair_boot()){ int t=pair_hit(x,y); if(t) return t; }
         if(xsel==X_PNUM){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
@@ -8854,33 +8855,169 @@ static void nfc_mark(float cx,float cy,int ph){
  * steam column (right), the brew column in the middle with the display at its front end; the mark is on the brew column, behind
  * the display. tag: 0 = none, 1 = a tag glides in and lands on the mark (ph 0..39, one landing per 1.6 s), 2 = a tag resting on it.
  * About 160 x 96 around (cx, cy); the mark is at (cx, cy-20). */
-#define NM_MY (-20)
-static void nfc_machine(float cx,float cy,float s,int ph,int tag){   /* s: the scale (1 = 160 px wide) */
-    uint32_t ol=C_TXT3;
-#define NMR(x,y,w,h,r,c) rrect((int)(cx+(x)*s),(int)(cy+(y)*s),(int)((w)*s),(int)((h)*s),(int)((r)*s),c,255)
-    NMR(-80,-47,160,20,10,ol); NMR(-78,-45,156,16,8,C_SURF);                                                  /* the bean hopper (back) */
-    for(int k=-1;k<=1;k+=2){ disc(cx+k*52*s,cy-10*s,19*s,ol,255); disc(cx+k*52*s,cy-10*s,17*s,C_SURF2,255); } /* grinder · steam column */
-    disc(cx+52*s,cy-10*s,6*s,C_SURF3,255);                                                                   /* the steam wand's pivot */
-    NMR(-17,-42,34,76,17,ol); NMR(-15,-40,30,72,15,C_SURF2);                                                  /* the brew column */
-    disc(cx,cy+31*s,18*s,ol,255); disc(cx,cy+31*s,16*s,rgb(8,10,14),255); ring(cx,cy+31*s,11*s,12.2f*s,C_SURF3,255);   /* the display, at the front */
-#undef NMR
-    float mx=cx, my=cy+NM_MY*s;
-    disc(mx,my,1.9f*s,C_TXT,255);                                                                            /* the mark: a bean in rings, the outer one open at the bottom */
-    for(int k=0;k<3;k++){ float r=(4.5f+k*3.5f)*s; uint32_t c=C_TXT2;
-        if(ph>=0&&tag!=2){ float d=fabsf(ph/10.f-k); if(d>2) d=4-d; c=mix(C_TXT2,C_ACC,(int)(255*clampf(1-d,0,1))); }
-        if(k<2) ring(mx,my,r-0.7f,r+0.7f,c,255); else arc_aa(mx,my,r,0.7f,125,415,c,255); }
+/* an AA ellipse: hw<0 fills it, else a stroke 2*hw wide on its edge, only where the angle (0 = right, 90 = down; of the
+ * circle the ellipse is squashed from) is in t0..t1 (degrees, t1 may pass 360) */
+static void ell(float cx,float cy,float rx,float ry,float hw,float t0,float t1,uint32_t c,int a){
+    if(rx<0.5f||ry<0.5f) return;
+    float e=(hw<0?0:hw)+1.5f; int y0=(int)floorf(cy-ry-e), y1=(int)ceilf(cy+ry+e), xa=(int)floorf(cx-rx-e), xb=(int)ceilf(cx+rx+e);
+    int full=t1-t0>=360;
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1) continue; float dy=y+0.5f-cy;
+        for(int x=xa;x<xb;x++){ float dx=x+0.5f-cx, nx=dx/rx, ny=dy/ry, d=sqrtf(nx*nx+ny*ny);
+            float g=d>1e-4f?sqrtf((nx/rx)*(nx/rx)+(ny/ry)*(ny/ry))/d:1/fminf(rx,ry), sd=(d-1)/g, cov;
+            if(hw<0) cov=0.5f-sd; else { cov=hw+0.5f-fabsf(sd);
+                if(!full&&cov>0){ float t=atan2f(ny,nx)*57.29578f; if(t<0) t+=360; if(!((t>=t0&&t<=t1)||(t+360>=t0&&t+360<=t1))) continue; } }
+            if(cov<=0) continue; if(cov>1) cov=1; pset(x,y,c,(int)(a*cov)); } }
+}
+/* fade what is drawn in rows y0..y1 back to the plain background (the drawing's cut-off foot) */
+static void fade_rows(int x0,int x1,int y0,int y1){
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1||y<0||y>=H) continue; int a=255*(y-y0+1)/(y1-y0+1);
+        int xa=x0<cx0[y]?cx0[y]:x0, xb=x1>cx1[y]+1?cx1[y]+1:x1; if(xa<clipr.x0) xa=clipr.x0; if(xb>clipr.x1) xb=clipr.x1;
+        for(int x=xa;x<xb;x++) cv[y*W+x]=mix(cv[y*W+x],bgbase[y*W+x],a); }
+    for(int y=y1;y<y1+40&&y<H;y++){ if(y<clipr.y0||y>=clipr.y1) continue; int xa=x0<cx0[y]?cx0[y]:x0, xb=x1>cx1[y]+1?cx1[y]+1:x1; if(xa<clipr.x0) xa=clipr.x0; if(xb>clipr.x1) xb=clipr.x1;
+        for(int x=xa;x<xb;x++) cv[y*W+x]=bgbase[y*W+x]; }
+}
+/* fade what is drawn in columns from x0 (as drawn) to x1 (gone; either side of x0) back to the plain background, rows y0..y1 */
+static void fade_cols(int x0,int x1,int y0,int y1){
+    int d=x1>x0?1:-1, n=abs(x1-x0); if(n<1) return;
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1||y<0||y>=H) continue;
+        for(int i=0;i<=n+40;i++){ int x=x0+d*i; if(x<clipr.x0||x>=clipr.x1||x<cx0[y]||x>cx1[y]) continue; int al=i>=n?255:255*i/n; cv[y*W+x]=mix(cv[y*W+x],bgbase[y*W+x],al); } }
+}
+/* The machine as the manual draws it (front, from a little above; line art), close in on the brew column: the water
+ * tank behind, the bean hopper (left) and the steam boiler with its wand (right) fading out at the sides, the brew
+ * column in the middle (its top a lighter surface, round at the back; the display tilted up on its front), cut off under
+ * the display. The NFC mark is on that top, behind the display, in amber, as the manual highlights a part. Units: x 0 =
+ * the middle, the column 144 wide; y 0 = the cut, up is negative (the tank's top is at -223). k = px per unit, bot = the
+ * y of the cut, half = how far out (px) the side columns fade to nothing. tag 0: none · 1: placing it (u 0..1 = one
+ * loop: held high, lowered onto the mark, the reader answers) · 2: it moved (held beside the mark; u pulses) · 3: a
+ * still hint (the tag above the machine, an arrow down to the mark). */
+/* the machine's display, a lit round face: its ring, its status row (• • • ━), the name under it */
+static void nfc_disp(float dx,float dy,float drx,float dry){
+    ell(dx,dy+2,drx,dry,-1,0,360,rgb(70,76,92),255); ell(dx,dy,drx,dry,-1,0,360,rgb(166,172,188),255);   /* a puck: its edge under it */
+    ell(dx,dy,drx-2,dry-2,-1,0,360,rgb(36,42,56),255);
+    for(int i=0;i<3;i++) disc(dx-7.5f+i*3.6f,dy-dry*0.3f,1.1f,rgb(150,158,176),255);
+    capsule(dx+3,dy-dry*0.3f,dx+8,dy-dry*0.3f,0.9f,rgb(150,158,176),255);
+    capsule(dx-5,dy+dry*0.06f,dx+5,dy+dry*0.06f,1.f,rgb(130,138,156),255);
+}
+/* fade what is drawn in rows y0 (gone) .. y1 (as drawn) back to the background: things coming in from above */
+static void fade_up(int x0,int x1,int y0,int y1){
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1||y<0||y>=H) continue; float f=(float)(y1-y)/(y1-y0+1); int a=(int)(255*f*(2-f));
+        int xa=x0<cx0[y]?cx0[y]:x0, xb=x1>cx1[y]+1?cx1[y]+1:x1; if(xa<clipr.x0) xa=clipr.x0; if(xb>clipr.x1) xb=clipr.x1;
+        for(int x=xa;x<xb;x++) cv[y*W+x]=mix(cv[y*W+x],bgbase[y*W+x],a); }
+}
+/* Box-bottom coffee pouch in three-quarter view. (bx,by) is the bottom centre. */
+static void nfc_bag(float bx,float by,float w,float h,float hot){
+    const uint32_t kraft=rgb(196,149,101), edge=rgb(241,203,157), ink=rgb(51,36,29), side=rgb(39,36,38), paper=rgb(186,192,196);
+#define BX(x) (bx+((x)-20)*w/40)
+#define BY(y) (by+((y)-58)*h/58)
+#define BL(x,y,u,v,r,c) capsule(BX(x),BY(y),BX(u),BY(v),r,c,255)
+    /* The gusset opens out below the zip. The front leans forward to meet the foot. */
+    for(int y=(int)BY(0);y<BY(58);y++){
+        float t=(y+0.5f-BY(0))*58/h;
+        float left=fmaxf(1,fmaxf(6-(t-6)/6,1+(t-53)*2)), seam=6+(t-6)*5/52;
+        float right=fminf(39,fminf(34+t/10,11+(58-t)*4));
+        if(t>=6 && left<seam) fill_rect(lroundf(BX(left)),y,lroundf(BX(seam))-lroundf(BX(left)),1,side,255);
+        float x=t<6?34-t*28/6:seam;
+        if(right>x) fill_rect(lroundf(BX(x)),y,lroundf(BX(right))-lroundf(BX(x)),1,kraft,255);
+        /* Paper label inset from both folds, parallel to the bottom seam. */
+        if(t>=29 && t<53){
+            float a=fmaxf(seam+3,12+(35-t)*4), b=fminf(33+t/10,14+(53-t)*4);
+            if(b>a) fill_rect(lroundf(BX(a)),y,lroundf(BX(b))-lroundf(BX(a)),1,paper,255);
+        }
+    }
+    BL(6,6,1,36,0.65f,rgb(155,142,128)); BL(1,36,1,53,0.65f,rgb(155,142,128)); BL(1,53,11,58,0.65f,rgb(155,142,128));
+    BL(2,52,6,47,0.55f,rgb(90,79,71)); BL(6,47,10,56,0.55f,rgb(90,79,71));
+    BL(6,6,11,58,0.8f,edge); BL(11,58,39,51,0.8f,edge); BL(39,51,34,0,0.8f,edge);
+    BL(6,6,34,0,0.85f,edge); BL(7,13,34,7,0.8f,rgb(115,76,49)); BL(7,11,34,5,0.65f,edge);
+    /* Bean logo and condensed COFFEE lettering, following the angle of the seal. */
+    BL(20,19,23,15,2.8f,ink); BL(19,20,21.8f,17.6f,0.55f,kraft); BL(21.8f,17.6f,23.5f,13.7f,0.55f,kraft);
+    static const unsigned char word[]={31,17,17, 31,17,31, 31,5,5, 31,5,5, 31,21,21, 31,21,21};
+    for(int i=0;i<18;i++){
+        int x=11+i+i/3, y=26-(x-11)/4;
+        for(int j=0;j<5;j++) if(word[i]&(1<<j)) fill_rect(lroundf(BX(x)),lroundf(BY(y))+j,1,1,ink,255);
+    }
+    float tx=BX(23), ty=BY(46.5f), tr=6.8f;   /* NFC sticker, the label's round stamp, low on the front: nearest the mark */
+    if(hot>0){ disc(tx,ty,tr+3.f,C_ACC,(int)(150*hot)); float r=tr+2+(1-hot)*7; ring(tx,ty,r-0.7f,r+0.7f,C_ACC,(int)(220*hot)); }   /* it answers too */
+    disc(tx,ty,tr+1.25f,ink,255); disc(tx,ty,tr,rgb(255,246,225),255);
+    ring(tx,ty,tr-1.7f-hot*0.5f,tr,rgb(220,139,46),255); disc(tx,ty,1.65f,rgb(220,139,46),255);
+#undef BL
+#undef BY
+#undef BX
+}
+static void nfc_machine(float cx,float bot,float k,float half,float u,int tag){
+#define NX(v) (cx+(v)*k)
+#define NY(v) (bot+(v)*k)
+    const uint32_t Lb=rgb(190,196,212), L=rgb(112,118,134), Ld=rgb(72,78,94), F=rgb(26,29,37), Ft=rgb(36,40,51);
+    float lw=fmaxf(0.7f,1.4f*k), sq=0.54f;                                                                     /* the line's half width; every top in one perspective */
+#define NRR(x0_,y0_,w_,h_,c_) rrect((int)lroundf(x0_),(int)lroundf(y0_),(int)lroundf(w_),(int)lroundf(h_),(h_)/2,c_,255)
+    { float x0=NX(-226), y0=NY(-223), w=452*k, h=38*k, wall=42*k;                                              /* the water tank: a slab, its top face lighter, its ends in view */
+      NRR(x0,y0+wall,w,h,rgb(52,58,70)); NRR(x0+1,y0+wall+1,w-2,h-2,F);
+      fill_rect((int)lroundf(x0),(int)lroundf(y0+h/2),(int)lroundf(w),(int)lroundf(wall),F,255);
+      capsule(x0+lw,y0+h/2,x0+lw,y0+h/2+wall,lw*0.8f,rgb(90,96,112),255); capsule(x0+w-lw,y0+h/2,x0+w-lw,y0+h/2+wall,lw*0.8f,rgb(90,96,112),255);
+      { float y=y0+h+wall*0.45f; capsule(x0+h*0.25f,y,x0+w-h*0.25f,y,0.6f,rgb(70,76,90),255); }                 /* a line on its front */
+      NRR(x0,y0,w,h,rgb(120,126,142)); NRR(x0+1,y0+1,w-2,h-2,rgb(34,38,48)); }
+    for(int i=0;i<3;i+=2){ float c=i?153:-153, rx=66, x0=NX(c-rx), x1=NX(c+rx), yt=NY(-143), yb=NY(6);              /* the hopper, the boiler: their tops level with the mark */
+        fill_rect((int)lroundf(x0),(int)lroundf(yt),(int)lroundf(x1-x0),(int)lroundf(yb-yt),F,255);
+        if(!i){ /* clear hopper above the grind selector */
+            fill_rect((int)lroundf(x0),(int)lroundf(yt),(int)lroundf(x1-x0),19,Ft,255);
+            ell(NX(c),yt+19,rx*k,rx*sq*k,-1,0,360,Ft,255);
+            ell(NX(c),yt+19,rx*k-lw,rx*sq*k-lw,lw,0,180,L,255);
+        }
+        capsule(x0+lw,yt,x0+lw,yb,lw,L,255); capsule(x1-lw,yt,x1-lw,yb,lw,L,255);
+        ell(NX(c),yt+4,rx*k-lw,rx*sq*k-lw,lw,0,180,Ld,255);
+        ell(NX(c),yt,rx*k,rx*sq*k,-1,0,360,F,255); ell(NX(c),yt,rx*k-lw,rx*sq*k-lw,lw,0,360,rgb(156,162,178),255);
+    }
+    { float px=NX(153), py=NY(-143), r=7.5f, fx=px+2*r, yt=NY(-248), ye=NY(-34), yn=ye-13;   /* the steam wand, a chrome gooseneck over the machine: */
+      const uint32_t Lw=rgb(128,134,150), Ln=rgb(170,176,192);
+      ell(px,py,10.f,4.5f,-1,0,360,rgb(40,44,56),255); ell(px,py,10.f,4.5f,0.7f,0,360,L,255); ell(px,py,5.f,2.3f,-1,0,360,rgb(64,68,82),255);   /* its collar on the lid, */
+      capsule(px,py,px,yt+r,3.f,F,255); ell(px+r,yt+r,r,r,3.f,180,360,F,255); capsule(fx,yt+r,fx+2,yn,3.f,F,255);
+      capsule(px,py,px,yt+r,1.6f,Lw,255); ell(px+r,yt+r,r,r,1.6f,180,360,Lw,255);                                /* up from it, over, */
+      capsule(fx,yt+r,fx+2,yn,1.6f,Lw,255); capsule(fx+2,yn,fx+2.7f,ye,3.f,Ln,255);
+      capsule(fx+2.7f,ye+3,fx+2.7f,ye+4,1.3f,L,255); }
+    fade_cols((int)(cx-half+13),(int)(cx-half),(int)NY(-186),(int)NY(8)); fade_cols((int)(cx+half-13),(int)(cx+half),(int)NY(-186),(int)NY(8));
+    { float rx=72*k, ry=72*sq*k, yb=NY(-163), ys=NY(-55), x0=NX(-72), x1=NX(72), ye=NY(6);                    /* one continuous deck from the mark to the display */
+      fill_rect((int)lroundf(x0),(int)lroundf(ys),(int)lroundf(x1-x0),(int)lroundf(ye-ys),F,255);                 /* its front, */
+      ell(NX(0),yb,rx,ry,-1,0,360,Ft,255); ell(NX(0),ys,rx,ry,-1,0,360,Ft,255); fill_rect((int)lroundf(x0),(int)lroundf(yb),(int)lroundf(x1-x0),(int)lroundf(ys-yb),Ft,255);   /* its top: a lighter surface */
+      ell(NX(0),yb,rx-lw,ry-lw,lw,180,360,Lb,255); ell(NX(0),ys,rx-lw,ry-lw,lw,0,180,L,255);
+      capsule(x0+lw,yb,x0+lw,ye,lw,Lb,255); capsule(x1-lw,yb,x1-lw,ye,lw,Lb,255); }
+    nfc_disp(cx,NY(-70),53*k,43*k);
+    fade_rows((int)(cx-half-4),(int)(cx+half+4),(int)NY(-24),(int)NY(-5));
+#undef NRR
+    float mx=NX(0), my=NY(-153), mr=fmaxf(12.f,40*k), bw=90*k, bh=132*k, gy=bw*0.14f, land=my+gy*0.4f-4;      /* the mark; the bag, standing on it when down */
+    float p=1, rip=-1, hot=0, bx=mx, ytop=bot-134;                                                               /* p: 1 = down, 0 = up there (mostly above the band, coming in) */
+    if(tag==1){
+        if(u<0.08f) p=0;                                                                                         /* held up there */
+        else if(u<0.30f){ float t=(u-0.08f)/0.22f; p=t*t*(3-2*t); }                                              /* set down on the mark */
+        else if(u<0.90f){ rip=(u-0.31f)/0.42f; hot=rip<0?0:fmaxf(0,1-rip*1.4f); }                              /* down: the reader answers */
+        else { float t=(u-0.90f)/0.10f; p=1-t*t; }                                                              /* and up again */
+    } else if(tag==2){ p=1; bx=mx-17; }                                                                          /* lifted, off to the side of the mark */
+    else if(tag==3){ p=1; }
+    float by=tag==3?land-37:tag==2?land-13:land-(1-p)*(land-(ytop+bh*0.66f));
+    if(tag==1&&p>0){ float sr=bw*0.52f*(0.8f+0.2f*p); ell(mx,my-1,sr,sr*sq,-1,0,360,rgb(6,8,12),(int)(30+70*p)); }   /* its shadow on the top, closing in */
+    uint32_t mc=tag==2?C_WARN:C_ACC;
+    if(tag==2) for(int d=0;d<7;d++){ float a0=d*51.43f+(float)u*51.43f; ell(mx,my,mr-1,(mr-1)*sq,1.2f,a0,a0+26,mc,255); }   /* moved: its ring broken, turning */
+    else ell(mx,my,mr-1,(mr-1)*sq,1.f,0,360,mc,255);
+    ell(mx,my,mr*0.55f,mr*0.55f*sq,1.f,0,360,mc,255);                                                          /* two rings and a dot */
+    ell(mx,my,2.2f,2.2f*sq+0.4f,-1,0,360,mc,255);
+    if(tag==2){ float q=u, r=mr+2+q*8; ell(mx,my,r,r*sq,1.f,0,360,mc,(int)(190*(1-q))); }                         /* the mark calls: a ring going out */
+#undef NX
+#undef NY
     if(!tag) return;
-    float u=tag==2?1.f:(ph<0?1.f:ph/40.f), tx=mx, ty=my, tr=10.5f*s; int ta=235;
-    if(u<0.55f){ float k=u/0.55f; k=1-(1-k)*(1-k)*(1-k); tx=cx+64*s+(mx-cx-64*s)*k; ty=cy+40*s+(my-cy-40*s)*k; tr=(13.5f-3*k)*s; ta=(int)(110+125*k); }   /* gliding in */
-    else { float w=(u-0.55f)/0.45f; ring(mx,my,(12+w*14)*s,(13.4f+w*14)*s,tag==2?C_WARN:C_ACC,(int)(200*(1-w))); }   /* landed: the reader answers */
-    disc(tx+1.5f,ty+2.5f,tr,rgb(0,0,0),ta/3);                                                                // its shadow
-    disc(tx,ty,tr,rgb(236,228,214),ta); ring(tx,ty,tr-1.6f,tr,C_ACC,ta);                                       /* the tag (a CoffeeSense coin) */
-    disc(tx,ty,2.2f,C_ACCD,ta);
+    float rr[2]={-1,-1}; int ra[2]={0,0};
+    if(rip>=0) for(int j=0;j<2;j++){ float q=rip*1.35f-j*0.35f; if(q<0||q>1) continue; rr[j]=bw/2+3+q*13; ra[j]=(int)(255*powf(1-q,0.5f)); }
+    for(int j=0;j<2;j++) if(rr[j]>0) ell(mx,my+1,rr[j],rr[j]*sq,1.f,180,360,C_ACC,ra[j]);                       /* the answer: rings out from under the bag (behind it, */
+    if(tag==3){ float y0=by+5, y1=my-mr*sq-3;                                                                   /* the still: the bag just above, a chevron down to the mark */
+        float yy=(y0+y1)/2+3.f; capsule(mx,yy,mx-6,yy-6,1.6f,C_ACC,255); capsule(mx,yy,mx+6,yy-6,1.6f,C_ACC,255); }
+    if(tag==2){ float yy=my-mr*sq-3; capsule(mx+9,yy,mx+4,yy-5,1.5f,C_WARN,255); capsule(mx+9,yy,mx+14,yy-5,1.5f,C_WARN,255); }   /* back down, here */
+    Rect sc=clipr; if(tag!=3){ Rect c=clipr; if(c.y0<(int)ytop) c.y0=(int)ytop; set_clip(c); }
+    nfc_bag(bx,by,bw,bh,hot);
+    for(int j=0;j<2;j++) if(rr[j]>0) ell(mx,my+1,rr[j],rr[j]*sq,1.f,0,180,C_ACC,ra[j]);                         /*  and in front) */
+    if(tag!=3) fade_up((int)(cx-half),(int)(cx+half),(int)ytop,(int)ytop+22);                                    /* it comes in from above */
+    set_clip(sc);
 }
 /* an empty library: the NFC mark, what to do */
 static void presets_empty(int y){
-    y+=40; nfc_machine(CX,(float)y+52,1.f,-1,0);                        /* where the mark is: on the brew column, behind the display */
-    text_c(CX,y+104,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+132,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+151,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);
+    y+=40; nfc_machine(CX,(float)y+122,0.44f,118.f,0,3);                    /* where the mark is (on the brew column, behind the display), and the tag going there; the pair centred */
+    text_c(CX,y+138,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+164,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+182,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);
 }
 /* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
 static void draw_kbd(ms_t now){
@@ -8946,7 +9083,7 @@ static int wv_retry(void){
     if(!strcmp(wv.err,"ro")||!strcmp(wv.err,"locked")||!strcmp(wv.err,"type")) return 3;
     return wv.n>0?1:2;
 }
-static int wv_by(void){ return 292; }   /* the two buttons' top: the standard row */
+static int wv_by(void){ return wv.st==WV_VERIFY?292:292+WV_D; }   /* the two buttons' top */
 static int wv_bw(void){ return wv.st==WV_VERIFY?184:136; }   /* the pair's width: wide only for HOLD TO REPLACE */
 static int wv_pct(void){ return wv.of>0?clampi(wv.n*100/wv.of,0,100):0; }
 static void date_roasted(char*o,size_t n,int rd);
@@ -9005,22 +9142,22 @@ static void draw_pwrite(ms_t now){
             W_end(); }
         if(W_begin(W_XNOTE,R(40,261,400,18),hs(H0,nt))){ fit_text(nt,F_XS,380); text_c(CX,264,nt,F_XS,ntc,255); W_end(); }   /* clear of the buttons (286) */
     } else {
-        if(W_begin(W_DHERO,R(60,112,360,100),hi(hi(hi(hi(hi(H0,wv.st),anim?ph:0),wv.n*64+wv.of),ui_lang),rt_))){
-            float cx=CX, cy=164;                                      /* the rect ends at 212, above the hero text: the rings repaint every frame */
+        if(W_begin(W_DHERO,R(60,112,360,100+WV_D),hi(hi(hi(hi(hi(H0,wv.st),anim?ph:0),wv.n*64+wv.of),ui_lang),rt_))){
+            float cx=CX, cy=164+WV_D/2;                               /* the rect ends above the hero text: the rings repaint every frame */
             if(wv.st==WV_DONE||wv.st==WV_UNDONE||wv.st==WV_SAME){ disc(cx,cy,32,wv.st==WV_SAME?C_SURF3:C_OK,255); float iw=text_wf(IC_CHECK,F_ICL); text_at(cx-iw/2,(int)cy-15,IC_CHECK,F_ICL,wv.st==WV_SAME?C_OK:rgb(10,32,22),255); }
             else if(wv.st==WV_REFUSED||wv.st==WV_ERR){ uint32_t dc=wv.st==WV_ERR?C_ERR:C_WARN;   /* refused (the tag): amber · failed (the write): red */
                 disc(cx,cy,32,dc,255); text_c((int)cx,(int)cy-(int)FS[F_L].cap/2,"!",F_L,wv.st==WV_ERR?rgb(255,255,255):rgb(40,26,6),255);
                 if(rt_) for(int k=0;k<2;k++){ float q=fmodf(ph/40.f+k*0.5f,1.f); ring(cx,cy,36+q*5,38.5f+q*5,C_TXT2,(int)(150*(1-q))); } }   /* still listening: the next tag is taken */
             else {                                                    /* the machine's NFC mark: listening (waiting, moved) or still, with a spinner while starting / undoing */
-                if(wv.st==WV_WAIT||wv.st==WV_MOVED) nfc_machine(cx,cy+3,0.8f,ph,wv.st==WV_MOVED?2:1);   /* where the mark is, and what to do */
+                if(wv.st==WV_WAIT||wv.st==WV_MOVED) nfc_machine(cx,256.f,0.44f,104.f,(float)(now%2400)/2400.f,wv.st==WV_MOVED?2:1);   /* where the mark is, and what to do */
                 else nfc_mark(cx,cy,-1);
                 if(wv.st==WV_UNDOING||(wv.st==WV_WRITING&&wv.n<=0)){ float a0=(float)(ph*9); ring(cx,cy,40,43,C_SURF3,255); arc_aa(cx,cy,41.5f,2.2f,a0,a0+70,C_ACC,255); }   /* starting / undoing: a spinner (the blocks' progress is on the rim) */
             }
             W_end(); }
         int hf=text_w(hero,F_M)<=330?F_M:F_S;
-        if(W_begin(W_DCHG,R(40,212,400,66),hi(hi(hi(hs(hs(hs(H0,hero),st),nt),(int)hc),(int)stc),(int)ntc))){
-            char h2[160]; snprintf(h2,sizeof h2-4,"%s",hero); fit_text(h2,hf,370); text_c(CX,218,h2,hf,hc,255);
-            fit_text(st,F_XS,370); text_c(CX,246,st,F_XS,stc,255); fit_text(nt,F_XS,360); text_c(CX,265,nt,F_XS,ntc,255); W_end(); }
+        if(W_begin(W_DCHG,R(40,212+WV_D,400,66),hi(hi(hi(hs(hs(hs(H0,hero),st),nt),(int)hc),(int)stc),(int)ntc))){
+            char h2[160]; snprintf(h2,sizeof h2-4,"%s",hero); fit_text(h2,hf,370); text_c(CX,218+WV_D,h2,hf,hc,255);
+            fit_text(st,F_XS,370); text_c(CX,246+WV_D,st,F_XS,stc,255); fit_text(nt,F_XS,360); text_c(CX,265+WV_D,nt,F_XS,ntc,255); W_end(); }
     }
     const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt), pl=pressed(T_ALT), pr=pressed(rt);
     if(nb==2){                                                        /* wide pills (as the install view): HOLD TO REPLACE fits */
@@ -9034,17 +9171,17 @@ static void draw_pwrite(ms_t now){
         if(W_begin(W_SAVE,R(CX+4,by-6,bw,60),hi(hi(hs(H0,r),pr),wv.st))){ draw_pill_btn(rb,r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr); W_end(); }
     } else {
         int pri=rt==T_SAVE;
-        if(W_begin(W_CANCEL,R(170,286,140,60),hi(hi(hi(hs(H0,r),pr),pri),busy))){
+        if(W_begin(W_CANCEL,R(170,286+WV_D,140,60),hi(hi(hi(hs(H0,r),pr),pri),busy))){
             if(busy){}                                                /* nothing to tap while blocks are written */
-            else if(pri) draw_pill_btn(R(178,292,124,48),r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
-            else draw_pill_btn(R(178,292,124,48),r,F_XS,C_SURF2,C_SURF,C_TXT,pr);
+            else if(pri) draw_pill_btn(R(178,292+WV_D,124,48),r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
+            else draw_pill_btn(R(178,292+WV_D,124,48),r,F_XS,C_SURF2,C_SURF,C_TXT,pr);
             W_end(); }
     }
     char lf[48]=""; if(wv.st==WV_VERIFY){ int left=(int)((WV_VERIFY_MS-(now-wv.t0)+999)/1000); if(pl) left=(int)(WV_VERIFY_MS/1000); snprintf(lf,sizeof lf,TR(TX_PW_LEFT),clampi(left,1,99)); }   /* the confirmation lapses: say when */
-    if(wv.rd&&wv.st==WV_WAIT){ if(W_begin(W_XFOOT,R(70,392,340,40),hi(H0,ui_lang+7))){ text_c(CX,398,TR(TX_PW_RD_F1),F_XS,C_TXT3,255); text_c(CX,416,TR(TX_PW_RD_F2),F_XS,C_TXT3,255); W_end(); } return; }
-    if(wv.rd){ if(W_begin(W_XFOOT,R(70,392,340,40),hi(H0,ui_lang+9))) W_end(); return; }
+    if(wv.rd&&wv.st==WV_WAIT){ if(W_begin(W_XFOOT,R(70,392,340,46),hi(H0,ui_lang+7))){ text_c(CX,404,TR(TX_PW_RD_F1),F_XS,C_TXT3,255); text_c(CX,422,TR(TX_PW_RD_F2),F_XS,C_TXT3,255); W_end(); } return; }   /* the foot sits 6 px lower: room for the buttons */
+    if(wv.rd){ if(W_begin(W_XFOOT,R(70,392,340,46),hi(H0,ui_lang+9))) W_end(); return; }
     const char*f1=wv.st==WV_WAIT?TR(TX_PW_F1):(rt_==1?why_:(wv.st==WV_VERIFY?TR(pl?TX_PW_LETGO:TX_PW_NOANS):"")), *f2=wv.st==WV_WAIT?TR(TX_PW_F2):(rt_==1?TR(TX_PW_TORNF):(wv.st==WV_DONE&&wv.repl?TR(TX_PW_UNDOHINT):(why_[0]?why_:(pl?"":lf))));   /* half written: the cause, then what leaving means (amber) · held: the countdown is paused, so not shown */
-    if(W_begin(W_XFOOT,R(70,392,340,40),hs(hs(H0,f1),f2))){ text_c(CX,398,f1,F_XS,C_TXT3,255); text_c(CX,416,f2,F_XS,rt_==1?C_WARN:C_TXT3,255); W_end(); }
+    if(W_begin(W_XFOOT,R(70,392,340,46),hs(hs(H0,f1),f2))){ text_c(CX,404,f1,F_XS,C_TXT3,255); text_c(CX,422,f2,F_XS,rt_==1?C_WARN:C_TXT3,255); W_end(); }
 }
 #define WMAN_Y0 170          /* the manual-only WATER page's three lines (title F_S, two F_XS lines) */
 static void draw_list(ms_t now){
@@ -11162,7 +11299,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                     LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }
             else if(view==V_SYS&&xsel==X_PMORE){ static const char*const MN[3]={"update","copy","delete"}; for(int k=0;k<3;k++) LT_R(MN[k],PM_X0,PM_Y0+k*PM_P,PM_W,PM_H); }
             else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
-                if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
+                if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284+WV_D,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
             else { if(pair_detail()||pair_boot()){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); LT_R(k?"plus":"minus",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }   /* a two-value choice: the pills keep the −/+ names */
                    else if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
@@ -16502,12 +16639,14 @@ int main(int argc,char**argv){
             if(pvsp[0]<0){ socketpair(AF_UNIX,SOCK_STREAM,0,pvsp); fcntl(pvsp[0],F_SETFL,O_NONBLOCK); fcntl(pvsp[1],F_SETFL,O_NONBLOCK); } \
             nfc.fd=pvsp[0]; nfc.restarts=NFC_MAX_RESTARTS; { char dr_[512]; while(read(pvsp[1],dr_,sizeof dr_)>0); } sys_open(X_PWRITE,sim_now); }while(0)
         int pvsp[2]={-1,-1};   /* the write view's previews: a reader that takes the commands and says nothing */
-        PV_WV(WV_WAIT); sim_run(900); dump(out,"198_presets_write_wait");
+        PV_WV(WV_WAIT); sim_run(900); while((int)((sim_now%2400)/40)!=15) sim_run(10); dump(out,"198_presets_write_wait");   /* the tag on its way down */
         PV_WV(WV_VERIFY); sim_run(900); dump(out,"199_presets_write_other_recipe");
         PV_WV(WV_VERIFY); sim_run(600); tch.down=1; tch.moved=0; tch.target=T_ALT; tch.t0=sim_now; tch.fired=1; sim_now+=900; static_dirty=1; arc_targets(sim_now); compose(sim_now); dump(out,"200_presets_write_hold_replace"); memset(&tch,0,sizeof tch);
         PV_WV(WV_WRITING); wv.n=7; sim_run(900); dump(out,"201_presets_writing");
         PV_WV(WV_DONE); wv.repl=1; sim_run(900); dump(out,"202_presets_write_done");
         PV_WV(WV_MOVED); sim_run(900); dump(out,"208_presets_write_moved");
+        { static const int UT[4]={120,640,1320,1760}; PV_WV(WV_WAIT); sim_run(300);   /* the waiting illustration through one loop: beside, carried, set down, the answer */
+          for(int k=0;k<4;k++){ char nm[40]; while((int)((sim_now%2400)/40)!=UT[k]/40) sim_run(10); snprintf(nm,sizeof nm,"21%d_presets_write_wait_t%04d",k,UT[k]); dump(out,nm); } }
         PV_CARD(); nb.next=1; x_back=-1; sys_open(X_NFCB,sim_now); sim_run(900); dump(out,"209_nfc_beta");
         PV_WV(WV_REFUSED); wv.why=TX_PW_DATA; sim_run(900); dump(out,"203_presets_write_refused");
         PV_WV(WV_ERR); snprintf(wv.err,sizeof wv.err,"timeout"); wv.n=7; sim_run(900); dump(out,"204_presets_write_error");

@@ -84,8 +84,11 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
   DATE, the bean's name): *place the tag on the mark* with the date, then *written and checked* or *not written* with
   the reason and *roast date saved here, not on the tag*. Only the bean's own tag is written. The date used to be sent in
   the background with a toast. SIM: `shown.write.roast`.
-- **Where the mark is:** the write view and the empty PRESETS page draw the machine from above with the mark on the
-  brew column behind the display; while waiting, a tag glides onto it.
+- **Where the mark is:** the write view and the empty PRESETS page draw the machine as the manual does (line art,
+  front, a little from above): the water tank behind, the hopper and the steam wand fading out at the sides, the brew
+  column with the mark in amber on its top behind the display. A bag of coffee with the tag on its label comes down
+  onto the mark and the mark answers; when the tag moved, the bag is lifted off to the side and the mark's ring breaks. The
+  empty PRESETS page shows the bag above the mark. The write view's text sits lower to make room.
 - **One wording for writing a tag:** WRITE TAG / place the tag on the mark everywhere; a library card's last line is the
   preset's origin only (*read from a tag*, *made here*), without the tag's UID.
 ### Fixed
