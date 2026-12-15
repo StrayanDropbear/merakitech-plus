@@ -8991,7 +8991,7 @@ static void nfc_machine(float cx,float bot,float k,float half,float u,int tag){
         else { float t=(u-0.90f)/0.10f; p=1-t*t; }                                                              /* and up again */
     } else if(tag==2){ p=1; bx=mx-17; }                                                                          /* lifted, off to the side of the mark */
     else if(tag==3){ p=1; }
-    float by=tag==3?land-37:tag==2?land-13:land-(1-p)*(land-(ytop+bh*0.66f));
+    float by=tag==3?land-33:tag==2?land-13:land-(1-p)*(land-(ytop+bh*0.66f));
     if(tag==1&&p>0){ float sr=bw*0.52f*(0.8f+0.2f*p); ell(mx,my-1,sr,sr*sq,-1,0,360,rgb(6,8,12),(int)(30+70*p)); }   /* its shadow on the top, closing in */
     uint32_t mc=tag==2?C_WARN:C_ACC;
     if(tag==2) for(int d=0;d<7;d++){ float a0=d*51.43f+(float)u*51.43f; ell(mx,my,mr-1,(mr-1)*sq,1.2f,a0,a0+26,mc,255); }   /* moved: its ring broken, turning */
@@ -9016,8 +9016,8 @@ static void nfc_machine(float cx,float bot,float k,float half,float u,int tag){
 }
 /* an empty library: the NFC mark, what to do */
 static void presets_empty(int y){
-    y+=40; nfc_machine(CX,(float)y+122,0.44f,118.f,0,3);                    /* where the mark is (on the brew column, behind the display), and the tag going there; the pair centred */
-    text_c(CX,y+138,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+164,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+182,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);
+    y+=36; nfc_machine(CX,(float)y+122,0.44f,118.f,0,3);                    /* where the mark is (on the brew column, behind the display), and the tag going there; the pair centred */
+    text_c(CX,y+136,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+159,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+176,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);   /* the last line ends above the list's bottom fade */
 }
 /* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
 static void draw_kbd(ms_t now){
