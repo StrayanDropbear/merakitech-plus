@@ -3,14 +3,57 @@
 All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
+**PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
+with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format — never over another
+recipe by accident.**
 **Meraki+ and the installer warn before a stock update would replace Meraki+.**
+**Hardware status:** PRESETS not yet run on a machine. The UI's decisions are covered by the selftest (`st_pe`), the helper's
+write path by `tests/test_nfc.py` against the fake chip, and both together by the `presets_write_chain` scenario (the
+real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/presets-spec.md](docs/presets-spec.md) §12.
 ### On the machine
+- PRESETS: every tapped tag is kept
+- + NEW: a preset from the machine
+- Edit name, origin, flavours, recipe
+- On-screen keyboard
+- APPLY a preset without a tag
+- WRITE TAG in the stock format
+- Other recipes: hold REPLACE first
+- UNDO after replacing a tag
+- Place tags on the NFC mark
+- PRESETS one tap from HOME
 - Warning before a stock update
 - BOOT UI says where updates go
 - SWITCH shows the right gesture back
 - UPDATING STOCK? explains BOOT UI
 - No gauge behind views and choices
 - Two-value choices are two buttons
+### Added
+- **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
+  roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
+  application's catalogue and thumbnails), the four recipe tiles (number view), tag space, WRITE TAG | APPLY, MORE
+  (UPDATE FROM MACHINE, MAKE A COPY, DELETE). Every change is saved to the library at once and never touches the machine.
+- **On-screen keyboard** (`X_KBD`): QWERTY (+ ÆØÅ in Danish), a 123 layer, the key enlarged under the finger, ⌫ repeat, field and
+  tag-space limits live.
+- **Writing a recipe to a tag** (§6): the UI builds the writer application's JSON byte for byte; the helper gains
+  `wscan` / `write` / `undo`, AES-128-CBC encryption, read-back of every block, an undo store and resuming a cut-off
+  write. Blank and own tags are written at once; another recipe is saved to PRESETS first and replaced only after a
+  1.5 s hold, bound to that tag's UID and payload CRC; data, locked and other tags are refused.
+- SIM: pages `pcard` / `pdet` / `pick`, ctrl `lib` ops `write` / `new`, ctrl `kbd`, state `lib.open` and
+  `shown.kbd` / `number` / `more` / `write`; scenarios `presets_edit` and `presets_write_chain` (sim/CONTRACT.md v6.29).
+### Changed
+- The library card is a page of its own (`PG_PCARD`); DELETE moved into MORE (tap twice).
+- The reader sits under the machine's printed NFC mark, not behind the display (spec Q-P6 answered): the write view and
+  the empty library draw that mark (a bean in rings) and every placement text says *ON THE MARK*.
+- PRESETS list: `+ NEW` is the first row; a state word only when it says something (*ACTIVE*, *ON TAG*, *EDITED*).
+- The rim gauge is drawn on the presets screens only when it shows something (a number in its range, the hold to
+  replace, the write); no empty gauge behind the keyboard, MORE or the write view.
+- UPDATE FROM MACHINE needs two taps and is grey when nothing would change; DELETE ignores a second tap within 400 ms.
+- WRITE TAG with one missing field (*+ FLAVOUR*) opens that field instead of the write view.
+- PRESETS is one tap from HOME at rest: the PRESETS pill (also with an empty library), or a round list button beside
+  an active bean's pill or the cleaning reminder.
+### Fixed
+- SIM state: the page key and the view key tables had fewer entries than pages / views (an out-of-bounds read on the
+  newer ones).
 
 ### Stock updates
 A stock update goes where the boot flag points, not into the running slot. Without the flag it lands in slot B and
@@ -28,7 +71,7 @@ no new frame, no new device write.
   `install` warns that it replaces that stock UI (backup kept). An install without `--persist` ends with the reminder.
 - **The gauge is no longer a backdrop.** System views (BOOT UI, SWITCH, UPDATES, REMOTE ACCESS, the bean card, the exit
   reminder, the cleaning view before it is armed) and choice editors (ON/OFF, a language, a mode) have no ring. It stays where
-  it measures: HOME while something runs, the editor of a number, the cleaning timer.
+  it measures: HOME while something runs, the editor of a number (also a preset's), writing a tag, the cleaning timer.
 - **Two-value choices are two buttons.** OFF/ON, WEIGHT/TIME, AUTO/MANUAL, °F/°C, 12/24 H, ENGLISH/DANSK and BOOT UI's
   ORIGINAL/MERAKI+ show both values side by side; a tap picks one. No −/+ and no big value text for a choice of two.
 #### Fixed

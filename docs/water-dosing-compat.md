@@ -212,9 +212,9 @@ target + 10 g backstop; decision 2 (§10) dropped both. The crash risk that rema
 
 ### 5.3 Presets
 
-Water group (`hw` = autoHotWaterTarget, `hm` = hotWaterMode, [presets-spec.md](presets-spec.md) §3): stored and applied
-to `config.json` on every machine, because they are config values. On a non-dosing machine the WATER page does not
-show them. A preset never changes the gate.
+Presets are bean recipes ([presets-spec.md](presets-spec.md), decided 2026-12-13): dose, brew temperature and yield
+only, so they carry no water values and never change the gate. `autoHotWaterTarget` and `hotWaterMode` stay config
+values on every machine; on a non-dosing machine the WATER page does not show them.
 
 ### 5.4 Strings (EN / DA drafts)
 
@@ -304,8 +304,8 @@ Binding record (2026-11-22). Where a decision differs from the proposal in §5�
   amber *COPY DIFFERS* / unparsable) and *HOT WATER* (*AUTO + MANUAL* / *MANUAL ONLY* / *MANUAL (SCALE)*).
 * **config.json is never written by the gate**: `hotWaterMode = 1` on an old controller is simply not used (as in stock);
   the selftest checks the md5 and the write counter. The 0x89 answer stays the stock build string `"1.1.1-69"` (§1.5).
-* **Presets** are not implemented yet ([presets-spec.md](presets-spec.md)). The water group stays a config group on every
-  machine; applying it never changes the gate (§5.3).
+* **Presets** are not implemented yet ([presets-spec.md](presets-spec.md)). They hold no water values and never change
+  the gate (§5.3).
 
 Strings (EN / DA): see [ui-guide.md §21](ui-guide.md#21-hot-water-dosing-gate--manual-water-v622). The icon label is
 *MAN.*, because *MANUAL* is 63 px wide for a 52 px slot.
