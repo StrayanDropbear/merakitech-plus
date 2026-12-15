@@ -31,6 +31,9 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - Chart: flow + pre-infusion tick
 - V4.0.6: EXTRACTION shown again
 - Grind and brew by time
+- NFC: a one-time BETA note
+- Roast date: the shared write view
+- The machine shows where the mark is
 ### Added
 - **Stop by time** ([ui-guide.md §30](docs/ui-guide.md#30-stop-by-time-grind-mode--brew-mode--time)): GRIND MODE = TIME
   (the stock setting; blocked up to v6.28 with *GRIND = TIME · USE STOCK UI*) with a GRIND TIME, and a new BREW MODE =
@@ -50,6 +53,10 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
   1.5 s hold, bound to that tag's UID and payload CRC; data, locked and other tags are refused.
 - SIM: pages `pcard` / `pdet` / `pick`, ctrl `lib` ops `write` / `new`, ctrl `kbd`, state `lib.open` and
   `shown.kbd` / `number` / `more` / `write`; scenarios `presets_edit` and `presets_write_chain` (sim/CONTRACT.md v6.29).
+- **NFC is BETA:** the first WRITE TAG (a preset or a roast date) opens a one-time note: the stock UI can only read
+  tags, writing them is new and in development, every write is checked, problems go to GitHub. GOT IT goes on to the
+  write and is kept in `/new_customer/merakiplus/nfc-beta` (SIM: `nfc_beta` in `shown.x`; scenarios start with it seen
+  unless `"nfc_beta_unseen": true`).
 ### Changed
 - **No more ≈BAR** ([#22](https://github.com/thomasgrastein/merakitech-plus/issues/22), thanks wilkinsm89): word 51 is
   the controller's metered electrical power in 0.1 W (`power_p1`) for the whole machine, not a pressure, so the ≈BAR
@@ -73,6 +80,14 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - WRITE TAG with one missing field (*+ FLAVOUR*) opens that field instead of the write view.
 - PRESETS is one tap from HOME at rest: the PRESETS pill (also with an empty library), or a round list button beside
   an active bean's pill or the cleaning reminder.
+- **Roast date to a tag:** SAVE TO TAG on the roast date wheels opens the same write view as a preset (WRITE ROAST
+  DATE, the bean's name): *place the tag on the mark* with the date, then *written and checked* or *not written* with
+  the reason and *roast date saved here, not on the tag*. Only the bean's own tag is written. The date used to be sent in
+  the background with a toast. SIM: `shown.write.roast`.
+- **Where the mark is:** the write view and the empty PRESETS page draw the machine from above with the mark on the
+  brew column behind the display; while waiting, a tag glides onto it.
+- **One wording for writing a tag:** WRITE TAG / place the tag on the mark everywhere; a library card's last line is the
+  preset's origin only (*read from a tag*, *made here*), without the tag's UID.
 ### Fixed
 - SIM state: the page key and the view key tables had fewer entries than pages / views (an out-of-bounds read on the
   newer ones).

@@ -1911,7 +1911,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_X_TAG_NONE, KXSUB, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
  X(TX_TAG_TITLE, K0, "BEAN CARD", "BØNNEKORT") \
  X(TX_TAG_NONE, K0, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
- X(TX_TAG_HOLD, KNOTE, "HOLD A COFFEESENSE TAG TO THE READER", "HOLD ET COFFEESENSE-TAG TIL LÆSEREN") \
+ X(TX_TAG_HOLD, KNOTE, "PLACE A COFFEESENSE TAG ON THE MARK", "LÆG ET COFFEESENSE-TAG PÅ MÆRKET") \
  X(TX_TAG_RECIPE, KST, "%s → %s · %s", "%s → %s · %s") \
  X(TX_TAG_GRINDER, KNOTE, "GRINDER %d", "KVÆRN %d") \
  X(TX_TAG_NOGRIND, KNOTE, "NO GRINDER SETTING", "INGEN KVÆRN-INDSTILLING") \
@@ -1938,7 +1938,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_TAG_B_APPLY, KBTN, "APPLY", "ANVEND") \
  X(TX_TAG_B_CLEAR, KBTN, "CLEAR", "RYD") \
  X(TX_TAG_F_TAP1, KF1, "SET FOR MERAKI+ ONLY", "SAT KUN FOR MERAKI+") \
- X(TX_TAG_F_TAP2, KF2, "LIFT + TAP AGAIN TO RE-APPLY", "LØFT + TAP IGEN = GENTAG") \
+ X(TX_TAG_F_TAP2, KF2, "LIFT + PLACE AGAIN = RE-APPLY", "LØFT + LÆG PÅ IGEN = GENTAG") \
  X(TX_TAG_F_ASK1, KF1, "NOTHING IS SET BEFORE APPLY", "INTET SÆTTES FØR ANVEND") \
  X(TX_TAG_F_CLR1, KF1, "CLEAR = BACK TO YOUR VALUES", "RYD = TILBAGE TIL DINE VÆRDIER") \
  X(TX_TAG_F_INFO1, KF1, "NO VALUE THE EDITOR ALLOWS", "INGEN GYLDIG VÆRDI PÅ TAGGET") \
@@ -1968,7 +1968,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DT_SET, K0, "SET ROAST DATE", "SÆT RISTEDATO") \
  X(TX_DT_ROASTED, K0, "ROASTED %d %s", "RISTET %d. %s") \
  X(TX_DT_TEMP, KBTN, "ONLY NOW", "KUN NU") \
- X(TX_DT_TAG, KBTN, "SAVE TO TAG", "GEM PÅ TAG") \
+ X(TX_DT_TAG, KBTN, "WRITE TAG", "SKRIV TAG") \
  X(TX_DT_TFOOT, KF1, "ONLY NOW = TAG NOT CHANGED", "KUN NU = TAGGET ÆNDRES IKKE") \
  X(TX_DT_TSET, KT, "ROAST DATE SET · NOT ON THE TAG", "RISTEDATO SAT · IKKE PÅ TAGGET") \
  X(TX_DT_TODAY, K0, "TODAY · %s", "I DAG · %s") \
@@ -1978,12 +1978,12 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_GR_SKIP, KBTNS, "CLOSE", "LUK") \
  X(TX_GR_DONE, KBTNS, "DONE", "FÆRDIG") \
  X(TX_GR_FOOT, KF1, "A GUIDE · ADJUST BY TASTE", "VEJLEDENDE · SMAG TIL") \
- X(TX_GR_HOLD, KF1, "HOLD THE TAG TO THE READER", "HOLD TAGGET TIL LÆSEREN") \
+ X(TX_GR_HOLD, KF1, "PLACE THE TAG ON THE MARK", "LÆG TAGGET PÅ MÆRKET") \
  X(TX_GR_SAVED, KT, "ROAST DATE SAVED ON THE TAG", "RISTEDATO GEMT PÅ TAGGET") \
  X(TX_GR_LOCAL, KT, "ROAST DATE SAVED HERE, NOT ON TAG", "RISTEDATO GEMT HER, IKKE PÅ TAG") \
  X(TX_TAG_CLEARED, KT, "TAG RECIPE CLEARED", "TAG-OPSKRIFT RYDDET") \
  X(TX_TAG_FAIL, KT, "TAG NOT APPLIED", "TAG IKKE ANVENDT") \
- X(TX_TAG_BUSY, KT, "BUSY · TAP THE TAG AGAIN", "OPTAGET · HOLD TAGGET IGEN") \
+ X(TX_TAG_BUSY, KT, "BUSY · PLACE THE TAG AGAIN", "OPTAGET · LÆG TAGGET PÅ IGEN") \
  X(TX_TAG_UNREADABLE, KT, "TAG NOT READABLE", "TAG KAN IKKE LÆSES") \
  X(TX_TAG_UNSUPPORTED, KT, "UNSUPPORTED TAG", "TAG UNDERSTØTTES IKKE") \
  X(TX_TAG_NOKEY, KT, "NO TAG KEY · SEE DIAGNOSTICS", "INGEN TAG-NØGLE · SE DIAGNOSE") \
@@ -1996,11 +1996,10 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_PR_EMPTY2, KF1, "PLACE A TAG ON THE MARK", "LÆG ET TAG PÅ MÆRKET") \
  X(TX_PR_ACTIVE, K0, "ACTIVE", "AKTIV") \
  X(TX_PR_ONTAG, K0, "ON TAG", "PÅ TAG") \
- X(TX_PR_SCANNED, K0, "FROM A TAG", "FRA ET TAG") \
- X(TX_PR_EDITED, K0, "EDITED", "ÆNDRET") \
- X(TX_PR_OWN, K0, "YOUR OWN", "DIT EGET") \
- X(TX_PR_FTAG, KF1, "%s · TAG %s", "%s · TAG %s") \
- X(TX_PR_F2, KF2, "APPLY = LIKE A TAP OF IT", "ANVEND = SOM ET TAP") \
+ X(TX_PR_SCANNED, K0, "READ FROM A TAG", "LÆST FRA ET TAG") \
+ X(TX_PR_EDITED, K0, "CHANGED ON THE MACHINE", "ÆNDRET PÅ MASKINEN") \
+ X(TX_PR_OWN, K0, "MADE ON THE MACHINE", "LAVET PÅ MASKINEN") \
+ X(TX_PR_F2, KF2, "APPLY = LIKE PLACING ITS TAG", "ANVEND = SOM MED TAGGET") \
  X(TX_PR_B_ACTIVE, KBTN, "ACTIVE", "AKTIV") \
  X(TX_PR_DELETE, KBTN, "DELETE", "SLET") \
  X(TX_PR_DELSURE, KBTN, "DELETE?", "SLET?") \
@@ -2112,6 +2111,16 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_PW_WRITING, K0, "WRITING %d %%", "SKRIVER %d %%") \
  X(TX_PW_UNDOING, K0, "RESTORING", "GENDANNER") \
  X(TX_PW_NOTAG, KT, "NO TAG · NOTHING WRITTEN", "INTET TAG · INTET SKREVET") \
+ X(TX_PW_RD_TITLE, K0, "WRITE ROAST DATE", "SKRIV RISTEDATO") \
+ X(TX_PW_RD_F1, KF1, "ONLY THIS BEAN'S TAG", "KUN TAGGET TIL DENNE BØNNE") \
+ X(TX_PW_RD_F2, KF2, "OTHER TAGS ARE NOT CHANGED", "ANDRE TAGS ÆNDRES IKKE") \
+ X(TX_NB_TITLE, K0, "NFC TAGS", "NFC-TAGS") \
+ X(TX_NB_HERO, K0, "BETA", "BETA") \
+ X(TX_NB_ST, KST, "THE STOCK UI CAN ONLY READ TAGS", "STOCK-UI KAN KUN LÆSE TAGS") \
+ X(TX_NB_NOTE, KNOTE, "WRITING TAGS IS NEW AND IN DEVELOPMENT", "AT SKRIVE TAGS ER NYT OG UNDER UDVIKLING") \
+ X(TX_NB_F1, KF1, "EVERY WRITE IS CHECKED", "ALT SKREVET BLIVER TJEKKET") \
+ X(TX_NB_F2, KF2, "PROBLEMS? TELL US ON GITHUB", "NOGET GALT? SIG TIL PÅ GITHUB") \
+ X(TX_NB_B, KBTN, "GOT IT", "FORSTÅET") \
  X(TX_T_NFC_SAVED, KT, "NFC SETTING SAVED", "NFC-INDSTILLING GEMT") \
  X(TX_DG_NFCCAP, KDF, "NFC · COFFEESENSE", "NFC · COFFEESENSE") \
  X(TX_DL_NFC_READER, KDL, "READER", "LÆSER") \
@@ -3172,6 +3181,10 @@ typedef struct { char uid[16], pid[12], f; uint32_t k; } LibTag;   /* f: 'r' rea
 typedef struct { char id[12]; int src, keep, nt; uint32_t k, ko; int64_t used; LibTag tg[LIB_TAGS]; NfcCard c; } Bean;
 static struct { int n, src; Bean b[LIB_MAX]; } lib;
 static char lib_path[256]="/new_customer/merakiplus/library";
+static char nb_path[256]="/new_customer/merakiplus/nfc-beta";    /* exists: NFC TAGS · BETA has been read (shown once, before the first write to a tag) */
+static struct { int next; } nb;                                   /* what FORSTÅET continues with: 1 = the preset's write view, 2 = the roast date's */
+static int nb_seen(void){ return access(nb_path,F_OK)==0; }
+static void nb_mark(void){ if(!nb_seen()&&write_all(nb_path,"1\n",2,0)) fsync_dir(nb_path); }
 static uint32_t crc32b(uint32_t c,const void*d,size_t n){ const unsigned char*p=(const unsigned char*)d; c=~c; while(n--){ c^=*p++; for(int k=0;k<8;k++) c=(c>>1)^(0xEDB88320u&(0u-(c&1u))); } return ~c; }
 /* the content key: the 17 values in a fixed order, 0x1F between; numbers as normalized; text trimmed, "00" (the writers' empty marker) = empty */
 static const signed char LIB_KO[13]={CT_N1,CT_N2,CT_EL,CT_PR,CT_CT,CT_RL,CT_BGN,CT_O1,CT_O2,CT_O3,CT_F1,CT_F2,CT_F3};
@@ -5180,7 +5193,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA };   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB };   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
             x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
@@ -5854,6 +5867,7 @@ static void do_switch(ms_t now){
     snprintf(rn,sizeof rn,"%s/RESTART_NEEDED",cfg_bakdir); int had=unlink(rn)==0;    /* stock has started fresh and reads config itself */
     boot_log("RUNTIME SWITCH B->A: reason=user-button, stock UI pid %d (%s, argv0 ./demo_v9), LD_LIBRARY_PATH=%s%s",hp,SLOT_A_EXE,sw_ldp,had?", RESTART_NEEDED removed":"");
 }
+static Bean* pe_b(void); static void wv_open(ms_t now);
 static void sys_confirm(ms_t now){
     if(xsel==X_BOOTUI){
         if(x_edit==x_orig){ sys_close(now); return; }
@@ -5878,6 +5892,11 @@ static void sys_confirm(ms_t now){
         if(card_grind()) sys_close(now); else tag_confirm(now);        /* the bean card: DONE / CLOSE */
     } else if(xsel==X_DATE){
         dte_save(1,now);
+    } else if(xsel==X_NFCB){                         /* NFC TAGS · BETA read: never again; on to the write it came from */
+        nb_mark(); int nx=nb.next; nb.next=0;
+        if(nx==2&&tagl.on){ x_back=-1; xsel=X_DATE; dte_save(1,now); }
+        else if(nx==1&&pe_b()){ x_back=-1; wv_open(now); }
+        else sys_close(now);
     } else if(xsel==X_CLEAN){                        /* START / AGAIN: arm (the lever starts the pump) */
         clean_confirm(now);
     } else if(xsel==X_REMOTE){                       /* OPEN (RA_OPEN_MS) / CLOSE NOW */
@@ -6006,7 +6025,7 @@ __attribute__((unused)) static const char*const WV_KEY[]={"wait","verify","writi
 #define WV_IDLE_MS 60000          /* no tag (or nothing to do) this long: the view closes */
 #define WV_VERIFY_MS 20000        /* the confirmation of a replace lapses */
 #define WV_HOLD_MS 1500           /* HOLD · REPLACE */
-static struct { int st, n, of, sent, repl, why, had, tgt; ms_t t0; char id[12], uid[24], pid[12], npid[12], err[12], kind[8], howner[12]; LibTag hline; NfcCard tc; } wv;
+static struct { int st, n, of, sent, repl, why, had, tgt, rd; ms_t t0; char id[12], uid[24], pid[12], npid[12], err[12], kind[8], howner[12]; LibTag hline; NfcCard tc; } wv;
 /* the preset card (PG_PCARD): the chevron · tag line · NAME · ROASTER · the details (2 lines) · DOSE YIELD TEMP GRIND · tag space ·
  * WRITE TAG | APPLY · MORE · footer */
 #define PC_TAG_Y 52
@@ -6159,7 +6178,7 @@ static void activate(int t,ms_t now){
     if(t==T_BACK&&view==V_MAIN){ nav_back(now); return; }                            /* a page's header chevron */
     if(t>=T_PNAME&&t<=T_PMORE){ switch(t){                                           /* the preset card: every line and number is a tap target */
         case T_PNAME: kb_open(CT_N1,0,PG_PCARD,now); break; case T_PROAST: kb_open(CT_N2,0,PG_PCARD,now); break;
-        case T_PDET: nav_open(PG_PDET,now); break; case T_PWRITE: wv_open(now); break; case T_PAPPLY: pe_apply(now); break; case T_PMORE: pm_open(now); break;
+        case T_PDET: nav_open(PG_PDET,now); break; case T_PWRITE: if(nb_seen()) wv_open(now); else { nb.next=1; x_back=-1; sys_open(X_NFCB,now); } break; case T_PAPPLY: pe_apply(now); break; case T_PMORE: pm_open(now); break;
         default: pn_open(PN_DOSE+(t-T_PT0),now); } return; }
     if(t>=T_PM0&&t<=T_PM2){ pm_tap(t,now); return; }
     if(kb_is_key(t)){ kb_key(t-T_KEY0,now); return; }
@@ -6173,7 +6192,7 @@ static void activate(int t,ms_t now){
     if(t==T_BACK) t=T_CANCEL;                                                        /* chevron = CANCEL/BACK */
     if(t==T_GRAPH){ cd.raw=!cd.raw; hf.ok=0; return; }          /* display only — no config, no frames, forgotten on restart */
     if(t==T_OTAI){ x_back=X_SWITCH; sys_open(X_OTA,now); return; }                 /* issue #43: why to set BOOT UI before a stock update */
-    if(t==T_CANCEL&&view==V_SYS&&x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI)){ sys_back(now); return; }
+    if(t==T_CANCEL&&view==V_SYS&&x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI||xsel==X_NFCB)){ sys_back(now); return; }
     if(t==T_CANCEL){ if(view==V_SYS&&xsel==X_DATE){ dte_close(now); return; } if(view==V_SYS){ sys_close(now); return; } if(!sav.active) detail_close(now); return; }
     if(t==T_SAVE){ if(view==V_SYS){ sys_confirm(now); return; } save_begin(now); return; }
     if(t==T_DATE){ dte_open(now); return; }
@@ -6712,17 +6731,23 @@ static void dte_release(ms_t now){                         /* a flick carries on
 static int dte_anim(float ms){ int a=0; for(int k=0;k<3;k++) if(k!=dte.drag){ float e=dte.t[k]-dte.p[k]; if(fabsf(e)<0.01f) dte.p[k]=(float)dte.t[k]; else { dte.p[k]+=e*(1-expf(-ms/90.f)); a=1; } } return a||dte.drag>=0; }
 static struct { int on; ms_t t0; } rdw;                   /* a roast date on its way to the tag: the helper waits for the tag, at most RDW_MS */
 #define RDW_MS 60000
-static void rdw_end(int ok,ms_t now){ if(!rdw.on) return; rdw.on=0; nfc_send("roast off\n"); toast_show(TR(ok?TX_GR_SAVED:TX_GR_LOCAL),ok?C_OK:C_WARN,now); }
+static void rdw_end(int ok,const char*err,ms_t now){ if(!rdw.on) return; rdw.on=0; nfc_send("roast off\n");
+    if(wv.rd&&view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT){ wv.st=ok?WV_DONE:WV_ERR; snprintf(wv.err,sizeof wv.err,"%s",ok?"":(err&&err[0]?err:"?")); wv.t0=now; static_dirty=1; return; }
+    toast_show(TR(ok?TX_GR_SAVED:TX_GR_LOCAL),ok?C_OK:C_WARN,now); }
 static void rdw_drop(void){ if(rdw.on){ rdw.on=0; nfc_send("roast off\n"); } }      /* another bean / cleared: nothing may be written any more */
 /* SAVE TO TAG (tag=1): the machine's own file at once, then the tag (when there is a reader and we know which tag). ONLY NOW (tag=0): the machine's own
  * file only, where it lives as long as the bean is active; the tag and any date on it stay as they are */
+static void sys_open(int x,ms_t now);
 static void dte_save(int tag,ms_t now){
     if(!today_day()||!tagl.on) return;
-    tagl.card.rd=dte_day(); tcv.c.rd=tagl.card.rd; int ok=pre_save(); rdw_drop(); dte_close(now);
-    if(!tag){ toast_show(TR(ok?TX_DT_TSET:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); return; }
-    if(nfc.fd>=0&&nfc.st==NST_READY&&nfcc.mode!=NFM_OFF&&tag_uid_ok(tagl.card.uid)&&tag_hex8(tagl.src)){
-        char b[80]; snprintf(b,sizeof b,"roast %s %s %d\n",tagl.card.uid,tagl.src,tagl.card.rd); nfc_send(b); rdw.on=1; rdw.t0=now;
-    } else toast_show(TR(ok?TX_GR_LOCAL:TX_T_OWN_NOFILE),C_WARN,now);
+    int can=tag&&nfc.fd>=0&&nfc.st==NST_READY&&nfcc.mode!=NFM_OFF&&tag_uid_ok(tagl.card.uid)&&tag_hex8(tagl.src);
+    if(can&&!nb_seen()){ nb.next=2; x_back=X_DATE; sys_open(X_NFCB,now); return; }   /* the first write to a tag: NFC TAGS · BETA first (the wheels keep the date) */
+    tagl.card.rd=dte_day(); tcv.c.rd=tagl.card.rd; int ok=pre_save(); rdw_drop();
+    if(!tag){ dte_close(now); toast_show(TR(ok?TX_DT_TSET:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); return; }
+    if(!can){ dte_close(now); toast_show(TR(ok?TX_GR_LOCAL:TX_T_OWN_NOFILE),C_WARN,now); return; }
+    char b[80]; snprintf(b,sizeof b,"roast %s %s %d\n",tagl.card.uid,tagl.src,tagl.card.rd); nfc_send(b); rdw.on=1; rdw.t0=now;
+    memset(&wv,0,sizeof wv); wv.rd=1; wv.st=WV_WAIT; wv.t0=now; tcv.t0=now; x_back=X_TAG;   /* the same write view as a preset: place the tag, ✓ or why not */
+    sys_open(X_PWRITE,now);
 }
 /* the card of an active bean with a usable grind recommendation: it has the grinder ruler with the bean's range, the roast date and CLEAR | DONE */
 static int card_grind(void){ return tagl.on&&(tcv.mode==CV_APPLIED||tcv.mode==CV_STORED)&&bean_gs_ok(&tcv.c); }
@@ -6826,7 +6851,7 @@ static uint32_t lib_row_text(int i,char*nm,size_t nn,char*sb,size_t sn,char*rc,s
 static void lib_src_line(int i,char*o,size_t n){
     if(i<0){ o[0]=0; return; }
     const Bean*b=&lib.b[i]; const char*s=TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED));
-    if(b->nt) snprintf(o,n,TR(TX_PR_FTAG),s,b->tg[0].uid); else snprintf(o,n,"%s",s);
+    snprintf(o,n,"%s",s);                                          /* where it came from only: the tag's UID and state are the top line's */
 }
 static void lib_card(int i,NfcCard*c){
     *c=lib.b[i].c; c->valid=1; snprintf(c->lib,sizeof c->lib,"%s",lib.b[i].id);
@@ -6866,7 +6891,7 @@ static void nfc_tag(const JKV*kv,int n,ms_t now){
     if(rest&&tagl.on&&!strcmp(pid,tagl.src)){ if(c.rd>0) tagl.card.rd=c.rd; return; }             /* a tag resting at start that IS the stored recipe: nothing to do (§5.7) — not even a library write */
     { int li=lib_collect(&c); if(li>=0&&lib.b[li].k==lib_key(&c)) snprintf(c.lib,sizeof c.lib,"%s",lib.b[li].id);   /* every decoded tag is kept in the library (presets-spec §4.1) */
       if(li==-2) toast_show(TR(TX_PR_LIBFULL),C_WARN,now); static_dirty=1; }
-    if(pe_view()) return;                                          /* a preset is being edited / written: the tap is kept in PRESETS, nothing replaces the view */
+    if(pe_view()||(view==V_SYS&&xsel==X_PWRITE)) return;          /* a preset is being edited / written (or a roast date): the tap is kept in PRESETS, nothing replaces the view */
     idle_kick(now);
     if(!tag_ok(&c,0)&&!tag_ok(&c,1)&&!tag_ok(&c,2)){ tag_view(CV_INFO,&c,now); return; }   /* the card says why (note + footer) */
     if(nfcc.mode==NFM_ASK){ tag_view(CV_ASK,&c,now); return; }
@@ -6886,7 +6911,7 @@ static void nfc_line(const char*l,ms_t now){
     else if(!strcmp(ev,"busy")) nfc.st=NST_BUSY;
     else if(!strcmp(ev,"gone")){}
     else if(!strcmp(ev,"tag")) nfc_tag(kv,n,now);
-    else if(!strcmp(ev,"wr")){ if(js_get(kv,n,"op")) wv_wr(kv,n,now); else rdw_end(nfc_num(kv,n,"ok")==1,now); }   /* a recipe write / undo has "op"; the roast date record has none */
+    else if(!strcmp(ev,"wr")){ if(js_get(kv,n,"op")) wv_wr(kv,n,now); else { char e[12]=""; js_str(kv,n,"err",e,sizeof e); rdw_end(nfc_num(kv,n,"ok")==1,e,now); } }   /* a recipe write / undo has "op"; the roast date record has none */
     else if(!strcmp(ev,"target")) wv_target(kv,n,now);
     else if(!strcmp(ev,"diag")){
         if(js_str(kv,n,"keyst",t,sizeof t)&&(!strcmp(t,"found")||!strcmp(t,"confirmed")||!strcmp(t,"none"))) snprintf(nfc.keyst,sizeof nfc.keyst,"%s",t);
@@ -6923,7 +6948,7 @@ static void nfc_step(ms_t now){
     tag_step(now);
     { int sh=nfc_shown(); if(sh!=nfc.shown){ nfc.shown=sh; if(!sh&&sec_open==SEC_NFC) sec_open=-1; static_dirty=1; } }   /* the SYSTEM section appears / disappears */
     if(rdw.on&&!tagl.on) rdw_drop();                                 /* the bean ended (its last value was saved by hand) */
-    if(rdw.on&&(now-rdw.t0>=RDW_MS||nfc.fd<0)) rdw_end(0,now);
+    if(rdw.on&&(now-rdw.t0>=RDW_MS||nfc.fd<0)) rdw_end(0,nfc.fd<0?"reader":"timeout",now);
     if(view==V_SYS&&((xsel==X_DATE&&!tagl.on)||((xsel==X_DATE||(xsel==X_TAG&&card_grind()))&&phase_active(phase_raw(now))))) sys_close(now);   /* an activity takes HOME; a cleared bean has no date */
     if(view==V_SYS&&xsel==X_TAG&&card_grind()&&(card_off(now)||rdw.on||tch.down)) tcv.t0=now;   /* the 8 s run only while there is nothing left to do: the dial in range, no date waiting for the tag */
     if(view==V_SYS&&xsel==X_TAG&&(tcv.mode==CV_APPLIED||tcv.mode==CV_INFO)&&!tagap.active&&now-tcv.t0>=NFC_CARD_MS) sys_close(now);
@@ -6984,7 +7009,7 @@ static const struct { short lo, hi, step, def, tx; } PNR[NPN]={{100,300,1,180,TX
 static int pe_i(void){ return pe.id[0]?lib_find_id(pe.id):-1; }
 static Bean* pe_b(void){ int i=pe_i(); return i<0?NULL:&lib.b[i]; }
 static int pe_page(int pg){ return pg==PG_PCARD||pg==PG_PDET||pg==PG_PICK; }
-static int pe_view(void){ return view==V_SYS&&(xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE); }
+static int pe_view(void){ return view==V_SYS&&(xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||(xsel==X_PWRITE&&!wv.rd)); }   /* the write view of a roast date belongs to the bean card */
 static int ct_single(const NfcCard*c){ return strcmp(c->t[CT_CT],"0")!=0; }        /* anything but a blend has one origin, an elevation and a process */
 static int pn_get(const NfcCard*c,int f){ return f==PN_DOSE?c->pw:(f==PN_YIELD?c->bw:(f==PN_TEMP?c->bt:(f==PN_GRIND?c->gs:(c->t[CT_EL][0]?atoi(c->t[CT_EL]):0)))); }
 static void pn_put(NfcCard*c,int f,int v){
@@ -7328,6 +7353,8 @@ static void wv_unp(void){
     wv.had=0; lib_save();
 }
 static void wv_close(ms_t now){
+    if(wv.rd){ int w=rdw.on; rdw_drop(); wv.rd=0; wv.st=WV_WAIT; if(tagl.on&&x_back==X_TAG){ tcv.t0=now; sys_back(now); } else sys_close(now);   /* back to the bean card */
+        if(w) toast_show(TR(TX_GR_LOCAL),C_WARN,now); return; }                     /* given up while waiting: the date is on the machine, not on the tag */
     if(wv.st==WV_WRITING&&wv.n>0){ toast_show(TR(TX_PW_STILL),C_WARN,now); return; }   /* blocks are being written: the view stays until the helper answers */
     nfc_send("wscan off\n");                                       /* drops a write / undo that has not started */
     if(wv.sent&&wv.st==WV_WRITING) wv_unp();
@@ -7409,6 +7436,7 @@ static void wv_undo(ms_t now){
 /* the write view's buttons: n = 1 (one centred) or 2 (left | right); returns the labels */
 static int wv_btns(const char**l,const char**r,int*rt){
     *l=*r=NULL; *rt=T_SAVE;
+    if(wv.rd){ if(wv.st==WV_WAIT){ *r=TR(TX_B_CANCEL); *rt=T_CANCEL; } else *r=TR(TX_KB_DONE); return 1; }
     switch(wv.st){
     case WV_VERIFY: *l=TR(TX_PW_REPLACE); *r=TR(TX_PW_KEEP); return 2;
     case WV_DONE: *r=TR(TX_KB_DONE); if(wv.repl){ *l=TR(TX_PW_UNDO); return 2; } return 1;
@@ -7422,7 +7450,7 @@ static void pe_step(ms_t now){
     if(view==V_SYS&&xsel==X_PWRITE){
         if(nfc.fd<0&&wv.st!=WV_ERR){ wv.st=WV_ERR; snprintf(wv.err,sizeof wv.err,"reader"); wv.sent=0; static_dirty=1; }
         if(wv.st==WV_VERIFY&&now-wv.t0>=WV_VERIFY_MS&&!(tch.down&&tch.target==T_ALT)){ wv.st=WV_WAIT; wv.t0=now; static_dirty=1; }   /* the confirmation lapses */
-        if(!wv.sent&&wv.st!=WV_VERIFY&&now-wv.t0>=WV_IDLE_MS){ int w=wv.st==WV_WAIT; wv_close(now); if(w) toast_show(TR(TX_PW_NOTAG),C_TXT,now); }
+        if(!wv.sent&&wv.st!=WV_VERIFY&&!(wv.rd&&rdw.on)&&now-wv.t0>=WV_IDLE_MS){ int w=wv.st==WV_WAIT; wv_close(now); if(w) toast_show(TR(TX_PW_NOTAG),C_TXT,now); }
     }
 }
 /* DIAGNOSTICS › NFC · COFFEESENSE (shared w/ the selftest) */
@@ -7465,7 +7493,7 @@ static void dl_peek(int what,uint32_t*dst,ms_t now){     /* draw the screen a dr
     if(what==PK_SYS){ page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0; }
     else if(view==V_MAIN){ page=page_parent(page); if(page==PG_HOME) act.gkind=-1; }
     else if(view==V_DETAIL){ if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); view=V_MAIN; sel=-1; act.gkind=-1; }   /* a language preview goes back to the saved one */
-    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else if(x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI)){ xsel=x_back; x_edit=x_orig=bs.flag; } else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
+    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else if(x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI||xsel==X_NFCB)){ xsel=x_back; x_edit=x_orig=bs.flag; } else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
     static_dirty=1; arc_targets(now); compose(now);
     memcpy(dst,canvas,(size_t)W*H*4);
     view=v0; page=p0; sel=s0; xsel=x0; x_edit=xe0; x_orig=xo0; sec_open=so0; act.gkind=gk0; x_from_switch=xf0; scroll[PG_SYS]=sc0; garc=ga; parc=pa; lang_set(l0);
@@ -8822,9 +8850,36 @@ static void nfc_mark(float cx,float cy,int ph){
         if(ph>=0){ float d=fabsf(ph/10.f-k); if(d>2) d=4-d; c=mix(C_TXT3,C_ACC,(int)(255*clampf(1-d,0,1))); } else if(!k) c=C_ACC;
         if(k<3) ring(cx,cy,r-1.1f,r+1.1f,c,255); else arc_aa(cx,cy,r,0.9f,125,415,c,255); }
 }
+/* the machine seen from above (as you stand at it), where its NFC mark is: the bean hopper at the back, the grinder (left) and the
+ * steam column (right), the brew column in the middle with the display at its front end; the mark is on the brew column, behind
+ * the display. tag: 0 = none, 1 = a tag glides in and lands on the mark (ph 0..39, one landing per 1.6 s), 2 = a tag resting on it.
+ * About 160 x 96 around (cx, cy); the mark is at (cx, cy-20). */
+#define NM_MY (-20)
+static void nfc_machine(float cx,float cy,float s,int ph,int tag){   /* s: the scale (1 = 160 px wide) */
+    uint32_t ol=C_TXT3;
+#define NMR(x,y,w,h,r,c) rrect((int)(cx+(x)*s),(int)(cy+(y)*s),(int)((w)*s),(int)((h)*s),(int)((r)*s),c,255)
+    NMR(-80,-47,160,20,10,ol); NMR(-78,-45,156,16,8,C_SURF);                                                  /* the bean hopper (back) */
+    for(int k=-1;k<=1;k+=2){ disc(cx+k*52*s,cy-10*s,19*s,ol,255); disc(cx+k*52*s,cy-10*s,17*s,C_SURF2,255); } /* grinder · steam column */
+    disc(cx+52*s,cy-10*s,6*s,C_SURF3,255);                                                                   /* the steam wand's pivot */
+    NMR(-17,-42,34,76,17,ol); NMR(-15,-40,30,72,15,C_SURF2);                                                  /* the brew column */
+    disc(cx,cy+31*s,18*s,ol,255); disc(cx,cy+31*s,16*s,rgb(8,10,14),255); ring(cx,cy+31*s,11*s,12.2f*s,C_SURF3,255);   /* the display, at the front */
+#undef NMR
+    float mx=cx, my=cy+NM_MY*s;
+    disc(mx,my,1.9f*s,C_TXT,255);                                                                            /* the mark: a bean in rings, the outer one open at the bottom */
+    for(int k=0;k<3;k++){ float r=(4.5f+k*3.5f)*s; uint32_t c=C_TXT2;
+        if(ph>=0&&tag!=2){ float d=fabsf(ph/10.f-k); if(d>2) d=4-d; c=mix(C_TXT2,C_ACC,(int)(255*clampf(1-d,0,1))); }
+        if(k<2) ring(mx,my,r-0.7f,r+0.7f,c,255); else arc_aa(mx,my,r,0.7f,125,415,c,255); }
+    if(!tag) return;
+    float u=tag==2?1.f:(ph<0?1.f:ph/40.f), tx=mx, ty=my, tr=10.5f*s; int ta=235;
+    if(u<0.55f){ float k=u/0.55f; k=1-(1-k)*(1-k)*(1-k); tx=cx+64*s+(mx-cx-64*s)*k; ty=cy+40*s+(my-cy-40*s)*k; tr=(13.5f-3*k)*s; ta=(int)(110+125*k); }   /* gliding in */
+    else { float w=(u-0.55f)/0.45f; ring(mx,my,(12+w*14)*s,(13.4f+w*14)*s,tag==2?C_WARN:C_ACC,(int)(200*(1-w))); }   /* landed: the reader answers */
+    disc(tx+1.5f,ty+2.5f,tr,rgb(0,0,0),ta/3);                                                                // its shadow
+    disc(tx,ty,tr,rgb(236,228,214),ta); ring(tx,ty,tr-1.6f,tr,C_ACC,ta);                                       /* the tag (a CoffeeSense coin) */
+    disc(tx,ty,2.2f,C_ACCD,ta);
+}
 /* an empty library: the NFC mark, what to do */
 static void presets_empty(int y){
-    y+=40; nfc_mark(CX,(float)y+46,-1);
+    y+=40; nfc_machine(CX,(float)y+52,1.f,-1,0);                        /* where the mark is: on the brew column, behind the display */
     text_c(CX,y+104,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+132,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+151,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);
 }
 /* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
@@ -8883,6 +8938,7 @@ static void draw_pmore(ms_t now){
 /* X_PWRITE: the picture of what happens (a tag with waves / the progress ring / ✓ / !) · what to do · the buttons */
 /* after a failed write: 0 = nothing to do here (no reader / key), 1 = the same tag again finishes it, 2 = lift it and hold it again, 3 = another tag */
 static int wv_retry(void){
+    if(wv.rd) return 0;
     if(wv.st==WV_REFUSED) return 3;
     if(wv.st!=WV_ERR) return 0;
     static const char*const NO[]={"nokey","reader","big","json","cmd","store","mode"};
@@ -8893,9 +8949,21 @@ static int wv_retry(void){
 static int wv_by(void){ return 292; }   /* the two buttons' top: the standard row */
 static int wv_bw(void){ return wv.st==WV_VERIFY?184:136; }   /* the pair's width: wide only for HOLD TO REPLACE */
 static int wv_pct(void){ return wv.of>0?clampi(wv.n*100/wv.of,0,100):0; }
+static void date_roasted(char*o,size_t n,int rd);
 static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc){
     Bean*b=pe_b(); char rc[80]="", nm[NFC_TXT*2+8]=""; if(b){ tag_recipe_g(rc,sizeof rc,&b->c); tag_fold(b->c.t[CT_N1],nm,sizeof nm); }
     *hc=C_TXT; *stc=C_TXT2; *ntc=C_TXT3; st[0]=nt[0]=0;
+    if(wv.rd){                                                       /* the roast date: what goes on the tag, then ✓ or why not */
+        char rdt[48]; date_roasted(rdt,sizeof rdt,tagl.card.rd);
+        if(wv.st==WV_WAIT){ *hero=TR(TX_PW_HOLDIT); snprintf(st,sn,"%s",rdt); }
+        else if(wv.st==WV_DONE){ *hero=TR(TX_PW_DONE); *hc=C_OK; snprintf(st,sn,"%s",rdt); }
+        else { *hero=TR(TX_PW_NOTW); *hc=C_ERR;
+            if(!strcmp(wv.err,"timeout")) snprintf(st,sn,"%s",TR(TX_PW_E_TIME));
+            else if(!strcmp(wv.err,"ro")) snprintf(st,sn,"%s",TR(TX_PW_LOCKED));
+            else if(!strcmp(wv.err,"reader")) snprintf(st,sn,"%s",TR(TX_PW_NOREADER));
+            else { char e[16]; snprintf(e,sizeof e,"%s",wv.err); for(char*q=e;*q;q++) if(*q>='a'&&*q<='z') *q-=32; snprintf(st,sn,TR(TX_PW_E_OTHER),e); }
+            snprintf(nt,nn,"%s",TR(TX_GR_LOCAL)); *ntc=C_WARN; }        /* the date is kept on the machine */
+        return; }
     switch(wv.st){
     case WV_WAIT: *hero=TR(TX_PW_HOLD); snprintf(st,sn,"%s",rc); (void)nm; break;   /* what the tag gets: the preset named above, this whole recipe */
     case WV_WRITING: *hero=TR(TX_PW_STILL); *hc=C_ACC; snprintf(st,sn,TR(TX_PW_WRITING),wv_pct()); *stc=C_TXT; break;
@@ -8944,7 +9012,8 @@ static void draw_pwrite(ms_t now){
                 disc(cx,cy,32,dc,255); text_c((int)cx,(int)cy-(int)FS[F_L].cap/2,"!",F_L,wv.st==WV_ERR?rgb(255,255,255):rgb(40,26,6),255);
                 if(rt_) for(int k=0;k<2;k++){ float q=fmodf(ph/40.f+k*0.5f,1.f); ring(cx,cy,36+q*5,38.5f+q*5,C_TXT2,(int)(150*(1-q))); } }   /* still listening: the next tag is taken */
             else {                                                    /* the machine's NFC mark: listening (waiting, moved) or still, with a spinner while starting / undoing */
-                nfc_mark(cx,cy,wv.st==WV_WAIT||wv.st==WV_MOVED?ph:-1);
+                if(wv.st==WV_WAIT||wv.st==WV_MOVED) nfc_machine(cx,cy+3,0.8f,ph,wv.st==WV_MOVED?2:1);   /* where the mark is, and what to do */
+                else nfc_mark(cx,cy,-1);
                 if(wv.st==WV_UNDOING||(wv.st==WV_WRITING&&wv.n<=0)){ float a0=(float)(ph*9); ring(cx,cy,40,43,C_SURF3,255); arc_aa(cx,cy,41.5f,2.2f,a0,a0+70,C_ACC,255); }   /* starting / undoing: a spinner (the blocks' progress is on the rim) */
             }
             W_end(); }
@@ -8972,6 +9041,8 @@ static void draw_pwrite(ms_t now){
             W_end(); }
     }
     char lf[48]=""; if(wv.st==WV_VERIFY){ int left=(int)((WV_VERIFY_MS-(now-wv.t0)+999)/1000); if(pl) left=(int)(WV_VERIFY_MS/1000); snprintf(lf,sizeof lf,TR(TX_PW_LEFT),clampi(left,1,99)); }   /* the confirmation lapses: say when */
+    if(wv.rd&&wv.st==WV_WAIT){ if(W_begin(W_XFOOT,R(70,392,340,40),hi(H0,ui_lang+7))){ text_c(CX,398,TR(TX_PW_RD_F1),F_XS,C_TXT3,255); text_c(CX,416,TR(TX_PW_RD_F2),F_XS,C_TXT3,255); W_end(); } return; }
+    if(wv.rd){ if(W_begin(W_XFOOT,R(70,392,340,40),hi(H0,ui_lang+9))) W_end(); return; }
     const char*f1=wv.st==WV_WAIT?TR(TX_PW_F1):(rt_==1?why_:(wv.st==WV_VERIFY?TR(pl?TX_PW_LETGO:TX_PW_NOANS):"")), *f2=wv.st==WV_WAIT?TR(TX_PW_F2):(rt_==1?TR(TX_PW_TORNF):(wv.st==WV_DONE&&wv.repl?TR(TX_PW_UNDOHINT):(why_[0]?why_:(pl?"":lf))));   /* half written: the cause, then what leaving means (amber) · held: the countdown is paused, so not shown */
     if(W_begin(W_XFOOT,R(70,392,340,40),hs(hs(H0,f1),f2))){ text_c(CX,398,f1,F_XS,C_TXT3,255); text_c(CX,416,f2,F_XS,rt_==1?C_WARN:C_TXT3,255); W_end(); }
 }
@@ -9220,6 +9291,10 @@ static void sys_text(SysT*t){
             if(bs.sw_pid){ t->l1=TR(TX_Y_BACK_GESTURE1); t->l2=TR(TX_Y_BACK_GESTURE2); }
             else { t->l1=TR(TX_Y_NOSWITCHER); t->c_l1=C_WARN; t->l2=TR(bs.flag?TX_Y_BACK_RESTART:TX_Y_BACK_TELNET); }
         }
+    } else if(xsel==X_NFCB){                        /* once, before the first write to a tag: the stock UI only reads; writing is ours, and new */
+        t->title=TR(TX_NB_TITLE); t->sub=""; t->hero=TR(TX_NB_HERO); t->ok=TR(TX_NB_B); t->cancel=TR(TX_B_BACK);
+        t->status=TR(TX_NB_ST); t->c_status=C_TXT2; t->note=TR(TX_NB_NOTE); t->c_note=C_WARN;
+        t->l1=TR(TX_NB_F1); t->c_l1=C_TXT2; t->l2=TR(TX_NB_F2);
     } else if(xsel==X_OTA){                         /* issue #43: a stock update from ORIGINAL lands in slot B and replaces us */
         t->title=TR(TX_X_OTA); t->sub=TR(TX_OTA_SUB); t->hero=TR(TX_BN_OURS); t->ok=TR(TX_OTA_B); t->cancel=TR(TX_B_BACK);
         t->status=TR(TX_OTA_ST); t->c_status=C_TXT2; t->note=TR(TX_OTA_NOTE); t->c_note=C_WARN;
@@ -9316,7 +9391,8 @@ static void sys_text(SysT*t){
             t->l1=TR(TX_PN_F1); }
         else if(xsel==X_PMORE) t->title=TR(TX_PR_MORE);
         else if(xsel==X_KBD) t->title=TR(kb.f==CT_N1?TX_PF_N1:TX_PF_N2);
-        else { static char st2[200], nt2[160]; uint32_t hc,stc,ntc; t->title=TR(TX_PW_TITLE); wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
+        else { static char st2[200], nt2[160]; uint32_t hc,stc,ntc; t->title=TR(wv.rd?TX_PW_RD_TITLE:TX_PW_TITLE);
+            if(wv.rd){ tag_fold(tagl.card.t[CT_N1],sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; } wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
             const char*l,*r; int rt; wv_btns(&l,&r,&rt); t->ok=r; t->cancel=l?l:r;
             if(wv.st==WV_VERIFY){ t->title=TR(TX_PW_ASK); t->sub=""; } }              /* the question is the title (amber); the boxes name both recipes */
     } else {   /* X_EXIT */
@@ -10485,6 +10561,8 @@ static void sim_env(void){
     else snprintf(pre_path,sizeof pre_path,"%s/new_customer/merakiplus/presets",sysroot);
     if((e=getenv("MERAKIPLUS_LIBFILE"))){ if(strlen(e)>=sizeof lib_path) sim_die(2,"MERAKIPLUS_LIBFILE is too long"); snprintf(lib_path,sizeof lib_path,"%s",e); }
     else snprintf(lib_path,sizeof lib_path,"%s/new_customer/merakiplus/library",sysroot);
+    if((e=getenv("MERAKIPLUS_NFCBETAFILE"))){ if(strlen(e)>=sizeof nb_path) sim_die(2,"MERAKIPLUS_NFCBETAFILE is too long"); snprintf(nb_path,sizeof nb_path,"%s",e); }
+    else snprintf(nb_path,sizeof nb_path,"%s/new_customer/merakiplus/nfc-beta",sysroot);
     if((e=getenv("MERAKIPLUS_SIM_CLOCK"))&&*e){ int64_t u=sim_parse_utc(e); if(u<0) sim_die(2,"MERAKIPLUS_SIM_CLOCK: expected YYYY-MM-DDTHH:MM:SSZ"); clk_off=u-(int64_t)time(NULL); }   /* the wall clock (UTC) */
     sim_env_path("MERAKIPLUS_SIM_TTY",sim_tty,sizeof sim_tty,1);
     sim_env_path("MERAKIPLUS_SIM_FB",sim_fb_path,sizeof sim_fb_path-8,1);
@@ -10739,13 +10817,13 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_OTA+1,"XK: one key per X_*");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_NFCB+1,"XK: one key per X_*");
         jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_OTA)],x_edit,sys_locked()?"true":"false");
         if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%s,\"text\":",CT_KEY[kb.f],kb.sel?"true":"false",kb.num?"true":"false"); jb_s(&j,kb.t); jb(&j,"}"); }
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
-        if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\"}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err); }
+        if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
         if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
@@ -11281,6 +11359,7 @@ int main(int argc,char**argv){
     if((e=getenv("MERAKIPLUS_TIMINGFILE"))) snprintf(tmd_path,sizeof tmd_path,"%s",e);        /* stop by time */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))) snprintf(pre_path,sizeof pre_path,"%s",e);      /* CoffeeSense NFC: the presets file (nfc= + [tag]) */
     if((e=getenv("MERAKIPLUS_LIBFILE"))) snprintf(lib_path,sizeof lib_path,"%s",e);          /* the bean library (PRESETS) */
+    if((e=getenv("MERAKIPLUS_NFCBETAFILE"))) snprintf(nb_path,sizeof nb_path,"%s",e);     /* NFC TAGS · BETA read */
     if(getenv("MERAKIPLUS_SWITCH_DRY")) sw_dry=1;
     if(getenv("MERAKIPLUS_NOBOOTPUSH")) bp_on=0;
     SIM_ENV
@@ -15086,6 +15165,13 @@ static void st_pe(const char*dir){
     nfc.fd=pe_sp[0]; nfc.restarts=NFC_MAX_RESTARTS; snprintf(nfc.key,sizeof nfc.key,"stock"); snprintf(nfc.keyst,sizeof nfc.keyst,"confirmed");
     snprintf(pe.id,sizeof pe.id,"%s",id); nav_open(PG_PCARD,sim_now); sim_run(500); cmds[0]=0; st_pe_cmds(cmds,sizeof cmds); cmds[0]=0;
     const char*UA="04A1B2C3D4E5F6", *UB="04FFEEDDCCBBAA";
+    { /* NFC TAGS · BETA once, before the first write: BACK = the card, nothing starts; GOT IT = the write view */
+      unlink(nb_path); activate(T_PWRITE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds); int a1=view==V_SYS&&xsel==X_NFCB&&!strstr(cmds,"wscan");
+      activate(T_CANCEL,sim_now); sim_run(400); int a2=view==V_MAIN&&page==PG_PCARD&&!nb_seen();
+      activate(T_PWRITE,sim_now); sim_run(300); int a3=xsel==X_NFCB; activate(T_SAVE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds);
+      int a4=nb_seen()&&view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT&&!wv.rd&&!!strstr(cmds,"wscan\n"); wv_close(sim_now); sim_run(400);
+      activate(T_PWRITE,sim_now); sim_run(300); int a5=xsel==X_PWRITE; wv_close(sim_now); sim_run(400); cmds[0]=0;
+      st_check("NFC BETA from a preset: the first WRITE TAG shows NFC TAGS · BETA (no write mode yet); BACK = the card; GOT IT = the write view; never again after that",a1&&a2&&a3&&a4&&a5); }
     { /* a blank tag: written at once; the p line is there before the write; progress; DONE without UNDO */
       activate(T_PWRITE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds); int o1=view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT&&strstr(cmds,"wscan\n")&&lib.b[lib_find_id(id)].keep;
       cmds[0]=0; st_pe_tgt(ln,sizeof ln,"blank",UA,"5a5a5a5a",NULL); nfc_line(ln,sim_now); st_pe_cmds(cmds,sizeof cmds);
@@ -15241,16 +15327,28 @@ static void st_bean_home(const char*dir){
       dte.t[0]=31; dte.t[1]=2; dte.t[2]=y; dte_settle(1); int g3=dte.t[0]==28&&dte.t[1]==2; dte.t[2]=dte.ymin; dte.t[1]=12; dte.t[0]=31; dte_settle(0); int g4=dte_day()==(int)days_civil(dte.ymin,12,31);
       int nost=tagl.card.rd==0; activate(T_CANCEL,sim_now); sim_run(400); int g5=xsel==X_TAG&&tagl.card.rd==0;
       st_check("bean: dragging a wheel down goes back (130 px = 3 days), a downward drag on a wheel never closes the view; 31 FEB settles on 28; closing without SAVE stores nothing",g1&&g2&&g3&&g4&&nost&&g5);
-      while(read(sp[1],rb,sizeof rb)>0){} ST_DSAVE(td-11); ssize_t n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; char want[80]; snprintf(want,sizeof want,"roast 3B9C11F0 9c1f02ab %d\n",td-11);
-      char fl[40]; snprintf(fl,sizeof fl,"c.rd=%d\n",td-11); SysT t; sys_text(&t);
-      st_check("bean: SAVE writes the roast date to merakiplus's own file, sends exactly one 'roast <uid> <pid> <day>' to the helper and goes back to the card, whose footer asks for the tag",
-               xsel==X_TAG&&strstr(rb,want)&&!strstr(strstr(rb,want)+5,"roast")&&file_has(pre_path,fl)&&file_has(pre_path,"c.uid=3B9C11F0\n")&&rdw.on&&!strcmp(t.l1,TR(TX_GR_HOLD)));
-      long na=nfc.n_apply; nfc.t_pid=-100000; nfc_line(ln,sim_now); sim_run(200); int b1=xsel==X_TAG&&nfc.n_apply==na; nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":20000}",sim_now); sim_run(100);
-      int b2=!rdw.on&&!strcmp(toast.msg,TR(TX_GR_SAVED)); toast.dur=0; nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":1}",sim_now); int b3=!toast.dur&&tagl.card.rd==td-11;
-      st_check("bean: the same tag arriving while its date is being saved is not applied again; 'wr ok' -> ROAST DATE SAVED ON THE TAG; a stray 'wr' does nothing",b1&&b2&&b3);
-      ST_DSAVE(td-12); int c0=rdw.on; nfc_line("{\"ev\":\"wr\",\"ok\":0,\"err\":\"other\"}",sim_now); int c1=!rdw.on&&!strcmp(toast.msg,TR(TX_GR_LOCAL))&&tagl.card.rd==td-12;
-      ST_DSAVE(td-13); int c2=rdw.on; toast.dur=0; while(read(sp[1],rb,sizeof rb)>0){} sim_run(RDW_MS+200); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; int c3=!rdw.on&&!!strstr(rb,"roast off\n")&&tagl.card.rd==td-13;
-      st_check("bean: a refused write or no tag within 60 s keeps the date on the machine and says so; the helper is told to forget it ('roast off')",c0&&c1&&c2&&c3);
+      while(read(sp[1],rb,sizeof rb)>0){} unlink(nb_path); ST_DSAVE(td-11); ssize_t n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; SysT t; sys_text(&t);
+      int nb1=view==V_SYS&&xsel==X_NFCB&&!strstr(rb,"roast")&&tagl.card.rd==0&&!strcmp(t.hero,TR(TX_NB_HERO))&&!strcmp(t.status,TR(TX_NB_ST))&&!strcmp(t.ok,TR(TX_NB_B));
+      activate(T_CANCEL,sim_now); sim_run(400); int nb2=view==V_SYS&&xsel==X_DATE&&!nb_seen()&&dte_day()==td-11&&tagl.card.rd==0;
+      tap(CX+66,372); sim_run(400); int nb3=xsel==X_NFCB; while(read(sp[1],rb,sizeof rb)>0){}
+      activate(T_SAVE,sim_now); sim_run(400); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; char want[80]; snprintf(want,sizeof want,"roast 3B9C11F0 9c1f02ab %d\n",td-11);
+      char fl[40]; snprintf(fl,sizeof fl,"c.rd=%d\n",td-11); sys_text(&t);
+      st_check("NFC BETA: the first WRITE TAG shows NFC TAGS · BETA (nothing saved or sent yet); BACK = the date wheels with the date kept; GOT IT is remembered and goes on to the write",nb1&&nb2&&nb3&&nb_seen()&&xsel==X_PWRITE);
+      st_check("bean: WRITE TAG saves the roast date in merakiplus's own file, sends exactly one 'roast <uid> <pid> <day>' and opens the write view: WRITE ROAST DATE · PLACE THE TAG ON THE MARK · the date · CANCEL",
+               xsel==X_PWRITE&&wv.rd&&wv.st==WV_WAIT&&strstr(rb,want)&&!strstr(strstr(rb,want)+5,"roast")&&file_has(pre_path,fl)&&file_has(pre_path,"c.uid=3B9C11F0\n")&&rdw.on
+               &&!strcmp(t.title,TR(TX_PW_RD_TITLE))&&!strcmp(t.hero,TR(TX_PW_HOLDIT))&&!strcmp(t.ok,TR(TX_B_CANCEL)));
+      long na=nfc.n_apply; nfc.t_pid=-100000; nfc_line(ln,sim_now); sim_run(200); int b1=xsel==X_PWRITE&&nfc.n_apply==na; toast.dur=0;
+      nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":20000}",sim_now); sim_run(100); sys_text(&t); int b2=!rdw.on&&wv.st==WV_DONE&&!strcmp(t.hero,TR(TX_PW_DONE))&&!toast.dur;
+      nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":1}",sim_now); int b3=wv.st==WV_DONE&&!toast.dur&&tagl.card.rd==td-11;
+      activate(T_SAVE,sim_now); sim_run(400); int b4=view==V_SYS&&xsel==X_TAG;
+      st_check("bean: the same tag arriving while its date is written is not applied again; 'wr ok' -> WRITTEN AND CHECKED in the view (no toast); a stray 'wr' does nothing; DONE = back to the bean card",b1&&b2&&b3&&b4);
+      ST_DSAVE(td-12); int c0=rdw.on&&xsel==X_PWRITE; nfc_line("{\"ev\":\"wr\",\"ok\":0,\"err\":\"other\"}",sim_now); sim_run(100); sys_text(&t);
+      int c1=!rdw.on&&wv.st==WV_ERR&&!strcmp(t.hero,TR(TX_PW_NOTW))&&!strcmp(t.note,TR(TX_GR_LOCAL))&&tagl.card.rd==td-12; activate(T_SAVE,sim_now); sim_run(400);
+      ST_DSAVE(td-13); int c2=rdw.on; while(read(sp[1],rb,sizeof rb)>0){} sim_run(RDW_MS+200); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; sys_text(&t);
+      int c3=!rdw.on&&!!strstr(rb,"roast off\n")&&xsel==X_PWRITE&&wv.st==WV_ERR&&!strcmp(t.status,TR(TX_PW_E_TIME))&&tagl.card.rd==td-13; activate(T_SAVE,sim_now); sim_run(400);
+      ST_DSAVE(td-15); while(read(sp[1],rb,sizeof rb)>0){} toast.dur=0; activate(T_CANCEL,sim_now); sim_run(400); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0;
+      int c4=view==V_SYS&&xsel==X_TAG&&!rdw.on&&!!strstr(rb,"roast off\n")&&!strcmp(toast.msg,TR(TX_GR_LOCAL))&&tagl.card.rd==td-15;
+      st_check("bean: a refused write or no tag within 60 s says NOT WRITTEN and why in the view, and that the date stays on the machine; CANCEL while waiting goes back to the card, says so and tells the helper to forget it ('roast off')",c0&&c1&&c2&&c3&&c4);
       while(read(sp[1],rb,sizeof rb)>0){} toast.dur=0; tap(CX,BC_DY+17); sim_run(400); { int y_,m_,d_; dte_ymd(td-20,&y_,&m_,&d_); dte.t[0]=d_; dte.t[1]=m_; dte.t[2]=y_; } sim_run(500); tap(CX-66,372); sim_run(300); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; snprintf(fl,sizeof fl,"c.rd=%d\n",td-20);
       st_check("bean: ONLY NOW keeps the date with the active bean (own file) and sends nothing to the helper; the toast says it is not on the tag",!rdw.on&&!strstr(rb,"roast")&&tagl.card.rd==td-20&&file_has(pre_path,fl)&&!strcmp(toast.msg,TR(TX_DT_TSET))&&xsel==X_TAG);
       ST_DSAVE(td-14); int d2=rdw.on; while(read(sp[1],rb,sizeof rb)>0){}
@@ -15309,7 +15407,8 @@ static void st_bean_home(const char*dir){
 static int selftest(const char*cfgsrc){
     int base_lang=ui_lang;
     { char d0[300]; snprintf(d0,sizeof d0,"/tmp/merakiplus_v6_selftest_%d",(int)getpid()); mkdir(d0,0755);   /* the bean library: never the real path in a selftest */
-      snprintf(lib_path,sizeof lib_path,"%s/library",d0); unlink(lib_path); memset(&lib,0,sizeof lib); }
+      snprintf(lib_path,sizeof lib_path,"%s/library",d0); unlink(lib_path); memset(&lib,0,sizeof lib);
+      snprintf(nb_path,sizeof nb_path,"%s/nfc-beta",d0); unlink(nb_path); nb_mark(); }   /* NFC TAGS · BETA: read (its own test removes the file) */
     printf("== selftest (UI language during the test: %s) ==\n",LANG_CODE[ui_lang]);
     printf("== selftest: frame vectors (observed bytes) ==\n");
     snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); settings_load();
@@ -16110,7 +16209,7 @@ int main(int argc,char**argv){
     snprintf(snd_path,sizeof snd_path,"%s/_preview_sound",out);           /* likewise */
     snprintf(clr_path,sizeof clr_path,"%s/_preview_clean",out); unlink(clr_path);   /* issue #25: likewise (and no record left from an earlier run) */
     snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
-    if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); }   /* the bean library (PRESETS) */
+    if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); snprintf(nb_path,sizeof nb_path,"%s/_preview_nfcbeta",out); }   /* the bean library (PRESETS) */
     if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--dump-strings")){ dump_strings(); return 0; }
@@ -16366,6 +16465,13 @@ int main(int argc,char**argv){
       PV_BEAN(15,12); static_dirty=1; sim_run(600); dump(out,"150_bean_card_finer");
       PV_BEAN(6,40); static_dirty=1; sim_run(600); dump(out,"151_bean_card_coarser");
       PV_BEAN(12,-1); dte_open(sim_now); sim_run(600); dump(out,"152_roast_date_today");
+#define PV_RDW(st_) do{ PV_BEAN(12,30); if(rsp[0]<0){ socketpair(AF_UNIX,SOCK_STREAM,0,rsp); fcntl(rsp[0],F_SETFL,O_NONBLOCK); fcntl(rsp[1],F_SETFL,O_NONBLOCK); } nfc.fd=rsp[0]; nfc.restarts=NFC_MAX_RESTARTS; memset(&wv,0,sizeof wv); wv.rd=1; wv.st=(st_); wv.t0=sim_now; x_back=X_TAG; sys_open(X_PWRITE,sim_now); }while(0)
+      int rsp[2]={-1,-1};
+      PV_RDW(WV_WAIT); sim_run(900); dump(out,"205_roast_date_write_wait");
+      PV_RDW(WV_DONE); sim_run(900); dump(out,"206_roast_date_write_done");
+      PV_RDW(WV_ERR); snprintf(wv.err,sizeof wv.err,"timeout"); sim_run(900); dump(out,"207_roast_date_write_error");
+      memset(&wv,0,sizeof wv); x_back=-1; sys_close(sim_now); sim_run(300); nfc.fd=-1; nfc.restarts=0; if(rsp[0]>=0){ close(rsp[0]); close(rsp[1]); }
+#undef PV_RDW
       PV_BEAN(12,12); dte_open(sim_now); sim_run(600); dump(out,"153_roast_date_set");
       PV_BEAN(12,12); sys_close(sim_now); sim_run(400); page=PG_GRIND; static_dirty=1; sim_run(600); dump(out,"154_page_grind_bean_range");
       memset(&tagl,0,sizeof tagl);
@@ -16401,6 +16507,8 @@ int main(int argc,char**argv){
         PV_WV(WV_VERIFY); sim_run(600); tch.down=1; tch.moved=0; tch.target=T_ALT; tch.t0=sim_now; tch.fired=1; sim_now+=900; static_dirty=1; arc_targets(sim_now); compose(sim_now); dump(out,"200_presets_write_hold_replace"); memset(&tch,0,sizeof tch);
         PV_WV(WV_WRITING); wv.n=7; sim_run(900); dump(out,"201_presets_writing");
         PV_WV(WV_DONE); wv.repl=1; sim_run(900); dump(out,"202_presets_write_done");
+        PV_WV(WV_MOVED); sim_run(900); dump(out,"208_presets_write_moved");
+        PV_CARD(); nb.next=1; x_back=-1; sys_open(X_NFCB,sim_now); sim_run(900); dump(out,"209_nfc_beta");
         PV_WV(WV_REFUSED); wv.why=TX_PW_DATA; sim_run(900); dump(out,"203_presets_write_refused");
         PV_WV(WV_ERR); snprintf(wv.err,sizeof wv.err,"timeout"); wv.n=7; sim_run(900); dump(out,"204_presets_write_error");
         memset(&wv,0,sizeof wv); sys_close(sim_now); sim_run(300); nfc.fd=-1; nfc.restarts=0; if(pvsp[0]>=0){ close(pvsp[0]); close(pvsp[1]); }
