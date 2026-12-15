@@ -145,28 +145,11 @@ static int  sim_net_on=1;
 #define BL_EN_SYSFS "/sys/class/pwm/pwmchip0/pwm2/enable"   /* stock uikit_os_back_light_off/on 0xC2278 = blpwm_set_enable(2,0/1) */
 #define MERAKIPLUS_VERSION "V6.28"
 
-/* ---- pressure estimate (docs/calibration.md §16) ----
- * Word 51 (SPI2 ADC channel 0xA, REGISTERMAP: pressure OR pump-drive candidate) -> bar with ONE linear anchor:
- *   P0 = P_ANCHOR_RAW = 358 raw: the pre-infusion plateau in the UART capture 20:54:05-06.7 (6.06 s,
- *        median 356, span 332..366; a second capture gives ~360 / 6.84 s), captured with config preInfusionPressure = 4.
- *   anchor pressure = config preInfusionPressure (SET[S_PIPRESS], default P_ANCHOR_BAR_DEF = 4; outside 1..15 -> default).
- *   k = anchor pressure / P0 bar per raw unit (4/358 = 0.011173); displayed bar = word51 x k (pre 358 -> 4.0; ext 1346 -> 15.0).
- * CAVEATS (also shown on DIAGNOSTICS and in docs/calibration.md §16):
- *   (a) ext ~15 bar is plausible for a vibration pump WITHOUT an OPV, but it is pump-side pressure, not pressure at the puck.
- *   (b) deadhead/maintenance pulses (up to 16670 raw = 186 bar linear) are NOT physical under a linear scale: above
- *       P_EST_MAX (20 bar) no number is shown — the BAR field shows "PULSE", DIAGNOSTICS "MAINTENANCE PULSE" / "PULSE".
- *   (c) a two-point affine scale (rest 0 + pre 4 + ext 9) is inconsistent -> word 51 may be non-linear or a
- *       pump-drive level; hence an ESTIMATE, not a certified calibration. Raw is always available (DIAGNOSTICS → GRAPH).
- * Display only: control, writes, auto-stop and thresholds never use bar. Tuning: -DP_ANCHOR_RAW=… -DP_EST_MAX=… at build time. */
-#ifndef P_ANCHOR_RAW
-#define P_ANCHOR_RAW 358
-#endif
-#ifndef P_ANCHOR_BAR_DEF
-#define P_ANCHOR_BAR_DEF 4
-#endif
-#ifndef P_EST_MAX
-#define P_EST_MAX 20.f
-#endif
+/* ---- word 51 is electrical power, not pressure (issue #22, docs/registermap.md) ----
+ * Word 51 is the controller's metered electrical power in 0.1 W (its debug output calls it power_p1, next to voltage and current;
+ * a metering plug agrees within a few %). It covers more than the pump (grinder ~200 W, heaters ~1600 W) and barely moves with the
+ * back-pressure at full pump drive, so it says nothing about the puck. v6.10-v6.28 showed it scaled to "≈BAR"; Meraki+ now shows
+ * what the scale and the clock measure (weight, flow in g/s, time to the first drops) and the power only in DIAGNOSTICS. */
 
 /* ---- TIME BASE: monotonic milliseconds in 64 bits ----
  * On the device (ARMv7, ILP32) `long` is 32 bits: a 32-bit clock wraps 2^31 ms = 24.86 days after boot, timers
@@ -1475,7 +1458,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_T_PW_NOACK, KT, "POWER OFF: NO REPLY · TRY AGAIN", "SLUK: INTET SVAR · PRØV IGEN") \
  X(TX_T_PW_ON, KT, "MACHINE IS ON", "MASKINEN ER TÆNDT") \
  X(TX_T_HOLD_HINT, KT, "KEEP HOLDING TO START", "BLIV VED AT HOLDE FOR START") \
- X(TX_T_PINFO, K0, "PRE-INF. %d BAR = RAW %d · LINEAR", "PRÆ-INF. %d BAR = RÅ %d · LINEÆR") \
  X(TX_T_NOACK, KT, "THE MACHINE DID NOT ANSWER", "MASKINEN SVAREDE IKKE") \
  X(TX_T_NOSTART, KT, "NO START · CHECK THE MACHINE", "INGEN START · TJEK MASKINEN") \
  X(TX_H_DOSE, KLAB, "DOSE", "DOSIS") \
@@ -1503,9 +1485,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_HOLD_WATER, KSUB, "HOLD · HOT WATER %s G", "HOLD · VARMT VAND %s G") \
  X(TX_H_HOLD_STEAM, KSUB, "HOLD · STEAM TO %s°", "HOLD · DAMP TIL %s°") \
  X(TX_ST_TIME, K0, "TIME", "TID") \
- X(TX_ST_BAR, K0, "≈BAR", "≈BAR") \
- X(TX_ST_PRAW, K0, "RAW", "RÅ") \
- X(TX_ST_PULSE, K0, "PULSE", "PULS") \
+ X(TX_ST_FIRST, K0, "DROPS", "DRÅBER") \
  X(TX_ST_FLOW, K0, "FLOW", "FLOW") \
  X(TX_ST_CURRENT, K0, "CURRENT", "STRØM") \
  X(TX_ST_GRINDSTEP, K0, "SIZE", "GRAD") \
@@ -1524,7 +1504,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_C_PREHEAT, K0, IC_CLOCK " PRE-HEAT · %s %s", IC_CLOCK " FORVARMNING · %s %s") \
  X(TX_C_ERRCODE, K0, "CODE %s · TAP FOR DETAILS", "KODE %s · TRYK FOR DETALJER") \
  X(TX_C_DIAGREF, K0, "TAP FOR DETAILS", "TRYK FOR DETALJER") \
- X(TX_C_PRESS, K0, "PRESSURE", "TRYK") \
+ X(TX_C_FLOW, K0, "FLOW", "FLOW") \
  X(TX_C_WEIGHT, K0, "WEIGHT", "VÆGT") \
  X(TX_C_MILK, K0, "MILK TEMP", "MÆLKETEMP") \
  X(TX_C_TARGET, K0, "- - TARGET", "- - MÅL") \
@@ -1786,13 +1766,9 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DG_L_GRAPH, KDF, "GRAPH · TAP TO TOGGLE", "GRAF · TRYK FOR AT SKIFTE") \
  X(TX_DV_G_SMOOTH, KDF, "SMOOTH · MEDIAN 3 + EMA", "GLAT · MEDIAN 3 + EMA") \
  X(TX_DV_G_RAW, KDF, "RAW · UNFILTERED", "RÅ · UFILTRERET") \
- X(TX_DG_PCAP, KDF, "PRESSURE · ESTIMATE", "TRYK · ESTIMAT") \
- X(TX_DG_L_PANCH, KDF, "ANCHOR · PRE-INF. IN RECORDING", "ANKER · PRÆ-INF. I OPTAGELSEN") \
- X(TX_DV_PANCH, K0, "%d BAR = RAW %d · " LC "k" UC " %.5f", "%d BAR = RÅ %d · " LC "k" UC " %.5f") \
- X(TX_DG_L_PNOW, KDF, "NOW · WORD 51 · PUMP SIDE, LINEAR", "NU · ORD 51 · PUMPE-SIDE, LINEÆR") \
- X(TX_DV_PNOW, K0, "RAW %d = ≈%.1f BAR", "RÅ %d = ≈%.1f BAR") \
- X(TX_DV_PPULSE, K0, "RAW %d · PULSE, NO PRESSURE", "RÅ %d · PULS, IKKE TRYK") \
- X(TX_DV_PMAINT, K0, "RAW %d · MAINTENANCE PULSE", "RÅ %d · VEDLIGEHOLD-PULS") \
+ X(TX_DG_WCAP, KDF, "POWER · WORD 51", "EFFEKT · ORD 51") \
+ X(TX_DG_L_WNOW, KDF, "NOW · THE WHOLE MACHINE", "NU · HELE MASKINEN") \
+ X(TX_DG_L_WRAW, KDF, "RAW · 0.1 W PER STEP", "RÅ · 0.1 W PR. TRIN") \
  X(TX_DG_ABOUT, KDF, "ABOUT", "OM") \
  X(TX_DG_RAWCAP, KDF, "RAW COUNTERS · SERVICE", "RÅ TÆLLERE · SERVICE") \
  X(TX_DG_L_LANG, KDF, "UI LANGUAGE · " LC "merakiplus/lang", "UI-SPROG · " LC "merakiplus/lang") \
@@ -2696,12 +2672,6 @@ static Setting SET[NSET]={
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
-/* Pressure estimate (the constants and caveats are at P_ANCHOR_RAW at the top). The anchor pressure is config preInfusionPressure,
- * so a changed config changes the scale; outside 1..15 bar (or no config: default 4) P_ANCHOR_BAR_DEF is used. */
-static int p_anchor_bar(void){ int v=sv(S_PIPRESS); return (v>=1&&v<=15)?v:P_ANCHOR_BAR_DEF; }
-static float p_k(void){ return (float)p_anchor_bar()/(float)P_ANCHOR_RAW; }
-/* raw word 51 -> bar estimate; -1 = above P_EST_MAX: a deadhead/maintenance pulse, not a physical pressure — never shown as a number */
-static float p_bar(float raw){ float b=raw*p_k(); return b>P_EST_MAX?-1.f:(b<0.f?0.f:b); }
 static int clampi(int v,int lo,int hi){ return v<lo?lo:(v>hi?hi:v); }
 static int set_valid(const Setting*s,int v){ return v>=s->lo && v<=s->hi; }
 /* loaded value outside the spec interval (only possible if config was changed behind the stock UI's back) */
@@ -3909,6 +3879,15 @@ static void water_net_step(ms_t now,int phase){
 }
 static int16_t g_water_offset[GN];
 static float graph_weight(int i){ return wdb(g_wd[i]-g_water_offset[i]); }
+/* the flow into the cup at history sample q (chronological, 0..g_n-1) in 0.1 g/s: the weight's slope over the >= 1 s before it, like
+ * HOME's FLOW (flow_gs10). raw: from the unfiltered weight (DIAGNOSE > GRAPH = RAW). 0 outside a run (g_a) and before a second of it. */
+static float g_flow(int q,int raw){
+    int i1=(g_head+GN-g_n+q)%GN; if(!g_a[i1]) return 0; ms_t t1=g_t[i1];
+    for(int k=q-1;k>=0&&q-k<=40;k--){ int i0=(g_head+GN-g_n+k)%GN; ms_t dt=t1-g_t[i0]; if(dt<1000) continue; if(dt>3000||!g_a[i0]) return 0;
+        float w1=raw?(float)g_w[i1]-g_water_offset[i1]:graph_weight(i1), w0=raw?(float)g_w[i0]-g_water_offset[i0]:graph_weight(i0);
+        float f=(w1-w0)*1000.f/(float)dt; return f<0?0:f; }
+    return 0;
+}
 static void graph_clear(void){ g_n=0; g_head=0; cf_ph=-1; }   /* empty ring + the next sample snaps all three chart filters */
 #ifdef MERAKIPLUS_PREVIEW
 static int gr_off=0;                                           /* preview/selftest only: 1 = no reset (before/after proof) */
@@ -3944,12 +3923,6 @@ static struct { Cond f; int key,set,ok,n_snap; ms_t t; } hf;   /* the hero filte
 #if defined(MERAKIPLUS_SIM)||defined(MERAKIPLUS_PREVIEW)
 static void cond_reset(void){ cf_ph=-1; }                     /* the next sample snaps all three chart filters (ctrl "cond" / sim_reset) */
 #endif
-/* latest conditioned pressure (gauge + BAR field during brew); raw when the view is set to RAW or the history is empty/stale */
-static float p_disp(ms_t now){
-    if(cd.raw||g_n==0) return reg[51];
-    int i=(g_head+GN-1)%GN; if(now-g_t[i]>400||now<g_t[i]) return reg[51];
-    return g_pd[i];
-}
 /* latest conditioned weight from source word src (the stat field at rest), w. deadband; raw (s16) when the view is RAW, the history
  * is empty/stale or the latest sample came from the other weight word */
 static int w_disp(int src,ms_t now){
@@ -5027,9 +5000,8 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
  * The settings are grouped by the activity they belong to, not by the spec's tiers. */
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, NPAGE };   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
-enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_ROW0=32,
+enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_ROW0=32,
        T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
-static int pinfo_hit(int x,int y);   /* tap on the chart / BAR field -> toast w. the basis for ≈BAR (defined at draw_chart) */
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
 static int diag_hint_shown(void);    /* HOME's error/offline hint is on screen (the chart field is empty) -> it is the tap target for DIAGNOSTICS */
@@ -5051,7 +5023,7 @@ static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_r
  * When an activity ends, its result is CAPTURED out of the live state (the live chart only keeps ~40 s, and the stat fields are live — the
  * old 8 s DONE showed ≈BAR 0.7 / FLOW 0 of the idle machine). HOME then shows that frozen result ("DONE · 16:34" + a ✕) instead of the
  * 8 s DONE and keeps it until the ✕, until a grind or brew STARTS, or until the machine sleeps. No timeout. Per activity:
- *  - BREW (pre-infusion/extraction bits): the yield, time, dose, ratio, peak ≈BAR, brew temperature, the pressure/weight curve.
+ *  - BREW (pre-infusion/extraction bits): the yield, time, dose, ratio, first drops, brew temperature, the flow/weight curve.
  *  - GRIND: the dose weight (word 38), time, target, grind size, the weight curve.
  *  - HOT WATER: the dispensed weight, time, target (or MANUAL), the boiler temperature, the pressure/weight curve.
  *  - STEAM: the milk temperature (word 48), time, boiler, level, the milk curve. A wand/unknown run shorter than SR_PURGE_MS is a purge: ignored.
@@ -5077,21 +5049,27 @@ static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_r
 enum { SRK_SHOT=0, SRK_STEAM, SRK_GRIND, SRK_WATER };
 enum { SRL_NONE=0, SRL_STEAM, SRL_WATER };
 enum { SRC_NONE=0, SRC_DISMISS, SRC_GRIND, SRC_BREW, SRC_SLEEP };
-enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: pressure + weight (brew, water) | weight (grind) | milk temperature (steam) */
+enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: flow + weight (brew, water) | weight (grind) | milk temperature (steam) */
 static struct {
     int on,kind,vis,xcx;                     /* vis = HOME shows it right now (home_model); xcx = the ✕'s centre x */
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
-    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src; float pk;   /* shot: pk = peak conditioned pressure (raw units); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
+    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
     int settle;                              /* still following the post-drip / the post-stop rise */
     int milk10, mtgt10, sk, boil10, lvl;     /* steam alone; boil10 = the steam boiler (steam) / the brew boiler (water) */
     int line, line_ms;                       /* the added steam / water line */
-    int n, span; int ct[SR_CN]; float cp[SR_CN], cw[SR_CN]; unsigned char ca[SR_CN];   /* frozen curve: ms from the start, pressure|milk, weight, in-brew */
+    int n, span; int ct[SR_CN]; float cp[SR_CN], cw[SR_CN]; unsigned char ca[SR_CN];   /* frozen curve: ms from the start, flow (0.1 g/s)|weight|milk, weight, in-run */
     long n_cap, n_shot, n_line, n_dismiss, n_clear; int last_clear, cmode;
 } sres;
 /* the tracking behind it: mk = the main activity (ACT_*; steam is tracked separately), its start + the last time it was seen;
  * st_* = steam that ended during a brew (attached at capture); gr_* = the measured dose of the latest grind */
 static struct { int mk, st_on; ms_t t0, seen, st_end; int st_ms; int gr_w10; ms_t gr_end; long gr_shot; int clr; } srt={ACT_NONE,0,0,0,-1,0,0,-1,-1,0};   /* clr: the start has cleared the result */
+/* time to the first drops — the dial-in number next to the shot time: from the brew start to the first FD_W10 (0.3 g) in the cup that
+ * stays for FD_HOLD_MS (a bumped cup or a vibration spike does not count). t_ext = when pre-infusion ended (the chart's tick). Reset
+ * when a brew starts; display only (sr_track). */
+#define FD_W10 3
+#define FD_HOLD_MS 500
+static struct { ms_t t0, t_ext, t_cand; int ms; } fdr={-1,-1,-1,-1};
 /* ---- STABLE WEIGHT SOURCE for chart, hero and stat field (word 38 = grind weight, word 39 = brew weight; both signed 0.1 g) ----
  * Choosing the word per sample by phase lets one phase flicker (a single wrong work_sta sample, a link gap, the maintenance
  * pulses 0x0400/0x0800/0x2000/0x0C00/0x2800 at rest) put one sample of the OTHER weight word into the curve (e.g. 18.7 g grind
@@ -5219,13 +5197,13 @@ static int page_parent(int pg){ return pg==PG_DIAG?diag_from:(pg==PG_PRESETS?pr_
 #define DG_Y0 94
 #define DG_P 42
 /* DIAGNOSE is grouped: STATUS (link, phase, error codes, awake, net, version, boot push) at the top; then BOOT · SLOT · SWITCHER, NET,
- * GRAPH, PRESSURE · ESTIMATE, RAW COUNTERS (rx, crc, work_sta, cmd6, current, frame time, mirror, config md5), POWER BUTTON, TIME · SCHEDULE,
+ * GRAPH, POWER · WORD 51, RAW COUNTERS (rx, crc, work_sta, cmd6, current, frame time, mirror, config md5), POWER BUTTON, TIME · SCHEDULE,
  * SOUND, CONTROLLER (firmware string from words 80..87), NFC, and ABOUT at the bottom. The cells' content is in diag_top_text (index 0..15);
  * DG_* only sets the placement. */
 #define DG_BOOT (DG_Y0+4*DG_P+32)          /* first boot row on DIAGNOSE (4 status rows above it) */
 #define DG_GRAPH (DG_BOOT+7*DG_P)          /* the GRAPH row (smooth / raw) — the only tap target on DIAGNOSE */
-#define DG_PRESS (DG_BOOT+8*DG_P+6)        /* heading of the PRESSURE · ESTIMATE block (anchor, current value, 2 note lines) */
-#define DG_RAW (DG_PRESS+28+2*DG_P+20)      /* the RAW COUNTERS heading; 4 rows below it */
+#define DG_WATT (DG_BOOT+8*DG_P+6)        /* heading of the POWER · WORD 51 block (now in W, the raw word) */
+#define DG_RAW (DG_WATT+28+2*DG_P+20)      /* the RAW COUNTERS heading; 4 rows below it */
 #define DG_PWR (DG_RAW+28+4*DG_P+10)        /* POWER BUTTON (state, word 0, press, last button, node) */
 #define DG_TIME (DG_PWR+28+3*DG_P+10)       /* TIME · SCHEDULE (clock, zone/DST, auto off, last alarm sent, next pre-heat) */
 #define DG_SND (DG_TIME+28+3*DG_P+10)        /* SOUND (mode + volume, last event + outcome) */
@@ -6018,7 +5996,6 @@ static int hit_test(int x,int y,ms_t now){
         { Rect b; if(presets_btn(&b)&&in_r(x,y,b.x0-6,b.y0-5,b.x1-b.x0+9,b.y1-b.y0+10)) return T_PRESETS; }   /* beside the bean / cleaning pill */
         { Rect b; if(bean_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return x>=b.x1-42?T_BEANX:T_BEAN; }
         { Rect b; if(presets_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return T_PRESETS; }
-        if(pinfo_hit(x,y)) return T_PINFO;
         if(diag_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_DIAG;   /* "TAP FOR DETAILS" (error / offline) */
         if(clean_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_CLEANH;   /* issue #25: "CLEANING IS DUE · TAP" */
         if(!sn&&in_r(x,y,PULL_X0,PULL_Y0,PULL_W,PULL_H)) return T_PULL;          /* SYSTEM's handle (v6.11-v6.27: the gear at the bottom); not while the dock holds the buttons */
@@ -6091,7 +6068,6 @@ static void activate(int t,ms_t now){
     if(view==V_SYS&&xsel==X_CLEAN&&(t==T_BACK||t==T_CANCEL)){ if(t==T_BACK) clean_close(now); else clean_cancel(now); return; }   /* issue #25: the chevron always leaves (and disarms); the button is BACK / CANCEL / STOP / CLOSE */
     if(t==T_BACK) t=T_CANCEL;                                                        /* chevron = CANCEL/BACK */
     if(t==T_GRAPH){ cd.raw=!cd.raw; hf.ok=0; return; }          /* display only — no config, no frames, forgotten on restart */
-    if(t==T_PINFO){ char b[96]; snprintf(b,sizeof b,TR(TX_T_PINFO),p_anchor_bar(),P_ANCHOR_RAW); toast_show(b,C_TXT,now); return; }   /* the basis for ≈BAR */
     if(t==T_OTAI){ x_back=X_SWITCH; sys_open(X_OTA,now); return; }                 /* issue #43: why to set BOOT UI before a stock update */
     if(t==T_CANCEL&&view==V_SYS&&x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI)){ sys_back(now); return; }
     if(t==T_CANCEL){ if(view==V_SYS&&xsel==X_DATE){ dte_close(now); return; } if(view==V_SYS){ sys_close(now); return; } if(!sav.active) detail_close(now); return; }
@@ -7516,11 +7492,11 @@ enum { SS_IDLE=0, SS_BREW, SS_GRIND, SS_WATER, SS_STEAM, SS_BREW_M, SS_GRIND_M, 
 _Static_assert(SS_GRIND_M-SS_GRIND==SS_BREW_M-SS_BREW&&SS_WATER_M-SS_WATER==SS_BREW_M-SS_BREW,"SS_*_M must be at the same offset from SS_*");
 static const short STAT_SET[NSS][3]={
  [SS_IDLE] ={TX_ST_GROUP,TX_ST_BREWBOILER,TX_ST_STEAMBOILER},   /* at rest: the three temperatures */
- [SS_BREW] ={TX_ST_TIME,TX_ST_BAR,TX_ST_FLOW},
+ [SS_BREW] ={TX_ST_TIME,TX_ST_FIRST,TX_ST_FLOW},
  [SS_GRIND]={TX_ST_TIME,TX_ST_CURRENT,TX_ST_GRINDSTEP},
  [SS_WATER]={TX_ST_TIME,TX_ST_FLOW,TX_ST_BOILER},
  [SS_STEAM]={TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},          /* BOILER (the steam context): "STEAM" next to "LEVEL" reads as "STEAM LEVEL" */
- [SS_BREW_M] ={TX_ST_TIME,TX_ST_BAR,TX_ST_MILK},
+ [SS_BREW_M] ={TX_ST_TIME,TX_ST_FIRST,TX_ST_MILK},
  [SS_GRIND_M]={TX_ST_TIME,TX_ST_CURRENT,TX_ST_MILK},
  [SS_WATER_M]={TX_ST_TIME,TX_ST_FLOW,TX_ST_MILK},
 };
@@ -7567,6 +7543,8 @@ static int sr_shown(ms_t now){
     if(!sres.on||act.pending!=ACT_NONE||stm.kind!=SK_NONE) return 0;
     int p=phase_main(now); return p==PH_READY||p==PH_HEAT;
 }
+/* time to the first drops (fdr / sres.fd_ms): "7.5 S", "--" while none came */
+static void fmt_fd(char*o,size_t n,int ms){ if(ms<0) snprintf(o,n,"--"); else snprintf(o,n,"%d.%d %s",ms/1000,(ms%1000)/100,TR(TX_U_S)); }
 static void sr_secs(char*b,size_t n,int ms){ if(ms<0) ms=0; snprintf(b,n,"%d.%d %s",ms/1000,(ms%1000)/100,TR(TX_U_S)); }
 /* the result as HOME's model: the same fields the live view fills, so draw_home draws it with the same widgets (+ the ✕, the frozen
  * curve and the coloured line in the third stat field) */
@@ -7589,10 +7567,9 @@ static void sr_model(HomeM*m,ms_t now){
         m->sub[0]=0;
         if(sres.dose10>0){ fmt_fix(a,sizeof a,sres.dose10,1); fmt_fix(b,sizeof b,(sres.yield10*10+sres.dose10/2)/sres.dose10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_DOSE_R),a,b); }
         m->gf=sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0; m->gmark=1/1.15f;   /* the ring: yield vs. the target (as during the brew) */
-        m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(cd.raw?TX_ST_PRAW:TX_ST_BAR); m->sl[2]=TR(TX_ST_BREWT);
+        m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(TX_ST_FIRST); m->sl[2]=TR(TX_ST_BREWT);
         fmt_fix(a,sizeof a,sres.yield10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
-        if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(sres.pk));
-        else { float pb=p_bar(sres.pk); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }
+        fmt_fd(m->svv[1],16,sres.fd_ms);
         fmt_t10(a,sizeof a,sres.brewt10+BREW_SHOW_OFS10,1); snprintf(m->svv[2],16,"%s°",a);   /* brewt10 = word 11 as captured */
     } else if(wg){                                                     /* grind / hot water: the weight as the hero, TIME · TARGET · SIZE|BOILER */
         snprintf(m->label,sizeof m->label,"%s",TR(k==SRK_GRIND?TX_H_DOSE:TX_H_CUP));
@@ -7684,11 +7661,9 @@ static void home_model(ms_t now){
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_G),a);
         float fr=tgt>0? (float)w/tgt : 0;
         if(e==PH_PRE||e==PH_EXT){
-            float pd=p_disp(now);                                   /* gauge + BAR = conditioned pressure (like the chart) */
-            m->gf=clampf(pd/1600.f,0,1); m->pf=clampf(fr,0,1); m->pvis=1; ss=SS_BREW;
+            m->gf=clampf(fr/1.15f,0,1); m->gmark=1/1.15f; ss=SS_BREW;   /* the gauge = weight / target, as for grind and water (word 51 is power, not pressure: issue #22) */
             snprintf(m->svv[0],16,"%s",tb);
-            if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(pd));   /* the RAW view = word 51 as a raw number (label PRESSURE RAW) */
-            else { float pb=p_bar(pd); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }   /* ≈bar; pulse > 20 bar = no number */
+            fmt_fd(m->svv[1],16,fdr.ms);                             /* time to the first drops; "--" until they come */
             fmt_flow(m->svv[2],16,now);
             {                                                       /* issue #37: while brewing AND after it the SHOT TIME is the hero — the weight
                                                                      * stops itself (STOPS AT …), the time is what says grind finer / coarser. The
@@ -7783,7 +7758,6 @@ static void home_model(ms_t now){
       fmt_t10(u,sizeof u,sv(S_STEAMT),0); snprintf(m->alab[ACT_STEAM],16,"%s\xC2\xB0",u);
       for(int k=0;k<4;k++){ static const int si[4]={S_GRINDW,S_BREWW,S_HOTW,S_STEAMT}; if(!SET[si[k]].loaded&&!(k==ACT_WATER&&wml)) snprintf(m->alab[k],16,"--"); } }
     if(m->tw) m->sl[0]=TR(TX_ST_WEIGHT);                              /* issue #37 */
-    if(cd.raw&&(ss==SS_BREW||ss==SS_BREW_M)) m->sl[1]=TR(TX_ST_PRAW);   /* the RAW view shows raw numbers, so ≈BAR is not shown above them */
     m->chip=(ph==PH_STEAM)?steam_label(stm.kind):ph_name(ph);
     m->badge=m->conc?steam_label(m->sk):NULL;
     sres.vis=sr_shown(now); if(sres.vis) sr_model(m,now);           /* issue #15: the persistent result (the hold hint below still applies) */
@@ -7861,31 +7835,22 @@ static void sr_stamp(ms_t now){
     struct tm lt; sres.t_end=now; sres.clk=clk_now(&lt); sres.hh=sres.clk?lt.tm_hour:0; sres.mm=sres.clk?lt.tm_min:0;
 }
 static int sr_milk_now(void){ return reg[48]; }
-/* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = pressure + weight, grind = cp is the weight,
+/* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = flow + weight, grind = cp is the weight,
  * milk = cp is the milk temperature; cw is unused for the last two) */
-#define SR_PK_HOLD 20        /* ≈BAR of the shot = the highest conditioned pressure HELD for 2 s (20 samples) — a start transient is no peak */
 static void sr_curve(ms_t t0,ms_t t1,int mode){
-    sres.n=0; sres.span=(int)(t1-t0); if(sres.span<1000) sres.span=1000; sres.pk=0; sres.cmode=mode;
-    float pmax=0; int na=0;
+    sres.n=0; sres.span=(int)(t1-t0); if(sres.span<1000) sres.span=1000; sres.cmode=mode;
     for(int i=0;i<g_n&&sres.n<SR_CN;i++){
         int idx=(g_head+GN-g_n+i)%GN; ms_t t=g_t[idx]; if(t<t0||t>t1) continue;
         if(sres.kind==SRK_WATER&&sres.man&&!g_a[idx]) continue;                /* the idle sample at STOP can contain gross weight */
         int k=sres.n++; sres.ct[k]=(int)(t-t0); sres.ca[k]=mode!=SRM_SHOT?1:g_a[idx];
-        sres.cp[k]=mode==SRM_MILK?g_md[idx]:(mode==SRM_GRIND?graph_weight(idx):g_pd[idx]); sres.cw[k]=mode==SRM_SHOT?graph_weight(idx):0;
-        if(mode==SRM_SHOT&&g_a[idx]){ na++; if(g_pd[idx]>pmax) pmax=g_pd[idx]; }
+        sres.cp[k]=mode==SRM_MILK?g_md[idx]:(mode==SRM_GRIND?graph_weight(idx):g_flow(i,0)); sres.cw[k]=mode==SRM_SHOT?graph_weight(idx):0;
     }
-    if(mode!=SRM_SHOT||na==0) return;
-    if(na<SR_PK_HOLD){ sres.pk=pmax; return; }                                   /* a very short brew: its plain maximum */
-    for(int k=0;k+SR_PK_HOLD<=sres.n;k++){ float mn=1e9f; int ok=1;
-        for(int j=k;j<k+SR_PK_HOLD;j++){ if(!sres.ca[j]){ ok=0; break; } if(sres.cp[j]<mn) mn=sres.cp[j]; }
-        if(ok&&mn>sres.pk) sres.pk=mn; }
-    if(sres.pk<=0) sres.pk=pmax;
 }
 /* a new result of kind k (the counters survive; nshot = +1 for a shot) */
 static void sr_new(int k,ms_t now){
     long c[5]={sres.n_cap,sres.n_shot,sres.n_line,sres.n_dismiss,sres.n_clear}; int lc=sres.last_clear;
     memset(&sres,0,sizeof sres); sres.n_cap=c[0]+1; sres.n_shot=c[1]+(k==SRK_SHOT); sres.n_line=c[2]; sres.n_dismiss=c[3]; sres.n_clear=c[4]; sres.last_clear=lc;
-    sres.on=1; sres.kind=k; sr_stamp(now);
+    sres.on=1; sres.kind=k; sres.fd_ms=sres.ext_ms=-1; sr_stamp(now);
 }
 static int sr_weight(int src,int offset,ms_t now){ int w=wdbi(w_disp(src,now)-offset); return w<0?0:(w>9999?9999:w); }
 static void sr_cap_shot(ms_t t0,ms_t now){
@@ -7897,7 +7862,7 @@ static void sr_cap_shot(ms_t t0,ms_t now){
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
     else sres.dose10=sv(S_GRINDW);
     sr_curve(t0,now,SRM_SHOT);
-    if(sres.pk<=0) sres.pk=0;
+    sres.fd_ms=fdr.ms; sres.ext_ms=fdr.t_ext>=t0?(int)(fdr.t_ext-t0):-1;   /* this brew's first drops and end of pre-infusion */
     if(srt.st_end>=t0&&srt.st_ms>0){ sres.line=SRL_STEAM; sres.line_ms=srt.st_ms; sres.n_line++; }   /* steam that ended during the brew */
     srt.st_end=-1; srt.st_ms=0;
 }
@@ -7940,6 +7905,12 @@ static void sr_track(ms_t now,int p){
             else if(srt.mk==ACT_WATER){ if(sres.on&&sres.kind==SRK_SHOT) sr_add_line(SRL_WATER,(int)(now-srt.t0)); else sr_cap_water(srt.t0,now); }   /* after a shot: a line; else its own result */
             else if(srt.mk==ACT_GRIND){ srt.gr_end=now; srt.gr_w10=w_disp(wsl.src,now); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
             srt.mk=mk; srt.t0=now; srt.clr=0;
+            if(mk==ACT_BREW){ fdr.t0=now; fdr.t_ext=fdr.t_cand=-1; fdr.ms=-1; }       /* a new brew: first drops / pre-infusion end from here */
+        }
+        if(srt.mk==ACT_BREW){                                                           /* the first drops: FD_W10 in the cup, held FD_HOLD_MS */
+            if(p==PH_EXT&&fdr.t_ext<0) fdr.t_ext=now;
+            if(fdr.ms<0){ int w=(int)(int16_t)reg[wsl.src];                           /* raw: the display filter lags ~0.6 s; the hold rejects noise */
+                if(w>=FD_W10){ if(fdr.t_cand<0) fdr.t_cand=now; if(now-fdr.t_cand>=FD_HOLD_MS) fdr.ms=(int)(fdr.t_cand-fdr.t0); } else fdr.t_cand=-1; }
         }
         if(!srt.clr&&srt.mk!=ACT_NONE&&now-srt.t0>=SR_GLITCH_MS){                       /* a grind / brew that really started clears the result */
             srt.clr=1; if(srt.mk==ACT_GRIND) sr_clear(SRC_GRIND); else if(srt.mk==ACT_BREW) sr_clear(SRC_BREW); }
@@ -8119,14 +8090,8 @@ static void overlays_draw(ms_t now){
 /* ================= page: HOME ================= */
 enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2 };   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
 /* latest chart scale (state JSON "chart" + selftest) */
-static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop; } cst;   /* wmax/wtop: weight line, mode 0 */
+static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop,pre_x; } cst;   /* wmax/wtop: weight line, mode 0; pre_x: the pre-infusion tick (-1 = none) */
 static int cmp_int(const void*a,const void*b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
-/* the chart, when it shows pressure (latest drawing: active, mode 0), and the BAR field during brew are tap targets for the basis toast */
-static int pinfo_hit(int x,int y){
-    int c=hm.compact;
-    if(cst.active&&cst.mode==0&&in_r(x,y,118,HG_CH_Y(c),244,HG_CH_H(c))) return 1;
-    return (hm.eff==PH_PRE||hm.eff==PH_EXT)&&in_r(x,y,CX-STAT_PITCH/2,HG_ST_Y(c),STAT_PITCH,40);
-}
 static int diag_hint_shown(void){ return diag_hint(act.ph)&&!cst.active&&hm.hint1[0]; }
 static int clean_hint_shown(void){ return hm.hint3&&!hm.hint1[0]&&!cst.active&&!hm.res; }   /* issue #25: HOME's "CLEANING IS DUE" line is on screen -> the tap target for SYSTEM > CLEANING */
 static void sr_close(float cx,float cy,float r,int pr);
@@ -8156,29 +8121,31 @@ static int presets_btn(Rect*r){ Rect p; if(!home_rest()||!(bean_pill(&p)||clean_
 static void presets_btn_draw(void){ Rect r; if(!presets_btn(&r)) return; int pr=pressed(T_PRESETS); float cx=(r.x0+r.x1)/2.f, cy=(r.y0+r.y1)/2.f;
     disc(cx,cy,PRB_W/2.f,pr?C_SURF3:rgb(14,16,21),pr?255:225);
     for(int k=0;k<3;k++){ float y=cy-6+k*6; disc(cx-7,y,1.5f,C_ACC,255); capsule(cx-3,y,cx+7,y,1.1f,C_TXT2,255); } }   /* a list: the presets */
+#define FLOW_FLOOR10 30    /* the flow area's minimum full scale: 3.0 g/s (an espresso runs at about 1-2.5 g/s) */
+/* the end of pre-infusion on a flow chart: a dotted vertical line (live chart: fdr.t_ext, the result: sres.ext_ms) */
+static void pre_tick(int x,int yb,int h){ for(int yy=yb-h;yy<yb;yy+=4) for(int d=0;d<2;d++) pset(x,yy+d,C_TXT2,150); cst.pre_x=x; }
 static void draw_chart(Rect r,ms_t now,const HomeM*m){
     int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-(m->compact?9:20), raw=cd.raw;   /* the compact grid has no caption row (colour is the legend) */
     static int c1[260], c2[260], cr[260], ci[260], vs[GN], rs[GN];
-    /* series choice per phase: brew/water = pressure (area) + weight (line); grind = weight; steam = milk temp */
+    /* series choice per phase: brew/water = flow in 0.1 g/s (area) + weight (line); grind = weight; steam = milk temp */
     int mode=(m->eff==PH_GRIND)?1:(m->eff==PH_STEAM?2:0);
     for(int i=0;i<w;i++){ c1[i]=-1; c2[i]=-100000; cr[i]=-1; ci[i]=-1; }
     ms_t t0=now-40000; int m1=0,m2=0,mr=0,nv=0,nact=0;
     for(int i=0;i<g_n;i++){
         int idx=(g_head+GN-g_n+i)%GN; ms_t t=g_t[idx]; if(t<t0||t>now) continue;
         int c=(int)((t-t0)*(w-1)/40000); if(c<0||c>=w) continue;
-        int r1= mode==1? (g_w[idx]<0?0:g_w[idx]) : (mode==2? (g_m[idx]>200?g_m[idx]-200:0) : g_p[idx]);          /* raw */
-        /* the pressure curve (mode 0) is drawn only for samples during brew/pre-inf./water (g_a). Outside the activity, word 51 is
-         * maintenance/pump pulses; they are shown as small ticks on the baseline. */
+        int r1= mode==1? (g_w[idx]<0?0:g_w[idx]) : (mode==2? (g_m[idx]>200?g_m[idx]-200:0) : (int)lroundf(g_flow(i,1)));   /* raw */
+        /* the flow curve (mode 0) exists only during brew/pre-inf./water (g_a): outside a run g_flow is 0 */
         int ia= mode!=0||g_a[idx];
-        int v1= raw? r1 : (!ia? 0 : (int)lroundf(mode==1? fmaxf(graph_weight(idx),0) : (mode==2? fmaxf(g_md[idx]-200,0) : g_pd[idx])));   /* what is drawn (weight: deadband) */
+        int v1= raw? r1 : (!ia? 0 : (int)lroundf(mode==1? fmaxf(graph_weight(idx),0) : (mode==2? fmaxf(g_md[idx]-200,0) : g_flow(i,0))));   /* what is drawn (weight: deadband) */
         if(ia){ if(r1>cr[c]) cr[c]=r1; } else if(r1>ci[c]) ci[c]=r1;
         if(r1>mr) mr=r1; if(mode==0&&g_a[idx]) nact++;
         if(v1>c1[c]) c1[c]=v1; if(v1>m1) m1=v1;
         vs[nv]=v1; rs[nv]=raw||ia?r1:0; nv++;
         if(mode==0){ int w2=raw?g_w[idx]:(int)lroundf(graph_weight(idx)); if(w2>c2[c]) c2[c]=w2; if(w2>m2) m2=w2; }
     }
-    int active=phase_active(m->ph)||m->ph==PH_DONE||(mode==0&&(raw?mr>=40:nact>0));   /* the idle chart is "active" when the window contains a brew/water */
-    cst.mode=mode; cst.active=active; cst.raw_max=mr; cst.disp_max=m1; cst.n=nv; cst.ticks=0; cst.bticks=0; cst.clip=0; cst.na=0;
+    int active=phase_active(m->ph)||m->ph==PH_DONE||(mode==0&&nact>0);   /* the idle chart is "active" when the window contains a brew/water */
+    cst.mode=mode; cst.active=active; cst.raw_max=mr; cst.disp_max=m1; cst.n=nv; cst.ticks=0; cst.bticks=0; cst.clip=0; cst.na=0; cst.pre_x=-1;
     cst.wmax=mode==0?m2:0; cst.wtop=mode==0?(int)((m2<100?100:m2)*1.08f):0;
     Rect bp;
     if(!active&&bean_pill(&bp)){                                           /* HOME with an active bean: its name (tap = the card) and an x (= leave the bean) instead of the standing hint */
@@ -8211,12 +8178,12 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
     }
     hspan(yb,x0,x0+w,C_LINE,255);
     int stgt=steam_target(), tline=(mode==1)||(mode==2&&m->sk!=SK_WAND);   /* wand/flush has no target: no target line */
-    int floor1= mode==0? 400 : (mode==1? sv(S_GRINDW) : stgt-200);
+    int floor1= mode==0? FLOW_FLOOR10 : (mode==1? sv(S_GRINDW) : stgt-200);
     int full1=floor1; float top;
     if(raw||cd.scale==CS_MAX){ if(m1>full1) full1=m1; if(full1<1) full1=1; top=full1*1.08f; }
     else {
         int lv=0;
-        if(cd.scale==CS_PCT){ int na=0; for(int i=0;i<nv;i++) if(rs[i]>=(mode==0?40:1)) vs[na++]=rs[i];   /* p90 of the ACTIVE raw samples */
+        if(cd.scale==CS_PCT){ int na=0; for(int i=0;i<nv;i++) if(rs[i]>=1) vs[na++]=rs[i];   /* p90 of the ACTIVE raw samples */
                               if(na>0){ qsort(vs,(size_t)na,sizeof vs[0],cmp_int); lv=vs[(na-1)*cd.pct/100]; } cst.na=na; }
         else { int k=cd.hold<1?1:cd.hold; for(int i=k-1;i<nv;i++){ int mn=rs[i]; for(int j=1;j<k;j++) if(rs[i-j]<mn) mn=rs[i-j]; if(mn>lv) lv=mn; } }   /* highest level HELD for k samples */
         if(full1<1) full1=1;
@@ -8238,8 +8205,8 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         last=i; ly=y;
     }
     if(!raw) for(int i=0;i<w;i++){
-        if(cr[i]>top){ cst.ticks++; for(int yy=yb-h;yy<yb-h+3;yy++) pset(x0+i,yy,pc,170); }               /* raw sample above the top: small tick just below the ceiling (not in the headings) */
-        if(ci[i]>=40){ cst.bticks++; for(int yy=yb-4;yy<yb;yy++) pset(x0+i,yy,C_DIS,200); } }           /* pulses outside the activity: the baseline */
+        if(cr[i]>top){ cst.ticks++; for(int yy=yb-h;yy<yb-h+3;yy++) pset(x0+i,yy,pc,170); } }             /* raw sample above the top: small tick just below the ceiling (not in the headings) */
+    if(mode==0&&fdr.t_ext>=t0&&fdr.t_ext<=now) pre_tick(x0+(int)((fdr.t_ext-t0)*(w-1)/40000),yb,h);       /* where pre-infusion ended */
     last=-1;
     if(mode==0) for(int i=0;i<w;i++){
         if(c2[i]<=-100000) continue; int v=c2[i]<0?0:c2[i]; float y=yb-v*s2;
@@ -8247,8 +8214,8 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         last=i; ly=y;
     }
     if(raw) text_r(r.x1-4,r.y0+1,TR(TX_C_RAW),F_XS,C_WARN,235);                  /* v6.9: the raw view is marked (instead of the right-hand heading) */
-    if(m->compact) return;                                                        /* no captions — the ≈BAR label has the area's colour, the hero is the white line */
-    { const char*cap=TR(mode==0?TX_C_PRESS:(mode==1?TX_C_WEIGHT:TX_C_MILK)); text_at(r.x0+4,r.y0+1,cap,F_XS,pc,235); }
+    if(m->compact) return;                                                        /* no captions — the FLOW label has the area's colour, the weight is the white line */
+    { const char*cap=TR(mode==0?TX_C_FLOW:(mode==1?TX_C_WEIGHT:TX_C_MILK)); text_at(r.x0+4,r.y0+1,cap,F_XS,pc,235); }
     if(!raw&&(mode==0||tline)) text_r(r.x1-4,r.y0+1,TR(mode==0?TX_C_WEIGHT:TX_C_TARGET),F_XS,C_TXT2,235);
 }
 /* the sub-line is F_S when it fits in the field (the idle messages: TARGET 87.0°, NO CONNECTION …, errors, are the screen's most important
@@ -8261,7 +8228,7 @@ static void sr_close(float cx,float cy,float r,int pr){
     disc(cx,cy+1,r,rgb(0,0,0),60); disc(cx,cy,r,bg,255); ring(cx,cy,r-1,r+0.2f,C_LINE,255);
     float l=r*0.36f; uint32_t c=pr?C_TXT:C_TXT2; capsule(cx-l,cy-l,cx+l,cy+l,1.3f,c,255); capsule(cx-l,cy+l,cx+l,cy-l,1.3f,c,255);
 }
-/* issue #15: the FROZEN curve of the result (sres.ct/cp/cw), drawn like the live chart: shot / water = pressure area (in-run samples only) +
+/* issue #15: the FROZEN curve of the result (sres.ct/cp/cw), drawn like the live chart: shot / water = flow area (in-run samples only) +
  * weight line over the run's own duration; grind = the weight area + the target line; steam = the milk temperature area + the target line
  * (not for the wand) */
 static void sr_chart(Rect r){
@@ -8279,11 +8246,11 @@ static void sr_chart(Rect r){
     for(int q=0;q<2;q++){ float*cc=q?c2:c1; int pv=-1;
         for(int i=0;i<w;i++){ if(cc[i]<0) continue; if(pv>=0) for(int j=pv+1;j<i;j++) cc[j]=cc[pv]+(cc[i]-cc[pv])*(j-pv)/(float)(i-pv); pv=i; } }
     int stgt=milk?sres.mtgt10:sres.tgt10, tline=(milk&&sres.sk!=SK_WAND)||(grind&&stgt>0);
-    float full1= milk? (float)(stgt-200) : (grind? (float)stgt : 400.f); if(m1>full1) full1=m1; if(full1<1) full1=1;
+    float full1= milk? (float)(stgt-200) : (grind? (float)stgt : (float)FLOW_FLOOR10); if(m1>full1) full1=m1; if(full1<1) full1=1;
     float s1=h/(full1*1.08f), s2=h/((m2<100?100:m2)*1.08f);
     uint32_t pc=milk?ph_hi(PH_STEAM):(grind?ph_hi(PH_GRIND):ph_hi(sres.kind==SRK_WATER?PH_WATER:PH_EXT));
     cst.mode=milk?2:(grind?1:0); cst.active=1; cst.n=sres.n; cst.full=(int)full1; cst.top=(int)(full1*1.08f); cst.disp_max=(int)m1; cst.raw_max=(int)m1;
-    cst.ticks=cst.bticks=cst.clip=cst.na=0; cst.wmax=md==SRM_SHOT?(int)m2:0; cst.wtop=md==SRM_SHOT?(int)((m2<100?100:m2)*1.08f):0;
+    cst.ticks=cst.bticks=cst.clip=cst.na=0; cst.pre_x=-1; cst.wmax=md==SRM_SHOT?(int)m2:0; cst.wtop=md==SRM_SHOT?(int)((m2<100?100:m2)*1.08f):0;
     hspan(yb,x0,x0+w,C_LINE,255);
     if(tline){ int ty=yb-(int)((milk?stgt-200:stgt)*s1); for(int x=x0;x<x0+w;x+=7) hspan(ty,x,x+3,C_TXT2,200); }
     int last=-1; float ly=0;
@@ -8293,6 +8260,7 @@ static void sr_chart(Rect r){
         if(last>=0&&i-last<=3) capsule(x0+last+0.5f,ly,x0+i+0.5f,y,0.9f,pc,255);
         last=i; ly=y;
     }
+    if(md==SRM_SHOT&&sres.kind==SRK_SHOT&&sres.ext_ms>=0&&sres.ext_ms<=sres.span) pre_tick(x0+(int)((long long)sres.ext_ms*(w-1)/sres.span),yb,h);
     last=-1;
     if(md==SRM_SHOT) for(int i=0;i<w;i++){
         if(c2[i]<0) continue; float y=yb-c2[i]*s2;
@@ -8358,7 +8326,7 @@ static void draw_home(ms_t now){
             if(i==2&&m->lcol){                                        /* issue #15: the added steam / water line — a tinted label pill + the value in its colour */
                 int lw=text_w(m->sl[i],F_XS)+22; rrect(x-lw/2,sty-4,lw,16,8,mix(C_SURF,m->lcol,44),255); disc(x-lw/2+9,sty+4,3,m->lcol,255);
                 text_at(x-lw/2+16,sty,m->sl[i],F_XS,m->lcol,255); stat_val(x,sty+17,m->svv[i],m->lcol); continue; }
-            int pl=gc&&(m->sl[i]==TR(TX_ST_BAR)||m->sl[i]==TR(TX_ST_PRAW));   /* the pressure label is the chart's legend: the area's colour */
+            int pl=gc&&m->sl[i]==TR(TX_ST_FLOW);   /* the FLOW label is the chart's legend: the area's colour */
             text_c(x,sty,m->sl[i],F_XS,pl?(m->res?ph_hi(sres.kind==SRK_WATER?PH_WATER:PH_EXT):m->hi):C_TXT3,255); stat_val(x,sty+17,m->svv[i],C_TXT); }
         W_end();
     }
@@ -9601,14 +9569,8 @@ static void diag_net_text(char*o,size_t n,uint32_t*col){
     snprintf(o,n,"%s / %s / %s",pid,net_ipstr(net.p.ip,ipb,sizeof ipb),TR(TX_NS_OFF+s));
     *col=s==NS_UP?C_OK:(s==NS_OFF?C_TXT2:C_WARN);
 }
-/* the PRESSURE · ESTIMATE block (shared w/ the selftest): the anchor line, the now line (raw word 51 -> ≈bar; above P_EST_MAX a pulse —
- * at idle "MAINTENANCE PULSE", during an activity "PULSE, NO PRESSURE", never a bar value) and note line 2 (the limit) */
-static void diag_press_text(char*anc,size_t an,char*nw,size_t nn,uint32_t*col){
-    snprintf(anc,an,TR(TX_DV_PANCH),p_anchor_bar(),P_ANCHOR_RAW,(double)p_k());
-    int r=reg[51]; float b=p_bar((float)r);
-    if(b>=0.f){ snprintf(nw,nn,TR(TX_DV_PNOW),r,(double)b); *col=C_TXT; }
-    else { snprintf(nw,nn,TR(!phase_active(act.ph)&&act.ph!=PH_DONE?TX_DV_PMAINT:TX_DV_PPULSE),r); *col=C_WARN; }
-}
+/* the POWER · WORD 51 block (shared w/ the selftest): word 51 is the machine's electrical power in 0.1 W (issue #22) — the watts and the raw word */
+static void diag_power_text(char*w,size_t wn,char*rw,size_t rn){ snprintf(w,wn,"%u.%u W",reg[51]/10u,reg[51]%10u); snprintf(rw,rn,"%u",reg[51]); }
 static void dg_caption(int yc,const char*cap,Rect vr){
     int tw=text_w(cap,F_XS);
     if(yc+11>=vr.y0&&yc<=vr.y1){ text_c(CX,yc,cap,F_XS,C_ACC,255); hspan(yc+5,84,CX-tw/2-12,C_LINE,255); hspan(yc+5,CX+tw/2+12,396,C_LINE,255); }
@@ -9644,8 +9606,8 @@ static void diag_time_text(char clk[28],uint32_t*cc,char zone[40],char ao[28],ch
     if(!home_preheat_text(nx,72)) snprintf(nx,72,"%s",TR(sch.on&&!ok?TX_T_NOCLOCK:TX_DV_T_NOSCHED));
 }
 static void draw_diag(ms_t now){
-    char v[DG_N+DG_NB][28]; uint32_t col[DG_N+DG_NB]; char exe[160],evt[128],pids[48],lng[96],nets[64],panc[64],pnow[64]; uint32_t netc,pcol;
-    diag_top_text(v,col,now); diag_net_text(nets,sizeof nets,&netc); diag_press_text(panc,sizeof panc,pnow,sizeof pnow,&pcol);
+    char v[DG_N+DG_NB][28]; uint32_t col[DG_N+DG_NB]; char exe[160],evt[128],pids[48],lng[96],nets[64],panc[64],pnow[64]; uint32_t netc;
+    diag_top_text(v,col,now); diag_net_text(nets,sizeof nets,&netc); diag_power_text(panc,sizeof panc,pnow,sizeof pnow);
     diag_boot_text(v+DG_N,col+DG_N,exe,sizeof exe,evt,sizeof evt,pids,sizeof pids);
     diag_lang_text(lng,sizeof lng); draw_pback();
     char pst[28],pw0[28],pcnt[28],pkey[40],pnode[80]; uint32_t pstc; diag_pw_text(pst,&pstc,pw0,pcnt,pkey,pnode,sizeof pnode,now);
@@ -9653,7 +9615,7 @@ static void draw_diag(ms_t now){
     char mver[28],mwd[28]; uint32_t mvc,mwc; diag_mcu_text(mver,&mvc,mwd,&mwc);
     char nrd[28],nky[28],nla[28],nct[28],nrec[72]; uint32_t nrc,nkc,nrecc; diag_nfc_text(nrd,&nrc,nky,&nkc,nla,nct,nrec,&nrecc);
     int sc=(int)lroundf(scroll[PG_DIAG]); float mx=scroll_max(PG_DIAG);
-    uint32_t h=hi(hi(hi(hi(hi(H0,sc),ui_lang),repush_count()),cd.raw),pressed(T_GRAPH)); for(int i=0;i<DG_N+DG_NB;i++) h=hi(hs(h,v[i]),(int)col[i]); h=hs(hs(hs(hs(h,exe),evt),pids),lng); h=hi(hs(h,nets),(int)netc); h=hi(hs(hs(h,panc),pnow),(int)pcol);
+    uint32_t h=hi(hi(hi(hi(hi(H0,sc),ui_lang),repush_count()),cd.raw),pressed(T_GRAPH)); for(int i=0;i<DG_N+DG_NB;i++) h=hi(hs(h,v[i]),(int)col[i]); h=hs(hs(hs(hs(h,exe),evt),pids),lng); h=hi(hs(h,nets),(int)netc); h=hs(hs(h,panc),pnow);
     h=hi(hs(hs(hs(hs(hs(h,pst),pw0),pcnt),pkey),pnode),(int)pstc);
     h=hi(hs(hs(hs(hs(hs(h,tck),tzn),tao),tal),tnx),(int)tcc);
     h=hi(hi(hs(hs(h,mver),mwd),(int)mvc),(int)mwc);
@@ -9680,11 +9642,11 @@ static void draw_diag(ms_t now){
               uint32_t gc=cd.raw?C_WARN:C_TXT; rrect(CX-150,y+12,300,26,13,cd.raw?mix(C_SURF,C_WARN,40):C_SURF2,255);
               if(pressed(T_GRAPH)) rrect(CX-150,y+12,300,26,13,rgb(255,255,255),36);
               text_c(CX,y+18,TR(cd.raw?TX_DV_G_RAW:TX_DV_G_SMOOTH),F_XS,gc,255); } }
-        /* PRESSURE · ESTIMATE — anchor (pre-infusion in the capture = config pressure), current value (raw -> ≈bar / pulse), caveat */
-        dg_caption(DG_PRESS-sc,TR(TX_DG_PCAP),vr);
-        { int y=DG_PRESS+28-sc;
-          if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_PANCH),F_XS,C_TXT3,255); text_c(CX,y+16,panc,F_S,C_TXT,255); }
-          y+=DG_P; if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_PNOW),F_XS,C_TXT3,255); text_c(CX,y+16,pnow,F_S,pcol,255); } }   /* the two caveat lines are in docs/calibration.md */
+        /* POWER · WORD 51 — the machine's electrical power now (W) and the raw word (0.1 W) */
+        dg_caption(DG_WATT-sc,TR(TX_DG_WCAP),vr);
+        { int y=DG_WATT+28-sc;
+          if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_WNOW),F_XS,C_TXT3,255); text_c(CX,y+16,panc,F_S,C_TXT,255); }
+          y+=DG_P; if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_WRAW),F_XS,C_TXT3,255); text_c(CX,y+16,pnow,F_S,C_TXT,255); } }
         dg_caption(DG_RAW-sc,TR(TX_DG_RAWCAP),vr);                               /* RAW COUNTERS (the cells are drawn in the loop above) */
         /* POWER BUTTON — state, the controller's word 0, press/off/on, latest key event, node */
         dg_caption(DG_PWR-sc,TR(TX_DG_PWCAP),vr);
@@ -10632,9 +10594,8 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
        cd.raw?"true":"false",cd.a_chart,cd.a_hero,cd.med,CS_KEY[cd.scale],cd.pct,cd.hold,cd.head,hf.n_snap,(double)CD_WDB,cd.gate);
     /* the weight source (latch) and the displayed weight (0.1 g, signed, conditioned + deadband) — regs/regs_s are raw */
     jb(&j,",\"weight\":{\"src\":%d,\"switches\":%d,\"shown\":%d}",wsl.src,wsl.n_sw,w_disp(wsl.src,now));
-    { float pb=p_bar((float)reg[51]);                       /* the pressure estimate (display only; regs are raw) — bar = null above P_EST_MAX (pulse) */
-      jb(&j,",\"press\":{\"raw\":%u,\"k\":%.6f,\"anchor_bar\":%d,\"p0\":%d,\"max_bar\":%.1f",reg[51],(double)p_k(),p_anchor_bar(),P_ANCHOR_RAW,(double)P_EST_MAX);
-      if(pb<0.f) jb(&j,",\"bar\":null,\"pulse\":true}"); else jb(&j,",\"bar\":%.2f,\"pulse\":false}",(double)pb); }
+    jb(&j,",\"power_w\":%.1f,\"w51\":%u",reg[51]/10.0,reg[51]);   /* word 51 = electrical power in 0.1 W (issue #22) */
+    jb(&j,",\"first_drops_ms\":%d,\"pre_end_ms\":%lld",fdr.ms,(long long)(fdr.t_ext>=0&&fdr.t0>=0?fdr.t_ext-fdr.t0:-1));   /* the current / latest brew (fdr) */
     jb(&j,",\"chart\":{\"mode\":%d,\"active\":%s,\"full\":%d,\"top\":%d,\"raw_max\":%d,\"disp_max\":%d,\"ticks\":%d,\"base_ticks\":%d,\"clipped\":%d,\"n\":%d,\"n_active\":%d",
        cst.mode,cst.active?"true":"false",cst.full,cst.top,cst.raw_max,cst.disp_max,cst.ticks,cst.bticks,cst.clip,cst.n,cst.na);
     /* graph reset on activity start — buf = samples in the ring, w_max/w_top = the weight line's max + axis top (mode 0),
@@ -10642,9 +10603,9 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     jb(&j,",\"buf\":%d,\"w_max\":%d,\"w_top\":%d,\"resets\":%d,\"reanchors\":%d,\"act_ms\":%lld}",
        g_n,cst.wmax,cst.wtop,gr.resets,gr.reanchors,(long long)(gr.resets?now-gr.t0:-1));
     /* issue #15: the persistent result (display only): on = it exists, shown = HOME draws it now; values as captured (0.1 g / 0.1 °C / ms) */
-    { static const char*const LK[]={"none","steam","water"}, *const CK[]={"none","dismiss","grind","brew","sleep"}, *const KK[]={"shot","steam","grind","water"}; float pb=p_bar(sres.pk);
-      jb(&j,",\"result\":{\"on\":%s,\"shown\":%s,\"kind\":\"%s\",\"time_ms\":%d,\"yield\":%d,\"target\":%d,\"dose\":%d,\"dose_measured\":%s,\"brew_t\":%d,\"bar\":%.1f,\"milk\":%d,\"milk_target\":%d,\"line\":\"%s\",\"line_ms\":%d,\"clock\":",
-         sres.on?"true":"false",(sres.on&&view==V_MAIN&&page==PG_HOME&&sres.vis)?"true":"false",KK[clampi(sres.kind,0,3)],sres.on?sres.dur_ms:0,sres.yield10,sres.tgt10,sres.dose10,sres.dose_meas?"true":"false",sres.brewt10,(double)(pb<0?-1.f:pb),sres.milk10,sres.mtgt10,LK[clampi(sres.line,0,2)],sres.line_ms);
+    { static const char*const LK[]={"none","steam","water"}, *const CK[]={"none","dismiss","grind","brew","sleep"}, *const KK[]={"shot","steam","grind","water"};
+      jb(&j,",\"result\":{\"on\":%s,\"shown\":%s,\"kind\":\"%s\",\"time_ms\":%d,\"yield\":%d,\"target\":%d,\"dose\":%d,\"dose_measured\":%s,\"brew_t\":%d,\"first_drops_ms\":%d,\"pre_end_ms\":%d,\"milk\":%d,\"milk_target\":%d,\"line\":\"%s\",\"line_ms\":%d,\"clock\":",
+         sres.on?"true":"false",(sres.on&&view==V_MAIN&&page==PG_HOME&&sres.vis)?"true":"false",KK[clampi(sres.kind,0,3)],sres.on?sres.dur_ms:0,sres.yield10,sres.tgt10,sres.dose10,sres.dose_meas?"true":"false",sres.brewt10,sres.on?sres.fd_ms:-1,sres.on?sres.ext_ms:-1,sres.milk10,sres.mtgt10,LK[clampi(sres.line,0,2)],sres.line_ms);
       if(sres.on&&sres.clk) jb(&j,"\"%02d:%02d\"",sres.hh,sres.mm); else jb(&j,"null");
       jb(&j,",\"weight\":%d,\"size\":%d,\"manual\":%s,\"boiler\":%d",(sres.kind==SRK_GRIND||sres.kind==SRK_WATER)?sres.yield10:0,sres.size,sres.man?"true":"false",sres.boil10);
       jb(&j,",\"settle\":%s,\"curve_n\":%d,\"curve_ms\":%d,\"captures\":%ld,\"shots\":%ld,\"lines\":%ld,\"dismissed\":%ld,\"cleared\":%ld,\"last_clear\":\"%s\"}",
@@ -11959,8 +11920,8 @@ static void st_phases(void){
     for(int q=0;q<14;q++){ st_s0(0x5327,0,0x000D,1,523,t+=100); ui_frame(t); }     /* the hero is conditioned: let it settle at 22.3 (1.4 s is taken from the next gap) */
     { char h[16],m1[16]; fmt_fix(h,sizeof h,223,1); fmt_t10(a,sizeof a,523,1); snprintf(m1,sizeof m1,"%s\xC2\xB0",a); fmt_fix(a,sizeof a,sv(S_BREWW),1); { int d=shot_dose10(t); char r[16]; fmt_fix(r,sizeof r,(sv(S_BREWW)*10+d/2)/(d>0?d:1),1); if(d>0) snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_R),a,r); else snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); }
       char hw[24]; snprintf(hw,sizeof hw,"%s %s",h,TR(TX_U_G));   /* issue #37: the hero is the shot time, the weight is the first stat field */
-      st_check("CONCURRENT: the brew's gauge/weight stays (hero = shot time, WEIGHT 22.3 G, progress ring, STOPS AT 36.0 G · 1:2.0), and the milk temperature is in the stat row (WEIGHT · ≈BAR* · MILK 52.3°)",
-               stm.wand&&!strcmp(hm.svv[0],hw)&&hm.unit==TR(TX_U_S)&&hm.tw&&hm.pvis&&!strcmp(hm.sub,b)&&hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_MILK)&&!strcmp(hm.svv[2],m1)); }
+      st_check("CONCURRENT: the brew's gauge/weight stays (hero = shot time, WEIGHT 22.3 G, the weight/target ring, STOPS AT 36.0 G · 1:2.0), and the milk temperature is in the stat row (WEIGHT · FIRST DROP · MILK 52.3°)",
+               stm.wand&&!strcmp(hm.svv[0],hw)&&hm.unit==TR(TX_U_S)&&hm.tw&&!hm.pvis&&hm.gmark>0&&!strcmp(hm.sub,b)&&hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_FIRST)&&hm.sl[2]==TR(TX_ST_MILK)&&!strcmp(hm.svv[2],m1)); }
     reg[39]=262; st_s0(0x5327,0,0x000D,1,669,t+=1473-1400); ui_frame(t); reg[39]=272; st_s0(0x5327,0,0x000D,1,695,t+=480); ui_frame(t);   /* 241.666 / 242.146: probe above 650 */
     { fmt_t10(a,sizeof a,695,1); char m1[16]; snprintf(m1,sizeof m1,"%s\xC2\xB0",a);
       int sk[2], sn=stop_btns(t,sk);   /* the brew has its own STOP button; the wand still has none */
@@ -12404,23 +12365,16 @@ static void st_cond(void){
       snprintf(b,sizeof b,"%.0f",(double)dmax);
       st_check("SPIKE TRAIN: raw peak >= 15500, DISPLAYED peak <= plateau + 5 % (median-3 removes the 1-sample pulse, the pulse gate the 2-sample pulse)",rmax>=15500&&dmax<=1340*1.05f);
       printf("       raw max %d · displayed max %s (last 110 samples = 14.5 s)\n",rmax,b);
-      st_check("SPIKE TRAIN: chart top = p90 of active samples x 1.15 (1340..1800) — the curve is not flattened; the pulses are shown as ticks at the top edge",
-               cst.active&&cst.mode==0&&cst.top>=1340&&cst.top<=1800&&cst.ticks>0&&cst.disp_max<=1400&&cst.na>140);
+      st_check("SPIKE TRAIN, issue #22: the brew chart is the FLOW, not word 51 — the cup holds still (flow 0), so the scale stays at the 3 g/s floor whatever word 51 does",
+               cst.active&&cst.mode==0&&cst.full==FLOW_FLOOR10&&cst.top<=FLOW_FLOOR10*2&&cst.disp_max==0);
       { int keep=cd.gate; cd.gate=0; sim_reset(); cs_ws=0x1307; cs_p=1320; cs_w39=200; cs_pulse=1; sim_tick=tick_cs; sim_run(20000); float g0=0; for(int i=0;i<110;i++){ int k=(g_head+GN-1-i)%GN; if(g_pd[k]>g0) g0=g_pd[k]; }
         cd.gate=keep; sim_reset(); cs_ws=0x1307; cs_p=1320; cs_w39=200; cs_pulse=1; sim_tick=tick_cs; sim_run(20000); st_chart_now();
         st_check("… control: without the pulse gate (cd.gate=0) the 2-sample pulse gets through median-3 (displayed > 3000) — the gate is what keeps it down",g0>3000);
         printf("       without gate: displayed max %.0f\n",(double)g0); }
       int top_pct=cst.top; cd.raw=1; st_chart_now(); int rawtop=cst.top, rawd=cst.disp_max; cd.raw=0; st_chart_now();
       printf("       chart top: smooth (p90) %d · RAW = v6.8 (raw series + max scale) %d\n",top_pct,rawtop);
-      st_check("… vs v6.8 = DIAGNOSE → GRAPH = RAW (unconditioned series, max scale): top >= 16000 x 1.08, so the plateau filled less than 1/10 of the height; back to SMOOTH afterwards",
-               rawd>=15500&&rawtop>=16000*1.08f-1&&1340*10<rawtop&&!cd.raw&&cst.top==top_pct); }
-    /* ---- (1b) the first seconds of an extraction while the window is mostly NOT brew. this only happens when the brew starts during steam
-     * (idle -> brew clears the graph): 36 s of steam (pressure 0), then brew + steam ---- */
-    sim_reset(); cs_ws=0x4121; cs_p=0; cs_w39=0; cs_pulse=0; sim_tick=tick_cs; sim_run(36000); cs_ws=0x5327; cs_p=1320; sim_run(3000); st_chart_now();
-    { int all[GN],n=0; ms_t t0=sim_now-40000; for(int i=0;i<g_n;i++){ int k=(g_head+GN-g_n+i)%GN; if(g_t[k]>=t0) all[n++]=g_p[k]; } qsort(all,(size_t)n,sizeof all[0],cmp_int);
-      int p90all=all[(n-1)*90/100];
-      st_check("3 s into an extraction: p90 of ACTIVE samples keeps the plateau in scale (top >= 1320), where p90 of the WHOLE window would be ~0 and squash the curve against the ceiling",
-               cst.top>=1320&&cst.top<=1800&&p90all<40&&cst.clip==0); printf("       p90 whole window %d · top %d\n",p90all,cst.top); }
+      st_check("… DIAGNOSE → GRAPH = RAW (unconditioned series): the raw flow ignores word 51 too (top at the floor); back to SMOOTH afterwards",
+               rawd==0&&rawtop<=FLOW_FLOOR10*2&&!cd.raw&&cst.top==top_pct); }
     /* ---- (2) step within the same phase: 360 -> 1320 (no phase change = no snap) ---- */
     sim_reset(); cs_ws=0x1307; cs_p=360; cs_w39=100; cs_pulse=0; sim_tick=tick_cs; sim_run(5000);
     { int i0=g_n; cs_p=1320; sim_run(4000); int n=g_n-i0, settle=-1, over=0; float first=g_pd[(g_head+GN-n)%GN];
@@ -12448,8 +12402,8 @@ static void st_cond(void){
     { cs_w38=0; cs_w39=367; sim_tick=tick_idle_maint; sim_run(100); sr_dismiss(sim_now);   /* issue #15: this tests the LIVE chart — the persistent shot result is dismissed (✕) first */
       sim_run(19900); st_chart_now(); int ok=act.ph==PH_READY&&cst.active&&cst.mode==0;
       float mx=0; int rmx=0; for(int i=0;i<140;i++){ int k=(g_head+GN-1-i)%GN; float v=g_a[k]?g_pd[k]:0; if(v>mx) mx=v; if(g_p[k]>rmx) rmx=g_p[k]; }
-      st_check("IDLE AFTER BREW with maintenance pulses (0.25 s, up to 13800): the chart still shows the brew; the 20 s of idle are drawn flat (0), the pulses as ticks on the baseline; scale = the brew plateau",
-               ok&&rmx>=8000&&mx==0&&cst.bticks>0&&cst.top>=1320&&cst.top<=1800);
+      st_check("IDLE AFTER BREW with maintenance pulses (0.25 s, up to 13800 in word 51): the chart still shows the brew; the pulses do not reach the flow chart (scale at the floor)",
+               ok&&rmx>=8000&&mx==0&&cst.top<=FLOW_FLOOR10*2);
       sim_run(31000); st_chart_now();
       st_check("… when the brew is out of the 40 s window: the field is EMPTY at rest — no baseline, no pulse ticks (v6.8: every maintenance pulse lit up a spike chart; v6.9-v6.25: ticks on a dashed baseline)",!cst.active&&cst.bticks==0); }
     /* ---- (4) the weight source: maintenance pulses + one bit-6 glitch while idle — no flicker ---- */
@@ -12513,78 +12467,42 @@ static void st_cond(void){
       st_check("… control: the same filter on UNSIGNED words smears the tare out to > 1000 g — the test has teeth",um>10000); }
     sim_reset(); sim_tick=NULL;
 }
-/* ============================ pressure estimate ============================ */
+/* ============================ issue #22: no pressure figure — first drops, flow chart, power ============================ */
 static int str_any(const char*needle){ for(int lg=0;lg<NLANG;lg++) for(int i=0;i<NSTR;i++) if(STR[lg][i]&&strstr(STR[lg][i],needle)) return 1; return 0; }
-static void st_press(const char*cfgsrc,const char*dir){
-    printf("== selftest: v6.10 pressure estimate (anchor: pre-infusion %d raw in the capture = config preInfusionPressure; k = anchor / P0; > %.0f bar = pulse) ==\n",P_ANCHOR_RAW,(double)P_EST_MAX);
-    char b[96],e[96];
-    /* ---- (1) the scale math ---- */
-    sim_reset();
-    { float k=p_k(); int ok=P_ANCHOR_RAW==358&&SET[S_PIPRESS].loaded&&sv(S_PIPRESS)==4&&p_anchor_bar()==4&&fabsf(k-4.f/358.f)<1e-7f;
-      ok&=fabsf(p_bar(358)-4.f)<0.001f&&fabsf(p_bar(1346)-15.039f)<0.01f&&fabsf(p_bar(1379)-15.408f)<0.01f&&p_bar(0)==0.f;
-      snprintf(b,sizeof b,"%.1f / %.1f / %.1f",(double)p_bar(358),(double)p_bar(1346),(double)p_bar(1379));
-      st_check("SCALE: P0 = 358 raw, anchor = config preInfusionPressure 4 -> k = 4/358 = 0.011173 bar/raw; 358 -> 4.0, 1346 -> 15.0, 1379 -> 15.4, 0 -> 0",ok&&!strcmp(b,"4.0 / 15.0 / 15.4"));
-      printf("       k = %.6f bar/raw · pre 358 -> %.2f · ext 1346 -> %.2f · ext-top 1379 -> %.2f\n",(double)k,(double)p_bar(358),(double)p_bar(1346),(double)p_bar(1379)); }
-    /* ---- (2) HOME: the BAR field during pre-infusion and extraction ---- */
-    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(4000); st_chart_now();
-    { float v=(float)atof(hm.svv[1]);
-      st_check("HOME, PRE-INF. (plateau 358 +- 20 noise): the BAR field shows 4.0 (+- 0.1) under the label '≈BAR'",act.ph==PH_PRE&&hm.sl[1]==TR(TX_ST_BAR)&&fabsf(v-4.f)<=0.1f&&strstr(TR(TX_ST_BAR),"\xE2\x89\x88"));
-      printf("       pre: '%s' = '%s'\n",hm.sl[1],hm.svv[1]); }
-    cs_ws=0x1307; cs_p=1346; sim_run(6000); st_chart_now();
-    { float v=(float)atof(hm.svv[1]);
-      st_check("HOME, EXTRACTION (plateau 1346): the BAR field shows 15.0 (+- 0.2) — linear anchor, pump side (UI_v6.md §16)",act.ph==PH_EXT&&hm.sl[1]==TR(TX_ST_BAR)&&fabsf(v-15.f)<=0.2f);
-      printf("       ext: '%s' = '%s'\n",hm.sl[1],hm.svv[1]); }
-    st_check("v6.17: the BAR field's label is '≈BAR' (EN + DA; the ≈ says 'estimate' — v6.11-v6.16 added 'EST.' on top of it), the chart caption is short ('PRESSURE' / 'TRYK'); 'UKALIBRERET' / 'UNCAL' no longer appear in any string",
-             !strcmp(STR[LANG_EN][TX_ST_BAR],"≈BAR")&&!strcmp(STR[LANG_DA][TX_ST_BAR],"≈BAR")&&!strcmp(STR[LANG_EN][TX_C_PRESS],"PRESSURE")&&!strcmp(STR[LANG_DA][TX_C_PRESS],"TRYK")&&!str_any("UKALIB")&&!str_any("UNCAL"));
-    /* ---- (3) the basis: toast on tapping the chart / the BAR field (no frames, no phase change) ---- */
-    { snprintf(e,sizeof e,TR(TX_T_PINFO),4,358); int n0=wq.n; long ok0=wq.n_ok;
-      toast.dur=0; tap(240,268); int t1=toast.dur>0&&!strcmp(toast.msg,e); sim_run(3000);
-      toast.dur=0; tap(CX,HG_ST_Y(1)+12); int t2=toast.dur>0&&!strcmp(toast.msg,e);
-      st_check("BASIS: tapping the chart and the BAR field during a brew -> toast 'PRE-INF. 4 BAR = RAW 358 · LINEAR' (no frames sent, brew unchanged)",t1&&t2&&wq.n==n0&&wq.n_ok==ok0&&act.ph==PH_EXT);
-      printf("       toast: '%s'\n",toast.msg);
-      sim_reset(); sim_run(1500); toast.dur=0; tap(240,268); int t3=toast.dur==0;
-      st_check("… while idle with no brew in the window ('NO ACTIVITY') the chart gives no toast",t3&&!cst.active); }
-    /* ---- (4) the config anchor: preInfusionPressure 3 in a config copy changes the scale ---- */
-    { char op[400],kb[400]; snprintf(op,sizeof op,"%s/press_anchor.json",dir); snprintf(kb,sizeof kb,"%s",cfg_bakdir);
-      int ok=copy_file(cfgsrc,op); snprintf(cfg_path,sizeof cfg_path,"%s",op); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s/pressbak",dir);
-      ok&=cfg_set_int("preInfusionPressure",3);
-      sim_reset(); cs_ws=0x1307; cs_p=1346; cs_pulse=0; sim_tick=tick_cs; sim_run(6000); st_chart_now();
-      char anc[64],nw[64]; uint32_t c; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c);
-      snprintf(b,sizeof b,TR(TX_DV_PANCH),3,358,(double)(3.f/358.f)); snprintf(e,sizeof e,TR(TX_T_PINFO),3,358); toast.dur=0; tap(240,268);
-      float v=(float)atof(hm.svv[1]);
-      st_check("CONFIG ANCHOR: preInfusionPressure = 3 (config copy, settings_load) -> k = 3/358; ext 1346 -> 11.3; the DIAGNOSE anchor and the toast say 3 BAR",
-               ok&&p_anchor_bar()==3&&fabsf(p_k()-3.f/358.f)<1e-7f&&fabsf(v-11.3f)<=0.2f&&!strcmp(anc,b)&&!strcmp(toast.msg,e));
-      printf("       anchor 3: BAR '%s' · '%s'\n",hm.svv[1],anc);
-      snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s",kb);
-      sim_reset(); cs_ws=0x1307; cs_p=1346; sim_tick=tick_cs; sim_run(6000); st_chart_now(); v=(float)atof(hm.svv[1]);
-      int kv=SET[S_PIPRESS].val; SET[S_PIPRESS].val=0; int d0=p_anchor_bar(); SET[S_PIPRESS].val=99; int d99=p_anchor_bar(); SET[S_PIPRESS].val=kv;
-      st_check("… back on the real config (4) -> 15.0; an anchor value outside 1..15 (0 / 99) gives the default 4 bar",p_anchor_bar()==4&&fabsf(v-15.f)<=0.2f&&d0==4&&d99==4); }
-    /* ---- (5) deadhead / maintenance: never a false bar figure ---- */
-    { float lim=P_EST_MAX/p_k(); int ok=p_bar(16670)<0.f&&p_bar(15716)<0.f&&p_bar(floorf(lim))>=0.f&&p_bar(ceilf(lim)+1)<0.f;
-      st_check("LIMIT: linear > 20 bar (raw > 1790) is a pulse -> no figure; 16670 (186 bar linear) and 15716 (176) are pulses; 1790 = 20.0 is shown",ok); }
-    sim_reset(); cs_ws=0x1307; cs_p=1346; cs_pulse=0; sim_tick=tick_cs; sim_run(5000); cs_p=16670; sim_run(1500); st_chart_now();
-    { int no186=1; for(int i=0;i<3;i++) if(strstr(hm.svv[i],"186")||strstr(hm.svv[i],"17")==hm.svv[i]) no186=0;
-      st_check("HOME, sustained deadhead (16670 for 1.5 s during EXTRACTION): the BAR field shows 'PULSE' — not '186.2'",act.ph==PH_EXT&&!strcmp(hm.svv[1],TR(TX_ST_PULSE))&&no186);
-      printf("       deadhead: '%s' = '%s' (raw %u)\n",hm.sl[1],hm.svv[1],reg[51]);
-      char anc[64],nw[64]; uint32_t c; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c); snprintf(e,sizeof e,TR(TX_DV_PPULSE),(int)reg[51]);
-      st_check("… the DIAGNOSE now line during a brew: 'RAW 16670 · PULSE, NO PRESSURE' (amber), no bar figure",!strcmp(nw,e)&&c==C_WARN&&!strstr(nw,"BAR")); }
-    sim_reset(); cs_w38=0; cs_w39=367; cs_glitch=0; sim_tick=tick_idle_maint; sim_run(3000); sim_tick=NULL; reg[33]=0x0101; reg[51]=16670; sim_run(100); st_chart_now();
-    { char anc[64],nw[64]; uint32_t c; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c); snprintf(e,sizeof e,TR(TX_DV_PMAINT),16670);
-      st_check("IDLE + maintenance pulse 16670: DIAGNOSE shows 'RAW 16670 · MAINTENANCE PULSE' (amber) — not 186 bar; HOME shows no BAR (the chart: ticks on the baseline)",
-               act.ph==PH_READY&&!strcmp(nw,e)&&c==C_WARN&&!strstr(nw,"186")&&hm.sl[1]!=TR(TX_ST_BAR));
-      printf("       idle: '%s'\n",nw);
-      reg[51]=12; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c); snprintf(e,sizeof e,TR(TX_DV_PNOW),12,(double)(12*4.f/358.f));
-      st_check("… and idle without a pulse (raw 12): 'RAW 12 = ≈0.1 BAR'",!strcmp(nw,e)&&c==C_TXT); }
-    /* ---- (6) the RAW view (DIAGNOSE → GRAPH) is untouched: raw figures, raw ring buffer ---- */
-    sim_reset(); cs_ws=0x1307; cs_p=1346; cs_pulse=0; sim_tick=tick_cs; sim_run(6000); st_chart_now();
-    { char glat[16]; snprintf(glat,sizeof glat,"%s",hm.svv[1]); int rb=g_last(g_p)==(int)reg[51];
-      cd.raw=1; hf.ok=0; st_chart_now(); snprintf(b,sizeof b,"%d",(int)reg[51]); int r1=!strcmp(hm.svv[1],b)&&hm.sl[1]==TR(TX_ST_PRAW)&&cst.mode==0&&cst.raw_max>=1326;
-      printf("       SMOOTH '%s' · RAW '%s' = '%s'\n",glat,hm.sl[1],hm.svv[1]);
-      cs_p=16670; sim_run(400); st_chart_now(); snprintf(b,sizeof b,"%d",(int)reg[51]); int r2=!strcmp(hm.svv[1],b);
-      cd.raw=0; hf.ok=0; cs_p=1346; sim_run(6000); st_chart_now();
-      printf("       raw pulse '%s' · back in SMOOTH '%s' = '%s' (rb %d r1 %d r2 %d)\n",b,hm.sl[1],hm.svv[1],rb,r1,r2);
-      st_check("RAW VIEW: the BAR field shows word 51 as a raw figure (label 'PRESSURE RAW'), also a pulse (16670 — no clamping in raw); the ring buffer is raw; back to SMOOTH -> ≈bar again",
-               rb&&r1&&r2&&g_last(g_p)==(int)reg[51]&&hm.sl[1]==TR(TX_ST_BAR)&&fabsf((float)atof(hm.svv[1])-15.f)<=0.2f); }
+static void st_flow(void){
+    printf("== selftest: issue #22 — word 51 is power: the brew shows WEIGHT · FIRST DROP · FLOW, the chart flow + weight, DIAGNOSE the watts ==\n");
+    char b[64],e[64];
+    /* ---- (1) pre-infusion, empty cup ---- */
+    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(3000); st_chart_now();
+    st_check("BREW, PRE-INF., empty cup: stats WEIGHT · FIRST DROP · FLOW, FIRST DROP = '--'; the gauge is weight / target (target mark, no pressure ring)",
+             act.ph==PH_PRE&&hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_FIRST)&&hm.sl[2]==TR(TX_ST_FLOW)&&!strcmp(hm.svv[1],"--")&&fdr.ms<0&&!hm.pvis&&hm.gmark>0);
+    /* ---- (2) a bumped cup (one sample of 5 g) is no first drop; then 0.5 g stays: the first drops ---- */
+    cs_w39=50; sim_run(30); cs_w39=0; sim_run(1500); int nobump=fdr.ms<0;
+    ms_t t_drop=sim_now; cs_w39=5; sim_run(1200); st_chart_now();
+    int exp_ms=(int)(t_drop-fdr.t0); fmt_fd(e,sizeof e,fdr.ms);
+    st_check("FIRST DROP: a one-sample 5 g bump does not count; 0.5 g that stays does — FIRST DROP = the time from the brew start to it (+- 0.4 s), shown as e.g. '4.6 S'",
+             nobump&&fdr.ms>=exp_ms-100&&fdr.ms<=exp_ms+400&&!strcmp(hm.svv[1],e)&&strstr(hm.svv[1],TR(TX_U_S)));
+    printf("       bump ignored %d · drops at %d ms -> FIRST DROP %d ms '%s'\n",nobump,exp_ms,fdr.ms,hm.svv[1]);
+    /* ---- (3) extraction: the cup fills steadily -> FLOW in g/s, the chart = flow area + weight line + the pre-infusion tick ---- */
+    int fd=fdr.ms; ms_t t_ext=sim_now; cs_ws=0x1307; cs_p=1346; ms_t tr0=sim_now; int w0=cs_w39;
+    for(int q=0;q<60;q++){ cs_w39+=3; sim_run(100); }
+    st_chart_now(); float rate=(cs_w39-w0)*1000.f/(float)(sim_now-tr0);   /* the fed flow in 0.1 g/s (sim_run advances in 33 ms ticks) */
+    float fl=(float)atof(hm.svv[2]);
+    st_check("EXTRACTION, the cup fills steadily: FLOW = the fed rate (+- 15 %); the chart is the flow area (disp_max ~ the rate, not word 51) with the pre-infusion tick; FIRST DROP is kept",
+             act.ph==PH_EXT&&fabsf(fl*10.f-rate)<=rate*0.15f&&cst.active&&cst.mode==0&&cst.disp_max>=rate*0.8f&&cst.disp_max<=rate*1.3f&&cst.pre_x>=0&&fdr.ms==fd&&fdr.t_ext>=t_ext);
+    printf("       fed %.1f g/s · FLOW '%s' · chart disp_max %d · pre tick x %d\n",(double)rate/10,hm.svv[2],cst.disp_max,cst.pre_x);
+    /* ---- (4) the shot result keeps FIRST DROP and the pre-infusion end ---- */
+    int ext_exp=(int)(fdr.t_ext-fdr.t0); cs_ws=0x0101; sim_run(9000); st_chart_now(); fmt_fd(b,sizeof b,fd);
+    st_check("SHOT RESULT: WEIGHT · FIRST DROP · BREW TEMP, FIRST DROP = the shot's; the frozen chart = flow + weight with the pre-infusion tick",
+             sres.on&&hm.res&&sres.kind==SRK_SHOT&&sres.fd_ms==fd&&sres.ext_ms==ext_exp&&hm.sl[1]==TR(TX_ST_FIRST)&&!strcmp(hm.svv[1],b)&&hm.sl[2]==TR(TX_ST_BREWT)&&cst.mode==0&&cst.pre_x>=0&&cst.disp_max>=rate*0.8f);
+    printf("       result: FIRST DROP '%s' · pre-infusion end %d ms\n",hm.svv[1],sres.ext_ms);
+    /* ---- (5) a shot without drops (STOP during pre-infusion) has no FIRST DROP ---- */
+    sim_reset(); cs_ws=0x1107; cs_w39=0; sim_tick=tick_cs; sim_run(3000); cs_ws=0x0101; sim_run(9000); st_chart_now();
+    st_check("… a brew stopped before any drop: FIRST DROP '--' in the result, no pre-infusion tick (it never ended)",sres.on&&sres.fd_ms<0&&sres.ext_ms<0&&!strcmp(hm.svv[1],"--")&&cst.pre_x<0);
+    /* ---- (6) DIAGNOSE: the power in W + the raw word; no bar anywhere ---- */
+    { char w[32],rw[16]; reg[51]=1168; diag_power_text(w,sizeof w,rw,sizeof rw);
+      st_check("DIAGNOSE POWER · WORD 51: 1168 -> '116.8 W' and the raw '1168' (word 51 = 0.1 W, issue #22)",!strcmp(w,"116.8 W")&&!strcmp(rw,"1168")); }
+    st_check("no '≈BAR' / '≈ BAR' is left in any string (EN + DA); the chart caption is FLOW",!str_any("\xE2\x89\x88" "BAR")&&!str_any("\xE2\x89\x88 BAR")&&!strcmp(STR[LANG_EN][TX_C_FLOW],"FLOW"));
     sim_reset(); sim_tick=NULL;
 }
 /* ============================ UX review (touch targets, contrast, swipe guard, close chevron, gear, hints, plain language, DIAGNOSE groups) ============================ */
@@ -12618,9 +12536,9 @@ static void st_graph(void){
     sim_run(1100); st_chart_now();
     st_check("1 s after the brew starts: ONE reset; the ring holds only the ~8 samples since the start, none with the cup's 250 g",
              gr.resets==1&&gr.reanchors==0&&g_n>=6&&g_n<=11&&g_oldest()>=ts&&g_maxw()<2000);
-    printf("       1 s in: ring %d samples · weight top %d · pressure top %d\n",g_n,cst.wtop,cst.top);
-    st_check("… the y-autoscale is recomputed from the fresh ring: weight axis top = the 10 g floor x 1.08 (108), not 250 g x 1.08 (2700); pressure top from the plateau (< 600)",
-             cst.active&&cst.mode==0&&cst.wtop>=100&&cst.wtop<=110&&cst.top>=400&&cst.top<600);
+    printf("       1 s in: ring %d samples · weight top %d · flow top %d\n",g_n,cst.wtop,cst.top);
+    st_check("… the y-autoscale is recomputed from the fresh ring: weight axis top = the 10 g floor x 1.08 (108), not 250 g x 1.08 (2700); the flow at its 3 g/s floor (the cup's removal is no flow)",
+             cst.active&&cst.mode==0&&cst.wtop>=100&&cst.wtop<=110&&cst.full==FLOW_FLOOR10);
     sim_run(12000); st_chart_now();                                               /* t = 33.0 s: wand flush (0x5327) during the extraction */
     st_check("a wand flush DURING the brew (secondary, concurrent): NO reset — the brew curve is kept (oldest sample = the brew start, ring keeps growing)",
              hm.conc&&act.ph==PH_EXT&&gr.resets==1&&gr.reanchors==0&&g_oldest()>=ts&&g_oldest()<ts+150&&g_n>=90);
@@ -12740,8 +12658,8 @@ static void st_v611(void){
     /* ---- (8) DIAGNOSE groups ---- */
     { int perm[DG_N]={0}, okp=1; for(int i=0;i<DG_N;i++){ if(DG_SLOT[i]<0||DG_SLOT[i]>=DG_N||perm[DG_SLOT[i]]++) okp=0; }
       static const int st[]={0,1,5,7,8,13,14,15}; int s8=1; for(int i=0;i<8;i++) s8&=DG_SLOT[st[i]]<8;
-      int order=DG_Y0+3*DG_P+30<DG_BOOT-28&&DG_GRAPH<DG_PRESS&&DG_PRESS+28+DG_P+30<DG_RAW-11&&DG_RAW+28+3*DG_P+30<DG_ABOUT&&dg_cell_y(2)>DG_RAW&&dg_cell_y(12)>DG_RAW;
-      printf("       STATUS y %d..%d · BOOT %d · GRAPH %d · PRESSURE %d · RAW COUNTERS %d · ABOUT %d · bottom %d\n",DG_Y0,DG_Y0+3*DG_P,DG_BOOT,DG_GRAPH,DG_PRESS,DG_RAW,DG_ABOUT,DG_BOTTOM);
+      int order=DG_Y0+3*DG_P+30<DG_BOOT-28&&DG_GRAPH<DG_WATT&&DG_WATT+28+DG_P+30<DG_RAW-11&&DG_RAW+28+3*DG_P+30<DG_ABOUT&&dg_cell_y(2)>DG_RAW&&dg_cell_y(12)>DG_RAW;
+      printf("       STATUS y %d..%d · BOOT %d · GRAPH %d · PRESSURE %d · RAW COUNTERS %d · ABOUT %d · bottom %d\n",DG_Y0,DG_Y0+3*DG_P,DG_BOOT,DG_GRAPH,DG_WATT,DG_RAW,DG_ABOUT,DG_BOTTOM);
       st_check("DIAGNOSE: STATUS at the top (link, phase, E1/E2/E3, awake, net, version, boot push), then boot/net/graph/pressure, RAW COUNTERS (rx, crc, work_sta, cmd6, current, frame, mirror, md5) in their own section, ABOUT at the bottom; every cell has exactly one slot",okp&&s8&&order); }
     sim_reset(); sim_tick=NULL;
 }
@@ -14286,23 +14204,22 @@ static void st_result(void){
     char a[32],b[96]; int ok, kl=ui_lang;
     /* (1) capture at the END: the values are the shot's, not the idle machine's */
     pv_shot();                                                                  /* tick_brew: bits clear at 28.9 s, weight 34.4 -> post-drip 36.6 g */
-    int on0=sres.on&&sres.kind==SRK_SHOT&&sres.n_shot==1, dur=sres.dur_ms; float pk=sres.pk, w_stop=sres.n?sres.cw[sres.n-1]:0;   /* the curve's last weight = at the stop */
+    int on0=sres.on&&sres.kind==SRK_SHOT&&sres.n_shot==1, dur=sres.dur_ms, fd=sres.fd_ms; float w_stop=sres.n?sres.cw[sres.n-1]:0;   /* the curve's last weight = at the stop */
     sim_run(9000); home_model(sim_now);
     st_check("shot end: ONE capture (kind shot), time = the brew's own duration (28.0..29.0 s), the post-drip is followed as a running max (34.4 -> 36.6 g)",
              on0&&dur>=28000&&dur<=29000&&sres.yield10==366&&w_stop>=330&&w_stop<=350&&!sres.settle);
     st_check("after the old 8 s DONE (phase READY) HOME still shows the RESULT: chip 'DONE · 16:35', issue #37: hero = the shot time (TIME 28.x S), WEIGHT 36.6 G, 'DOSE 18.5 G · 1:2.0', the ring = yield vs. target",
              act.ph==PH_READY&&sres.vis&&hm.res&&hm.tw&&st_has(hm.hero,"28.")&&hm.unit==TR(TX_U_S)&&!strcmp(hm.label,TR(TX_ST_TIME))&&st_has(hm.svv[0],"36.6")&&st_has(hm.chip,"16:35")&&st_has(hm.sub,"1:2.0")&&st_has(hm.sub,"18.5")&&
              fabsf(hm.gf-clampf(366/(float)sv(S_BREWW)/1.15f,0,1))<1e-4f&&fabsf(hm.gmark-1/1.15f)<1e-4f&&!hm.pvis);
-    { float pb=p_bar(pk); snprintf(a,sizeof a,"%.1f",pb); fmt_t10(b,sizeof b,(reg_seen[11]?reg[11]:sv(S_BREWT))+BREW_SHOW_OFS10,1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);   /* shown like the set temperature: word 11 + 5.0 °C */
-      reg[51]=60; reg[52]=0; reg[39]=12; sim_run(400); home_model(sim_now);       /* the idle machine: ~0.7 bar, flow 0, cup gone */
-      float live=p_bar((float)reg[51]); char lv[16]; snprintf(lv,sizeof lv,"%.1f",live);
-      st_check("stats = the SHOT's (WEIGHT · ≈BAR · BREW TEMP): ≈BAR is the highest pressure held 2 s in the brew (not the start spike, not the live 0.7); later cup lift / live values change nothing",
-               hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_BREWT)&&!strcmp(hm.svv[1],a)&&strcmp(hm.svv[1],lv)&&!strcmp(hm.svv[2],t2)&&
-               pb>14.f&&pb<16.f&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")&&st_has(hm.sub,"18.5")); }
+    { fmt_fd(a,sizeof a,fd); fmt_t10(b,sizeof b,(reg_seen[11]?reg[11]:sv(S_BREWT))+BREW_SHOW_OFS10,1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);   /* shown like the set temperature: word 11 + 5.0 °C */
+      reg[51]=60; reg[52]=0; reg[39]=12; sim_run(400); home_model(sim_now);       /* the idle machine: flow 0, cup gone */
+      st_check("stats = the SHOT's (WEIGHT · FIRST DROP · BREW TEMP): FIRST DROP = brew start -> the first 0.3 g that stays (tick_brew: ~9.1 s); later cup lift / live values change nothing",
+               hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_FIRST)&&hm.sl[2]==TR(TX_ST_BREWT)&&!strcmp(hm.svv[1],a)&&!strcmp(hm.svv[2],t2)&&
+               fd>=8600&&fd<=9800&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")&&st_has(hm.sub,"18.5")); }
     /* (2) the curve is frozen; persistent without timeout */
     { int n=sres.n, span=sres.span; float c0=sres.cp[n/2], w0=sres.cw[n-1]; int ns=sres.n_cap;
       sim_run(10*60000); home_model(sim_now); st_chart_now();
-      st_check("10 min later (no timeout): still the result; the frozen curve (>= 200 samples over the shot's 28.x s, pressure + weight) is unchanged although the live 40 s chart window holds no brew any more",
+      st_check("10 min later (no timeout): still the result; the frozen curve (>= 200 samples over the shot's 28.x s, flow + weight) is unchanged although the live 40 s chart window holds no brew any more",
                sres.on&&sres.vis&&n>=200&&span==dur&&sres.n==n&&sres.cp[n/2]==c0&&sres.cw[n-1]==w0&&sres.n_cap==ns&&cst.active&&cst.mode==0&&cst.n==n&&cst.wmax>=300&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")); }
     /* (3) the ✕ */
     { int x=sres.xcx, f0=hit_test(x,SR_X_Y,sim_now)==T_SRX, f1=hit_test(x+21,SR_X_Y,sim_now)==T_SRX&&hit_test(x,SR_X_Y+21,sim_now)==T_SRX, f2=hit_test(x+30,SR_X_Y,sim_now)!=T_SRX&&hit_test(CX-60,SR_X_Y,sim_now)!=T_SRX;
@@ -14449,7 +14366,7 @@ static void st_result(void){
         LAY((float)tot,256.f,"result chip + ✕ (chip widget 260)",hm.chip);
         LAY(text_wf(hm.chip,F_S),(float)SR_CHIP_TW,"result chip text",hm.chip);
         LAY(text_wf(hm.sub,F_S),(float)(SUB_W-8),"result subline (F_S)",hm.sub);
-        static const short TRIO[][3]={{TX_ST_WEIGHT,TX_ST_BAR,TX_ST_BREWT},{TX_ST_WEIGHT,TX_ST_PRAW,TX_ST_STEAMR},{TX_ST_WEIGHT,TX_ST_BAR,TX_ST_WATERR},{TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},
+        static const short TRIO[][3]={{TX_ST_WEIGHT,TX_ST_FIRST,TX_ST_BREWT},{TX_ST_WEIGHT,TX_ST_FIRST,TX_ST_STEAMR},{TX_ST_WEIGHT,TX_ST_FIRST,TX_ST_WATERR},{TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},
                                       {TX_ST_TIME,TX_ST_TARGETR,TX_ST_GRINDSTEP},{TX_ST_TIME,TX_ST_TARGETR,TX_ST_BOILER}};   /* shot (+ lines), steam, grind, water */
         for(unsigned q=0;q<sizeof TRIO/sizeof TRIO[0];q++){ float w[3]; for(int i=0;i<3;i++) w[i]=text_wf(TR(TRIO[q][i]),F_XS)+((TRIO[q][i]==TX_ST_STEAMR||TRIO[q][i]==TX_ST_WATERR)?22:0);   /* the same rules as HOME's trios; a line = its pill */
             LAY(w[0],2*(CX-STAT_PITCH-96),"result stat label L",TR(TRIO[q][0])); LAY(w[2],2*(384-CX-STAT_PITCH),"result stat label R (+ pill)",TR(TRIO[q][2]));
@@ -15738,16 +15655,13 @@ static int selftest(const char*cfgsrc){
       LAY(text_wf(TR(TX_DG_CAP),F_XS),250,"diagnose heading",TR(TX_DG_CAP)); LAY(text_wf(TR(TX_DG_ABOUT),F_XS),250,"diagnose heading",TR(TX_DG_ABOUT));
       { int ks=lang_src; for(lang_src=LS_DEFAULT;lang_src<=LS_SESSION;lang_src++){ diag_lang_text(lng,sizeof lng); LAY(text_wf(lng,F_S),DG_FULL_W,"ABOUT: UI language line",lng); } lang_src=ks; }
       LAY(text_wf(PRODUCT " " MERAKIPLUS_VERSION,F_S),DG_FULL_W,"ABOUT: wordmark + version",PRODUCT " " MERAKIPLUS_VERSION);
-      /* the PRESSURE · ESTIMATE block — anchor 1..15 bar, the now line with a 5-digit raw value in all three forms, the notes, the toast */
-      { uint16_t k51=reg[51]; int kph=act.ph,kv=SET[S_PIPRESS].val; char anc[64],nw[64],tb[96]; uint32_t c;
-        LAY(text_wf(TR(TX_DG_PCAP),F_XS),250,"diagnose heading",TR(TX_DG_PCAP));
-        for(int av=1;av<=15;av+=14) for(int q=0;q<4;q++){ SET[S_PIPRESS].val=av; reg[51]=(uint16_t)(q==0?1790*av/4:(q==1?1790*4/av:65535)); act.ph=q==3?PH_EXT:PH_READY;
-            diag_press_text(anc,sizeof anc,nw,sizeof nw,&c);
-            LAY(text_wf(anc,F_S),DG_FULL_W,"PRESSURE · ESTIMATE: anchor line",anc); LAY(text_wf(nw,F_S),DG_FULL_W,"PRESSURE · ESTIMATE: now line",nw);
-            snprintf(tb,sizeof tb,TR(TX_T_PINFO),p_anchor_bar(),P_ANCHOR_RAW); LAY(text_wf(tb,F_XS),TOAST_TW,"basis toast",tb); }
-        reg[51]=k51; act.ph=kph; SET[S_PIPRESS].val=kv; }
-      LAY(text_wf(TR(TX_ST_PULSE),F_M),STAT_PITCH-8,"BAR field: PULSE",TR(TX_ST_PULSE)); LAY(text_wf("65535",F_M),STAT_PITCH-8,"BAR field: raw value","65535"); }
-      st_check(stl("DIAGNOSE: label/cell pairs do not touch, boot cells <= column width, long paths/events truncated with …, PRESSURE · ESTIMATE and the ABOUT block fit"),ok);
+      /* the POWER · WORD 51 block — the now line up to 6553.5 W, the raw line up to 65535 */
+      { uint16_t k51=reg[51]; char w[32],rw[16];
+        LAY(text_wf(TR(TX_DG_WCAP),F_XS),250,"diagnose heading",TR(TX_DG_WCAP));
+        LAY(text_wf(TR(TX_DG_L_WNOW),F_XS),KB[KDF].maxw,"POWER: label",TR(TX_DG_L_WNOW)); LAY(text_wf(TR(TX_DG_L_WRAW),F_XS),KB[KDF].maxw,"POWER: label",TR(TX_DG_L_WRAW));
+        reg[51]=65535; diag_power_text(w,sizeof w,rw,sizeof rw); LAY(text_wf(w,F_S),DG_FULL_W,"POWER: now line",w); LAY(text_wf(rw,F_S),DG_FULL_W,"POWER: raw line",rw);
+        reg[51]=k51; } }
+      st_check(stl("DIAGNOSE: label/cell pairs do not touch, boot cells <= column width, long paths/events truncated with …, POWER · WORD 51 and the ABOUT block fit"),ok);
       ok=1; for(bye_mode=0;bye_mode<2;bye_mode++) LAY(text_wf(bye_sub(),F_XS),340,"goodbye",bye_sub()); bye_mode=0;
       LAY(text_wf(TR(TX_Y_BYE_T),F_M),340,"goodbye",TR(TX_Y_BYE_T)); LAY(text_wf(TR(TX_Y_BYE_CLOSED),F_XS),340,"goodbye",TR(TX_Y_BYE_CLOSED));
       { char q[64]="LC-test " LC "kill $(pidof demo_v9)" UC " OK"; int w0=text_w(q,F_XS); fit_text(q,F_XS,90); ok&=text_w(q,F_XS)<=90&&w0>90&&strstr(q,"\xE2\x80\xA6")!=NULL;
@@ -15758,8 +15672,8 @@ static int selftest(const char*cfgsrc){
       for(int ss=0;ss<NSS;ss++){ float w[3]; for(int i=0;i<3;i++) w[i]=text_wf(TR(STAT_SET[ss][i]),F_XS);
           LAY(w[0],2*(CX-STAT_PITCH-96),"stat label L (field 96..384)",TR(STAT_SET[ss][0])); LAY(w[2],2*(384-CX-STAT_PITCH),"stat label R",TR(STAT_SET[ss][2]));
           LAY(w[0]/2+w[1]/2+STAT_GAP,STAT_PITCH,"stat label pair (v6.11: >= 16 px gap)",TR(STAT_SET[ss][1])); LAY(w[1]/2+w[2]/2+STAT_GAP,STAT_PITCH,"stat label pair (v6.11: >= 16 px gap)",TR(STAT_SET[ss][2]));
-          if(STAT_SET[ss][1]==TX_ST_BAR){ float wr=text_wf(TR(TX_ST_PRAW),F_XS); LAY(w[0]/2+wr/2+STAT_GAP,STAT_PITCH,"stat label pair (RAW, v6.10)",TR(TX_ST_PRAW)); LAY(wr/2+w[2]/2+STAT_GAP,STAT_PITCH,"stat label pair (RAW, v6.10)",TR(TX_ST_PRAW)); } }
-      { static const short cp[3][2]={{TX_C_PRESS,TX_C_WEIGHT},{TX_C_WEIGHT,TX_C_TARGET},{TX_C_MILK,TX_C_TARGET}};
+          }
+      { static const short cp[3][2]={{TX_C_FLOW,TX_C_WEIGHT},{TX_C_WEIGHT,TX_C_TARGET},{TX_C_MILK,TX_C_TARGET}};
         for(int i=0;i<3;i++) LAY(text_wf(TR(cp[i][0]),F_XS)+text_wf(TR(cp[i][1]),F_XS)+12,236,"chart captions (field 236)",TR(cp[i][0]));
         for(int i=0;i<3;i++) LAY(text_wf(TR(cp[i][0]),F_XS)+text_wf(TR(TX_C_RAW),F_XS)+12,236,"chart caption + RAW tag (v6.9)",TR(TX_C_RAW));
         /* the hint lines in the empty chart field (field HINT_W, 4 px margin on each side) — every text that can appear there */
@@ -15910,7 +15824,7 @@ static int selftest(const char*cfgsrc){
     lang_set(base_lang);
     st_net(dir);
     st_cond();
-    st_press(cfgsrc,dir);
+    st_flow();
     st_v611();
     st_v617();
     st_v618(dir);
@@ -16112,8 +16026,8 @@ int main(int argc,char**argv){
     sim_reset(); sim_run(400); sim_tick=tick_steam; sim_t0=sim_now; sim_run(34000); dump(out,"60_home_steam_done");       /* auto-stop: DONE + post-stop rise */
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_P; rps.n_ver=1; rps.n_def=1; rps.last=RPC_VER; sim_run(600); dump(out,"61_diag_repush"); memset(&rps,0,sizeof rps);
     /* the NET row in the middle of a self-heal (wpa_supplicant killed, the IP still on wlan0) */
-    /* DIAGNOSE is longer (PRESSURE · ESTIMATE): 62 and 66 scroll to DG_SC_V69 so the NET and GRAPH rows stay in the same place */
-#define DG_SC_V69 (DG_PRESS+133-(LIST_VY1-14))
+    /* DIAGNOSE is longer (POWER · WORD 51): 62 and 66 scroll to DG_SC_V69 so the NET and GRAPH rows stay in the same place */
+#define DG_SC_V69 (DG_WATT+133-(LIST_VY1-14))
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_SC_V69; nm.wpa_pid=0; nm.carrier=0; nh_probe(&net.p,sim_now,1); net.state=NS_STARTING; sim_run(600); dump(out,"62_diag_net_heal");
     /* display conditioning: brew with deadhead pulses (SMOOTH + RAW), idle after a brew with maintenance pulses, DIAGNOSE GRAPH = RAW */
     sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
@@ -16121,15 +16035,12 @@ int main(int argc,char**argv){
     cd.raw=1; sim_run(200); dump(out,"64_home_brew_spikes_raw"); cd.raw=0;
     cs_w39=367; sim_tick=tick_idle_maint; sim_run(20000); dump(out,"65_home_idle_after_brew_pulses");
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_SC_V69; cd.raw=1; sim_run(600); dump(out,"66_diag_graph_raw"); cd.raw=0;
-    /* pressure estimate — DIAGNOSE PRESSURE · ESTIMATE during extraction (1346 = ≈15.0 BAR) and idle with a maintenance pulse (16670 = MAINTENANCE PULSE),
-     * and the basis toast on tapping the chart during a brew */
-#define DG_SC_PRESS (DG_PRESS-LIST_VY0-62)
+    /* issue #22 — DIAGNOSE POWER · WORD 51 during extraction (1346 = 134.6 W), and HOME mid-brew: WEIGHT · DROPS · FLOW, the flow chart with the pre-infusion tick */
+#define DG_SC_WATT (DG_WATT-LIST_VY0-62)
     sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
-    cs_ws=0x1307; cs_p=1346; for(int q=0;q<6;q++){ cs_w39=q*30; sim_run(1000); } page=PG_DIAG; scroll[PG_DIAG]=DG_SC_PRESS; static_dirty=1; sim_run(600); dump(out,"67_diag_pressure_ext");
-    sim_reset(); cs_w38=0; cs_w39=367; sim_tick=tick_idle_maint; sim_run(3000); sim_tick=NULL; reg[33]=0x0101|0x0800; reg[51]=16670; reg[52]=0;
-    page=PG_DIAG; scroll[PG_DIAG]=DG_SC_PRESS; sim_run(600); dump(out,"68_diag_pressure_maint_pulse");
-    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
-    cs_ws=0x1307; cs_p=1346; for(int q=0;q<8;q++){ cs_w39=q*25; sim_run(1000); } tap(240,268); sim_run(500); dump(out,"69_home_brew_pinfo_toast");
+    cs_ws=0x1307; cs_p=1346; for(int q=0;q<6;q++){ cs_w39=q*30; sim_run(1000); } page=PG_DIAG; scroll[PG_DIAG]=DG_SC_WATT; static_dirty=1; sim_run(600); dump(out,"67_diag_power_ext");
+    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0; cs_w38=0; cs_pulse=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(4000); cs_w39=4; sim_run(1500);
+    cs_ws=0x1307; cs_p=1346; for(int q=0;q<80;q++){ cs_w39+=2+(q>20); sim_run(100); } dump(out,"69_home_brew_drops_flow");
     /* press feedback on the gear and the close chevron (held down), and DIAGNOSE's RAW COUNTERS section */
     sim_reset(); sim_run(1500); ui_touch(TE_DOWN,CX,PULL_Y+8,sim_now); sim_run(120); dump(out,"70_home_pull_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_BREW; static_dirty=1; sim_run(400); activate(T_ROW0+1,sim_now); sim_run(400); ui_touch(TE_DOWN,CX,57,sim_now); sim_run(120); dump(out,"71_detail_back_pressed"); memset(&tch,0,sizeof tch);

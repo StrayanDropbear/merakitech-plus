@@ -27,6 +27,8 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - UPDATING STOCK? explains BOOT UI
 - No gauge behind views and choices
 - Two-value choices are two buttons
+- Brew: WEIGHT, DROPS, FLOW (#22)
+- Chart: flow + pre-infusion tick
 ### Added
 - **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
@@ -41,6 +43,13 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - SIM: pages `pcard` / `pdet` / `pick`, ctrl `lib` ops `write` / `new`, ctrl `kbd`, state `lib.open` and
   `shown.kbd` / `number` / `more` / `write`; scenarios `presets_edit` and `presets_write_chain` (sim/CONTRACT.md v6.29).
 ### Changed
+- **No more ≈BAR** ([#22](https://github.com/thomasgrastein/merakitech-plus/issues/22), thanks wilkinsm89): word 51 is
+  the controller's metered electrical power in 0.1 W (`power_p1`) for the whole machine, not a pressure, so the ≈BAR
+  figure was scaled power and read ~25 % high on 120 V machines. A brew now shows WEIGHT · DROPS (time to the first
+  drops) · FLOW g/s; the gauge is weight / target; the chart is the flow area + the weight line with a tick where
+  pre-infusion ended; the shot result shows WEIGHT · DROPS · BREW TEMP. DIAGNOSTICS: POWER · WORD 51 in W + the raw
+  word (replaces PRESSURE · ESTIMATE). The chart tap toast is gone. SIM state: `power_w`, `w51`, `first_drops_ms`,
+  `pre_end_ms` replace `press`; the result's `bar` is now `first_drops_ms` / `pre_end_ms`.
 - The library card is a page of its own (`PG_PCARD`); DELETE moved into MORE (tap twice).
 - The reader sits under the machine's printed NFC mark, not behind the display (spec Q-P6 answered): the write view and
   the empty library draw that mark (a bean in rings) and every placement text says *ON THE MARK*.

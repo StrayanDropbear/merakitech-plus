@@ -56,7 +56,7 @@ Not yet confirmed on a machine: whether the older stock UI offers the same updat
 |---|---|
 | Other stock display builds (older than `1.1.1-69`) | Not tested. |
 | Controller firmware other than `V5.1.4` and `V4.0.6` | Not tested. Hot water by weight is used only when the controller reports a version **> 5.1.2** (the stock UI's own rule); older or unreadable versions get manual hot water. |
-| 100–120 V machines beyond the one report above | The ≈BAR pressure estimate is anchored on a 230 V machine and reads about 25 % high on 120 V ([docs/mains-voltage.md](mains-voltage.md)); nobody has compared it on a 120 V machine yet. |
+| 100–120 V machines beyond the one report above | Nothing on the brew screen depends on the mains voltage (no pressure figure since issue #22, [docs/mains-voltage.md](mains-voltage.md)); only one 120 V machine has been reported so far. |
 
 ## Tell us what you run
 

@@ -53,9 +53,10 @@ Meraki+ also contains no code for updating the controller's firmware.
 | **Steam during a brew** | Possible (start steam from HOME while a shot runs). | A **HOLD·STEAM** button on the brew screen. | The controller runs both and stops each by itself; checked on the reference machine ([concurrent-brew-steam.md](concurrent-brew-steam.md)). |
 | **Back-flush cleaning** | A tutorial, then "pull the lever"; the running page has no stop button, and nothing is checked before arming. | *SYSTEM → CLEANING*: the same arm word and the same wait for the lever, plus a **STOP** button while it runs. START is refused while an error is shown, while anything else runs or is about to start, and while the lever is already on. While armed or running, every other start, SAVE, the power button and auto off are held. | The pump runs against the blind basket in four 3-second pulses. Stay at the machine; moving the lever back, or STOP, ends it at once. **This cycle has not yet been run from Meraki+ on a machine** — see §4. |
 
-The pressure figure Meraki+ shows (≈BAR) is an estimate, not a measurement
-([calibration.md](calibration.md)). Do not use it to judge whether anything is safe. It reads about
-25 % high on a 100–120 V machine ([mains-voltage.md](mains-voltage.md)).
+Meraki+ shows no pressure figure. The machine has no pressure reading that Meraki+ can use: word 51,
+which earlier versions scaled to *≈BAR*, is the machine's electrical power
+([calibration.md](calibration.md#16-word-51-is-power-not-pressure-issue-22)). Nothing on the screen tells you whether the
+pressure in the machine is safe.
 
 ## 4. What has and has not been tested
 

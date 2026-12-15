@@ -196,7 +196,7 @@ Even with a pessimistic factor of 100 for the Cortex-A7 this is below the 30 ms 
 | Manual stop of grind / brew / water | Implemented: see [ui-guide §18](../ui-guide.md#18-manual-stop-v613). |
 | Grinding by time (`grindMode=2`), manual water (`hotWaterMode=2`) | no observed start recipe; the start is blocked with an explanation. The setting can still be saved — it then applies to the stock UI |
 | Volume preview, merakiplus's own auto-sleep | a SAVE of a sound setting plays a test tone instead of a preview ([ui-guide §20](../ui-guide.md#20-sound-v618)); merakiplus keeps the machine awake by design |
-| Calibrated pressure | requires a physical reference; see [calibration.md §16](../calibration.md#16-pressure-estimate-v610) |
+| Pressure | the machine has no pressure reading (word 51 is power); see [calibration.md §16](../calibration.md#16-word-51-is-power-not-pressure-issue-22) |
 | Kinetic scrolling | direct dragging is enough for 5–10 rows |
 
 ---

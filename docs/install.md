@@ -196,9 +196,8 @@ software — see the disclaimer. No guarantees are given.
 
 Meraki+ does not depend on the mains voltage; that is decided by the machine. A 100–120 V machine
 (sold by the US/CA store) runs normally on 120 V / 60 Hz. A 220–240 V machine stops at power-on with
-an E1 mains-voltage error. The machine is not dual-voltage. One caveat: the ≈BAR pressure estimate is
-anchored on a 230 V machine and reads about 25 % high on a 120 V machine. Details, firmware evidence
-and what to check: [mains-voltage.md](mains-voltage.md).
+an E1 mains-voltage error. The machine is not dual-voltage. Details, firmware evidence and what to
+check: [mains-voltage.md](mains-voltage.md).
 </details>
 
 <details><summary><b>Does it work on Gen 2?</b></summary>
