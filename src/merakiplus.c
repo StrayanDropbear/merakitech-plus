@@ -5131,6 +5131,7 @@ static struct {
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
     int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
+    int tm10;                                /* stop by time: the set GRIND / BREW TIME (0.1 s) the run stopped at; 0 = by weight */
     int settle;                              /* still following the post-drip / the post-stop rise */
     int milk10, mtgt10, sk, boil10, lvl;     /* steam alone; boil10 = the steam boiler (steam) / the brew boiler (water) */
     int line, line_ms;                       /* the added steam / water line */
@@ -7667,7 +7668,7 @@ static void sr_model(HomeM*m,ms_t now){
         snprintf(m->hero,sizeof m->hero,"%d.%d",sres.dur_ms/1000,(sres.dur_ms%1000)/100); m->unit=TR(TX_U_S);
         m->sub[0]=0;
         if(sres.dose10>0){ fmt_fix(a,sizeof a,sres.dose10,1); fmt_fix(b,sizeof b,(sres.yield10*10+sres.dose10/2)/sres.dose10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_DOSE_R),a,b); }
-        m->gf=sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0; m->gmark=1/1.15f;   /* the ring: yield vs. the target (as during the brew) */
+        m->gf=sres.tm10>0?clampf(sres.dur_ms/(sres.tm10*100.f)/1.15f,0,1):(sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0); m->gmark=1/1.15f;   /* the ring: yield vs. the target, or time vs. the set time (as during the brew) */
         m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(TX_ST_FIRST); m->sl[2]=TR(TX_ST_BREWT);
         fmt_fix(a,sizeof a,sres.yield10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
         fmt_fd(m->svv[1],16,sres.fd_ms);
@@ -7677,10 +7678,13 @@ static void sr_model(HomeM*m,ms_t now){
         fmt_fix(m->hero,sizeof m->hero,sres.yield10,1); m->unit=TR(TX_U_G);
         snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
         if(sres.man){ m->gf=clampf(sres.yield10/WMAN_GAUGE,0,1); m->gmark=-1; }                   /* MANUAL water: no target (as live) */
+        else if(sres.tm10>0){ m->gf=clampf(sres.dur_ms/(sres.tm10*100.f)/1.15f,0,1); m->gmark=1/1.15f; }   /* stop by time: time / set time (as live) */
         else { m->gf=sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0; m->gmark=1/1.15f; }
         m->sl[0]=TR(TX_ST_TIME); m->sl[1]=TR(TX_ST_TARGETR); m->sl[2]=TR(k==SRK_GRIND?TX_ST_GRINDSTEP:TX_ST_BOILER);
         snprintf(m->svv[0],16,"%s",tb);
-        if(sres.man) snprintf(m->svv[1],16,"%s",TR(TX_A_WATER_MAN)); else { fmt_fix(a,sizeof a,sres.tgt10,k==SRK_GRIND?1:-1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_G)); }   /* the water target is whole grams (as under its icon) */
+        if(sres.man) snprintf(m->svv[1],16,"%s",TR(TX_A_WATER_MAN));
+        else if(sres.tm10>0){ fmt_fix(a,sizeof a,sres.tm10,1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_S)); }   /* stop by time: the target is the set time */
+        else { fmt_fix(a,sizeof a,sres.tgt10,k==SRK_GRIND?1:-1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_G)); }   /* the water target is whole grams (as under its icon) */
         if(k==SRK_GRIND) snprintf(m->svv[2],16,"%d",sres.size); else { fmt_t10(a,sizeof a,sres.boil10,1); snprintf(m->svv[2],16,"%s°",a); }
     } else {
         fmt_t10(a,sizeof a,sres.mtgt10,1);
@@ -7964,7 +7968,7 @@ static void sr_cap_shot(ms_t t0,ms_t now){
     long nshot=sres.n_shot;
     sr_new(SRK_SHOT,now); sres.dur_ms=(int)(now-t0);
     sres.src=wsl.src; sres.yield10=sr_weight(sres.src,0,now); sres.settle=1;
-    sres.tgt10=sv(S_BREWW); sres.brewt10=reg_seen[11]?reg[11]:sv(S_BREWT);
+    sres.tgt10=sv(S_BREWW); sres.brewt10=reg_seen[11]?reg[11]:sv(S_BREWT); sres.tm10=brew_by_time()?sv(S_BREWTIME):0;
     /* the dose: the grind measured since the previous shot (if it is recent and plausible), else the grind dose setting */
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
     else sres.dose10=sv(S_GRINDW);
@@ -7977,7 +7981,7 @@ static void sr_cap_shot(ms_t t0,ms_t now){
 static void sr_cap_grind(ms_t t0,ms_t now){
     sr_new(SRK_GRIND,now); sres.dur_ms=(int)(now-t0);
     sres.src=38; sres.yield10=srt.gr_w10<0?0:(srt.gr_w10>9999?9999:srt.gr_w10); sres.settle=1;
-    sres.tgt10=sv(S_GRINDW); sres.size=s16(37);
+    sres.tgt10=sv(S_GRINDW); sres.size=s16(37); sres.tm10=grind_by_time()?sv(S_GRINDTIME):0;
     sr_curve(t0,now,SRM_GRIND);
 }
 /* hot water alone: the dispensed weight (the latched source, following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
@@ -8285,7 +8289,7 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         return;
     }
     hspan(yb,x0,x0+w,C_LINE,255);
-    int stgt=steam_target(), tline=(mode==1)||(mode==2&&m->sk!=SK_WAND);   /* wand/flush has no target: no target line */
+    int stgt=steam_target(), tline=(mode==1&&!grind_by_time())||(mode==2&&m->sk!=SK_WAND);   /* wand/flush and a grind by time have no target: no target line */
     int floor1= mode==0? FLOW_FLOOR10 : (mode==1? sv(S_GRINDW) : stgt-200);
     int full1=floor1; float top;
     if(raw||cd.scale==CS_MAX){ if(m1>full1) full1=m1; if(full1<1) full1=1; top=full1*1.08f; }
@@ -8353,7 +8357,7 @@ static void sr_chart(Rect r){
     /* a short run has fewer samples (10 Hz) than columns: fill the columns between two samples linearly (no stripes) */
     for(int q=0;q<2;q++){ float*cc=q?c2:c1; int pv=-1;
         for(int i=0;i<w;i++){ if(cc[i]<0) continue; if(pv>=0) for(int j=pv+1;j<i;j++) cc[j]=cc[pv]+(cc[i]-cc[pv])*(j-pv)/(float)(i-pv); pv=i; } }
-    int stgt=milk?sres.mtgt10:sres.tgt10, tline=(milk&&sres.sk!=SK_WAND)||(grind&&stgt>0);
+    int stgt=milk?sres.mtgt10:sres.tgt10, tline=(milk&&sres.sk!=SK_WAND)||(grind&&stgt>0&&!sres.tm10);   /* a grind by time has no weight target */
     float full1= milk? (float)(stgt-200) : (grind? (float)stgt : (float)FLOW_FLOOR10); if(m1>full1) full1=m1; if(full1<1) full1=1;
     float s1=h/(full1*1.08f), s2=h/((m2<100?100:m2)*1.08f);
     uint32_t pc=milk?ph_hi(PH_STEAM):(grind?ph_hi(PH_GRIND):ph_hi(sres.kind==SRK_WATER?PH_WATER:PH_EXT));
@@ -14234,6 +14238,10 @@ static void st_tm(const char*dir){
     st_check("GRIND by time 8.5 s: word 5 = 10; the icon says '8.5 S'; half way the ring is half full (time / set time); the STOP (" ST_V_GRIND ") 8.5..8.6 s after the grind bits; word 5 = 60 afterwards",
              gw&&lab&&ring&&el>=8500&&el<=8600&&gs&&reg[5]==60&&!tm.grind_dirty);
     printf("       stop sent %d ms after the grind bits\n",el);
+    { sim_run(SR_SETTLE_MS+500); home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S));
+      int res=sres.on&&sres.kind==SRK_GRIND&&sres.tm10==85&&sres.vis&&hm.sl[1]==TR(TX_ST_TARGETR)&&!strcmp(hm.svv[1],b)&&fabsf(hm.gf-clampf(sres.dur_ms/8500.f/1.15f,0,1))<1e-4f;
+      printf("       grind result: TARGET '%s' · ring %.3f · %d ms\n",hm.svv[1],hm.gf,sres.dur_ms);
+      st_check("GRIND by time, the result: TARGET says the set time ('8.5 S', not the grind dose in g), the ring is time / set time, no weight target line",res); }
     /* (4) WEIGHT mode and a read-only UI send no timed STOP */
     sim_reset(); SET[S_GRINDMODE].val=1; SET[S_BREWMODE].val=1; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); long n0=tm.n_stop;
     cs_ws=0x0141; sim_run(20000); cs_ws=0x0101; sim_run(1000); cs_ws=0x1307; sim_run(40000); int wm=tm.n_stop==n0;
