@@ -30,7 +30,14 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - Brew: WEIGHT, DROPS, FLOW (#22)
 - Chart: flow + pre-infusion tick
 - V4.0.6: EXTRACTION shown again
+- Grind and brew by time
 ### Added
+- **Stop by time** ([ui-guide.md §30](docs/ui-guide.md#30-stop-by-time-grind-mode--brew-mode--time)): GRIND MODE = TIME
+  (the stock setting; blocked up to v6.28 with *GRIND = TIME · USE STOCK UI*) with a GRIND TIME, and a new BREW MODE =
+  TIME with a BREW TIME (from the start, pre-infusion included; the stock UI has no brew by time). Meraki+ sends the
+  STOP at the set time to 0.1 s; the start frame carries the controller's own limit just past it as a backstop
+  (word 5 / 13 = ceil + 1; word 23 = 99 g in BREW TIME) and puts stock's values back after the run. The times live in
+  Meraki+'s own file `/new_customer/merakiplus/timing`. Requested on Reddit.
 - **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
   application's catalogue and thumbnails), the four recipe tiles (number view), tag space, WRITE TAG | APPLY, MORE

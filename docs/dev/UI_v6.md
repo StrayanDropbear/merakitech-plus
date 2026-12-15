@@ -100,7 +100,7 @@ Frames are built by `act_push()`; only the config-derived fields are substituted
 | STEAM | sub24 len8 | `1, target, 0,0,0,0,0,0` | live capture (byte-identical with the stock UI) | auto at milk (word 48) ≥ target (word 25) · **STOP STEAM** = the same block with word24=0 — only for latched steam |
 
 * **Before BREW** the MCU mirror is compared with the config; only on a difference are `sub23 len1` (brew weight) and/or `sub112 len3` (pre-infusion + group temp) sent first. word113 is only compared on the high byte ([ui-guide §4a](../ui-guide.md#4a-quirks-from-the-spec--and-what-merakiplus-does-about-them), item 7). If a frame in the sequence cannot be queued, none of them are queued.
-* **Guards** (otherwise a toast with the reason): link up, not ASLEEP, no error code, no activity in progress, write queue empty, all frame-relevant config values loaded and within spec, and the mode is the observed one (`grindMode=1` weight, `hotWaterMode=1` auto) — grinding by time and manual water have no observed recipe.
+* **Guards** (otherwise a toast with the reason): link up, not ASLEEP, no error code, no activity in progress, write queue empty, all frame-relevant config values loaded and within spec, and the water mode is the observed one (`hotWaterMode=1` auto) — manual water has no observed recipe. Grinding by time (`grindMode=2`) starts since stop by time ([ui-guide.md §30](../ui-guide.md#30-stop-by-time-grind-mode--brew-mode--time)).
 * **Intent:** every start frame declares which start words it may set (GRIND 3+6, BREW 9+22, WATER 9+16, STEAM 24). Everything else is rejected (§7a).
 * **The auto-stop expectation** is shown in the sub-line (*"AUTO-STOP AT 36.0 G · OR STOP"*; *"AUTO-STOP AT 65.0° · OR STOP"*) and as a marker/inner ring.
 * **Manual STOP:** while grind, brew or water is running, **STOP GRIND / STOP BREW / STOP WATER** is shown where the start icons are (touch area 180 × 56 px). Tap → *"STOPPING WATER…"* → stop frame → *"WATER STOPPED"* once the MCU has cleared the bits. Details: [§18](../ui-guide.md#18-manual-stop-v613).
@@ -194,7 +194,7 @@ Even with a pessimistic factor of 100 for the Cortex-A7 this is below the 30 ms 
 | Topic | Why |
 |---|---|
 | Manual stop of grind / brew / water | Implemented: see [ui-guide §18](../ui-guide.md#18-manual-stop-v613). |
-| Grinding by time (`grindMode=2`), manual water (`hotWaterMode=2`) | no observed start recipe; the start is blocked with an explanation. The setting can still be saved — it then applies to the stock UI |
+| Manual water (`hotWaterMode=2`) | no observed start recipe; the start is blocked with an explanation. The setting can still be saved — it then applies to the stock UI. (Grinding by time: ui-guide.md §30) |
 | Volume preview, merakiplus's own auto-sleep | a SAVE of a sound setting plays a test tone instead of a preview ([ui-guide §20](../ui-guide.md#20-sound-v618)); merakiplus keeps the machine awake by design |
 | Pressure | the machine has no pressure reading (word 51 is power); see [calibration.md §16](../calibration.md#16-word-51-is-power-not-pressure-issue-22) |
 | Kinetic scrolling | direct dragging is enough for 5–10 rows |
