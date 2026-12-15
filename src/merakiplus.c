@@ -3623,12 +3623,30 @@ static int clean_mask(void){
 }
 static int clean_live(void){ return cln.st>=CL_ARMING&&cln.st<=CL_REST; }    /* our own arm frame is out / the cycle runs */
 static int clean_busy(ms_t now){ return clean_live()||(link_up(now)&&clean_mask()); }
+/* PRE-INFUSION vs EXTRACTION (issue #36). V5.1.4 sets WORK_STA bit 9 (0x0200, pump at full drive) when pre-infusion ends; V4.0.6
+ * never sets it, so the brew stayed on PRE-INFUSION. Like the water dosing gate, the controller's own version decides: on a
+ * controller that reports a version below 5.0, a brew counts as EXTRACTION once the pre-infusion time it runs (word 113 hi, else
+ * the config) has passed since the brew bits came up — at once when pre-infusion is off. Bit 9 still wins when it does come.
+ * V5.x and an unreadable version: bit 9 only, as before. */
+static ms_t bp_t0=-1;                                         /* when the brew bits came up (-1 = no brew) */
+static int mcu_no_ext_bit(void){ char b[20]; int v[3]; return mcu_ver_read(b,sizeof b,v)==MV_OK&&v[0]<5; }
+static int mcu_defaults_sig(void);
+static int brew_phase(uint16_t ws,ms_t now){
+    if(bp_t0<0||now<bp_t0) bp_t0=now;
+    if(ws&0x0200) return PH_EXT;
+    if(!mcu_no_ext_bit()) return PH_PRE;
+    int own=reg_seen[112]&&reg_seen[113]&&!mcu_defaults_sig();
+    int on=own?(reg[112]>>8)&1:sv(S_PISW), secs=own?reg[113]>>8:sv(S_PITIME);
+    return !on||now-bp_t0>=(ms_t)secs*1000?PH_EXT:PH_PRE;
+}
+static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
 static int phase_raw(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
+    if(!brew_bits(reg[33])) bp_t0=-1;
     uint16_t ws=reg[33];
     if((ws&0x4020)==0x4020) return PH_STEAM;                 /* bits 5+14 */
     if(ws&0x0040) return PH_GRIND;                           /* bit 6 */
-    if((ws&0x0006)==0x0006&&!clean_mask()) return (ws&0x0200)?PH_EXT:PH_PRE;/* bits 1+2 (+9 = extraction); not the back-flush pulses */
+    if(brew_bits(ws)) return brew_phase(ws,now);           /* bits 1+2 (+9 = extraction); not the back-flush pulses */
     if((ws&0x000A)==0x000A) return PH_WATER;                 /* bits 1+3 */
     if(reg[34]||reg[35]||reg[36]) return PH_ERROR;
     if(reg_seen[1]&&reg[1]==1) return PH_SLEEP;
@@ -3674,7 +3692,7 @@ static int phase_main(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
     uint16_t ws=reg[33];
     if(ws&0x0040) return PH_GRIND;
-    if((ws&0x0006)==0x0006&&!clean_mask()) return (ws&0x0200)?PH_EXT:PH_PRE;
+    if(brew_bits(ws)) return brew_phase(ws,now);
     if((ws&0x000A)==0x000A) return PH_WATER;
     return phase_raw(now);
 }
@@ -11296,6 +11314,7 @@ static void sim_run(ms_t ms){
 }
 #define PV_CLK (days_civil(2026,11,18)*86400+15*3600+35*60+28)   /* preview clock = 2026-11-18 15:35:28 UTC (16:35:28 in zone #48) */
 static void sim_reset(void){
+    bp_t0=-1;
     clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
@@ -14051,6 +14070,33 @@ static void st_log(const char*dir){
 }
 /* ============================ water dosing gate + MANUAL hot water (docs/water-dosing-compat.md) ============================ */
 static int st_rows_water(void){ Row r[ROW_MAX]; return rows_get(PG_WATER,r); }
+/* ============================ issue #36: V4.0.6 never sets WORK_STA bit 9 — PRE-INFUSION -> EXTRACTION by the pre-infusion time ============================ */
+static int st_v4_brew(const char*ver,uint16_t w112,uint16_t w113,ms_t at){   /* a brew that stays 0x1107; the phase `at` ms after the brew bits */
+    sim_reset(); pv_mcu_ver(ver,NULL); reg[112]=w112; reg[113]=w113; cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(2000);
+    cs_ws=0x1107; cs_p=358; sim_run(at); return phase_main(sim_now);
+}
+static void st_v4pre(void){
+    printf("== selftest: issue #36 — a controller < 5.0 (V4.0.6) never sets WORK_STA bit 9: EXTRACTION after the pre-infusion time ==\n");
+    int a,b,c,d;
+    a=st_v4_brew("V5.1.4",0x0104,0x0605,15000);
+    st_check("V5.1.4, WORK_STA stays 1107 for 15 s: still PRE-INFUSION — on V5 bit 9 alone decides, as before",a==PH_PRE);
+    a=st_v4_brew("V4.0.6",0x0104,0x0605,5500); b=act.ph;
+    sim_run(1000); c=phase_main(sim_now); d=act.ph;
+    st_check("V4.0.6, pre-infusion on, 6 s (words 112/113 = 0104 / 0605): PRE-INFUSION at 5.5 s, EXTRACTION at 6.5 s (HOME's phase too)",a==PH_PRE&&b==PH_PRE&&c==PH_EXT&&d==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0A05,9500); sim_run(1000); b=phase_main(sim_now);
+    st_check("V4.0.6, pre-infusion 10 s (issue #36's setting): PRE-INFUSION at 9.5 s, EXTRACTION at 10.5 s",a==PH_PRE&&b==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0004,0x0605,300);
+    st_check("V4.0.6, pre-infusion OFF (word 112 bit 8 clear): EXTRACTION from the start",a==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0A05,3000); cs_ws=0x1307; sim_run(300); b=phase_main(sim_now);
+    st_check("V4.0.6 that does send bit 9 (1307 at 3 s of a 10 s pre-infusion): EXTRACTION at once — the bit still wins",a==PH_PRE&&b==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0605,8000); cs_ws=0x0101; sim_run(3000); cs_ws=0x1107; sim_run(2000); b=phase_main(sim_now); sim_run(4500); c=phase_main(sim_now);
+    st_check("V4.0.6, the next brew: the timer starts again at its own brew bits (PRE-INFUSION at 2 s, EXTRACTION at 6.5 s)",a==PH_EXT&&b==PH_PRE&&c==PH_EXT);
+    a=st_v4_brew("V4.0.6",0,0,5500); sim_run(1000); b=phase_main(sim_now);
+    st_check("V4.0.6 before the config push (words 112/113 = 0 = the controller's defaults): the config's pre-infusion (on, 6 s) is used",a==PH_PRE&&b==PH_EXT&&mcu_defaults_sig());
+    sim_reset(); pv_mcu_ver("V4.0.6",NULL); reg_seen[87]=0; cs_ws=0x0101; cs_pulse=0; sim_tick=tick_cs; sim_run(2000); cs_ws=0x1107; sim_run(15000); a=phase_main(sim_now); reg_seen[87]=1;
+    st_check("version not (yet) reported: bit 9 only, as before (PRE-INFUSION at 15 s) — the fallback needs a version < 5.0",a==PH_PRE);
+    sim_reset(); sim_tick=NULL;
+}
 static void st_v622(void){
     printf("== selftest: v6.22 water dosing gate (stock mcu_has_hot_water_weight_ui 0x10885C: words 80..87 > 5.1.2; scale fault word 35 & 0x1400) + MANUAL hot water (sub19 len1) ==\n");
     char a[96],b[96]; int v[3], ok; ms_t t;
@@ -15831,6 +15877,7 @@ static int selftest(const char*cfgsrc){
     st_ready();                        /* boiler readiness */
     st_v619();
     st_v620();
+    st_v4pre();
     st_v622();
     st_v624();
     st_bean();                         /* bean container (work_sta bit 8) */

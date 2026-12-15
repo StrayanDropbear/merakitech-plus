@@ -29,6 +29,7 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - Two-value choices are two buttons
 - Brew: WEIGHT, DROPS, FLOW (#22)
 - Chart: flow + pre-infusion tick
+- V4.0.6: EXTRACTION shown again
 ### Added
 - **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
@@ -50,6 +51,11 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
   pre-infusion ended; the shot result shows WEIGHT · DROPS · BREW TEMP. DIAGNOSTICS: POWER · WORD 51 in W + the raw
   word (replaces PRESSURE · ESTIMATE). The chart tap toast is gone. SIM state: `power_w`, `w51`, `first_drops_ms`,
   `pre_end_ms` replace `press`; the result's `bar` is now `first_drops_ms` / `pre_end_ms`.
+- **PRE-INFUSION → EXTRACTION on V4.0.6 controllers** ([#36](https://github.com/thomasgrastein/merakitech-plus/issues/36),
+  thanks defung): V4.0.6 never sets WORK_STA bit 9 (pump at full drive), so a brew showed PRE-INFUSION to the end. On a
+  controller that reports a version below 5.0, Meraki+ now switches to EXTRACTION once the pre-infusion time the
+  controller runs (word 113 hi; the config before the boot push) has passed since the brew bits came up, and at once
+  when pre-infusion is off; bit 9 still wins if it comes. V5.x and an unreadable version are unchanged.
 - The library card is a page of its own (`PG_PCARD`); DELETE moved into MORE (tap twice).
 - The reader sits under the machine's printed NFC mark, not behind the display (spec Q-P6 answered): the write view and
   the empty library draw that mark (a bean in rings) and every placement text says *ON THE MARK*.

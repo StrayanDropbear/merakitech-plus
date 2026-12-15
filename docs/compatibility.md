@@ -9,7 +9,7 @@ Meraki+ replaces neither of the last two: it runs next to the stock display soft
 | Machine | Stock display build | Controller firmware | Confirmed by | What was checked |
 |---|---|---|---|---|
 | **Gen 1**, 230 V (display module Sanbon SAT62091M, Linux 4.9) | `1.1.1-69` | `V5.1.4` (`MEM03_V514_260923`) | Maintainer — the reference machine | Everything. Meraki+ is developed and hardware-verified on this machine; every frame it sends was reverse-engineered from and verified against these two versions. |
-| **Gen 1** | `1.1.1-69` | `V4.0.6` | Community report ([PR #27](https://github.com/thomasgrastein/merakitech-plus/pull/27)) | Installs and runs (a v6.26 development build); manual hot water with the weight display. Hot water by weight is not available on this controller (see below). |
+| **Gen 1** | `1.1.1-69` | `V4.0.6` | Community report ([PR #27](https://github.com/thomasgrastein/merakitech-plus/pull/27)) | Installs and runs (a v6.26 development build); manual hot water with the weight display. Hot water by weight is not available on this controller (see below). V4.0.6 never reports the end of pre-infusion (WORK_STA bit 9), so up to v6.28 a brew showed PRE-INFUSION throughout ([issue #36](https://github.com/thomasgrastein/merakitech-plus/issues/36)); since then Meraki+ switches to EXTRACTION once the pre-infusion time has passed (not yet confirmed on a V4.0.6 machine). |
 | **Gen 2** | not reported | not reported | Community report ([issue #1](https://github.com/thomasgrastein/merakitech-plus/issues/1)) | v6.23 installs and runs healthy. The register map, controller firmware and error bits have not been verified on Gen 2, so some messages may differ. |
 | **120 V** US machine (generation not reported) | **`1.1.1-70`** | `V5.1.4` | Community report (an owner on Reddit, December 2026; full results to follow) | v6.26: install, grind, brew, steam and revert all work. One problem: a brew temperature that the stock UI shows as 88 °C was reported as *CONFIG OUT OF SPEC* and blocked every start until it was raised to 85.0 in Meraki+ (see the note below). |
 
@@ -55,7 +55,7 @@ Not yet confirmed on a machine: whether the older stock UI offers the same updat
 | | Status |
 |---|---|
 | Other stock display builds (older than `1.1.1-69`) | Not tested. |
-| Controller firmware other than `V5.1.4` and `V4.0.6` | Not tested. Hot water by weight is used only when the controller reports a version **> 5.1.2** (the stock UI's own rule); older or unreadable versions get manual hot water. |
+| Controller firmware other than `V5.1.4` and `V4.0.6` | Not tested. Hot water by weight is used only when the controller reports a version **> 5.1.2** (the stock UI's own rule); older or unreadable versions get manual hot water. On a controller that reports a version **below 5.0**, a brew switches from PRE-INFUSION to EXTRACTION after the pre-infusion time (words 112/113, else the config) instead of on WORK_STA bit 9 ([issue #36](https://github.com/thomasgrastein/merakitech-plus/issues/36)). |
 | 100–120 V machines beyond the one report above | Nothing on the brew screen depends on the mains voltage (no pressure figure since issue #22, [docs/mains-voltage.md](mains-voltage.md)); only one 120 V machine has been reported so far. |
 
 ## Tell us what you run
