@@ -59,6 +59,10 @@ config.json could not be read, *· CONFIG MISSING* in amber. One motion, like th
 it fades in, its display lights in crema, then the text fades in (settled after ~1.1 s); after 1.5 s the cross-fade to HOME.
 Before: the bean icon, the wordmark, *ADVANCED BREWING INTERFACE* and *V6.x · CONFIG LOADED* inside a progress ring.
 
+**The gauge is a scale, never a backdrop.** It shows only where it measures something: HOME while something runs, the
+editor of a number (its value and the saved mark), and the cleaning timer. System views (BOOT UI, SWITCH, UPDATES, REMOTE
+ACCESS, …) and choice editors (ON/OFF, a language, a mode) have no ring.
+
 **HOME per phase** — the hero number and the gauge change meaning, so the most important value is
 always the largest:
 
@@ -98,10 +102,12 @@ caveats: [calibration.md §16](calibration.md#16-pressure-estimate-v610).
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
 | START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **tap** = start, on release (the UI returns to HOME). Opening the page was the deliberate step; HOME's icons and HOLD·STEAM keep the 650 ms hold. Before: HOLD TO START, a 650 ms hold (v6.17-v6.27). A drag that starts on it starts nothing · blocked = a toast with the reason · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
+| *UPDATING STOCK? TAP HERE FIRST* (SWITCH TO ORIGINAL NOW, only while BOOT UI = ORIGINAL) | 60..419 × 244..281 (the amber pill under the status line) | tap opens *UPDATING STOCK?*: set BOOT UI to MERAKI+ before switching, or a stock update replaces Meraki+ (issue #43); the footer suggests waiting until the update is confirmed on GitHub. Its SET BOOT UI opens BOOT UI with MERAKI+ picked; BACK / SAVE there, and BACK on the sheet, return to SWITCH, where the pill is gone once the flag is set |
 | DIAGNOSTICS | the whole field y 86..394; the GRAPH pill 90..390 × 44 px high | vertical drag scrolls; tap on the pill = smooth / raw |
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
 | Swipe down (detail + system view) | anywhere, not started on −/+ | ≥ 70 px vertical, ≤ ~30° skew = CANCEL / BACK |
 | − / + | circles r=42 around (84,184) / (396,184) | tap = one step; hold = repeat (170 → 90 → 45 ms, ×5 steps after ~28 repeats) |
+| Two-value choice (OFF/ON, WEIGHT/TIME, AUTO/MANUAL, °F/°C, 12/24 H, ENGLISH/DANSK, BOOT UI) | two pills 62..233 and 246..417 × 150..217, instead of −/+ and the hero | tap = pick that value (the picked pill is filled); tapping the picked one again changes nothing. SAVE / CANCEL as in any editor |
 | CANCEL / SAVE | 100..236 / 244..380 × 284..348 | tap |
 | BACK (locked row / sensor) | 170..310 × 284..348 | tap; −/+ do not exist |
 

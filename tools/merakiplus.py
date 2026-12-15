@@ -1144,6 +1144,30 @@ def vendor_traces(dev, st):
     return tr
 
 
+def stock_in_b(st):
+    """The stock UI starts from slot B: a vendor update went there and set the boot flag (issue #43).
+    Slot A then holds the OLDER stock UI, which is what SWITCH TO ORIGINAL NOW starts once Meraki+ is in slot B."""
+    return st["flag"] and st["b_exists"] and not st["b_ours"]
+
+
+def stock_update_lines(st):
+    """Where a stock (vendor) update would go now. The boot flag decides it, not the running slot (docs/boot.md §7):
+    flag set -> slot A (Meraki+ in slot B is kept), flag not set -> slot B (Meraki+ is replaced)."""
+    if stock_in_b(st):
+        return ["  stock UI in slot B : a stock update went into slot B and the machine starts it from there.",
+                "    Installing Meraki+ replaces that stock UI (a backup is kept), and SWITCH TO ORIGINAL NOW then",
+                "    starts the OLDER stock UI in slot A. To get the newer one back next to Meraki+: switch to the",
+                "    stock UI and apply the stock update again; with the boot flag set it goes into slot A",
+                "    (docs/compatibility.md)."]
+    if not st["b_ours"]:
+        return []
+    if st["flag"]:
+        return ["  stock updates      : go into slot A; Meraki+ in slot B is kept"]
+    return ["  stock updates      : WOULD REPLACE Meraki+ (the boot flag is not set, so a stock update goes into slot B)",
+            "    -> before you update the stock UI, set SYSTEM > STOCK UI > BOOT UI to MERAKI+ on the display",
+            "       (or install with --persist); the update then goes into slot A and leaves Meraki+ alone."]
+
+
 def slot_of(exe):
     if exe.startswith(REL_DIR + "/"):
         return "B, release " + exe[len(REL_DIR) + 1:].split("/")[0]
@@ -1186,10 +1210,13 @@ def print_status(o, st):
         o.say("  vendor update      : DETECTED")
         for t in st["vendor"]:
             o.say("    - " + t)
-        o.say(f"    -> run {run_cmd('install')} again with the options you used before (--persist / --gesture);")
-        o.say("       backups and settings are kept. Block the vendor update server in your router to avoid repeats.")
+        if not stock_in_b(st):                                    # stock in slot B: stock_update_lines() explains it
+            o.say(f"    -> run {run_cmd('install')} again with the options you used before (--persist / --gesture);")
+            o.say("       backups and settings are kept. Block the vendor update server in your router to avoid repeats.")
     else:
         o.say("  vendor update      : no traces")
+    for line in stock_update_lines(st):
+        o.say(line)
     if st["leftovers"]:
         o.say(f"  interrupted copies : {len(st['leftovers'])} temp file(s) — removed by the next install")
     if st["stray"]:
@@ -1408,6 +1435,9 @@ def cmd_install(dev, o, args):
     require_device(st)
     if not st["procs"]:
         o.warn("no UI process running right now (the watchdog usually restarts one within a second)")
+    if stock_in_b(st):
+        o.warn("the stock UI runs from slot B (a stock update put it there). Meraki+ replaces it (a backup is kept); "
+               "SWITCH TO ORIGINAL NOW then starts the older stock UI in slot A. See docs/compatibility.md.")
 
     o.step("2/8 Getting and verifying the Meraki+ files", brief="Getting the Meraki+ files and checking their signature")
     merakiplus = get_binary("merakiplus", args, o)
@@ -1581,6 +1611,11 @@ def cmd_install(dev, o, args):
     o.say("  Check on the screen: the gear on HOME -> SYSTEM shows 'MERAKI+ V" + VERSION + "' under its title.", brief=True)
     o.say(f"  Undo everything:     {run_cmd('revert')} --ip {args.ip}",
           brief="  To remove it again: run this installer and choose 'Remove Meraki+'.")
+    if not dev.dry and not (args.persist or st["flag"]):          # the flag decides where a stock update goes (issue #43)
+        o.say("  Before a stock update: set SYSTEM > STOCK UI > BOOT UI to MERAKI+ on the display first,",
+              brief="  Before you update the machine's own (stock) software: set SYSTEM > STOCK UI > BOOT UI to "
+                    "MERAKI+ on the display first, or the update replaces Meraki+.")
+        o.say("  or the update goes into slot B and replaces Meraki+ (docs/compatibility.md).")
     if not dev.dry:
         o.say("  Remote access (telnet) closes when this installer disconnects. To connect again later, open",
               brief="  Meraki+ now keeps telnet closed. Before this installer can reach the display again (check, "

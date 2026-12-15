@@ -6,7 +6,8 @@ All notable changes to Meraki+. All dates are 2026.
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
 with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format — never over another
 recipe by accident.**
-**Hardware status:** not yet run on a machine. The UI's decisions are covered by the selftest (`st_pe`), the helper's
+**Meraki+ and the installer warn before a stock update would replace Meraki+.**
+**Hardware status:** PRESETS not yet run on a machine. The UI's decisions are covered by the selftest (`st_pe`), the helper's
 write path by `tests/test_nfc.py` against the fake chip, and both together by the `presets_write_chain` scenario (the
 real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/presets-spec.md](docs/presets-spec.md) §12.
 ### On the machine
@@ -20,6 +21,12 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 - UNDO after replacing a tag
 - Place tags on the NFC mark
 - PRESETS one tap from HOME
+- Warning before a stock update
+- BOOT UI says where updates go
+- SWITCH shows the right gesture back
+- UPDATING STOCK? explains BOOT UI
+- No gauge behind views and choices
+- Two-value choices are two buttons
 ### Added
 - **PRESETS editor** ([presets-spec.md](docs/presets-spec.md) §4.3–§4.4, §7): a preset has its own page — name and
   roaster (keyboard), DETAILS (type, origins, elevation, process, roast, flavours, picture as pick lists with the writer
@@ -47,6 +54,36 @@ real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/pres
 ### Fixed
 - SIM state: the page key and the view key tables had fewer entries than pages / views (an out-of-bounds read on the
   newer ones).
+
+### Stock updates
+A stock update goes where the boot flag points, not into the running slot. Without the flag it lands in slot B and
+replaces Meraki+ ([#43](https://github.com/thomasgrastein/merakitech-plus/issues/43)). Display and installer text only:
+no new frame, no new device write.
+#### Changed
+- **BOOT UI** says where a stock update goes: *STOCK OTA KEEPS MERAKI+* · *OTA UPDATES THE ORIGINAL UI* for MERAKI+, and for ORIGINAL in amber
+  *STOCK OTA REPLACES MERAKI+* · *PICK MERAKI+ BEFORE AN OTA* (before: *OTA MAY OVERWRITE THIS*).
+- **SWITCH TO ORIGINAL NOW** without the boot flag shows an amber pill, *UPDATING STOCK? TAP HERE FIRST*, instead of
+  *FRESH START · READS CURRENT CONFIG*. It opens **UPDATING STOCK?**: set BOOT UI to MERAKI+ before switching, otherwise
+  the update replaces Meraki+, and we suggest waiting until the update is confirmed on GitHub. Its SET BOOT UI opens BOOT
+  UI with MERAKI+ picked, and SAVE returns to SWITCH, now without the pill.
+- **Installer:** `status` has a *stock updates* line (slot A and Meraki+ kept, or WOULD REPLACE Meraki+ and how to avoid
+  it). When the stock UI runs from slot B, `status` explains that layout instead of the plain "install again" advice, and
+  `install` warns that it replaces that stock UI (backup kept). An install without `--persist` ends with the reminder.
+- **The gauge is no longer a backdrop.** System views (BOOT UI, SWITCH, UPDATES, REMOTE ACCESS, the bean card, the exit
+  reminder, the cleaning view before it is armed) and choice editors (ON/OFF, a language, a mode) have no ring. It stays where
+  it measures: HOME while something runs, the editor of a number (also a preset's), writing a tag, the cleaning timer.
+- **Two-value choices are two buttons.** OFF/ON, WEIGHT/TIME, AUTO/MANUAL, °F/°C, 12/24 H, ENGLISH/DANSK and BOOT UI's
+  ORIGINAL/MERAKI+ show both values side by side; a tap picks one. No −/+ and no big value text for a choice of two.
+#### Fixed
+- **SWITCH TO ORIGINAL NOW** named the old gesture back to Meraki+ (*3 LONG PRESSES · TOP LEFT CORNER*). It now
+  says *BACK HERE: HOLD THE CENTER* · *ONE FINGER · 5 S*, the switcher's default since v6.12. The BOOT UI footer no
+  longer points to *BOOT.md §7*.
+#### Documentation
+- [docs/compatibility.md](docs/compatibility.md#stock-updates): *Stock updates*, with the way back when an update already
+  went into slot B; README *Security and OTA*.
+- [docs/boot.md](docs/boot.md) §7 and [docs/ota-plan.md](docs/ota-plan.md) §2.3 corrected from the `-69` → `-70` report:
+  slot A keeps the older stock UI, that update shipped no `demo.sh`, and the surviving switcher takes the vendor program in
+  slot B for Meraki+.
 
 ## [6.28] — 2026-12-13
 **The shot time is the big number while you brew and after, the brew temperature reads like the stock UI, telnet is

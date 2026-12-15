@@ -1558,8 +1558,10 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_BS_ORIG, K0, "NOW: ORIGINAL (A) AT BOOT", "NU: ORIGINAL (A) VED BOOT") \
  X(TX_BS_SLOTB, K0, "NOW: SLOT B (NOT " PRODUCT ") AT BOOT", "NU: SLOT B (IKKE " PRODUCT ") VED BOOT") \
  X(TX_BH1, KXSUB, "APPLIES AT NEXT RESTART", "GÆLDER NÆSTE GENSTART") \
- X(TX_BH2, KF1, "OTA MAY OVERWRITE THIS", "OTA KAN OVERSKRIVE DETTE") \
- X(TX_BH3, KF2, "CHOICE — SEE BOOT" LC ".md" UC " §7", "VALG — SE BOOT" LC ".md" UC " §7") \
+ X(TX_BH_KEEP, KF1, "STOCK OTA KEEPS " PRODUCT, "STOCK-OTA BEHOLDER " PRODUCT) \
+ X(TX_BH_LOSE, KF1, "STOCK OTA REPLACES " PRODUCT, "STOCK-OTA FJERNER " PRODUCT) \
+ X(TX_BH_FIRST, KF2, "PICK " PRODUCT " BEFORE AN OTA", "VÆLG " PRODUCT " FØR STOCK-OTA") \
+ X(TX_BH_ORIG_UPD, KF2, "OTA UPDATES THE ORIGINAL UI", "OTA OPDATERER ORIGINAL-UI") \
  X(TX_SW_LOCK, KXSUB, "LOCKED · STOCK BINARY MISSING", "LÅST · STOCK-BINÆR MANGLER") \
  X(TX_SW_LOCK_L, KNOTE, LC SLOT_A_EXE UC " IS MISSING", LC SLOT_A_EXE UC " MANGLER") \
  X(TX_D_MEASURED, K0, "MEASURED VALUE · NOT A SETTING", "MÅLT VÆRDI · INGEN INDSTILLING") \
@@ -1584,8 +1586,16 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_Y_RUNSH, KF1, "RUN.SH MODE · CLEAN EXIT", "RUN.SH-TILSTAND · REN EXIT") \
  X(TX_Y_BACK_RUNSH, KF2, "BACK HERE: RUN.SH", "TILBAGE HERTIL: RUN.SH") \
  X(TX_Y_FRESH, KNOTE, "FRESH START · READS CURRENT CONFIG", "FRISK START · LÆSER AKTUEL CONFIG") \
- X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: 3 LONG PRESSES", "TILBAGE HERTIL: 3 LANGE TRYK") \
- X(TX_Y_BACK_GESTURE2, KF2, "TOP LEFT CORNER (1.5 S)", "ØVERST TIL VENSTRE (1.5 S)") \
+ X(TX_Y_UPD_FIRST, KNOTE, "UPDATING STOCK? TAP HERE FIRST", "SKAL DU OPDATERE STOCK? TRYK HER") \
+ X(TX_X_OTA, K0, "UPDATING STOCK?", "OPDATERE STOCK?") \
+ X(TX_OTA_SUB, KXSUB, "SET BOOT UI TO", "SÆT BOOT-UI TIL") \
+ X(TX_OTA_ST, KST, "BEFORE YOU SWITCH TO ORIGINAL", "FØR DU SKIFTER TIL ORIGINAL") \
+ X(TX_OTA_NOTE, KNOTE, "OTHERWISE THE UPDATE REPLACES " PRODUCT, "ELLERS ERSTATTER OPDATERINGEN " PRODUCT) \
+ X(TX_OTA_F1, KF1, "WE SUGGEST WAITING UNTIL", "VI ANBEFALER AT VENTE TIL") \
+ X(TX_OTA_F2, KF2, "IT IS CONFIRMED ON GITHUB", "DEN ER BEKRÆFTET PÅ GITHUB") \
+ X(TX_OTA_B, KBTN, "SET BOOT UI", "TIL BOOT-UI") \
+ X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: HOLD THE CENTER", "TILBAGE HERTIL: HOLD MIDTEN") \
+ X(TX_Y_BACK_GESTURE2, KF2, "ONE FINGER · 5 S", "EN FINGER · 5 S") \
  X(TX_Y_NOSWITCHER, KF1, "SWITCHER DAEMON NOT RUNNING", "SWITCHER-DAEMON KØRER IKKE") \
  X(TX_Y_BACK_RESTART, KF2, "BACK HERE: RESTART", "TILBAGE HERTIL: GENSTART") \
  X(TX_Y_BACK_TELNET, KF2, "BACK HERE: TELNET ONLY", "TILBAGE HERTIL: KUN TELNET") \
@@ -2548,6 +2558,9 @@ static int boot_next_kind(void){
     return bs.lock==BL_OK?BN_OURS:BN_SLOTB;
 }
 static const char* boot_next_name(void){ return TR(TX_BN_ORIGINAL+boot_next_kind()); }
+/* issue #43: a stock update goes where the boot flag points (docs/boot.md §7). With Meraki+ in slot B and no flag, an update
+ * applied in the stock UI is unpacked into slot B and replaces Meraki+; with the flag set it goes into slot A. */
+static int stock_upd_hits_b(void){ return bs.lock==BL_OK&&!bs.flag; }
 enum { SWF_NONE=0, SWF_NOBIN, SWF_FORK, SWF_DIED };
 static int sw_fail=SWF_NONE;                               /* why the latest launch failed (-> localised toast; err goes to the log) */
 static int switch_launch(char*err,size_t en){
@@ -5014,8 +5027,8 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
  * The settings are grouped by the activity they belong to, not by the spec's tiers. */
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, NPAGE };   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
-enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_ROW0=32,
-       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_ROW0=32,
+       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 static int pinfo_hit(int x,int y);   /* tap on the chart / BAR field -> toast w. the basis for ≈BAR (defined at draw_chart) */
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
@@ -5112,8 +5125,9 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE };   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
-static int xsel=-1, x_edit=0, x_orig=0, x_from_switch=0, x_pending=0, bye_mode=0;
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA };   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
+            x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
 /* device hooks for docs/boot.md §9.2 step 1: release UART/touch/fb BEFORE stock is started; reacquire them on failure */
 static void (*dev_release)(void)=NULL;
@@ -5459,6 +5473,7 @@ static int card_grind(void); static void dte_open(ms_t now); static void dte_sav
 static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : 0)))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
+static int sw_ota_pill(void);
 static void sys_open(int x,ms_t now){
     boot_poll(now);
     memcpy(snapA,canvas,(size_t)W*H*4);
@@ -5467,9 +5482,10 @@ static void sys_open(int x,ms_t now){
 }
 static void sys_close(ms_t now){
     memcpy(snapA,canvas,(size_t)W*H*4);
-    view=V_MAIN; xsel=-1; x_from_switch=0; static_dirty=1; act.gkind=-1; arc_targets(now); compose(now);
+    view=V_MAIN; xsel=-1; x_back=-1; x_from_switch=0; static_dirty=1; act.gkind=-1; arc_targets(now); compose(now);
     memcpy(snapB,canvas,(size_t)W*H*4); fade_to(now,200);
 }
+static void sys_back(ms_t now){ int b=x_back; x_back=-1; sys_open(b,now); }   /* X_OTA / its BOOT UI -> SWITCH (re-read: the note follows the flag) */
 static const char* switch_guard(ms_t now){
     if(busy_raw(now)) return TR(TX_T_WAIT_ACT);
     if(wq_busy()||sav.active||act.pending!=ACT_NONE) return TR(TX_G_WAIT);
@@ -5781,7 +5797,7 @@ static void sys_confirm(ms_t now){
     if(xsel==X_BOOTUI){
         if(x_edit==x_orig){ sys_close(now); return; }
         int want=x_edit;
-        if(boot_flag_set(want)){ toast_show(TR(want?TX_T_BOOT_SAVED_OURS:TX_T_BOOT_SAVED_ORIG),C_OK,now); sys_close(now); }
+        if(boot_flag_set(want)){ toast_show(TR(want?TX_T_BOOT_SAVED_OURS:TX_T_BOOT_SAVED_ORIG),C_OK,now); if(x_back>=0) sys_back(now); else sys_close(now); }
         else { toast_show(TR(bs.lock!=BL_OK?TX_T_BOOT_LOCKED:TX_T_BOOT_ERR),C_ERR,now); x_edit=x_orig=bs.flag; static_dirty=1; fprintf(stderr,"merakiplus: BOOT-UI: %s\n",boot_err); }
     } else if(xsel==X_SWITCH){
         const char*g=switch_guard(now); if(g){ toast_show(g,C_WARN,now); return; }
@@ -5789,6 +5805,8 @@ static void sys_confirm(ms_t now){
         if(switch_locked()){ static_dirty=1; return; }
         if(bs.n_stock>0&&x_pending){ x_from_switch=1; sys_open(X_EXIT,now); return; }   /* paused stock UI w. stale mirror: say so first */
         do_switch(now);
+    } else if(xsel==X_OTA){                          /* SET BOOT UI: BOOT UI with MERAKI+ picked; SAVE / BACK there return to SWITCH */
+        sys_open(X_BOOTUI,now); x_edit=1; static_dirty=1;
     } else if(xsel==X_EXIT){
         if(x_from_switch) do_switch(now); else run=0;
     } else if(xsel==X_UPD){                          /* CHECK NOW — or, with a result in hand, show it */
@@ -5895,6 +5913,15 @@ static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PIL
     return i==0?R(CX-STOP_GAP/2-STOP_PILL2_W,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(CX+STOP_GAP/2,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
 static int stop_font(int n){ return n>1?F_XS:F_S; }
 static int diag_hint(int ph){ return ph==PH_ERROR||ph==PH_OFFLINE; }      /* HOME's hint line points to DIAGNOSTICS -> it is a tap target */
+/* A choice between exactly two values (OFF/ON, WEIGHT/TIME, °F/°C, ENGLISH/DANSK, BOOT UI's ORIGINAL/MERAKI+) is two
+ * pills side by side instead of −/+: the left one is the lower value (−), the right one the higher (+). Both are centred on
+ * the old −/+ circles' row (y 184), so a tap at (84,184) / (396,184) still picks the same value. */
+#define PAIR_Y 150
+#define PAIR_H 68
+static Rect pair_rect(int k){ return k?R(246,PAIR_Y,172,PAIR_H):R(62,PAIR_Y,172,PAIR_H); }
+static int pair_detail(void){ if(view!=V_DETAIL||sel<0) return 0; const Setting*s=&SET[sel]; return s->kind==K_ENUM&&s->hi-s->lo==1&&!(s->flags&SF_LOCK); }
+static int pair_boot(void){ return view==V_SYS&&xsel==X_BOOTUI&&!sys_locked(); }
+static int pair_hit(int x,int y){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return k?T_PLUS:T_MINUS; } return T_NONE; }
 /* ---- the preset editor's state (the code is after the tag card: presets-spec §7.3–§7.5) ---- */
 enum { PF_TYPE=0, PF_O1, PF_O2, PF_O3, PF_EL, PF_PR, PF_RL, PF_F1, PF_F2, PF_F3, PF_BGN, NPF };
 enum { PN_DOSE=0, PN_YIELD, PN_TEMP, PN_GRIND, PN_EL, NPN };
@@ -5962,8 +5989,10 @@ static int hit_test(int x,int y,ms_t now){
         if(xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
             if(nb==1){ if(wv.st==WV_WRITING&&wv.n>0) return T_NONE; if(in_r(x,y,170,284,140,64)) return rt; } else { int by=wv_by(), bw=wv_bw(); if(in_r(x,y,CX-4-bw,by-8,bw,64)) return T_ALT; if(in_r(x,y,CX+4,by-8,bw,64)) return T_SAVE; } return T_NONE; }
         if(sys_one()){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }
+        if(pair_boot()){ int t=pair_hit(x,y); if(t) return t; }
         if(xsel==X_PNUM){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
         if(xsel==X_BOOTUI){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
+        if(sw_ota_pill()&&in_r(x,y,60,244,360,38)) return T_OTAI;                    /* SWITCH: "UPDATING STOCK? TAP HERE FIRST" */
         if(xsel==X_DATE){ for(int k=0;k<3;k++) if(in_r(x,y,WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208)) return T_WH0+k; if(in_r(x,y,CX-132,346,130,54)) return T_ALT; if(in_r(x,y,CX+2,346,130,54)) return T_SAVE; return T_NONE; }
         if(xsel==X_TAG&&card_grind()){ if(in_r(x,y,CX-132,BC_DY-5,264,44)) return T_DATE; if(in_r(x,y,CX-132,BC_BY-3,130,52)) return T_ALT; if(in_r(x,y,CX+2,BC_BY-3,130,52)) return T_SAVE; return T_NONE; }   /* ROAST DATE · CLEAR | DONE */
         if(xsel==X_UPDI){ if(in_r(x,y,CX-4-UPD_BTN_W,284,UPD_BTN_W,64)) return T_ALT; if(in_r(x,y,CX+4,284,UPD_BTN_W,64)) return T_SAVE; return T_NONE; }   /* AT NEXT START | INSTALL NOW; back = chevron / swipe */
@@ -5973,6 +6002,7 @@ static int hit_test(int x,int y,ms_t now){
     }
     if(view==V_DETAIL){
         if(SET[sel].flags&SF_LOCK){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }   /* locked/sensor: BACK only */
+        if(pair_detail()){ int t=pair_hit(x,y); if(t) return t; }
         if(in_c(x,y,84,184,42)) return T_MINUS;
         if(in_c(x,y,396,184,42)) return T_PLUS;
         if(in_r(x,y,100,284,136,64)) return T_CANCEL;
@@ -6062,6 +6092,8 @@ static void activate(int t,ms_t now){
     if(t==T_BACK) t=T_CANCEL;                                                        /* chevron = CANCEL/BACK */
     if(t==T_GRAPH){ cd.raw=!cd.raw; hf.ok=0; return; }          /* display only — no config, no frames, forgotten on restart */
     if(t==T_PINFO){ char b[96]; snprintf(b,sizeof b,TR(TX_T_PINFO),p_anchor_bar(),P_ANCHOR_RAW); toast_show(b,C_TXT,now); return; }   /* the basis for ≈BAR */
+    if(t==T_OTAI){ x_back=X_SWITCH; sys_open(X_OTA,now); return; }                 /* issue #43: why to set BOOT UI before a stock update */
+    if(t==T_CANCEL&&view==V_SYS&&x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI)){ sys_back(now); return; }
     if(t==T_CANCEL){ if(view==V_SYS&&xsel==X_DATE){ dte_close(now); return; } if(view==V_SYS){ sys_close(now); return; } if(!sav.active) detail_close(now); return; }
     if(t==T_SAVE){ if(view==V_SYS){ sys_confirm(now); return; } save_begin(now); return; }
     if(t==T_DATE){ dte_open(now); return; }
@@ -7349,14 +7381,14 @@ static void diag_nfc_text(char rd[28],uint32_t*rc,char key[28],uint32_t*kc,char 
  * swipe there is STOP, as before). Those keep the v6.17 swipe: past the threshold it acts, with the usual transition. */
 enum { PK_SYS=1, PK_BACK };
 static void dl_peek(int what,uint32_t*dst,ms_t now){     /* draw the screen a drag leads to into dst; nothing on screen or in the state changes */
-    int v0=view, p0=page, s0=sel, x0=xsel, so0=sec_open, gk0=act.gkind, xf0=x_from_switch, l0=ui_lang; float sc0=scroll[PG_SYS]; Arc ga=garc, pa=parc;
+    int v0=view, p0=page, s0=sel, x0=xsel, xe0=x_edit, xo0=x_orig, so0=sec_open, gk0=act.gkind, xf0=x_from_switch, l0=ui_lang; float sc0=scroll[PG_SYS]; Arc ga=garc, pa=parc;
     if(what==PK_SYS){ page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0; }
     else if(view==V_MAIN){ page=page_parent(page); if(page==PG_HOME) act.gkind=-1; }
     else if(view==V_DETAIL){ if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); view=V_MAIN; sel=-1; act.gkind=-1; }   /* a language preview goes back to the saved one */
-    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
+    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else if(x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI)){ xsel=x_back; x_edit=x_orig=bs.flag; } else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
     static_dirty=1; arc_targets(now); compose(now);
     memcpy(dst,canvas,(size_t)W*H*4);
-    view=v0; page=p0; sel=s0; xsel=x0; sec_open=so0; act.gkind=gk0; x_from_switch=xf0; scroll[PG_SYS]=sc0; garc=ga; parc=pa; lang_set(l0);
+    view=v0; page=p0; sel=s0; xsel=x0; x_edit=xe0; x_orig=xo0; sec_open=so0; act.gkind=gk0; x_from_switch=xf0; scroll[PG_SYS]=sc0; garc=ga; parc=pa; lang_set(l0);
     static_dirty=1; force_all=1;                         /* the canvas holds the peek now: the next frame draws everything again */
 }
 static int dl_grab(int dx,int dy,ms_t now){
@@ -7776,11 +7808,11 @@ static void arc_targets(ms_t now){
         garc.vis=0; parc.vis=0; ui_anim=1;               /* the splash animates its picture; no ring (before: a progress ring that filled in 1.25 s) */
     } else if(view==V_DETAIL){
         const Setting*s=&SET[sel]; float span=(float)(s->hi-s->lo);
-        garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;
+        garc.vis=s->kind!=K_ENUM&&span>0; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;   /* the gauge is the value's scale: a number only (a choice list has no scale) */
         garc.f_t=span>0? clampf((edit_val-s->lo)/span,0,1) : 0;
         garc.mark=(span>0&&!(s->flags&SF_SENSOR))? clampf((edit_orig-s->lo)/span,0,1) : -1;
     } else if(view==V_SYS){
-        parc.vis=0; garc.vis=!pe_view(); garc.mark=-1;   /* the keyboard and MORE have no value for the rim: no empty gauge behind them */
+        parc.vis=0; garc.vis=0; garc.mark=-1;   /* no gauge as a backdrop: a sheet shows it only while it measures something (a preset's number, writing a tag, the cleaning timer) */
         if(xsel==X_PNUM){ float span=(float)(PNR[pn.f].hi-PNR[pn.f].lo);   /* a preset's number: where it sits in its range (and where it was), as the settings editor */
             garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=span>0?clampf((pn.v-PNR[pn.f].lo)/span,0,1):0; garc.mark=span>0&&pn.v0>=0?clampf((pn.v0-PNR[pn.f].lo)/span,0,1):-1; }
         else if(xsel==X_PWRITE){                                   /* writing a tag: the rim shows only progress you need to see — the hold on REPLACE (under the finger), the blocks going on */
@@ -7788,11 +7820,9 @@ static void arc_targets(ms_t now){
             garc.vis=hold||wr;
             if(hold){ garc.c_hi=C_ERR; garc.c_lo=rgb(110,30,30); garc.f_t=garc.f_d=clampf((float)(now-tch.t0)/WV_HOLD_MS,0,1); }
             else if(wr){ garc.c_hi=wv.st==WV_MOVED?C_WARN:C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=wv.of>0?clampf((float)wv.n/wv.of,0,1):0; }
-        } else if(xsel==X_EXIT){ garc.c_hi=C_WARN; garc.c_lo=rgb(128,80,24); garc.f_t=1; }            /* full warning ring */
-        else {
+        } else {
             garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=0;
-            if(xsel==X_BOOTUI&&!sys_locked()){ garc.f_t=x_edit?1:0; garc.mark=x_orig?1:0; }
-            if(xsel==X_CLEAN){                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
+            if(xsel==X_CLEAN&&cln.st>=CL_ARMING&&cln.st<=CL_DONE){ garc.vis=1;                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
                 if(cln.st==CL_ARMING) garc.f_t=1;
                 else if(cln.st==CL_ARMED) garc.f_t=clampf(1-(now-cln.t_st)/(float)CLEAN_ARM_MS,0,1);
                 else if(cln.st==CL_RUN||cln.st==CL_REST) garc.f_t=clampf((now-cln.t_run)/(float)CLEAN_TOTAL_MS,0,1);
@@ -8057,6 +8087,14 @@ static void draw_pill_btn(Rect r,const char*txt,int font,uint32_t bg_t,uint32_t 
     rrect_g(r.x0,r.y0,w,h,h/2.f,bg_t,bg_b,255);
     if(press) rrect(r.x0,r.y0,w,h,h/2.f,rgb(255,255,255),36);
     text_c((r.x0+r.x1)/2,r.y0+(h-(int)FS[font].cap)/2,txt,font,fg,255);
+}
+static void draw_pair(const char*l0,const char*l1,int cur,int en){   /* cur: 0 / 1 = the picked pill, -1 = neither (a value out of spec) */
+    for(int k=0;k<2;k++){
+        Rect r=pair_rect(k); const char*l=k?l1:l0; int pr=en&&pressed(k?T_PLUS:T_MINUS), w=r.x1-r.x0-24;
+        int f=F_M; while(f>F_XS&&text_wf(l,f)>w) f=(f==F_M)?F_S:F_XS;
+        if(cur==k) draw_pill_btn(r,l,f,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
+        else draw_pill_btn(r,l,f,C_SURF2,C_SURF,en?C_TXT2:C_DIS,pr);
+    }
 }
 static Rect toast_rect(ms_t now){ Rect z={0,0,0,0}; if(!toast.dur||now-toast.t0>=toast.dur) return z; return R(56,90,368,50); }
 static void overlays_damage(ms_t now){   /* the toast (no touch ripple: what is pressed shows it itself, and a drag moves what it holds) */
@@ -9017,7 +9055,11 @@ static void draw_detail(ms_t now){
     (void)now; draw_backch(); const Setting*s=&SET[sel]; char b[40],l[112];
     int lock=(s->flags&SF_LOCK)!=0; set_fmt(sel,edit_val,b,sizeof b); const char*u=set_unit(sel);
     int eoor=!lock&&!set_valid(s,edit_val);
-    if(W_begin(W_DHERO,R(122,128,236,90),hi(hs(hs(H0,b),u),eoor))){
+    if(pair_detail()){                                   /* two values: two pills, no hero, no −/+ */
+        char l0[40],l1[40]; set_fmt(sel,s->lo,l0,sizeof l0); set_fmt(sel,s->hi,l1,sizeof l1);
+        int cur=edit_val==s->lo?0:(edit_val==s->hi?1:-1), en=!sav.active;
+        if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(hi(hs(hs(H0,l0),l1),cur),en),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang))){ draw_pair(l0,l1,cur,en); W_end(); }
+    } else if(W_begin(W_DHERO,R(122,128,236,90),hi(hs(hs(H0,b),u),eoor))){
         float uw=(*u&&s->kind==K_NUM)?text_wf(u,F_M)+10:0;
         int f=(s->kind==K_NUM)?F_XXL:F_XL;                       /* largest font that fits in the field */
         while(f>F_M&&text_wf(b,f)+uw>228) f=(f==F_XXL)?F_XL:(f==F_XL?F_L:F_M);
@@ -9029,7 +9071,7 @@ static void draw_detail(ms_t now){
     int chg=edit_val!=edit_orig;
     { uint32_t stc=detail_status(l,sizeof l);
       if(W_begin(W_DCHG,R(100,224,280,22),hi(hs(H0,l),(int)stc))){ if(l[0]) text_c(CX,228,l,F_XS,stc,255); W_end(); } }
-    for(int k=0;k<2;k++){
+    for(int k=0;k<2&&!pair_detail();k++){
         int cx=k?396:84, t=k?T_PLUS:T_MINUS; int en=!lock&&!sav.active&&(eoor||(k?edit_val<s->hi:edit_val>s->lo)); int pr=pressed(t);
         if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
             if(!lock){
@@ -9078,7 +9120,8 @@ static void sys_text(SysT*t){
         else if(chg){ snprintf(st,sizeof st,TR(TX_Y_CHANGED),TR(x_orig?TX_BN_OURS:TX_BN_ORIGINAL)); t->status=st; t->c_status=C_ACC; }
         t->note=lock?boot_lock_text(bs.lock,1):TR(TX_BH1); if(lock) t->c_note=C_WARN;
         if(lock){ t->l1=TR(bs.flag?TX_Y_FLAG_YES:TX_Y_FLAG_NO); t->l2=TR(TX_Y_FLAG_HANDSOFF); }
-        else { t->l1=TR(TX_BH2); t->l2=TR(TX_BH3); }
+        else if(x_edit){ t->l1=TR(TX_BH_KEEP); t->l2=TR(TX_BH_ORIG_UPD); }      /* the flag decides where a stock update goes (boot.md §7, issue #43) */
+        else { t->l1=TR(TX_BH_LOSE); t->c_l1=C_WARN; t->l2=TR(TX_BH_FIRST); }
     } else if(xsel==X_SWITCH){
         int cont=switch_mode()==SWM_CONT;
         snprintf(sb,sizeof sb,TR(TX_Y_NEXT),boot_next_name());      /* the runtime switch does not touch the boot choice */
@@ -9090,10 +9133,15 @@ static void sys_text(SysT*t){
             else { snprintf(nt,sizeof nt,TR(TX_Y_PAUSED_PID),bs.stock[0]); t->note=nt; }
             t->l1=TR(TX_Y_RUNSH); t->l2=TR(TX_Y_BACK_RUNSH);
         } else {
-            t->note=TR(TX_Y_FRESH);
+            if(stock_upd_hits_b()){ t->note=TR(TX_Y_UPD_FIRST); t->c_note=C_WARN; }   /* issue #43: an update from here would replace us */
+            else t->note=TR(TX_Y_FRESH);
             if(bs.sw_pid){ t->l1=TR(TX_Y_BACK_GESTURE1); t->l2=TR(TX_Y_BACK_GESTURE2); }
             else { t->l1=TR(TX_Y_NOSWITCHER); t->c_l1=C_WARN; t->l2=TR(bs.flag?TX_Y_BACK_RESTART:TX_Y_BACK_TELNET); }
         }
+    } else if(xsel==X_OTA){                         /* issue #43: a stock update from ORIGINAL lands in slot B and replaces us */
+        t->title=TR(TX_X_OTA); t->sub=TR(TX_OTA_SUB); t->hero=TR(TX_BN_OURS); t->ok=TR(TX_OTA_B); t->cancel=TR(TX_B_BACK);
+        t->status=TR(TX_OTA_ST); t->c_status=C_TXT2; t->note=TR(TX_OTA_NOTE); t->c_note=C_WARN;
+        t->l1=TR(TX_OTA_F1); t->c_l1=C_TXT2; t->l2=TR(TX_OTA_F2);              /* a new stock version may change what Meraki+ relies on: wait until the project confirms it */
     } else if(xsel==X_UPD){                         /* the UPDATES view */
         static char hv[32],pg[96]; int lk=upd_lock_tx(0);
         uint32_t c=ota_line(sb,sizeof sb,ro_mode); (void)c;
@@ -9196,6 +9244,7 @@ static void sys_text(SysT*t){
     }
 }
 /* the exit reminder's body text: TX_Y_EXIT_L1 / _L2 + the command TX_Y_EXIT_CMD */
+static int sw_ota_pill(void){ if(view!=V_SYS||xsel!=X_SWITCH) return 0; SysT t; sys_text(&t); return t.note==TR(TX_Y_UPD_FIRST); }   /* the warning shows -> it is the way to X_OTA */
 static int sys_hero_font(const char*hero){ if(xsel==X_BOOTUI) return F_H; int f=F_XL, mw=xsel==X_PNUM?228:296; while(f>F_M&&text_wf(hero,f)>mw) f=(f==F_XL)?F_L:F_M; return f; }   /* BOOT UI: both choices in the SAME font */
 static void static_sys(void){
     if((xsel==X_TAG&&card_grind())||xsel==X_KBD) return;                   /* the bean card / the keyboard draw their own head */
@@ -9365,7 +9414,9 @@ static void draw_sys(ms_t now){
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
         uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT);   /* REMOTE ACCESS open / in use: amber */
-        if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
+        if(pair_boot()){                                  /* BOOT UI: ORIGINAL | MERAKI+ as two pills */
+            if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(H0,x_edit),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang+4))){ draw_pair(TR(TX_BN_ORIGINAL),TR(TX_BN_OURS),x_edit?1:0,1); W_end(); }
+        } else if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
             const char*sp=xsel==X_PNUM?strrchr(t.hero,' '):NULL;
             if(sp&&sp[1]>='A'&&sp[1]<='Z'){                                  /* a preset's number: the unit small beside it, as in the editors */
                 char nb[32]; size_t l=(size_t)(sp-t.hero); if(l>=sizeof nb) l=sizeof nb-1; memcpy(nb,t.hero,l); nb[l]=0;
@@ -9374,7 +9425,7 @@ static void draw_sys(ms_t now){
             } else text_c(CX,173-(int)FS[f].cap/2,t.hero,f,hc,255);
             W_end();
         }
-        for(int k=0;k<2&&(xsel==X_BOOTUI||xsel==X_PNUM);k++){
+        for(int k=0;k<2&&((xsel==X_BOOTUI&&!pair_boot())||xsel==X_PNUM);k++){
             int cx=k?396:84, tt=k?T_PLUS:T_MINUS; int en=!lock&&(xsel==X_PNUM?(k?pn.v<PNR[pn.f].hi:pn.v>PNR[pn.f].lo):(k?!x_edit:x_edit)); int pr=pressed(tt);
             if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
                 if(!lock){
@@ -9389,7 +9440,10 @@ static void draw_sys(ms_t now){
         }
     }
     if(xsel!=X_CLEAN&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
-    if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
+    if(sw_ota_pill()){                               /* issue #43: SWITCH's warning is a button -> X_OTA */
+        int po=pressed(T_OTAI), w=(int)text_wf(t.note,F_XS)+36;
+        if(W_begin(W_XNOTE,R(40,246,400,36),hi(hi(hs(H0,t.note),po),ui_lang+2))){ draw_pill_btn(R(CX-w/2,250,w,28),t.note,F_XS,C_SURF3,C_SURF2,C_WARN,po); W_end(); }
+    } else if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
     if(xsel==X_UPDI&&!lock){                        /* AT NEXT START | INSTALL NOW (wide pills; back = the chevron / a swipe) */
         int en=!upd_busy(), pa=pressed(T_ALT), ps=pressed(T_SAVE);
         if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hi(H0,pa),en),ui_lang))){
@@ -9429,7 +9483,7 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
         else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
@@ -9759,8 +9813,8 @@ static void draw_log(void){
 /* open from the UPDATES view (or its install view) / close back to it: one slide, the view goes with it */
 static void log_enter(int from,int anim,ms_t now){
     log_scan(); lg.from=from; scroll[PG_LOG]=0;
-    if(anim){ if(ui_moving()) return; view=V_MAIN; xsel=-1; x_from_switch=0; go_page(PG_LOG,1,now); return; }
-    view=V_MAIN; xsel=-1; x_from_switch=0; page=PG_LOG; static_dirty=1;
+    if(anim){ if(ui_moving()) return; view=V_MAIN; xsel=-1; x_back=-1; x_from_switch=0; go_page(PG_LOG,1,now); return; }
+    view=V_MAIN; xsel=-1; x_back=-1; x_from_switch=0; page=PG_LOG; static_dirty=1;
 }
 static void log_open(ms_t now){ log_enter(xsel==X_UPDI?X_UPDI:X_UPD,1,now); }
 static void log_close(ms_t now){
@@ -10608,14 +10662,14 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_PWRITE+1,"XK: one key per X_*");
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_PWRITE)],x_edit,sys_locked()?"true":"false");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_OTA+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_OTA)],x_edit,sys_locked()?"true":"false");
         if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%s,\"text\":",CT_KEY[kb.f],kb.sel?"true":"false",kb.num?"true":"false"); jb_s(&j,kb.t); jb(&j,"}"); }
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\"}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -10739,7 +10793,7 @@ static void sim_go_main(void){
     if(sim_bye_on){ sim_bye_on=0; sim_bye_until=0; if(view==V_BYE) view=V_MAIN; }
     if(view==V_DETAIL&&sel>=0){ if(SET[sel].flags&SF_BL) bl_set(SET[sel].val); if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); }
     if(view!=V_MAIN&&view!=V_BYE){ view=V_MAIN; act.gkind=-1; }
-    sel=-1; xsel=-1; x_from_switch=0; tr.type=TR_NONE; static_dirty=1; force_all=1; ui_kick=1;
+    sel=-1; xsel=-1; x_back=-1; x_from_switch=0; tr.type=TR_NONE; static_dirty=1; force_all=1; ui_kick=1;
 }
 static void sim_set_page(int np){ if(page!=np){ page=np; static_dirty=1; if(np==PG_HOME) act.gkind=-1; } }
 /* the page a row lives on — and, on SYSTEM, its section opened (as the user would have had to) */
@@ -10955,8 +11009,10 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
                 if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
-            else { if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
+            else { if(pair_detail()||pair_boot()){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); LT_R(k?"plus":"minus",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }   /* a two-value choice: the pills keep the −/+ names */
+                   else if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
             if(view==V_SYS) LT_R("close",BACK_X0,BACK_Y0,BACK_W,BACK_H);
+            if(view==V_SYS&&sw_ota_pill()) LT_R("updating_stock",60,244,360,38);
             if(view==V_SYS&&xsel==X_UPD) LT_R("changelog",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
             if(view==V_SYS&&xsel==X_UPDI&&upd_nnotes()>4) LT_R("changelog",60,124,360,100);
         } else if(view==V_MAIN&&page==PG_HOME){
@@ -15574,12 +15630,38 @@ static int selftest(const char*cfgsrc){
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
-      ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn);
+      { SysT k; sys_text(&k); int keep=k.l1==TR(TX_BH_KEEP)&&k.l2==TR(TX_BH_ORIG_UPD);
+        ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn); sys_text(&k);
+        st_check("issue #43: BOOT UI footer says where a stock update goes — MERAKIPLUS: STOCK OTA KEEPS MERAKI+ + OTA UPDATES THE ORIGINAL UI; ORIGINAL: STOCK OTA REPLACES MERAKI+ (amber) + pick Meraki+ first",
+                 keep&&k.l1==TR(TX_BH_LOSE)&&k.c_l1==C_WARN&&k.l2==TR(TX_BH_FIRST)); }
+      st_check("SWITCH's way-back hint names the switcher's default gesture (boot/switcher.c: ONE center hold, 5 s), not the old 3x corner",
+               strstr(STR[LANG_EN][TX_Y_BACK_GESTURE1],"CENTER")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE1],"MIDTEN")&&strstr(STR[LANG_EN][TX_Y_BACK_GESTURE2],"5 S")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE2],"5 S"));
+      st_check("BOOT UI is two pills, ORIGINAL | MERAKI+: a tap anywhere on a pill picks it (not only on the old −/+ circles), a second tap on the picked one changes nothing",
+               pair_boot()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE&&x_edit==0&&(ui_touch(TE_DOWN,150,184,tn),ui_touch(TE_UP,150,184,tn),x_edit==0));
       st_check("− selects ORIGINAL; nothing is written before SAVE",x_edit==0&&x_orig==1&&access(fl,F_OK)==0);
       activate(T_SAVE,tn); tr.type=0;
       st_check("SAVE removes the flag, closes the view and confirms",access(fl,F_OK)!=0&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_ORIG)));
       activate(T_ROW0+ns,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn); int e1=x_edit; activate(T_CANCEL,tn); tr.type=0;
       st_check("+ and then CANCEL: the flag is unchanged",e1==1&&access(fl,F_OK)!=0&&view==V_MAIN);
+      { SysT k; int ks=xsel, kv=view; view=V_SYS; xsel=X_SWITCH; boot_refresh(); sys_text(&k); int warn=k.note==TR(TX_Y_UPD_FIRST)&&k.c_note==C_WARN&&stock_upd_hits_b();
+        int fd=open(fl,O_WRONLY|O_CREAT,0644); if(fd>=0) close(fd); boot_refresh(); sys_text(&k); int fresh=k.note==TR(TX_Y_FRESH)&&!stock_upd_hits_b();
+        unlink(fl); boot_refresh(); xsel=ks; view=kv;
+        st_check("issue #43: SWITCH TO ORIGINAL NOW without the boot flag warns (amber) that a stock OTA from there replaces Meraki+ — set BOOT UI first; with the flag set the usual FRESH START note",
+                 warn&&fresh&&access(fl,F_OK)!=0); }
+      { sys_open(X_SWITCH,tn); tr.type=0;                                               /* issue #43: the warning opens UPDATING STOCK? */
+        int p0=view==V_SYS&&xsel==X_SWITCH&&sw_ota_pill()&&hit_test(240,264,tn)==T_OTAI&&hit_test(310,316,tn)==T_SAVE&&hit_test(168,316,tn)==T_CANCEL;
+        activate(T_OTAI,tn); tr.type=0; SysT k; sys_text(&k);
+        int p1=view==V_SYS&&xsel==X_OTA&&x_back==X_SWITCH&&k.hero==TR(TX_BN_OURS)&&k.note==TR(TX_OTA_NOTE)&&k.c_note==C_WARN&&k.ok==TR(TX_OTA_B)&&access(fl,F_OK)!=0;
+        activate(T_CANCEL,tn); tr.type=0; int p2=view==V_SYS&&xsel==X_SWITCH&&x_back<0;
+        activate(T_OTAI,tn); tr.type=0; activate(T_SAVE,tn); tr.type=0;
+        int p3=view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==0&&x_back==X_SWITCH&&access(fl,F_OK)!=0;        /* MERAKI+ picked, nothing written yet */
+        activate(T_SAVE,tn); tr.type=0;
+        int p4=access(fl,F_OK)==0&&view==V_SYS&&xsel==X_SWITCH&&x_back<0&&!sw_ota_pill()&&hit_test(240,264,tn)!=T_OTAI&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_OURS));
+        unlink(fl); boot_refresh(); sys_open(X_SWITCH,tn); tr.type=0; activate(T_OTAI,tn); tr.type=0; activate(T_SAVE,tn); tr.type=0; activate(T_CANCEL,tn); tr.type=0;
+        int p5=view==V_SYS&&xsel==X_SWITCH&&x_back<0&&access(fl,F_OK)!=0&&sw_ota_pill();
+        activate(T_CANCEL,tn); tr.type=0; toast.dur=0;
+        st_check("issue #43: SWITCH's warning is a pill that opens UPDATING STOCK? (BACK returns to SWITCH); SET BOOT UI opens BOOT UI with MERAKI+ picked; its SAVE sets the flag and returns to SWITCH, now without the warning; its BACK returns to SWITCH and writes nothing",
+                 p0&&p1&&p2&&p3&&p4&&p5&&view==V_MAIN&&x_back<0); }
       if(geteuid()!=0){   /* §9.1: write error -> show the error, keep the old state */
           activate(T_ROW0+ns,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
           chmod(cdir,0555); activate(T_SAVE,tn); chmod(cdir,0755);
@@ -15599,7 +15681,8 @@ static int selftest(const char*cfgsrc){
     st_cleanrem(dir);                  /* issue #25 */
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
     for(int lg=0;lg<NLANG;lg++){ int ok=1; SysT t; view=V_SYS; lang_set(lg);
-      for(int x=X_BOOTUI;x<=X_EXIT;x++) for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int e=0;e<2;e++) for(int m=0;m<4;m++){
+      for(int x=X_BOOTUI;x<=X_OTA;x++) for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int e=0;e<2;e++) for(int m=0;m<4;m++){
+          if(x>X_EXIT&&x!=X_OTA) continue;                                              /* issue #43: + UPDATING STOCK? */
           xsel=x; bs.lock=lock; bs.flag=f; x_orig=f; x_edit=e; bs.a_bin=!(m==3); bs.n_stock=(m==1||m==2)?1:0; bs.stock[0]=18712; x_pending=(m==2); bs.sw_pid=(lock&1)?301:0;
           sys_text(&t);
           float tw=text_wf(t.title,F_S)+(x==X_EXIT?text_wf(IC_WARN,F_IC)+9:0)+(x==X_CLEAN?text_wf(IC_CLEAN,F_IC)+9:0);
@@ -15608,11 +15691,17 @@ static int selftest(const char*cfgsrc){
           if(t.status) LAY(text_wf(t.status,F_XS),KB[KST].maxw,"status (field 360 px)",t.status);
           LAY(text_wf(t.note,F_XS),KB[KNOTE].maxw,"note (field 400 px)",t.note);
           LAY(text_wf(t.l1,F_XS),KB[KF1].maxw,"footer 1 (clear of the gauge ends)",t.l1); LAY(text_wf(t.l2,F_XS),2*chord_half(416,11)-12,"footer 2",t.l2);
-          if(t.ok) LAY(text_wf(t.ok,x==X_SWITCH?F_XS:F_S),104,"button",t.ok); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
+          if(t.ok) LAY(text_wf(t.ok,x==X_SWITCH||x==X_OTA?F_XS:F_S),104,"button",t.ok);
+          if(x==X_SWITCH&&t.note==TR(TX_Y_UPD_FIRST)) LAY(text_wf(t.note,F_XS)+36,2*ring_half(248,32)-8,"SWITCH's UPDATING STOCK? pill",t.note); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
       }
       LAY(text_wf(TR(TX_Y_EXIT_L1),F_S),2*ring_half(138,14)-12,"exit line 1",TR(TX_Y_EXIT_L1)); LAY(text_wf(TR(TX_Y_EXIT_L2),F_S),2*ring_half(162,17)-12,"exit line 2",TR(TX_Y_EXIT_L2));
       LAY(text_wf(TR(TX_Y_EXIT_CMD),F_M)+40,2*ring_half(188,38)-12,"command field",TR(TX_Y_EXIT_CMD));
-      st_check(stl("the system views (BOOT UI / SWITCH / exit reminder): title, hero, status, note, footers and buttons fit in all states"),ok);
+      st_check(stl("the system views (BOOT UI / SWITCH / exit reminder / UPDATING STOCK?): title, hero, status, note, footers and buttons fit in all states"),ok);
+      { int ok=1, n2=0; char a2[40];                                                     /* a two-value choice is two pills (pair_rect: 172 px wide) */
+        for(int i=0;i<NSET;i++){ Setting*q=&SET[i]; if(q->kind!=K_ENUM||q->hi-q->lo!=1) continue; n2++;
+            for(int k=0;k<2;k++){ set_fmt(i,k?q->hi:q->lo,a2,sizeof a2); LAY(text_wf(a2,F_S),172-24,"two-value pill",a2); } }
+        for(int k=0;k<2;k++) LAY(text_wf(TR(k?TX_BN_OURS:TX_BN_ORIGINAL),F_S),172-24,"BOOT UI pill",TR(k?TX_BN_OURS:TX_BN_ORIGINAL));
+        st_check(stl("every two-value choice (OFF/ON, WEIGHT/TIME, °F/°C, 12/24 H, ENGLISH/DANSK, BOOT UI) fits its pill in the S font"),ok&&n2>=10); }
       ok=1; view=V_MAIN;
       for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int a=0;a<2;a++) for(int x=0;x<=X_SWITCH;x++){
           const char*label,*sub,*val; int lk; bs.lock=lock; bs.flag=f; bs.a_bin=a; bs.n_stock=0; xrow_text(x,&label,&sub,&val,&lk);
@@ -15779,6 +15868,12 @@ static int selftest(const char*cfgsrc){
       const char*t_en=TR(TX_B_CANCEL); static_dirty=0;
       ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
       st_check("+ : LIVE — the whole UI switches to Danish immediately (lookup per render, static layer redrawn); nothing is written yet",edit_val==LANG_DA&&ui_lang==LANG_DA&&static_dirty==1&&TR(TX_B_CANCEL)!=t_en&&!strcmp(TR(TX_B_CANCEL),"ANNULLER")&&SET[S_UILANG].val==LANG_EN&&access(lp,F_OK)!=0);
+      { int pd=pair_detail()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE;
+        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn); int same=edit_val==LANG_DA;            /* the picked pill again: no wrap */
+        ui_touch(TE_DOWN,150,184,tn); ui_touch(TE_UP,150,184,tn); int left=edit_val==LANG_EN&&ui_lang==LANG_EN;
+        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn);
+        st_check("  a two-value editor is two pills (ENGLISH | DANSK): a tap anywhere on a pill picks it, the picked one again changes nothing; no −/+, no gauge",
+                 pd&&same&&left&&edit_val==LANG_DA&&!garc.vis); }
       ui_frame(tn+40); tr.type=0;
       { char l[112], sm[40]; detail_text(S_UILANG,l,sizeof l); sec_summary(SEC_DISPLAY,sm,sizeof sm); st_check("  the detail shows 'ENGLISH / DANSK' (endonyms); the DISPLAY header's summary is the live language's own name",!strcmp(l,"ENGLISH / DANSK")&&!strcmp(sm,"DANSK")); }
       activate(T_CANCEL,tn); tr.type=0;
@@ -15974,6 +16069,11 @@ int main(int argc,char**argv){
     SYS_BOTTOM(); sim_run(300); ROW_TAP(nsys+X_BOOTUI); sim_run(900); dump(out,"43_bootui_locked");
     mock_boot_b(pvr);
     SYS_BOTTOM(); sim_run(300); ROW_TAP(nsys+X_SWITCH); sim_run(900); dump(out,"44_switch_confirm_boot");
+    /* issue #43: BOOT UI = ORIGINAL -> SWITCH's warning is a pill; it opens UPDATING STOCK?, whose button opens BOOT UI with MERAKI+ picked */
+    mock_boot_b(pvr); mock_flag(pvr,0); SYS_BOTTOM(); sim_run(300); ROW_TAP(nsys+X_SWITCH); sim_run(900); dump(out,"44b_switch_ota_pill");
+    tap(240,264); sim_run(900); dump(out,"44c_updating_stock");
+    tap(310,316); sim_run(900); dump(out,"44d_updating_stock_bootui");
+    mock_boot_b(pvr);
     tap(310,316); sim_run(200); dump(out,"47_switching_bye");
     printf("   (switch scenario: view=%s, run=%d, stock started=%s)\n",view==V_BYE?"BYE":"?",(int)run,sw_child?"YES":"no (preview)");
     mock_runsh(pvr,6000);

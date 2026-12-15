@@ -197,10 +197,36 @@ def stock_a(srv, root):
     check("second revert is a no-op", rc == 0 and "nothing to revert" in out, out[-300:])
 
 
+def stock_updates(srv, root):
+    """Issue #43: the boot flag decides where a stock update goes. status / install say so before it happens."""
+    rc, out = run(srv, root, "install")
+    check("#43: install without --persist reminds to set BOOT UI before a stock update",
+          rc == 0 and "Before a stock update" in out and "BOOT UI to MERAKI+" in out, out[-600:])
+    rc, out = run(srv, root, "status")
+    check("#43: status, flag not set: a stock update would replace Meraki+ (+ how to avoid it)",
+          rc == 0 and "WOULD REPLACE Meraki+" in out and "SYSTEM > STOCK UI > BOOT UI" in out, out[-600:])
+    (root / "customer/new").write_text("")
+    rc, out = run(srv, root, "status")
+    check("#43: status, flag set: a stock update goes into slot A, Meraki+ is kept",
+          "go into slot A; Meraki+ in slot B is kept" in out and "WOULD REPLACE" not in out, out[-600:])
+    rc, out = run(srv, root, "install", "--persist")
+    check("#43: install with the flag set: no reminder", rc == 0 and "Before a stock update" not in out, out[-600:])
+    # a stock update from slot A went into slot B and set the flag: the stock UI now starts from slot B
+    (root / "new_customer/demo_v9").write_bytes(b"\x7fELF MOCK VENDOR UI slot B v2\n" * 50)
+    rc, out = run(srv, root, "status")
+    check("#43: status explains the stock-in-slot-B layout instead of the plain 'install again' advice",
+          "stock UI in slot B" in out and "OLDER stock UI in slot A" in out and "apply the stock update again" in out
+          and "is no longer Meraki+" in out and "with the options you used before" not in out, out[-1200:])
+    rc, out = run(srv, root, "install")
+    check("#43: install over a stock UI in slot B warns that it replaces it (backup kept)",
+          rc == 0 and "the stock UI runs from slot B" in out and md5f(root / "new_customer/demo_v9") == LAUNCHER, out[-800:])
+
+
 def vendor_b(srv, root):
     orig_b = md5f(root / "new_customer/demo_v9")
     rc, out = run(srv, root, "install")
     check("install on a B-booted device exits 0", rc == 0)
+    check("install warns that the stock UI in slot B is replaced", "the stock UI runs from slot B" in out, out[-800:])
     check("activated through the watchdog exec-reload", "watchdog exec-reload" in out)
     check("one UI, Meraki+ from slot B (launcher -> release)", [e for _, e in ui(root)] == [REL_EXE]
           and md5f(root / "new_customer/demo_v9") == LAUNCHER)
@@ -1059,6 +1085,7 @@ if __name__ == "__main__":
     install_sh_bootstrap()
     scenario("fresh machine running stock from slot A", "stock_a", stock_a)
     scenario("machine running a vendor update from slot B", "vendor_b", vendor_b)
+    scenario("#43: where a stock update goes (status / install)", "stock_a", stock_updates)
     scenario("slot B empty", "empty_b", empty_b)
     scenario("not a MerakiTech display", "stock_a", not_a_display)
     scenario("upgrade of a pre-rename install (legacy migration)", "stock_a", legacy_upgrade)
