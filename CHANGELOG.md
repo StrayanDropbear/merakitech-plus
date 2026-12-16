@@ -2,6 +2,48 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+**Dial-in: Meraki+ judges every shot against a target time, says what to change — grinder steps, dose, brew weight,
+temperature — and asks how it tasted. The grinder is a hint (the dial is mechanical); the rest it can set itself.**
+**Hardware status:** not yet run on a machine. The rules are covered by the selftest (`st_dial`, 31 checks) and four
+simulator scenarios (`dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`). Seconds per dial step
+(3 s, then learned per bean) and the 0.2 g dose step are rules of thumb, not measurements; hardware checks in
+[docs/dial-in.md](docs/dial-in.md) §9.
+### On the machine
+- Dial-in: every shot gets advice
+- Result says FAST, SLOW, ON TARGET
+- Grinder hint: 2 FINER, SET TO 13
+- Fine tunes the dose by itself
+- Tell it SOUR, GOOD or BITTER
+- GOOD keeps that shot as target
+- Kept per preset; TO PRESET saves
+- BREW: DIAL-IN MODE, TARGET TIME
+### Added
+- **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §31). After a brew by weight the
+  result's TIME label becomes the verdict and the one thing to change (*FAST · 2 FINER*, *SLOW · DOSE −0.2 G*,
+  *ON TARGET · TASTE?*). A tap opens the dial-in card: the shot on a time ruler around the target with the bean's earlier
+  shots, SOUR · GOOD · BITTER, what changes (from > to), APPLY / UNDO, RESET DIAL-IN.
+  - **Time:** within 1.5 s is on target; up to 2.5 s off is a 0.2 g dose trim (max ± 0.4 g); more is a grinder hint
+    of 1–4 steps (3 s per step to start with, learned per bean). The first shot after a dial change gets 1.5 s slack.
+    A shot under 10 s or under 85 % of the brew weight is not counted; a brew by time is not judged.
+  - **Taste:** GOOD makes that shot's time the bean's target. SOUR / BITTER move one lever per answer, in turn: brew
+    weight ± 2 g (max ± 4 g, ratio 1:1.5–1:3), the target time ± 3 s with its grinder hint, brew temperature ± 1 °C
+    (max ± 2 °C). Off-time shots get *GET THE TIME RIGHT FIRST*.
+  - **The grinder hint** shows on HOME at rest (*SET GRINDER TO 13*), on the GRIND page's ruler (*DIAL-IN 13* in place
+    of the tag's range) and on the bean card, until the dial is there.
+  - **DIAL-IN MODE** (BREW): OFF · ASK FIRST (default: nothing changes without APPLY) · AUTO (dose, weight and
+    temperature are applied by themselves; UNDO on the card). **TARGET TIME** 20–40 s, default 28 s.
+  - **Per preset:** the trims, target and last six shots are kept per preset (or for "no preset"), sixteen beans, in
+    `/new_customer/merakiplus/dialin`. A trim is a layer on top of the recipe: `config.json` is never written, a tag
+    is never written, saving the row yourself drops its trim. **TO PRESET** on a dialled-in bean writes the recipe as
+    it stands into the library entry.
+  - Frames: only the single-word writes a SAVE of GRIND DOSE, BREW WEIGHT or BREW TEMP sends, through the same frame
+    policy. The grinder dial (word 37) is never written.
+- Simulator: opt-in `grind_model` event (the shot time follows the dial and the dose), ctrl `dial`, state `dial`
+  ([sim/CONTRACT.md](sim/CONTRACT.md)).
+### Fixed
+- Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
+
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
 with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format (BETA) — never over

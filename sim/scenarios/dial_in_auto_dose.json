@@ -1,0 +1,323 @@
+{
+  "name": "dial_in_auto_dose",
+  "ui_only": true,
+  "duration_s": 108,
+  "description": "Dial-in, DIAL-IN MODE = AUTO: a shot 2 s fast is too little for a dial step, so the dose goes up 0.2 g - applied by itself as ONE single-word frame the stock UI also sends (word 4 = 187), shown as done on the result and the card. UNDO on the card takes it back (word 4 = 185), APPLY sets it again, and the next shot (whose start frame carries 18.7 g) is on target. The grinder and config.json are never written.",
+  "events": [
+    {
+      "t": 1,
+      "target": "ui",
+      "cmd": "save",
+      "param": "dial_in",
+      "value": 2
+    },
+    {
+      "t": 1.5,
+      "target": "sim",
+      "event": {
+        "type": "grind_model",
+        "dial": 14,
+        "dose": 189,
+        "s_per_step": 3.0,
+        "s_per_g": 4.0
+      }
+    },
+    {
+      "t": 1.5,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 14
+      }
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 47,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "auto-applied"
+    },
+    {
+      "t": 48,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "dial",
+      "ms": 90
+    },
+    {
+      "t": 49.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-applied"
+    },
+    {
+      "t": 50.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "undo",
+      "ms": 90
+    },
+    {
+      "t": 52.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-undone"
+    },
+    {
+      "t": 53.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "apply",
+      "ms": 90
+    },
+    {
+      "t": 55.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-applied-again"
+    },
+    {
+      "t": 56.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "done",
+      "ms": 90
+    },
+    {
+      "t": 59,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 104,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "on-target"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "dial.mode",
+      "t": 2.5,
+      "window": 1.0,
+      "equals": "auto"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.verdict",
+      "t": 46,
+      "window": 1.0,
+      "equals": "fast"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.move",
+      "t": 46,
+      "window": 1.0,
+      "equals": "dose"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.changes",
+      "t": 46,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.applied",
+      "t": 46,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.trim",
+      "t": 46,
+      "window": 1.0,
+      "equals": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.text",
+      "t": 46,
+      "window": 1.0,
+      "contains": "+0.2"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        187
+      ],
+      "t0": 30,
+      "t1": 47
+    },
+    {
+      "kind": "word",
+      "word": 4,
+      "t": 47,
+      "window": 1.0,
+      "value": 187
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 49.5,
+      "window": 1.0,
+      "equals": "dial"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.applied",
+      "t": 52.5,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "dial.trim",
+      "t": 52.5,
+      "window": 1.0,
+      "equals": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        185
+      ],
+      "t0": 50,
+      "t1": 53.4
+    },
+    {
+      "kind": "word",
+      "word": 4,
+      "t": 52.8,
+      "window": 1.0,
+      "value": 185
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.applied",
+      "t": 55.5,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.trim",
+      "t": 55.5,
+      "window": 1.0,
+      "equals": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 4,
+      "words": [
+        187
+      ],
+      "t0": 53.5,
+      "t1": 56.4
+    },
+    {
+      "kind": "word",
+      "word": 4,
+      "t": 56,
+      "window": 1.0,
+      "value": 187
+    },
+    {
+      "kind": "state",
+      "path": "view",
+      "t": 58,
+      "window": 1.0,
+      "equals": "main"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.verdict",
+      "t": 103,
+      "window": 1.0,
+      "equals": "on"
+    },
+    {
+      "kind": "state",
+      "path": "dial.shots",
+      "t": 103,
+      "window": 1.0,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "result.dose",
+      "t": 103,
+      "window": 1.0,
+      "equals": 187
+    },
+    {
+      "kind": "state",
+      "path": "dial.trim",
+      "t": 103,
+      "window": 1.0,
+      "equals": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "word",
+      "word": 23,
+      "t": 105,
+      "window": 1.0,
+      "value": 360
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 37,
+      "t0": 0,
+      "t1": 108
+    },
+    {
+      "kind": "state",
+      "path": "config_writes",
+      "t0": 1,
+      "t1": 108,
+      "mode": "all",
+      "equals": 0
+    }
+  ]
+}
