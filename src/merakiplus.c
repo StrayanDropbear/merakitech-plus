@@ -7,8 +7,8 @@
  *                  MERAKIPLUS_SIM_TOUCH, MERAKIPLUS_SIM_CTRL, MERAKIPLUS_SIM_NOBOOTPUSH=1, MERAKIPLUS_SIM_NOPROVISION=1,
  *                  MERAKIPLUS_SIM_BOOTPUSH_GUARD=1 (the device's activity guard: skip instead of defer),
  *                  MERAKIPLUS_SIM_UPTIME_MS=<n> (the clock starts at n ms — real-time wrap test)
- * Preview:         merakiplus_preview [--lang en|da] <outdir>   (all pages/states -> .bin)
- *                  merakiplus_preview [--lang en|da] --selftest (frame vectors, config save, i18n)
+ * Preview:         merakiplus_preview [--lang en|da|de] <outdir>   (all pages/states -> .bin)
+ *                  merakiplus_preview [--lang en|da|de] --selftest (frame vectors, config save, i18n)
  *                  merakiplus_preview --bench         (ms/frame)
  *                  merakiplus_preview --dump-table    (SET[] as TSV)
  *                  merakiplus_preview --dump-strings  (the string table as TSV: id, class, EN, DA)
@@ -1270,13 +1270,13 @@ static void ra_init(ms_t now,int enable){
 #define SLOT_B_MNT "/new_customer"
 #define SW_LOG     "/tmp/switcher.log"            /* written by the switcher daemon (boot/switcher.c) */
 
-/* THE STRING TABLE — the only place a visible text may live. X(id, class, EN, DA).
- *   class = where the text is shown; the selftest measures EVERY string in BOTH languages against the class's
+/* THE STRING TABLE — shared IDs, classes, EN/DA in X(id, class, EN, DA), DE in merakiplus_de.h.
+ *   class = where the text is shown; the selftest measures EVERY string in every language against the class's
  *   pixel budget (K0 = measured in context by the layout tests, KCON = console).
- *   Rules (enforced by --selftest): both languages filled in; the same printf conversions;
+ *   Rules (enforced by --selftest): all languages filled in; the same printf conversions;
  *   the same numbers/punctuation for numbers and units; only characters the stroke font has; no
  *   generation name; the identifier "merakiplus" only inside code spans (LC … UC) or on the console. */
-enum { LANG_EN=0, LANG_DA, NLANG };
+enum { LANG_EN=0, LANG_DA, LANG_DE, NLANG };
 enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, KDF, KNOTE, KF1, KF2, KXSUB, KST, KCON, KBTNW, KSYST, NKLASS };   /* KSYST: a system view's title (F_S, under the chevron) */   /* KBTNW: a wide button (the UPDATES install view) */
 #define STR_TABLE(X) \
  X(TX_NONE, K0, "", "") \
@@ -1383,6 +1383,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_LG_JA, K0, "JAPANESE", "JAPANSK") \
  X(TX_UL_EN, K0, "ENGLISH", "ENGLISH") \
  X(TX_UL_DA, K0, "DANSK", "DANSK") \
+ X(TX_UL_DE, K0, "DEUTSCH", "DEUTSCH") \
  X(TX_PH_OFFLINE, KCHIP, "OFFLINE", "OFFLINE") \
  X(TX_PH_SLEEP, KCHIP, "ASLEEP", "SOVER") \
  X(TX_PH_BEAN, KCHIP, "MISSING", "MANGLER") \
@@ -2210,6 +2211,11 @@ static const char*const STR[NLANG][NSTR]={
 #define X(id,k,en,da) da,
  STR_TABLE(X)
 #undef X
+ },
+ [LANG_DE]={
+#define DE(id, text) [id]=text,
+#include "merakiplus_de.h"
+#undef DE
  }};
 #if defined(MERAKIPLUS_PREVIEW)||defined(SIM_RT)
 static const char*const STR_ID[NSTR]={
@@ -2234,12 +2240,12 @@ static const char* TR(int id){
 }
 
 /* ---- the language file: merakiplus's OWN setting (not the stock UI's config.language) ----
- * Content: exactly "en" or "da" (plain text; on read, whitespace/newlines and
+ * Content: exactly "en", "da", or "de" (plain text; on read, whitespace/newlines and
  * upper case are tolerated, so `echo da > lang` also works). If the file is missing, cannot be read,
  * or contains anything else: ENGLISH. Written atomically: tmp in the same directory + fsync +
  * re-read/compare + rename() + fsync of the directory. */
 static char lang_path[256]="/new_customer/merakiplus/lang";
-static const char*const LANG_CODE[NLANG]={"en","da"};
+static const char*const LANG_CODE[NLANG]={"en","da","de"};
 enum { LS_DEFAULT=0, LS_FILE, LS_UNKNOWN, LS_SESSION };   /* where the active language comes from (DIAGNOSTICS) */
 static int lang_src=LS_DEFAULT;
 static int static_dirty;                                   /* (defined in the compositor section) */
@@ -2629,11 +2635,11 @@ static const short OPT_REPEAT[]={TX_E_ONCE,TX_E_DAILY,TX_E_WORKDAYS,TX_E_WEEKEND
 static const short OPT_AUTOOFF[]={TX_E_OFF,TX_E_MIN15,TX_E_MIN20,TX_E_MIN30,TX_E_MIN60};   /* stock "%dmin" table 0x1A02D0 = 15/20/30/60 */
 static const short OPT_TUNIT[]={TX_U_F,TX_U_C};                         /* 0=°F, 1=°C           [PARITY #17] */
 static const short OPT_LANG[]={TX_LG_EN,TX_LG_DE,TX_LG_FR,TX_LG_IT,TX_LG_ES,TX_LG_PL,TX_LG_AR,TX_LG_ZHS,TX_LG_ZHT,TX_LG_KO,TX_LG_JA};   /* stock: index 0..10 [strings @0x166d84] */
-static const short OPT_UILANG[]={TX_UL_EN,TX_UL_DA};
+static const short OPT_UILANG[]={TX_UL_EN,TX_UL_DA,TX_UL_DE};
 static const short OPT_SOUND[]={TX_E_OFF,TX_E_ON,TX_E_SND_STOCK};                  /* 0 off, 1 Meraki+ tones, 2 the stock UI's own mp3 files (if present) */
 static const short OPT_SNDRDY[]={TX_E_OFF,TX_E_RDY_BREW,TX_E_RDY_STEAM,TX_E_RDY_BOTH};
 static const short OPT_NFC[]={TX_E_OFF,TX_E_NFC_TAP,TX_E_NFC_ASK};                   /* CoffeeSense NFC: 0 off (no helper), 1 apply on tap (stock parity), 2 ask first */   /* bit 0 = brew (extract) boiler, bit 1 = steam boiler */
-_Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA,"TX_UL_* must follow LANG_*");
+_Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA && TX_UL_DE==TX_UL_EN+LANG_DE && sizeof OPT_UILANG/sizeof OPT_UILANG[0]==NLANG,"TX_UL_* must follow LANG_*");
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
@@ -2664,7 +2670,7 @@ static Setting SET[NSET]={
  [S_HOTT]     ={0,                    TX_SL_HOTT,      TX_U_C,   2,1,  200,1200,  1, 1,K_NUM, 0,         M_NONE,SF_SENSOR|SF_LOCK|SF_TEMP10,40,  0,TX_SN_HOTT,0},
  /* ---- SYSTEM: first merakiplus's own UI language (not a spec parameter), then
   *      spec tier 2 and tier 3 — all config only, no MCU write ---- */
- [S_UILANG]   ={0,                    TX_SL_UILANG,    TX_NONE,  4,0,    0,   1,  1, 0,K_ENUM,OPT_UILANG,M_NONE,SF_LOCAL,                 0,   1,TX_SN_UILANG,0},
+ [S_UILANG]   ={0,                    TX_SL_UILANG,    TX_NONE,  4,0,    0,NLANG-1, 1, 0,K_ENUM,OPT_UILANG,M_NONE,SF_LOCAL,                 0,   1,TX_SN_UILANG,0},
  [S_BL]       ={"backlight",          TX_SL_BL,        TX_NONE,  4,2,    1,  10,  1, 0,K_NUM, 0,         M_NONE,SF_BL,                    8,  10,TX_SN_BL,0},
  [S_VOL]      ={"volume",             TX_SL_VOL,       TX_NONE,  4,2,    0, 100,  1, 0,K_NUM, 0,         M_NONE,0,                       40, 100,TX_SN_VOL,TX_SH_VOL},
  [S_TUNIT]    ={"Temperature",        TX_SL_TUNIT,     TX_NONE,  4,2,    0,   1,  1, 0,K_ENUM,OPT_TUNIT, M_NONE,0,                        0,   1,TX_SN_TUNIT,0},
@@ -3371,7 +3377,7 @@ static const char TAG_LATA[129]="AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiI
 _Static_assert(sizeof TAG_LATA==129,"Latin Extended-A U+0100..U+017F = 128 letters");
 static const char TAG_LAT1[65]="AAAAA\x01\x02" "CEEEEIIIIDNOOOOOX\x03UUUUYTSaaaaa\x01\x02" "ceeeeiiiidnooooo/\x03uuuuyty";   /* U+00C0..U+00FF; \x01 Å, \x02 Æ, \x03 Ø, 'S' at U+00DF = SS */
 _Static_assert(sizeof TAG_LAT1==65,"Latin-1 U+00C0..U+00FF = 64 letters");
-static void tag_fold(const char*in,char*out,size_t on){
+static void tag_fold_impl(const char*in,char*out,size_t on,int umlauts){
     const unsigned char*p=(const unsigned char*)in; size_t o=0; int sp=1;
 #define TF_PUT(s_) do{ const char*q_=(s_); size_t l_=strlen(q_); if(o+l_+1>on) goto end; memcpy(out+o,q_,l_); o+=l_; sp=0; }while(0)
     while(*p){
@@ -3388,6 +3394,11 @@ static void tag_fold(const char*in,char*out,size_t on){
             if(ch<32||ch>95) continue; b[0]=(char)ch; TF_PUT(b); continue;
         }
         if(cp>=0xC0&&cp<=0xFF){
+            if(umlauts){
+                if(cp==0xC4||cp==0xE4){ TF_PUT("\xC3\x84"); continue; }
+                if(cp==0xD6||cp==0xF6){ TF_PUT("\xC3\x96"); continue; }
+                if(cp==0xDC||cp==0xFC){ TF_PUT("\xC3\x9C"); continue; }
+            }
             char m=TAG_LAT1[cp-0xC0];
             if(m=='\x01') TF_PUT("\xC3\x85"); else if(m=='\x02') TF_PUT("\xC3\x86"); else if(m=='\x03') TF_PUT("\xC3\x98");
             else if(cp==0xDF) TF_PUT("SS"); else { b[0]=(char)(m>='a'&&m<='z'?m-32:m); TF_PUT(b); }
@@ -3404,6 +3415,8 @@ end:
     int any=0; for(size_t i=0;i<o;i++){ unsigned char ch=(unsigned char)out[i]; if((ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')||ch>=0x80) any=1; }
     if(!any) out[0]=0;                  /* nothing drawable left (e.g. a CJK-only line): the line is omitted */
 }
+static void tag_fold(const char*in,char*out,size_t on){ tag_fold_impl(in,out,on,0); }
+static void tag_display(const char*in,char*out,size_t on){ tag_fold_impl(in,out,on,ui_lang==LANG_DE); }
 /* stock performSleepActions 0x148324 for ONE entry (hm = minutes after midnight, mask = REP_MASK): the next occurrence strictly after
  * `now` (minute resolution). Returns the days ahead (0..7); *ad = the day of month (wrapped like stock w. the month's length). */
 static int sched_next(const struct tm*now,int hm,int mask,int*ad){
@@ -4213,11 +4226,11 @@ static void bg_build(void){
 /* ================= STROKE FONT (custom; AA via distance field, glyph cache) =================
  * Glyphs are stroke drawings on a 10-unit capital grid: M x,y | L x,y | E cx,cy,rx,ry,a0,a1.
  * Rasterized per (style, glyph) the first time and cached as 8-bit alpha. Digits are tabular
- * (all digits adv=6). Only capitals + digits + ÆØÅ + symbols/icons — the typography is
+ * (all digits adv=6). Only capitals + digits + ÆØÅ/ÄÖÜ + symbols/icons — the typography is
  * deliberately all-caps w. letter spacing. */
 #define NG 160
 #define G_LC 128            /* a..z in code spans (paths/commands): G_LC + (c - 'a') */
-enum { G_AE=96, G_OE, G_AA, G_DEG, G_MDOT, G_BEAN, G_CUP, G_DROP, G_STEAM, G_CHECK, G_CROSS, G_MOON, G_WARN, G_APPROX, G_BOLT, G_ELL, G_SECT, G_CLOCK, G_CLEAN };
+enum { G_AE=96, G_OE, G_AA, G_DEG, G_MDOT, G_BEAN, G_CUP, G_DROP, G_STEAM, G_CHECK, G_CROSS, G_MOON, G_WARN, G_APPROX, G_BOLT, G_ELL, G_SECT, G_CLOCK, G_CLEAN, G_A_UMLAUT, G_O_UMLAUT, G_U_UMLAUT };
 typedef struct { float adv; const char*path; } GDef;
 static const GDef GD[NG]={
  [' ']={2.8f,""},
@@ -4252,6 +4265,9 @@ static const GDef GD[NG]={
  ['S']={6,"E3,2.55,2.8,2.55,90,325 E3,7.45,3,2.55,270,505"},
  ['T']={6.4f,"M0,0 L6.4,0 M3.2,0 L3.2,10"},
  ['U']={6.2f,"M0,0 L0,6.8 E3.1,6.8,3.1,3.2,0,180 M6.2,6.8 L6.2,0"},
+ [G_A_UMLAUT]={6.4f,"M0,10 L3.2,0 L6.4,10 M1.2,6.6 L5.2,6.6 M1.7,-2 L1.7,-1.9 M4.7,-2 L4.7,-1.9"},
+ [G_O_UMLAUT]={7,"E3.5,5,3.5,5,0,360 M2,-2 L2,-1.9 M5,-2 L5,-1.9"},
+ [G_U_UMLAUT]={6.2f,"M0,0 L0,6.8 E3.1,6.8,3.1,3.2,0,180 M6.2,6.8 L6.2,0 M1.6,-2 L1.6,-1.9 M4.6,-2 L4.6,-1.9"},
  ['V']={6.4f,"M0,0 L3.2,10 L6.4,0"},
  ['W']={9.2f,"M0,0 L2.3,10 L4.6,2.4 L6.9,10 L9.2,0"},
  ['X']={6.2f,"M0,0 L6.2,10 M6.2,0 L0,10"},
@@ -4409,7 +4425,7 @@ static int glyph_next(const unsigned char**pp){
         return c;
     }
     int g='?';
-    if(c==0xC3){ int d=*p++; if(d==0x86||d==0xA6) g=G_AE; else if(d==0x98||d==0xB8) g=G_OE; else if(d==0x85||d==0xA5) g=G_AA; else if(d==0x97) g='X'; }
+    if(c==0xC3){ int d=*p++; if(d==0x86||d==0xA6) g=G_AE; else if(d==0x98||d==0xB8) g=G_OE; else if(d==0x85||d==0xA5) g=G_AA; else if(d==0x84||d==0xA4) g=G_A_UMLAUT; else if(d==0x96||d==0xB6) g=G_O_UMLAUT; else if(d==0x9C||d==0xBC) g=G_U_UMLAUT; else if(d==0x97) g='X'; }
     else if(c==0xC2){ int d=*p++; if(d==0xB0) g=G_DEG; else if(d==0xB7) g=G_MDOT; else if(d==0xA7) g=G_SECT; }
     else if(c==0xE2){ int d=*p++; int e=*p++; if(d==0x89&&e==0x88) g=G_APPROX; else if(d==0x80&&(e==0x93||e==0x94)) g='-'; else if(d==0x80&&e==0xA6) g=G_ELL; else if(d==0x86&&e==0x92) g='>'; }
     else { while((*p&0xC0)==0x80) p++; }
@@ -6838,8 +6854,8 @@ static int lib_is_active(int i){ return i>=0&&i<lib.n&&tagl.on&&!strcmp(tagl.car
 static void tag_recipe(char*o,size_t n,const NfcCard*c);
 static uint32_t lib_row_text(int i,char*nm,size_t nn,char*sb,size_t sn,char*rc,size_t rn,char*st,size_t stn){
     const Bean*b=&lib.b[i]; const NfcCard*c=&b->c;
-    tag_fold(c->t[CT_N1],nm,nn); if(!nm[0]) snprintf(nm,nn,"%s","?");
-    tag_fold(c->t[CT_N2],sb,sn); if(!sb[0]) snprintf(sb,sn,"%s",TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED)));
+    tag_display(c->t[CT_N1],nm,nn); if(!nm[0]) snprintf(nm,nn,"%s","?");
+    tag_display(c->t[CT_N2],sb,sn); if(!sb[0]) snprintf(sb,sn,"%s",TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED)));
     if(c->pw>=0||c->bw>=0){ char d[12]="-", y[16]="-";                           /* compact: 20.0 → 42 G (the temperature is on the card; the roaster keeps its room) */
         if(c->pw>=0) snprintf(d,sizeof d,"%d.%d",c->pw/10,c->pw%10); if(c->bw>=0) snprintf(y,sizeof y,"%d %s",c->bw,TR(TX_U_G));
         snprintf(rc,rn,"%s \xE2\x86\x92 %s",d,y); } else rc[0]=0;
@@ -6960,7 +6976,7 @@ static const short TAG_PR[8]={TX_NONE,TX_TAG_PR1,TX_TAG_PR2,TX_TAG_PR3,TX_TAG_PR
 static const short TAG_RL[8]={TX_NONE,TX_TAG_RL1,TX_TAG_RL2,TX_TAG_RL3,TX_TAG_RL4,TX_TAG_RL5,TX_TAG_RL6,TX_TAG_RL7};
 static void tag_join(char*o,size_t n,const NfcCard*c,int a,int b){   /* folded c->t[a..b], non-empty ones, " · " between */
     o[0]=0; size_t l=0;
-    for(int k=a;k<=b;k++){ char f[NFC_TXT*2]; tag_fold(c->t[k],f,sizeof f); if(!f[0]) continue;
+    for(int k=a;k<=b;k++){ char f[NFC_TXT*2]; tag_display(c->t[k],f,sizeof f); if(!f[0]) continue;
         int w=snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",f); if(w<0||(size_t)w>=n-l){ o[n-1]=0; break; } l+=(size_t)w; }
 }
 static void tag_meta(char*o,size_t n,const NfcCard*c){             /* 1200 M · WASHED · SINGLE ORIGIN · MEDIUM-LIGHT */
@@ -7027,29 +7043,44 @@ static void pn_fmt(int f,int v,char*o,size_t n){
 /* the pick lists' data: producing countries (A–Z by the shown name) and the stock picture catalogue (one flavour per picture, grouped
  * like the flavour wheel: floral, fruity, fermented, roasted, spices, nutty & cocoa, sweet). The texts go onto the tag as shown. */
 #define NORI 30
-static const char*const ORI[NORI][2]={
- {"BOLIVIA","BOLIVIA"},{"BRAZIL","BRASILIEN"},{"BURUNDI","BURUNDI"},{"CHINA","KINA"},{"COLOMBIA","COLOMBIA"},{"CONGO","CONGO"},
- {"COSTA RICA","COSTA RICA"},{"ECUADOR","ECUADOR"},{"EL SALVADOR","EL SALVADOR"},{"ETHIOPIA","ETIOPIEN"},{"GUATEMALA","GUATEMALA"},
- {"HAWAII","HAWAII"},{"HONDURAS","HONDURAS"},{"INDIA","INDIEN"},{"INDONESIA","INDONESIEN"},{"JAMAICA","JAMAICA"},{"KENYA","KENYA"},
- {"LAOS","LAOS"},{"MEXICO","MEXICO"},{"MYANMAR","MYANMAR"},{"NICARAGUA","NICARAGUA"},{"PANAMA","PANAMA"},{"PAPUA NEW GUINEA","PAPUA NY GUINEA"},
- {"PERU","PERU"},{"RWANDA","RWANDA"},{"TANZANIA","TANZANIA"},{"THAILAND","THAILAND"},{"UGANDA","UGANDA"},{"VIETNAM","VIETNAM"},{"YEMEN","YEMEN"} };
+static const char*const ORI[NORI][NLANG]={
+ {"BOLIVIA","BOLIVIA","BOLIVIEN"},{"BRAZIL","BRASILIEN","BRASILIEN"},{"BURUNDI","BURUNDI","BURUNDI"},{"CHINA","KINA","CHINA"},{"COLOMBIA","COLOMBIA","KOLUMBIEN"},{"CONGO","CONGO","KONGO"},
+ {"COSTA RICA","COSTA RICA","COSTA RICA"},{"ECUADOR","ECUADOR","ECUADOR"},{"EL SALVADOR","EL SALVADOR","EL SALVADOR"},{"ETHIOPIA","ETIOPIEN","ÄTHIOPIEN"},{"GUATEMALA","GUATEMALA","GUATEMALA"},
+ {"HAWAII","HAWAII","HAWAII"},{"HONDURAS","HONDURAS","HONDURAS"},{"INDIA","INDIEN","INDIEN"},{"INDONESIA","INDONESIEN","INDONESIEN"},{"JAMAICA","JAMAICA","JAMAIKA"},{"KENYA","KENYA","KENIA"},
+ {"LAOS","LAOS","LAOS"},{"MEXICO","MEXICO","MEXIKO"},{"MYANMAR","MYANMAR","MYANMAR"},{"NICARAGUA","NICARAGUA","NICARAGUA"},{"PANAMA","PANAMA","PANAMA"},{"PAPUA NEW GUINEA","PAPUA NY GUINEA","PAPUA-NEUGUINEA"},
+ {"PERU","PERU","PERU"},{"RWANDA","RWANDA","RUANDA"},{"TANZANIA","TANZANIA","TANSANIA"},{"THAILAND","THAILAND","THAILAND"},{"UGANDA","UGANDA","UGANDA"},{"VIETNAM","VIETNAM","VIETNAM"},{"YEMEN","YEMEN","JEMEN"} };
 #define NFLV 47
-static const struct { const char*code,*en,*da; } FLV[NFLV]={
- {"1.1","BLACK TEA","SORT TE"},{"1.1.1","CHAMOMILE","KAMILLE"},{"1.1.2","ROSE","ROSE"},{"1.1.3","JASMINE","JASMIN"},
- {"2.1.1","BLACKBERRY","BROMBÆR"},{"2.1.2","RASPBERRY","HINDBÆR"},{"2.1.3","BLUEBERRY","BLÅBÆR"},{"2.1.4","STRAWBERRY","JORDBÆR"},
- {"2.2.1","RAISIN","ROSIN"},{"2.2.2","PRUNE","SVESKE"},{"2.3.1","COCONUT","KOKOS"},{"2.3.2","CHERRY","KIRSEBÆR"},{"2.3.3","POMEGRANATE","GRANATÆBLE"},
- {"2.3.4","PINEAPPLE","ANANAS"},{"2.3.5","GRAPE","DRUE"},{"2.3.6","APPLE","ÆBLE"},{"2.3.7","PEACH","FERSKEN"},{"2.3.8","PEAR","PÆRE"},
- {"2.4.1","GRAPEFRUIT","GRAPEFRUGT"},{"2.4.2","ORANGE","APPELSIN"},{"2.4.3","LEMON","CITRON"},{"2.4.4","LIME","LIME"},
- {"3.2.1","WINE","VIN"},{"3.2.2","WHISKEY","WHISKY"},{"6.1","PIPE TOBACCO","PIBETOBAK"},{"6.2","TOBACCO","TOBAK"},{"6.3.3","SMOKY","RØGET"},{"6.4.2","MALT","MALT"},
- {"7.1","PUNGENT","SKARP"},{"7.2","PEPPER","PEBER"},{"7.3.1","ANISE","ANIS"},{"7.3.2","NUTMEG","MUSKATNØD"},{"7.3.3","CINNAMON","KANEL"},{"7.3.4","CLOVE","NELLIKE"},
- {"8.1.1","PEANUT","JORDNØD"},{"8.1.2","HAZELNUT","HASSELNØD"},{"8.1.3","ALMOND","MANDEL"},{"8.2","COCOA","KAKAO"},{"8.2.1","CHOCOLATE","CHOKOLADE"},{"8.2.2","DARK CHOCOLATE","MØRK CHOKOLADE"},
- {"9.1","BROWN SUGAR","BRUN FARIN"},{"9.1.1","MOLASSES","MELASSE"},{"9.1.2","MAPLE SYRUP","AHORNSIRUP"},{"9.1.3","CARAMEL","KARAMEL"},{"9.1.4","HONEY","HONNING"},{"9.2","VANILLA","VANILJE"},{"9.4","SWEET","SØD"} };
-static const char* ori_name(int i){ return ORI[i][ui_lang==LANG_DA?1:0]; }
-static const char* flv_name(int i){ return ui_lang==LANG_DA?FLV[i].da:FLV[i].en; }
+static const struct { const char *code, *name[NLANG]; } FLV[NFLV]={
+ {"1.1",{"BLACK TEA","SORT TE","SCHWARZTEE"}},{"1.1.1",{"CHAMOMILE","KAMILLE","KAMILLE"}},{"1.1.2",{"ROSE","ROSE","ROSE"}},{"1.1.3",{"JASMINE","JASMIN","JASMIN"}},
+ {"2.1.1",{"BLACKBERRY","BROMBÆR","BROMBEERE"}},{"2.1.2",{"RASPBERRY","HINDBÆR","HIMBEERE"}},{"2.1.3",{"BLUEBERRY","BLÅBÆR","HEIDELBEERE"}},{"2.1.4",{"STRAWBERRY","JORDBÆR","ERDBEERE"}},
+ {"2.2.1",{"RAISIN","ROSIN","ROSINE"}},{"2.2.2",{"PRUNE","SVESKE","TROCKENPFLAUME"}},{"2.3.1",{"COCONUT","KOKOS","KOKOSNUSS"}},{"2.3.2",{"CHERRY","KIRSEBÆR","KIRSCHE"}},{"2.3.3",{"POMEGRANATE","GRANATÆBLE","GRANATAPFEL"}},
+ {"2.3.4",{"PINEAPPLE","ANANAS","ANANAS"}},{"2.3.5",{"GRAPE","DRUE","TRAUBE"}},{"2.3.6",{"APPLE","ÆBLE","APFEL"}},{"2.3.7",{"PEACH","FERSKEN","PFIRSICH"}},{"2.3.8",{"PEAR","PÆRE","BIRNE"}},
+ {"2.4.1",{"GRAPEFRUIT","GRAPEFRUGT","GRAPEFRUIT"}},{"2.4.2",{"ORANGE","APPELSIN","ORANGE"}},{"2.4.3",{"LEMON","CITRON","ZITRONE"}},{"2.4.4",{"LIME","LIME","LIMETTE"}},
+ {"3.2.1",{"WINE","VIN","WEIN"}},{"3.2.2",{"WHISKEY","WHISKY","WHISKY"}},{"6.1",{"PIPE TOBACCO","PIBETOBAK","PFEIFENTABAK"}},{"6.2",{"TOBACCO","TOBAK","TABAK"}},{"6.3.3",{"SMOKY","RØGET","RAUCHIG"}},{"6.4.2",{"MALT","MALT","MALZ"}},
+ {"7.1",{"PUNGENT","SKARP","SCHARF"}},{"7.2",{"PEPPER","PEBER","PFEFFER"}},{"7.3.1",{"ANISE","ANIS","ANIS"}},{"7.3.2",{"NUTMEG","MUSKATNØD","MUSKATNUSS"}},{"7.3.3",{"CINNAMON","KANEL","ZIMT"}},{"7.3.4",{"CLOVE","NELLIKE","NELKE"}},
+ {"8.1.1",{"PEANUT","JORDNØD","ERDNUSS"}},{"8.1.2",{"HAZELNUT","HASSELNØD","HASELNUSS"}},{"8.1.3",{"ALMOND","MANDEL","MANDEL"}},{"8.2",{"COCOA","KAKAO","KAKAO"}},{"8.2.1",{"CHOCOLATE","CHOKOLADE","SCHOKOLADE"}},{"8.2.2",{"DARK CHOCOLATE","MØRK CHOKOLADE","BITTERSCHOKOLADE"}},
+ {"9.1",{"BROWN SUGAR","BRUN FARIN","BRAUNER ZUCKER"}},{"9.1.1",{"MOLASSES","MELASSE","MELASSE"}},{"9.1.2",{"MAPLE SYRUP","AHORNSIRUP","AHORNSIRUP"}},{"9.1.3",{"CARAMEL","KARAMEL","KARAMELL"}},{"9.1.4",{"HONEY","HONNING","HONIG"}},{"9.2",{"VANILLA","VANILJE","VANILLE"}},{"9.4",{"SWEET","SØD","SÜSS"}} };
+static const char* ori_name(int i){ return ORI[i][ui_lang]; }
+static const char* flv_name(int i){ return FLV[i].name[ui_lang]; }
 static int flv_by_code(const char*code){ for(int i=0;i<NFLV;i++) if(!strcmp(FLV[i].code,code)) return i; return -1; }
-/* a text that names a list item (in either language, folded): its index, -1 = typed by hand */
-static int flv_by_text(const char*t){ char f[NFC_TXT*2]; tag_fold(t,f,sizeof f); if(!f[0]) return -1; for(int i=0;i<NFLV;i++) if(!strcmp(f,FLV[i].en)||!strcmp(f,FLV[i].da)) return i; return -1; }
-static int ori_by_text(const char*t){ char f[NFC_TXT*2]; tag_fold(t,f,sizeof f); if(!f[0]) return -1; for(int i=0;i<NORI;i++) if(!strcmp(f,ORI[i][0])||!strcmp(f,ORI[i][1])) return i; return -1; }
+/* Match catalogue names in every language, independent of the current UI language. */
+static int catalogue_match(const char*folded,const char*const names[NLANG]){
+    for(int lg=0;lg<NLANG;lg++){
+        char name[NFC_TXT*2]; tag_fold(names[lg],name,sizeof name);
+        if(!strcmp(folded,name)) return 1;
+    }
+    return 0;
+}
+static int flv_by_text(const char*t){
+    char folded[NFC_TXT*2]; tag_fold(t,folded,sizeof folded); if(!folded[0]) return -1;
+    for(int i=0;i<NFLV;i++) if(catalogue_match(folded,FLV[i].name)) return i;
+    return -1;
+}
+static int ori_by_text(const char*t){
+    char folded[NFC_TXT*2]; tag_fold(t,folded,sizeof folded); if(!folded[0]) return -1;
+    for(int i=0;i<NORI;i++) if(catalogue_match(folded,ORI[i])) return i;
+    return -1;
+}
 static int pe_pic_ok(const char*bgn){                     /* a picture a written tag may name: one of the catalogue, or a file this machine has */
     if(!bgn[0]) return 1; if(!bgn_ok(bgn)) return 0; if(flv_by_code(bgn)>=0) return 1;
     char p[64]; snprintf(p,sizeof p,"/customer/imgs/nfc/%s.png",bgn); return access(rp(p),R_OK)==0;
@@ -7163,7 +7194,7 @@ static void pdet_value(const NfcCard*c,int f,char*o,size_t n){
     else if(f==PF_PR){ if(t[0]&&v>=1&&v<=7&&TAG_PR[v]!=TX_NONE) snprintf(o,n,"%s",TR(TAG_PR[v])); else if(t[0]) snprintf(o,n,"%s",t); }
     else if(f==PF_RL){ if(t[0]&&v>=1&&v<=7) snprintf(o,n,"%s",TR(TAG_RL[v])); else if(t[0]) snprintf(o,n,"%s",t); }
     else if(f==PF_BGN){ int i=flv_by_code(t); if(i>=0) snprintf(o,n,"%s",flv_name(i)); else snprintf(o,n,"%s",t); }
-    else tag_fold(t,o,n);
+    else tag_display(t,o,n);
 }
 static int pick_n_opts(int f){ return f==PF_TYPE?2:(f<=PF_O3?NORI:(f==PF_PR?6:(f==PF_RL?7:NFLV))); }
 static const signed char PR_OPT[6]={1,2,3,4,5,7};          /* process 6 has no agreed meaning (nfc-plan R7): not offered */
@@ -7225,9 +7256,13 @@ static void pick_tap(int a,ms_t now){
 }
 /* ---- X_KBD: the on-screen keyboard (§7.5). Upper case only, the caret at the end; a pre-filled text is selected until the first key
  * (a key replaces it, ⌫ clears it). DONE saves the field, the chevron / a swipe down leaves it as it was. ---- */
-static const char*const KB_ROW[2][3]={{"QWERTYUIOP","ASDFGHJKL\xC3\x86","ZXCVBNM\xC3\x98\xC3\x85"},{"1234567890","-.,/'()!?","+%\xC2\xB0:*=_$\xC2\xB7"}};
-static const char*const KB_EN[3]={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};   /* English: no ÆØÅ keys (a tag's ÆØÅ are still shown and kept) */
-static const char*kb_row(int m,int r){ return !m&&ui_lang!=LANG_DA?KB_EN[r]:KB_ROW[m][r]; }
+static const char*const KB_ALPHA[NLANG][3]={
+    [LANG_EN]={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"},
+    [LANG_DA]={"QWERTYUIOP","ASDFGHJKLÆ","ZXCVBNMØÅ"},
+    [LANG_DE]={"QWERTZUIOP","ASDFGHJKLÖ","YXCVBNMÄÜ"}
+};
+static const char*const KB_NUM[3]={"1234567890","-.,/'()!?","+%°:*=_$·"};
+static const char*kb_row(int m,int r){ return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
 static int kb_lim(int f){ return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
 /* the k-th glyph of a key row (UTF-8), 0 = none */
 static int kb_glyph(int row,int col,char*o){
@@ -7254,7 +7289,7 @@ static int kb_is_key(int t){ return t>=T_KEY0&&t<T_KEY0+KB_N; }
 static void kb_open(int f,int sel,int ret,ms_t now){
     Bean*b=pe_b(); if(!b) return;
     memset(&kb,0,sizeof kb); kb.f=f; kb.ret=ret; snprintf(kb.raw,sizeof kb.raw,"%s",b->c.t[f]);
-    tag_fold(b->c.t[f],kb.t,sizeof kb.t); snprintf(kb.pre,sizeof kb.pre,"%s",kb.t); kb.sel=sel&&kb.t[0];
+    tag_display(b->c.t[f],kb.t,sizeof kb.t); snprintf(kb.pre,sizeof kb.pre,"%s",kb.t); kb.sel=sel&&kb.t[0];
     sys_open(X_KBD,now);
 }
 /* would the entry with this text still fit a tag? (only checked when the text grows) */
@@ -7477,7 +7512,7 @@ static void diag_nfc_text(char rd[28],uint32_t*rc,char key[28],uint32_t*kc,char 
     else if(!strcmp(nfc.last,"other")) snprintf(last,28,"%s",TR(TX_DV_NFC_LOTHER));
     else { char u[12]; snprintf(u,sizeof u,"%s",nfc.last); for(char*q=u;*q;q++) if(*q>='a'&&*q<='z') *q-=32; snprintf(last,28,TR(TX_DV_NFC_LERR),u); }
     snprintf(cnt,28,"%ld · %ld · %ld",nfc.n_cs,nfc.n_apply,nfc.n_err+nfc.n_fail);
-    if(tagl.on){ char nm[NFC_TXT*2],r[72]; tag_fold(tagl.card.t[CT_N1],nm,sizeof nm); tag_recipe(r,sizeof r,&tagl.card);
+    if(tagl.on){ char nm[NFC_TXT*2],r[72]; tag_display(tagl.card.t[CT_N1],nm,sizeof nm); tag_recipe(r,sizeof r,&tagl.card);
         if(nm[0]) snprintf(rec,72,"%.30s · %s",nm,r); else snprintf(rec,72,"%s",r); utf8_trim(rec); *recc=C_TXT; }
     else snprintf(rec,72,"%s",TR(TX_DV_NFC_NOREC));
 }
@@ -8240,7 +8275,7 @@ static int clean_hint_shown(void){ return hm.hint3&&!hm.hint1[0]&&!cst.active&&!
 static void sr_close(float cx,float cy,float r,int pr);
 #define BPILL_Y 240
 #define BPILL_H 34
-static void bean_pill_name(char*o,size_t n){ tag_fold(tagl.card.t[CT_N1],o,n-4); if(!o[0]) snprintf(o,n,"%s",TR(TX_TAG_TITLE)); fit_text(o,F_XS,178); }
+static void bean_pill_name(char*o,size_t n){ tag_display(tagl.card.t[CT_N1],o,n-4); if(!o[0]) snprintf(o,n,"%s",TR(TX_TAG_TITLE)); fit_text(o,F_XS,178); }
 /* HOME's bean pill: only while the chart area is free (no live curve, no result) and the machine is ready / heating */
 #define PRB_W 34           /* the round PRESETS button left of the bean / cleaning pill; the pair is centred */
 #define PRB_G 8
@@ -8584,7 +8619,7 @@ static void xrow_text(int x,const char**label,const char**sub,const char**val,in
         *sub=*lock?boot_lock_text(bs.lock,0):TR(TX_BH1);
     } else if(x==X_TAG){                 /* CoffeeSense NFC: the bean card of the active tag recipe */
         static char nm[NFC_TXT*2]; *label=TR(TX_X_TAG); *lock=0; *val=NULL; nm[0]=0;
-        if(tagl.on){ tag_fold(tagl.card.t[CT_N1],nm,sizeof nm-4); if(!nm[0]) tag_recipe(nm,sizeof nm-4,&tagl.card); fit_text(nm,F_XS,280); }
+        if(tagl.on){ tag_display(tagl.card.t[CT_N1],nm,sizeof nm-4); if(!nm[0]) tag_recipe(nm,sizeof nm-4,&tagl.card); fit_text(nm,F_XS,280); }
         *sub=nm[0]?nm:TR(TX_X_TAG_NONE);
     } else if(x==X_PRESET){              /* SYSTEM › COFFEESENSE › PRESETS: the bean library */
         static char cn[48]; *label=TR(TX_PR_TITLE); *lock=0; *val=NULL;
@@ -8631,7 +8666,7 @@ static uint32_t page_live_text(int pg,char*o,size_t n,ms_t now){
     char a[16],b[16]; o[0]=0;
     if(pg==PG_SYS) return ota_line(o,n,ro_mode);                                   /* + TRIAL / FALLBACK / FAILED / vendor update */
     if(pg==PG_PRESETS){ int t=lib_ontags(); if(lib.n) snprintf(o,n,TR(t?TX_PR_COUNT:TX_PR_COUNT0),lib.n,t); return C_TXT3; }
-    if(pg==PG_PDET||pg==PG_PICK){ Bean*b=pe_b(); if(b) tag_fold(b->c.t[CT_N1],o,n); return C_TXT3; }   /* which preset */
+    if(pg==PG_PDET||pg==PG_PICK){ Bean*b=pe_b(); if(b) tag_display(b->c.t[CT_N1],o,n); return C_TXT3; }   /* which preset */
     if(!pg_feat(pg)) return C_TXT3;
     int k=pg-PG_GRIND, up=link_up(now); const char*g=act_guard(k,now);
     if(g&&g!=TR(TX_G_WAIT)&&!guard_heat(g)){ snprintf(o,n,"%s",g); return C_WARN; }   /* heating: the live temperatures, in amber (the pill below says HEATING) */
@@ -8754,7 +8789,7 @@ static void draw_pcard(ms_t now){
     draw_pback();
     char tl[120]; uint32_t tc=pe_tagline(b,tl,sizeof tl-4); fit_text(tl,F_XS,300);
     if(W_begin(W_PC_TAG,PC_TAG_R,hi(hs(H0,tl),(int)tc))){ text_c(CX,PC_TAG_Y,tl,F_XS,tc,255); W_end(); }
-    char nm[NFC_TXT*2+8], ro[NFC_TXT*2+8]; tag_fold(c->t[CT_N1],nm,sizeof nm-4); tag_fold(c->t[CT_N2],ro,sizeof ro-4);
+    char nm[NFC_TXT*2+8], ro[NFC_TXT*2+8]; tag_display(c->t[CT_N1],nm,sizeof nm-4); tag_display(c->t[CT_N2],ro,sizeof ro-4);
     int pn_=pressed(T_PNAME), pr_=pressed(T_PROAST);
     if(W_begin(W_PC_NAME,PC_NAME_R,hi(hi(hs(hs(H0,nm),ro),pn_*2+pr_),ui_lang))){
         if(pn_) rrect(70,PC_NAME_Y-6,340,36,14,C_SURF3,230);
@@ -8840,7 +8875,7 @@ static void row_opt(int y,int pr,int a){
     int x=94; if(code){ rrect(78,y+12,4,ROW_H-24,2,th_family(code),255); thumb_draw(code,104,y+25,16); x=130; }   /* the family colour at the edge: landmarks in the flavour-wheel order */
     char t[NFC_TXT*2+8]; snprintf(t,sizeof t-4,"%s",l); fit_text(t,F_S,350-x);
     text_at(x,y+18,t,F_S,a<2?C_TXT2:(cur?C_ACC:C_TXT),255);
-    if(a==0&&cur){ char v[NFC_TXT*2+8]; tag_fold(b->c.t[PF_CT[f]],v,sizeof v-4); fit_text(v,F_XS,360-(x+text_w(t,F_S)+12)); text_r(360,y+20,v,F_XS,C_ACC,255); }
+    if(a==0&&cur){ char v[NFC_TXT*2+8]; tag_display(b->c.t[PF_CT[f]],v,sizeof v-4); fit_text(v,F_XS,360-(x+text_w(t,F_S)+12)); text_r(360,y+20,v,F_XS,C_ACC,255); }
     if(cur) text_at(372,y+14,IC_CHECK,F_IC,C_ACC,255);
 }
 /* the machine's NFC mark, as printed where the reader sits: a bean in rings, the outer one open at the bottom (spec Q-P6).
@@ -9088,7 +9123,7 @@ static int wv_bw(void){ return wv.st==WV_VERIFY?184:136; }   /* the pair's width
 static int wv_pct(void){ return wv.of>0?clampi(wv.n*100/wv.of,0,100):0; }
 static void date_roasted(char*o,size_t n,int rd);
 static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc){
-    Bean*b=pe_b(); char rc[80]="", nm[NFC_TXT*2+8]=""; if(b){ tag_recipe_g(rc,sizeof rc,&b->c); tag_fold(b->c.t[CT_N1],nm,sizeof nm); }
+    Bean*b=pe_b(); char rc[80]="", nm[NFC_TXT*2+8]=""; if(b){ tag_recipe_g(rc,sizeof rc,&b->c); tag_display(b->c.t[CT_N1],nm,sizeof nm); }
     *hc=C_TXT; *stc=C_TXT2; *ntc=C_TXT3; st[0]=nt[0]=0;
     if(wv.rd){                                                       /* the roast date: what goes on the tag, then ✓ or why not */
         char rdt[48]; date_roasted(rdt,sizeof rdt,tagl.card.rd);
@@ -9105,9 +9140,9 @@ static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc
     case WV_WAIT: *hero=TR(TX_PW_HOLD); snprintf(st,sn,"%s",rc); (void)nm; break;   /* what the tag gets: the preset named above, this whole recipe */
     case WV_WRITING: *hero=TR(TX_PW_STILL); *hc=C_ACC; snprintf(st,sn,TR(TX_PW_WRITING),wv_pct()); *stc=C_TXT; break;
     case WV_MOVED: *hero=TR(TX_PW_STILL); *hc=C_WARN; snprintf(st,sn,"%s",TR(TX_PW_MOVED)); *stc=C_WARN; snprintf(nt,nn,TR(TX_PW_WRITING),wv_pct()); break;
-    case WV_VERIFY: *hero=TR(TX_PW_OTHER); *hc=C_WARN; { char tn[NFC_TXT*2+8]; tag_fold(wv.tc.t[CT_N1],tn,sizeof tn); snprintf(nt,nn,TR(TX_PW_STAYS),tn[0]?tn:"?"); *ntc=C_OK; } break;
+    case WV_VERIFY: *hero=TR(TX_PW_OTHER); *hc=C_WARN; { char tn[NFC_TXT*2+8]; tag_display(wv.tc.t[CT_N1],tn,sizeof tn); snprintf(nt,nn,TR(TX_PW_STAYS),tn[0]?tn:"?"); *ntc=C_OK; } break;
     case WV_DONE: *hero=TR(TX_PW_DONE); *hc=C_OK; snprintf(st,sn,"%s",TR(TX_PW_DONESUB));
-        if(wv.repl){ char tn[NFC_TXT*2+8]; tag_fold(wv.tc.t[CT_N1],tn,sizeof tn); if(tn[0]&&strcmp(tn,nm)) snprintf(st,sn,TR(TX_PW_REPLACED),tn); }   /* what UNDO brings back (what it needs: the footer) */
+        if(wv.repl){ char tn[NFC_TXT*2+8]; tag_display(wv.tc.t[CT_N1],tn,sizeof tn); if(tn[0]&&strcmp(tn,nm)) snprintf(st,sn,TR(TX_PW_REPLACED),tn); }   /* what UNDO brings back (what it needs: the footer) */
         break;
     case WV_UNDOING: *hero=TR(TX_PW_UNDOING); *hc=C_ACC; snprintf(st,sn,"%s",TR(TX_PW_HOLDIT)); break;
     case WV_UNDONE: *hero=TR(TX_PW_UNDONE); *hc=C_OK; snprintf(st,sn,"%s",TR(TX_PW_UNDOSUB)); break;
@@ -9466,7 +9501,7 @@ static void sys_text(SysT*t){
         int cg=card_grind(); static char gh[24];
         t->title=TR(TX_TAG_TITLE); t->cancel=TR(cg?TX_TAG_B_CLEAR:TX_B_BACK); t->ok=TR(tcv.mode==CV_ASK?TX_TAG_B_APPLY:(cg?(card_off(now_ms_ui)?TX_GR_SKIP:TX_GR_DONE):TX_TAG_B_CLEAR));
         if(tcv.mode==CV_NONE){ t->sub=""; t->hero=TR(TX_TAG_NONE); t->note=TR(TX_TAG_HOLD); t->l1=TR(TX_TAG_F_TAP1); t->l2=TR(TX_TAG_F_TAP2); return; }
-        tag_fold(c->t[CT_N2],sb2,sizeof sb2-4); fit_text(sb2,F_XS,360); t->sub=sb2; t->hero=NULL;
+        tag_display(c->t[CT_N2],sb2,sizeof sb2-4); fit_text(sb2,F_XS,360); t->sub=sb2; t->hero=NULL;
         tag_recipe(rc,sizeof rc-4,c); fit_text(rc,F_XS,348); t->status=rc; t->c_status=tcv.mode==CV_ASK||tcv.mode==CV_INFO?C_TXT2:C_ACC;
         t->c_note=tag_note(nt2,sizeof nt2-4,c); fit_text(nt2,F_XS,392); t->note=nt2;
         t->l1=TR(tcv.mode==CV_ASK?TX_TAG_F_ASK1:(tcv.mode==CV_INFO?TX_TAG_F_INFO1:(tcv.mode==CV_STORED?TX_TAG_F_CLR1:TX_TAG_F_TAP1))); t->l2=TR(TX_TAG_F_TAP2);
@@ -9474,7 +9509,7 @@ static void sys_text(SysT*t){
             if(!g.ok) snprintf(gh,sizeof gh,"%s",TR(TX_GR_NODIAL)); else if(!off) snprintf(gh,sizeof gh,"%s",TR(TX_GR_OK)); else snprintf(gh,sizeof gh,TR(off>0?TX_GR_FINER:TX_GR_COARSER),abs(off));
             t->hero=gh; t->l1=TR(rdw.on?TX_GR_HOLD:TX_GR_FOOT); t->c_l1=rdw.on?C_ACC:C_TXT3; t->l2=""; }
     } else if(xsel==X_DATE){                        /* the roast date wheels: status = the age */
-        static char dn[NFC_TXT*2+8], da[48]; t->title=TR(TX_DT_TITLE); tag_fold(tagl.card.t[CT_N1],dn,sizeof dn-4); fit_text(dn,F_XS,300); t->sub=dn; t->hero=NULL;
+        static char dn[NFC_TXT*2+8], da[48]; t->title=TR(TX_DT_TITLE); tag_display(tagl.card.t[CT_N1],dn,sizeof dn-4); fit_text(dn,F_XS,300); t->sub=dn; t->hero=NULL;
         t->c_status=date_age(da,sizeof da,dte_day()); t->status=da; t->note=""; t->ok=TR(TX_DT_TAG); t->cancel=TR(TX_DT_TEMP); t->l1=TR(TX_DT_TFOOT); t->l2="";
     } else if(xsel==X_CLEAN){                       /* issue #25: the back-flush cleaning cycle (the state machine is clean_step) */
         /* status = the instruction under the picture (F_S), note = the line under it; PREP and DONE step through a sequence
@@ -11016,7 +11051,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb(&j,",\"key\":"); jb_s(&j,nfc.key); jb(&j,",\"keyst\":"); jb_s(&j,nfc.keyst); jb(&j,",\"last\":"); jb_s(&j,nfc.last);
       jb(&j,",\"lines\":%ld,\"bad\":%ld,\"tags\":%ld,\"cs\":%ld,\"errors\":%ld,\"applied\":%ld,\"failed\":%ld,\"busy\":%ld,\"applying\":%s,\"file\":\"%s\"",
          nfc.n_line,nfc.n_bad,nfc.n_tag,nfc.n_cs,nfc.n_err,nfc.n_apply,nfc.n_fail,nfc.n_busy,tagap.active?"true":"false",nfcc.src==SCS_FILE?"file":(nfcc.src==SCS_SESSION?"session":"default"));
-      if(tagl.on){ tag_fold(tagl.card.t[CT_N1],nm,sizeof nm); jb(&j,",\"layer\":{\"src\":\"%s\",\"name\":",tagl.src); jb_s(&j,nm);
+      if(tagl.on){ tag_display(tagl.card.t[CT_N1],nm,sizeof nm); jb(&j,",\"layer\":{\"src\":\"%s\",\"name\":",tagl.src); jb_s(&j,nm);
           for(int k=0;k<NTF;k++){ jb(&j,",\"%s\":",TAG_FK[k]); if(tagl.has[k]) jb(&j,"%d",tagl.val[k]); else jb(&j,"null"); jb(&j,",\"%s_base\":%d",TAG_FK[k],tagl.base[k]); }
           jb(&j,"}"); }
       else jb(&j,",\"layer\":null");
@@ -11588,7 +11623,7 @@ int main(int argc,char**argv){
 #else
 /* ================= PREVIEW: synthetic scenarios -> raw fb files (no device) ================= */
 static ms_t sim_now=200000, sim_t0=0; static int sim_link=1;
-static int pv_lang=LANG_EN;                /* --lang en|da: the language previews/selftest run in */
+static int pv_lang=LANG_EN;                /* --lang en|da|de: the language previews/selftest run in */
 static int pv_sched=0;                     /* run sched_step() in sim_run() */
 static void (*sim_tick)(ms_t)=NULL;
 static const uint32_t* sim_last=NULL;
@@ -12477,7 +12512,7 @@ static void st_repush(const char*cfgsrc){
              r.p[0]==0x0104&&r.p[1]==0x0600&&r.p[2]==70&&reg[11]==870&&reg[25]==650&&repush_count()==1&&rps.n_def==0&&r.n_a==a0+1);
     { char v[DG_N][28],lb[48],lb2[48],want[48]; uint32_t col[DG_N]; last_rx_ms=r.t; diag_top_text(v,col,r.t); uint32_t lc=diag_label(14,lb,sizeof lb), lc2=diag_label(15,lb2,sizeof lb2); snprintf(want,sizeof want,TR(TX_DL_BP_A_RE),1);
       st_check("DIAGNOSE: the boot push row is now called 'RE-PUSH 1 · 1-30' (accent colour) | '112-114'; the cells show the outcome of the latest push: OK / OK (green)",
-               !strcmp(lb,want)&&st_has(lb,"RE-PUSH 1 ")&&lc==C_ACC&&!strcmp(lb2,TR(TX_DL_BP_B_RE))&&lc2==C_TXT3&&!strcmp(v[14],TR(TX_DV_OK))&&!strcmp(v[15],TR(TX_DV_OK))&&col[14]==C_OK&&col[15]==C_OK); }
+               !strcmp(lb,want)&&st_has(lb,"1-30")&&lc==C_ACC&&!strcmp(lb2,TR(TX_DL_BP_B_RE))&&lc2==C_TXT3&&!strcmp(v[14],TR(TX_DV_OK))&&!strcmp(v[15],TR(TX_DV_OK))&&col[14]==C_OK&&col[15]==C_OK); }
     /* ---- (3) two restarts close together: at least RP_MIN_MS between two re-pushes ---- */
     { ms_t ta=r.t_a[r.n_a-1]; a0=r.n_a; rp_reboot(&r,3); rp_run(&r,1000); int held=r.n_a==a0&&rps.armed;   /* 4.2 s after the previous one: the round has settled, but the spacing is not reached */
       rp_run(&r,6000);
@@ -12540,7 +12575,7 @@ static void st_repush(const char*cfgsrc){
     { char la[48],lb[48]; int ok=1;
       for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); rps.n_ver=600; rps.n_def=600; diag_label(14,la,sizeof la); diag_label(15,lb,sizeof lb);
           float a=text_wf(la,F_XS), b2=text_wf(lb,F_XS); LAY(a/2+b2/2+8,DG_COL_R-DG_COL_L,"diagnose label pair with re-push counter",la); LAY(a,2*(DG_COL_L-40),"diagnose label L",la);
-          if(!st_has(la,"RE-PUSH 999 ")) ok=0; rps.n_ver=rps.n_def=0; diag_label(14,la,sizeof la); diag_label(15,lb,sizeof lb); if(strcmp(la,TR(TX_DL_BP_A))||strcmp(lb,TR(TX_DL_BP_B))) ok=0;
+          char cap[48]; snprintf(cap,sizeof cap,TR(TX_DL_BP_A_RE),999); if(strcmp(la,cap)) ok=0; rps.n_ver=rps.n_def=0; diag_label(14,la,sizeof la); diag_label(15,lb,sizeof lb); if(strcmp(la,TR(TX_DL_BP_A))||strcmp(lb,TR(TX_DL_BP_B))) ok=0;
           lang_set(kl); }
       st_check("DIAGNOSE: the label pair with the re-push counter (cap 999) does not touch in any language; without a re-push the row is unchanged 'BOOT PUSH 1-30' | 'BOOT PUSH 112-114'",ok); }
     /* ---- clean up ---- */
@@ -14192,7 +14227,7 @@ static void st_cleanrem(const char*dir){
       unlink(clr_path); clr_load(); int c=clr.remind==1&&clr.last==0&&clr.since==0&&clr.src==SCS_DEFAULT;
       st_check("the file: remind / last / since are read back; bad values (remind=7, a negative or non-numeric day) fall back to the defaults; no file = reminder ON, no record",a&&b&&c); }
     { int ok=1,kl=ui_lang; int64_t kf=clk_fake;
-      for(int lg=0;lg<2;lg++){ lang_set(lg); char v[48],f[80];
+      for(int lg=0;lg<NLANG;lg++){ lang_set(lg); char v[48],f[80];
           LAY(text_wf(TR(TX_CL_C_DUE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_CL_C_DUE));
           snprintf(v,sizeof v,TR(TX_CL_V_DAYS),999); snprintf(f,sizeof f,TR(TX_CL_F_LAST),v); LAY(text_wf(f,F_XS),KB[KF2].maxw,"footer 2",f);
           { const short rv[]={TX_CL_V_DUE,TX_CL_V_TODAY,TX_CL_V_YDAY,TX_CL_ROWV}; for(int k=0;k<4;k++) LAY(text_wf(TR(TX_CL_ROW),F_S)+text_wf(TR(rv[k]),F_XS)+16,366-94,"CLEANING row: label + value",TR(rv[k])); }
@@ -14332,7 +14367,7 @@ static void st_ota3(const char*dir){
         if(text_wf(TR(TX_UPD_B_NEXT),F_XS)>UPD_BTN_W-20||text_wf(TR(TX_UPD_B_NOW),F_XS)>UPD_BTN_W-20) ok=0;
       }
       lang_set(kl); memset(&upd,0,sizeof upd); ota.pend[0]=0;
-      st_check("EN + DA: both views in every state (never / checking / available / staged / downloading) and the row fit their fields (title, sub, status, note, footers, buttons, hero)",ok); }
+      st_check("All languages: both views in every state (never / checking / available / staged / downloading) and the row fit their fields (title, sub, status, note, footers, buttons, hero)",ok); }
     close(fd9); unsetenv("MERAKIPLUS_UPD_BIN"); unsetenv("FAKE_MODE");
     view=kv; page=kp; xsel=-1; reg[33]=k33; last_rx_ms=klr; toast.dur=0; tr.type=0;
     memset(&ota,0,sizeof ota); ota.link0=-1; snprintf(ota.dir,sizeof ota.dir,"%s",OTA_DIR);
@@ -14379,11 +14414,11 @@ static void st_log(const char*dir){
     { int ok=1; setenv("MERAKIPLUS_UPD_BIN","/nonexistent/merakiplus_upd",1); sys_open(X_UPD,sim_now); st_settle(); ok=sys_one()&&hit_test(CX,LOGB_Y+LOGB_H/2,sim_now)==T_LOG; unsetenv("MERAKIPLUS_UPD_BIN");
       sys_close(sim_now); st_settle(); st_check("the CHANGELOG pill also works when UPDATES is locked (updater missing: BACK only)",ok); }
     { int ok=1;
-      for(int lgn=0;lgn<2;lgn++){ lang_set(lgn);
+      for(int lgn=0;lgn<NLANG;lgn++){ lang_set(lgn);
         if(text_wf(TR(TX_LOG_B),F_XS)>LOGB_W-24||LOGB_W/2>chord_half(LOGB_Y,LOGB_H)-8) ok=0;
         for(int k=0;k<lg.n;k++){ char hd[48]; log_head(hd,sizeof hd,&lg.e[k]); if(text_wf(hd,F_XS)>280){ ok=0; printf("     [%s] caption '%s' too wide\n",LANG_CODE[lgn],hd); }
           for(int q=0;q<lg.e[k].n;q++) if(text_wf(lg.e[k].l[q],F_XS)>2*chord_half(LIST_VY0+30,16)-28){ ok=0; printf("     [%s] '%s' does not fit\n",LANG_CODE[lgn],lg.e[k].l[q]); } } }
-      lang_set(kl); st_check("EN + DA: the pill and its label, every caption ('V6.26 · 3 DEC 2026') and every built-in line fit near the top of the field",ok); }
+      lang_set(kl); st_check("All languages: the pill and its label, every caption ('V6.26 · 3 DEC 2026') and every built-in line fit near the top of the field",ok); }
     memset(&upd,0,sizeof upd); view=kv; page=kp; xsel=-1; tr.type=0; toast.dur=0; static_dirty=1;
     strcpy(sysroot,ksr); bs.m_valid=0;
 }
@@ -14806,7 +14841,7 @@ static void st_result(void){
         LAY(text_wf("500 G",F_M),(float)(STAT_PITCH-8),"result target value","500 G"); LAY(text_wf("88.8 G",F_M),(float)(STAT_PITCH-8),"result target value","88.8 G"); LAY(text_wf("100.0°",F_M),(float)(STAT_PITCH-8),"result boiler value","100.0°");
         LAY(text_wf(TR(TX_A_WATER_MAN),F_M),(float)(STAT_PITCH-8),"result target MANUAL",TR(TX_A_WATER_MAN)); }
     SET[S_TIMEMODE].val=ktm; lang_set(kl);
-    st_check("layout (EN + DA, 24 h + 12 h): chip + ✕ fit the 260 px chip widget; the subline; the shot / steam / grind / water stat trios and the STEAM/WATER pills fit their 94 px columns",ok);
+    st_check("layout (all languages, 24 h + 12 h): chip + ✕ fit the 260 px chip widget; the subline; the shot / steam / grind / water stat trios and the STEAM/WATER pills fit their 94 px columns",ok);
     sim_reset();
 }
 /* ============================ grinder size ruler (GRIND page; word 37, read-only) ============================ */
@@ -15046,7 +15081,14 @@ static void st_nfc(const char*dir){
         {"コーヒー","" },{"  spaced   out  ","SPACED OUT"},{"{x}|~`","(X)/-'"},{"☕ Brazil 🇧🇷","BRAZIL"},{"Ünïcödé","UNICODE"}};
       int ok=1; char o[NFC_TXT*2],bad[16]; for(unsigned i=0;i<sizeof I/sizeof I[0];i++){ tag_fold(I[i][0],o,sizeof o); if(strcmp(o,I[i][1])||!glyphs_ok(o,bad,sizeof bad)){ ok=0; printf("     fold '%s' -> '%s' (want '%s')\n",I[i][0],o,I[i][1]); } }
       st_check("NFC: tag text is folded to what the stroke font can draw (upper case, diacritics -> base letter, ÆØÅ kept, other scripts and emoji dropped, spaces collapsed)",ok); }
-    /* (17) the card and DIAGNOSTICS texts fit in both languages, in every state */
+    { int old=ui_lang; char displayed[NFC_TXT],folded[NFC_TXT];
+      lang_set(LANG_DE); tag_display("Öl Äpfel Über",displayed,sizeof displayed); tag_fold("Öl Äpfel Über",folded,sizeof folded);
+      lang_set(old);
+      int flavour=flv_by_text("süß");
+      st_check("German tag text keeps umlauts in the UI and matches catalogue names across languages",
+               !strcmp(displayed,"ÖL ÄPFEL ÜBER")&&!strcmp(folded,"OL APFEL UBER")&&
+               flavour>=0&&!strcmp(FLV[flavour].code,"9.4")&&ori_by_text("Äthiopien")==ori_by_text("Ethiopia")); }
+    /* (17) the card and DIAGNOSTICS texts fit in every language and state */
     { int ok=1, kl=ui_lang; NfcCard c; card_clear(&c); c.valid=1; snprintf(c.pid,sizeof c.pid,"12345678");
       snprintf(c.t[CT_N1],NFC_TXT,"A Very Long Coffee Name That Goes On And On"); snprintf(c.t[CT_N2],NFC_TXT,"Roastery With An Extraordinarily Long Name Indeed");
       snprintf(c.t[CT_O1],NFC_TXT,"Ethiopia"); snprintf(c.t[CT_O2],NFC_TXT,"Yirgacheffe Kochere"); snprintf(c.t[CT_O3],NFC_TXT,"Gedeo Zone");
@@ -15233,7 +15275,8 @@ static void st_pe(const char*dir){
       for(int i=0;i<30;i++) kb_type(i==5||i==6?" ":"A",sim_now); int s4=utf8_glyphs(kb.t)==PE_NAME_MAX&&!strstr(kb.t,"  ")&&kb.t_full>0;   /* 24 glyphs, no double space */
       kb.t[0]=0; kb_done(sim_now); int s5=view==V_SYS&&xsel==X_KBD&&!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],"Test Bean");   /* a preset keeps a name */
       kb.num=1; kb_key(0,sim_now); kb.num=0; kb_key(KB_SP,sim_now); kb_key(20,sim_now); kb_key(KB_DONE,sim_now); sim_run(400);
-      int s6=!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],"1 Z")&&view==V_MAIN&&page==PG_PCARD&&lib.b[lib_find_id(id)].src==LS_OWN;
+      const char*typed=ui_lang==LANG_DE?"1 Y":"1 Z";
+      int s6=!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],typed)&&view==V_MAIN&&page==PG_PCARD&&lib.b[lib_find_id(id)].src==LS_OWN;
       card_text(lib.b[lib_find_id(id)].c.t[CT_N1],"Café Nero"); lib.b[lib_find_id(id)].k=lib_key(&lib.b[lib_find_id(id)].c);
       kb_open(CT_N1,1,PG_PCARD,sim_now); sim_run(300); kb_key(KB_DONE,sim_now); sim_run(300); int s7=!strcmp(lib.b[lib_find_id(id)].c.t[CT_N1],"Café Nero");   /* unchanged: the original text stays */
       Bean*b=&lib.b[lib_find_id(id)]; NfcCard full=b->c; card_text(full.t[CT_N2],"ABCDEFGHIJKLMNOPQRSTUVWX"); for(int k=CT_O1;k<=CT_F3;k++) if(k!=CT_O2&&k!=CT_O3) card_text(full.t[k],"ABCDEFGHIJ");
@@ -15242,11 +15285,16 @@ static void st_pe(const char*dir){
       NfcCard t2=b->c; snprintf(t2.t[CT_O2],NFC_TXT,"%s",kb.t); int s8=lib_json_len(&t2)<=TAG_JSON_MAX&&grow<16&&jl<=TAG_JSON_MAX;   /* the tag-space limit stops the typing */
       sys_close(sim_now); sim_run(300); b=&lib.b[lib_find_id(id)]; int s9=!b->c.t[CT_O2][0];                                   /* the chevron: nothing saved */
       st_pe_card(&b->c,"Test Bean"); b->k=lib_key(&b->c); lib_save();
-      ok=1; { char bd[8]; for(int m=0;m<2;m++) for(int r=0;r<3;r++) if(!glyphs_ok(KB_ROW[m][r],bd,sizeof bd)||(!m&&!glyphs_ok(KB_EN[r],bd,sizeof bd))){ ok=0; printf("     key '%s' has no glyph\n",bd); } }
-        { int sl=ui_lang, num=kb.num; kb.num=0; char g[4]; ui_lang=LANG_EN; int en=kb_row_n(1)==9&&kb_row_n(2)==7&&!kb_glyph(1,9,g); ui_lang=LANG_DA; int da=kb_row_n(1)==10&&kb_row_n(2)==9&&kb_glyph(1,9,g)&&!strcmp(g,"\xC3\x86");
-          ui_lang=sl; kb.num=num; if(!(en&&da)){ ok=0; printf("     ÆØÅ keys: en %d da %d\n",en,da); } }   /* ÆØÅ only on the Danish keyboard */
-      if(!(s1&&s2&&s3&&s4&&s5&&s6&&s7&&s8&&s9)) printf("     kb %d %d %d %d %d %d %d %d %d (jl %d grow %d)\n",s1,s2,s3,s4,s5,s6,s7,s8,s9,jl,grow);
-      st_check("PRESETS keyboard: the text opens selected (a key replaces it), no leading / double space, at most 24 glyphs, the tag-space limit stops typing, DONE without a name does nothing, DONE unchanged keeps the original text (case, accents), the chevron saves nothing; every key has a glyph; ÆØÅ keys only in Danish",
+      ok=1; { char bd[8]; for(int r=0;r<3;r++){
+          if(!glyphs_ok(KB_NUM[r],bd,sizeof bd)) ok=0;
+          for(int lg=0;lg<NLANG;lg++) if(!glyphs_ok(KB_ALPHA[lg][r],bd,sizeof bd)) ok=0;
+        }
+        int sl=ui_lang, num=kb.num; kb.num=0; char g[4];
+        ui_lang=LANG_EN; int en=kb_row_n(1)==9&&kb_row_n(2)==7&&!kb_glyph(1,9,g);
+        ui_lang=LANG_DA; int da=kb_row_n(1)==10&&kb_row_n(2)==9&&kb_glyph(1,9,g)&&!strcmp(g,"Æ");
+        ui_lang=LANG_DE; int de=kb_glyph(0,5,g)&&!strcmp(g,"Z")&&kb_glyph(1,9,g)&&!strcmp(g,"Ö")&&kb_glyph(2,7,g)&&!strcmp(g,"Ä")&&kb_glyph(2,8,g)&&!strcmp(g,"Ü");
+        ui_lang=sl; kb.num=num; ok&=en&&da&&de; }
+      st_check("PRESETS keyboard: the text opens selected (a key replaces it), no leading / double space, at most 24 glyphs, the tag-space limit stops typing, DONE without a name does nothing, DONE unchanged keeps the original text (case, accents), the chevron saves nothing; every key has a glyph; Danish ÆØÅ and German QWERTZ with umlauts",
                s1&&s2&&s3&&s4&&s5&&s6&&s7&&s8&&s9&&ok); }
     /* (4) the pick lists */
     { nav_open(PG_PDET,sim_now); sim_run(400); Bean*b=&lib.b[lib_find_id(id)];
@@ -15407,7 +15455,7 @@ static void st_pe(const char*dir){
         for(int k=0;k<4;k++) if(text_w(TR(TL[k]),F_XS)>tr.x1-tr.x0-8){ ok=0; printf("     tile label %s\n",TR(TL[k])); }
         if(text_w(TR(TX_PR_EMPTY2),F_XS)>360){ ok=0; printf("     empty line %s\n",TR(TX_PR_EMPTY2)); } }
       ui_lang=lg0;
-      st_check("PRESETS layout: every keyboard key and tile inside the round display; every origin / flavour name, tile label and the empty-list line (EN, DA) has its glyphs and fits",ok); }
+      st_check("PRESETS layout: keyboard, tiles and catalogue names fit; every language has drawable text",ok); }
     close(pe_sp[0]); close(pe_sp[1]); pe_sp[0]=pe_sp[1]=-1; memset(&wv,0,sizeof wv); memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; pe.id[0]=0;
     if(view!=V_MAIN) sys_close(sim_now);
     unlink(pre_path); unlink(lib_path); snprintf(pre_path,sizeof pre_path,"%s",kpp); snprintf(cfg_path,sizeof cfg_path,"%s",kcp); memset(&lib,0,sizeof lib); settings_load(); sim_reset();
@@ -16163,13 +16211,13 @@ static int selftest(const char*cfgsrc){
     printf("== selftest: i18n — the string table (%d ids x %d languages) ==\n",NSTR,NLANG);
     { int ok=1,same=0;
       for(int i=0;i<NSTR;i++) for(int lg=0;lg<NLANG;lg++){ const char*s=STR[lg][i]; if(!s||(!*s&&i!=TX_NONE)){ ok=0; printf("     %s missing in %s\n",STR_ID[i],LANG_CODE[lg]); } }
-      st_check("every string id has both EN and DA (no NULL, no empty ones apart from TX_NONE)",ok&&NSTR>300&&!STR[LANG_EN][TX_NONE][0]);
-      ok=1; for(int i=0;i<NSTR;i++){ char a[64],b[64]; fmt_sig(STR[LANG_EN][i],a,sizeof a); fmt_sig(STR[LANG_DA][i],b,sizeof b); if(strcmp(a,b)){ ok=0; printf("     %s: printf conversions differ: EN '%s' / DA '%s'\n",STR_ID[i],a,b); } }
-      st_check("same printf conversions in the same order in EN and DA (format safety)",ok);
-      ok=1; for(int i=0;i<NSTR;i++){ char a[96],b[96]; num_sig(STR[LANG_EN][i],a,sizeof a); num_sig(STR[LANG_DA][i],b,sizeof b); if(strcmp(a,b)){ ok=0; printf("     %s: numbers differ: EN '%s' / DA '%s'\n",STR_ID[i],a,b); }
-          if(!strncmp(STR_ID[i],"TX_U_",5)&&strcmp(STR[LANG_EN][i],STR[LANG_DA][i])){ ok=0; printf("     %s: unit differs\n",STR_ID[i]); } }
+      st_check("every string id has EN, DA and DE (no NULL, no empty ones apart from TX_NONE)",ok&&NSTR>300&&!STR[LANG_EN][TX_NONE][0]);
+      ok=1; for(int i=0;i<NSTR;i++) for(int lg=1;lg<NLANG;lg++){ char a[64],b[64]; fmt_sig(STR[LANG_EN][i],a,sizeof a); fmt_sig(STR[lg][i],b,sizeof b); if(strcmp(a,b)){ ok=0; printf("     %s [%s]: printf conversions differ: '%s' / '%s'\n",STR_ID[i],LANG_CODE[lg],a,b); } }
+      st_check("same printf conversions in the same order in every language",ok);
+      ok=1; for(int i=0;i<NSTR;i++) for(int lg=1;lg<NLANG;lg++){ char a[96],b[96]; num_sig(STR[LANG_EN][i],a,sizeof a); num_sig(STR[lg][i],b,sizeof b); if(strcmp(a,b)){ ok=0; printf("     %s [%s]: numbers differ: '%s' / '%s'\n",STR_ID[i],LANG_CODE[lg],a,b); }
+          if(!strncmp(STR_ID[i],"TX_U_",5)&&strcmp(STR[LANG_EN][i],STR[lg][i])){ ok=0; printf("     %s [%s]: unit differs\n",STR_ID[i],LANG_CODE[lg]); } }
       { static const short u[]={TX_U_G,TX_U_S,TX_U_BAR,TX_U_C,TX_U_F}; static const char*const w[]={"G","S","BAR","\xC2\xB0" "C","\xC2\xB0" "F"}; for(int q=0;q<5;q++) for(int lg=0;lg<NLANG;lg++) if(strcmp(STR[lg][u[q]],w[q])) ok=0; }
-      st_check("numbers, decimal point and units (G, S, BAR, °C, °F) are identical in EN and DA — only words are translated",ok);
+      st_check("numbers, decimal point and units (G, S, BAR, °C, °F) are identical in every language — only words are translated",ok);
       ok=1; { static const char*const ban[]={"GEN 1","GEN1","GEN-1","GEN 2","GEN2","GEN-2","GENERATION","MERAKITECH"};
         char vt[700];
         for(int i=0;i<NSTR;i++) for(int lg=0;lg<NLANG;lg++){ vis_text(STR[lg][i],vt,sizeof vt,1);
@@ -16182,14 +16230,16 @@ static int selftest(const char*cfgsrc){
       st_check("the product name is " PRODUCT ": the identifier 'merakiplus' appears only in code spans (paths) and on the console",ok);
       ok=1; { char ex[700],bad[16]; for(int i=0;i<NSTR;i++) for(int lg=0;lg<NLANG;lg++){ if(STR_K[i]==KCON) continue; fmt_fill(STR[lg][i],ex,sizeof ex);
             if(!glyphs_ok(ex,bad,sizeof bad)){ ok=0; printf("     %s [%s]: the character '%s' does not exist in the stroke font\n",STR_ID[i],LANG_CODE[lg],bad); } } }
-      st_check("every character in both tables has a glyph in the stroke font (nothing is drawn as '?')",ok);
+      st_check("every character in the string tables has a glyph in the stroke font (nothing is drawn as '?')",ok);
       ok=1; { char ex[700]; int nk=0;
         for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==K0||k==KCON) continue; nk++;
             for(int lg=0;lg<NLANG;lg++){ fmt_fill(STR[lg][i],ex,sizeof ex); int w=text_w(ex,KB[k].font);
                 if(w>KB[k].maxw){ ok=0; printf("     %s [%s] (%s): '%s' is %d px, room %d px\n",STR_ID[i],LANG_CODE[lg],KB[k].what,ex,w,KB[k].maxw); } } }
-        char nm[160]; snprintf(nm,sizeof nm,"pixel budget per class: %d classified strings x 2 languages fit in their field (toasts, notes, footers, buttons, titles, cells)",nk); st_check(nm,ok&&nk>150); }
+        char nm[160]; snprintf(nm,sizeof nm,"pixel budget per class: %d classified strings x %d languages fit in their field (toasts, notes, footers, buttons, titles, cells)",nk,NLANG); st_check(nm,ok&&nk>150); }
       for(int i=0;i<NSTR;i++) if(!strcmp(STR[LANG_EN][i],STR[LANG_DA][i])) same++;
-      st_check("endonyms: ENGLISH / DANSK are named the same in both tables (you can always recognise your own language)",!strcmp(STR[LANG_EN][TX_UL_DA],"DANSK")&&!strcmp(STR[LANG_DA][TX_UL_DA],"DANSK")&&!strcmp(STR[LANG_EN][TX_UL_EN],STR[LANG_DA][TX_UL_EN]));
+      ok=1; { static const char *const names[NLANG]={"ENGLISH","DANSK","DEUTSCH"};
+        for(int lg=0;lg<NLANG;lg++) for(int i=0;i<NLANG;i++) if(strcmp(STR[lg][TX_UL_EN+i],names[i])) ok=0; }
+      st_check("endonyms are identical in every language: ENGLISH / DANSK / DEUTSCH",ok);
       printf("     %d of %d strings are identical in EN and DA (units, proper names, technical words like OFFLINE/FLOW/SLOT B, commands)\n",same,NSTR);
       { int k=ui_lang; ui_lang=LANG_EN; const char*e=TR(TX_B_SAVE); ui_lang=LANG_DA; const char*d=TR(TX_B_SAVE); ui_lang=7; const char*u=TR(TX_B_SAVE); const char*o=TR(99999); ui_lang=k;
         st_check("TR(): lookup per call (EN 'SAVE' / DA 'GEM'); unknown language -> English; unknown id -> empty string",!strcmp(e,"SAVE")&&!strcmp(d,"GEM")&&u==e&&o&&!*o); } }
@@ -16202,16 +16252,17 @@ static int selftest(const char*cfgsrc){
       st_check("file missing -> ENGLISH (default), source = default",ui_lang==LANG_EN&&lang_src==LS_DEFAULT);
       st_check("\"da\" -> DANISH, \"en\" -> ENGLISH (source = file)",lang_from(lp,"da",2)==LANG_DA&&lang_src==LS_FILE&&lang_from(lp,"en",2)==LANG_EN&&lang_src==LS_FILE);
       st_check("tolerant reading: \"da\\n\" (echo da > lang), \" DA \\r\\n\", \"Da\" -> DANISH; \"EN\\n\" -> ENGLISH",lang_from(lp,"da\n",3)==LANG_DA&&lang_from(lp," DA \r\n",6)==LANG_DA&&lang_from(lp,"Da",2)==LANG_DA&&lang_from(lp,"EN\n",3)==LANG_EN);
-      { int ok=1; static const struct { const char*d; int n; } bad[]={{"de",2},{"dansk",5},{"d",1},{"daa",3},{"danish\n",7},{"e n",3},{"sv",2},{"\xff\xfe",2},{"da da",5},{"0",1},{"da\0x",4},{"en;rm -rf /",11},{"da..............................",32}};
+      { int ok=1; static const struct { const char*d; int n; } bad[]={{"deu",3},{"dansk",5},{"d",1},{"daa",3},{"danish\n",7},{"e n",3},{"sv",2},{"\xff\xfe",2},{"da da",5},{"0",1},{"da\0x",4},{"en;rm -rf /",11},{"da..............................",32}};
         for(unsigned q=0;q<sizeof bad/sizeof bad[0];q++){ if(lang_from(lp,bad[q].d,bad[q].n)!=LANG_EN||lang_src!=LS_UNKNOWN){ ok=0; printf("     '%s' did not give EN/unknown\n",bad[q].d); } }
-        st_check("anything other than en/da (de, dansk, d, daa, sv, binary, too long, …) -> ENGLISH, source = unknown value",ok);
+        st_check("anything other than en/da/de (deu, dansk, d, daa, sv, binary, too long, …) -> ENGLISH, source = unknown value",ok);
         st_check("empty file -> ENGLISH (unknown value)",lang_from(lp,"",0)==LANG_EN&&lang_src==LS_UNKNOWN); }
       unlink(lp); mkdir(lp,0755); ui_lang=LANG_DA; lang_load(); int e1=ui_lang==LANG_EN&&lang_src==LS_DEFAULT; rmdir(lp);
       st_check("unreadable (the path is a directory: read fails) -> ENGLISH",e1);
       if(geteuid()!=0){ put_bytes(lp,"da",2); chmod(lp,0000); ui_lang=LANG_DA; lang_load(); int e2=ui_lang==LANG_EN&&lang_src==LS_DEFAULT; chmod(lp,0644); st_check("unreadable (no read permission) -> ENGLISH",e2); }
       unlink(lp); lang_load();
       st_check("lang_save(DA): the file contains EXACTLY \"da\" (2 bytes), no tmp file left behind, reads back as DANISH",lang_save(LANG_DA)&&file_is(lp,"da")&&access(lt,F_OK)!=0&&lang_load()==LANG_DA&&lang_src==LS_FILE);
-      st_check("lang_save(EN) on top: EXACTLY \"en\"; an invalid language (-1, 2, 7) is rejected and does not touch the file",lang_save(LANG_EN)&&file_is(lp,"en")&&!lang_save(-1)&&!lang_save(NLANG)&&!lang_save(7)&&file_is(lp,"en"));
+      st_check("lang_save(DE) persists exactly \"de\" and German loads from the file",lang_save(LANG_DE)&&file_is(lp,"de")&&lang_load()==LANG_DE&&lang_src==LS_FILE);
+      st_check("lang_save(EN) on top: EXACTLY \"en\"; an invalid language (-1, NLANG, 7) is rejected and does not touch the file",lang_save(LANG_EN)&&file_is(lp,"en")&&!lang_save(-1)&&!lang_save(NLANG)&&!lang_save(7)&&file_is(lp,"en"));
       snprintf(nodir,sizeof nodir,"%s/does-not-exist/lang",dir); snprintf(lang_path,sizeof lang_path,"%s",nodir);
       st_check("the directory does not exist: lang_save reports an error and creates nothing",!lang_save(LANG_DA)&&access(nodir,F_OK)!=0);
       snprintf(lang_path,sizeof lang_path,"%s",lp);
@@ -16231,18 +16282,14 @@ static int selftest(const char*cfgsrc){
       st_check("UI LANGUAGE / UI-SPROG is the FIRST row of SYSTEM's first section (DISPLAY; the closed header shows the language's own name), is not a config key and has no MCU word; the stock row (config.language) still exists (STOCK UI section)",
                SEC_ROWS[SEC_DISPLAY][0]==S_UILANG&&row_find(PG_SYS,RK_SET,S_UILANG)==1&&SET[S_UILANG].key==NULL&&SET[S_UILANG].mcu==M_NONE&&(SET[S_UILANG].flags&SF_LOCAL)&&hit_test(240,row_y0(PG_SYS,1)+25,tn)==UL_ROW&&!strcmp(SET[S_LANG].key,"language")&&!(SET[S_LANG].flags&SF_LOCAL)&&sec_of_set(S_LANG)==SEC_STOCK);
       activate(UL_ROW,tn); tr.type=0;
-      st_check("the row opens the stepper detail with the active language (ENGLISH); the options are ENGLISH / DANSK",view==V_DETAIL&&sel==S_UILANG&&edit_val==LANG_EN&&SET[S_UILANG].lo==0&&SET[S_UILANG].hi==1&&hit_test(396,184,tn)==T_PLUS&&hit_test(310,316,tn)==T_SAVE);
+      st_check("the row opens the stepper detail with the active language (ENGLISH); the options are ENGLISH / DANSK / DEUTSCH",view==V_DETAIL&&sel==S_UILANG&&edit_val==LANG_EN&&SET[S_UILANG].lo==0&&SET[S_UILANG].hi==NLANG-1&&hit_test(396,184,tn)==T_PLUS&&hit_test(310,316,tn)==T_SAVE);
       const char*t_en=TR(TX_B_CANCEL); static_dirty=0;
       ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
       st_check("+ : LIVE — the whole UI switches to Danish immediately (lookup per render, static layer redrawn); nothing is written yet",edit_val==LANG_DA&&ui_lang==LANG_DA&&static_dirty==1&&TR(TX_B_CANCEL)!=t_en&&!strcmp(TR(TX_B_CANCEL),"ANNULLER")&&SET[S_UILANG].val==LANG_EN&&access(lp,F_OK)!=0);
-      { int pd=pair_detail()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE;
-        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn); int same=edit_val==LANG_DA;            /* the picked pill again: no wrap */
-        ui_touch(TE_DOWN,150,184,tn); ui_touch(TE_UP,150,184,tn); int left=edit_val==LANG_EN&&ui_lang==LANG_EN;
-        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn);
-        st_check("  a two-value editor is two pills (ENGLISH | DANSK): a tap anywhere on a pill picks it, the picked one again changes nothing; no −/+, no gauge",
-                 pd&&same&&left&&edit_val==LANG_DA&&!garc.vis); }
+      st_check("the three-language editor offers a stepper instead of two fixed choices",
+               !pair_detail()&&SET[S_UILANG].max-SET[S_UILANG].min==2);
       ui_frame(tn+40); tr.type=0;
-      { char l[112], sm[40]; detail_text(S_UILANG,l,sizeof l); sec_summary(SEC_DISPLAY,sm,sizeof sm); st_check("  the detail shows 'ENGLISH / DANSK' (endonyms); the DISPLAY header's summary is the live language's own name",!strcmp(l,"ENGLISH / DANSK")&&!strcmp(sm,"DANSK")); }
+      { char l[112], sm[40]; detail_text(S_UILANG,l,sizeof l); sec_summary(SEC_DISPLAY,sm,sizeof sm); char count[48]; snprintf(count,sizeof count,TR(TX_D_NOPTS),NLANG); st_check("the detail shows the option count; DISPLAY shows the live language endonym",!strcmp(l,count)&&!strcmp(sm,"DANSK")); }
       activate(T_CANCEL,tn); tr.type=0;
       st_check("CANCEL: back to English, no file",view==V_MAIN&&ui_lang==LANG_EN&&SET[S_UILANG].val==LANG_EN&&access(lp,F_OK)!=0);
       activate(UL_ROW,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn); activate(T_SAVE,tn); tr.type=0;
@@ -16254,6 +16301,16 @@ static int selftest(const char*cfgsrc){
       st_check("'restart' (lang_load + settings_load): Danish is remembered from the file",ui_lang==LANG_DA&&lang_src==LS_FILE&&SET[S_UILANG].val==LANG_DA);
       UL_PREP(); activate(UL_ROW,tn); tr.type=0; ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn); int live_en=ui_lang==LANG_EN; activate(T_SAVE,tn); tr.type=0;
       st_check("− and SAVE: back to English, file = \"en\", confirmation in English",live_en&&file_is(lp,"en")&&ui_lang==LANG_EN&&!strcmp(toast.msg,STR[LANG_EN][TX_T_LANG_SAVED]));
+      { int stock=sv(S_LANG), writes=cfg_writes, frames=wq.n;
+        UL_PREP(); activate(UL_ROW,tn); tr.type=0;
+        ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
+        ui_frame(tn+40);
+        ui_touch(TE_DOWN,396,184,tn+40); ui_touch(TE_UP,396,184,tn+40);
+        int preview=ui_lang==LANG_DE&&file_is(lp,"en")&&!strcmp(TR(TX_B_SAVE),"SPEICHERN");
+        activate(T_SAVE,tn+40); tr.type=0; int saved=file_is(lp,"de")&&!strcmp(toast.msg,STR[LANG_DE][TX_T_LANG_SAVED]);
+        lang_load(); settings_load(); int persisted=ui_lang==LANG_DE&&lang_src==LS_FILE&&SET[S_UILANG].val==LANG_DE;
+        st_check("German previews, saves and reloads without a stock setting or controller write",preview&&saved&&persisted&&sv(S_LANG)==stock&&cfg_writes==writes&&wq.n==frames);
+        lang_save(LANG_EN); lang_load(); settings_load(); }
       { int ok=cfg_set_int("language",3); settings_load(); int a=sv(S_LANG)==3&&ui_lang==LANG_EN&&file_is(lp,"en"); ok&=cfg_set_int("language",stock0); settings_load();
         st_check("conversely: the stock LANGUAGE (config.language 0 -> 3 -> back) changes neither the UI language nor the lang file",ok&&a&&sv(S_LANG)==stock0&&ui_lang==LANG_EN); }
       snprintf(lang_path,sizeof lang_path,"%s",nodir); UL_PREP(); activate(UL_ROW,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn); activate(T_SAVE,tn); tr.type=0;
@@ -16321,8 +16378,8 @@ static void dump_str1(const char*s){
     if(lc) putchar('`');
 }
 static void dump_strings(void){
-    printf("#id\tclass\tEN\tDA\n");
-    for(int i=0;i<NSTR;i++){ printf("%s\t%s\t",STR_ID[i],KNAME[STR_K[i]]); dump_str1(STR[LANG_EN][i]); putchar('\t'); dump_str1(STR[LANG_DA][i]); putchar('\n'); }
+    printf("#id\tclass\tEN\tDA\tDE\n");
+    for(int i=0;i<NSTR;i++){ printf("%s\t%s\t",STR_ID[i],KNAME[STR_K[i]]); for(int lg=0;lg<NLANG;lg++){ if(lg) putchar('\t'); dump_str1(STR[lg][i]); } putchar('\n'); }
 }
 static void bench(void){
     sim_reset(); sim_tick=tick_brew; sim_run(8000);
@@ -16338,7 +16395,7 @@ int main(int argc,char**argv){
     if(getenv("MERAKIPLUS_MOCK_STOCK")) return mock_stock_main(argv[0]);
     self_bin=argv[0];
     int ai=1;
-    if(argc>2&&!strcmp(argv[1],"--lang")){ int l=lang_parse(argv[2],(int)strlen(argv[2])); if(l<0){ fprintf(stderr,"usage: --lang en|da\n"); return 2; } pv_lang=l; ai=3; }
+    if(argc>2&&!strcmp(argv[1],"--lang")){ int l=lang_parse(argv[2],(int)strlen(argv[2])); if(l<0){ fprintf(stderr,"usage: --lang en|da|de\n"); return 2; } pv_lang=l; ai=3; }
     const char*out=argc>ai?argv[ai]:"/tmp/merakiplus_v6_preview_out";
     const char*cfgsrc=argc>ai+1?argv[ai+1]:"artifacts/config.json";
     gfx_init(); lang_set(pv_lang);
@@ -16361,7 +16418,7 @@ int main(int argc,char**argv){
     /* save scenarios work on a COPY of config.json in the out directory */
     char cpy[400]; snprintf(cpy,sizeof cpy,"%s/_preview_config.json",out); copy_file(cfgsrc,cpy);
     snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s/_preview_cfgbak",out);
-    /* the language file also lives in the out directory. English = no file (default); Danish = the file "da" */
+    /* the language file also lives in the out directory. English = no file (default); Danish and German use a language file */
     snprintf(lang_path,sizeof lang_path,"%s/_preview_lang",out);
 #define PV_LANG_BASE() do{ unlink(lang_path); lang_src=LS_DEFAULT; if(pv_lang!=LANG_EN) lang_save(pv_lang); lang_set(pv_lang); }while(0)
     PV_LANG_BASE();
@@ -16462,7 +16519,7 @@ int main(int argc,char**argv){
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_SC_BOOT; sim_run(600); dump(out,"50_diag_boot_runsh");
     mock_boot_b(pvr);
     /* ---- UI language (own file), live switch, ABOUT block ---- */
-    { int other=pv_lang==LANG_EN?LANG_DA:LANG_EN, bx=other>pv_lang?396:84;       /* + towards DANSK, − towards ENGLISH */
+    { int bx=pv_lang==LANG_EN?396:84;       /* step to an adjacent language */
       sim_reset(); PV_SEC(SEC_DISPLAY); sim_run(300); detail_open(S_UILANG,sim_now); sim_run(900); dump(out,"51_detail_ui_language");
       tap(bx,184); sim_run(500); dump(out,"52_ui_language_live_preview");
       printf("   (language scenario: live preview = %s, saved = %s, file %s)\n",LANG_CODE[ui_lang],LANG_CODE[SET[S_UILANG].val],access(lang_path,F_OK)==0?"exists":"does not exist");
@@ -16470,7 +16527,7 @@ int main(int argc,char**argv){
       { char lb[8]=""; int fd=open(lang_path,O_RDONLY); int n=fd>=0?(int)read(fd,lb,sizeof lb-1):0; if(fd>=0) close(fd); lb[n>0?n:0]=0;
         printf("   (language scenario: SAVE -> %s contains \"%s\", UI language %s, cmd6 queued=%d, config writes=%d)\n",lang_path,lb,LANG_CODE[ui_lang],wq.n,cfg_writes); }
       sim_run(2600); page=PG_HOME; static_dirty=1; sim_run(600); dump(out,"54_home_other_language");   /* same run, HOME in the newly chosen language */
-      PV_LANG_BASE(); (void)other; }
+      PV_LANG_BASE(); }
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=scroll_max(PG_DIAG); sim_run(600); dump(out,"55_diag_about");
     /* DIAGNOSE scrolled by one row: RX CRC / RESYNC at the top (1 CRC error, 2 resync) and the boot push row at the bottom */
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_P; rx_bad=1; rx_resync=2; sim_run(600); dump(out,"56_diag_bootpush"); rx_bad=0; rx_resync=0;

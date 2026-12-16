@@ -2,6 +2,16 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+
+### On the machine
+
+- German display language
+
+### Added
+
+- German UI language with umlauts, QWERTZ input and simulator support.
+
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
 with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format (BETA) — never over

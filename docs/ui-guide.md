@@ -6,8 +6,9 @@ around, and the behaviour of each feature. It describes the current version, **V
 [README → Usage](../README.md#usage). Addresses in square brackets (e.g. `[0x12bcfc]`) refer to the place in the
 original UI program where the limit was read (see [dev/PARITY.md](dev/PARITY.md)).
 
-The UI is available in **English and Danish** (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*). This guide uses the English
-labels; where a Danish label is useful for cross-reference with the developer notes, it is given in
+The UI is available in **English, Danish and German** (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*). This guide uses the English
+labels. The German UI is selected as **Deutsch** and saves `de` in the same Meraki+ language file.
+The stock UI keeps its separate language setting. Where a Danish label is useful for cross-reference with the developer notes, it is given in
 parentheses.
 
 ## 3. Page map and touch

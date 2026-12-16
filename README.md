@@ -59,8 +59,8 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
 - The display's passwordless root telnet is closed while Meraki+ runs, and opened from the screen
   for 15 min when you need it; stock leaves it open.
 
-**Still needs the stock UI:** more than one pre-heat time, Wi-Fi and time zone setup, languages other than English and
-Danish, and service functions (calibration, draining, firmware updates — left out on purpose).
+**Still needs the stock UI:** more than one pre-heat time, Wi-Fi and time zone setup, languages other than English,
+Danish and German, and service functions (calibration, draining, firmware updates — left out on purpose).
 
 **Coming soon:** shot history, MQTT / Home Assistant ([design](docs/integrations.md)) and a shot calibrator.
 
@@ -102,6 +102,7 @@ v6.27), or run the steps above in PowerShell with `.\install.cmd` and `.\revert.
 - **Start:** hold an icon for ~0.7 s, or tap it to open its page and tap START.
 - **Stop:** tap the red STOP button.
 - **Settings:** tap a row, `−` / `+`, SAVE. Pull down on HOME for SYSTEM.
+- **Language:** *SYSTEM → DISPLAY · SOUND → UI LANGUAGE* offers English, Dansk and Deutsch.
 - **Back to the stock UI:** *SYSTEM → STOCK UI → SWITCH TO ORIGINAL NOW*.
 - **Something wrong:** tap the line under the error on HOME for DIAGNOSTICS.
 
