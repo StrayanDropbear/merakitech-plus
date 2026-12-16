@@ -145,28 +145,11 @@ static int  sim_net_on=1;
 #define BL_EN_SYSFS "/sys/class/pwm/pwmchip0/pwm2/enable"   /* stock uikit_os_back_light_off/on 0xC2278 = blpwm_set_enable(2,0/1) */
 #define MERAKIPLUS_VERSION "V6.28"
 
-/* ---- pressure estimate (docs/calibration.md §16) ----
- * Word 51 (SPI2 ADC channel 0xA, REGISTERMAP: pressure OR pump-drive candidate) -> bar with ONE linear anchor:
- *   P0 = P_ANCHOR_RAW = 358 raw: the pre-infusion plateau in the UART capture 20:54:05-06.7 (6.06 s,
- *        median 356, span 332..366; a second capture gives ~360 / 6.84 s), captured with config preInfusionPressure = 4.
- *   anchor pressure = config preInfusionPressure (SET[S_PIPRESS], default P_ANCHOR_BAR_DEF = 4; outside 1..15 -> default).
- *   k = anchor pressure / P0 bar per raw unit (4/358 = 0.011173); displayed bar = word51 x k (pre 358 -> 4.0; ext 1346 -> 15.0).
- * CAVEATS (also shown on DIAGNOSTICS and in docs/calibration.md §16):
- *   (a) ext ~15 bar is plausible for a vibration pump WITHOUT an OPV, but it is pump-side pressure, not pressure at the puck.
- *   (b) deadhead/maintenance pulses (up to 16670 raw = 186 bar linear) are NOT physical under a linear scale: above
- *       P_EST_MAX (20 bar) no number is shown — the BAR field shows "PULSE", DIAGNOSTICS "MAINTENANCE PULSE" / "PULSE".
- *   (c) a two-point affine scale (rest 0 + pre 4 + ext 9) is inconsistent -> word 51 may be non-linear or a
- *       pump-drive level; hence an ESTIMATE, not a certified calibration. Raw is always available (DIAGNOSTICS → GRAPH).
- * Display only: control, writes, auto-stop and thresholds never use bar. Tuning: -DP_ANCHOR_RAW=… -DP_EST_MAX=… at build time. */
-#ifndef P_ANCHOR_RAW
-#define P_ANCHOR_RAW 358
-#endif
-#ifndef P_ANCHOR_BAR_DEF
-#define P_ANCHOR_BAR_DEF 4
-#endif
-#ifndef P_EST_MAX
-#define P_EST_MAX 20.f
-#endif
+/* ---- word 51 is electrical power, not pressure (issue #22, docs/registermap.md) ----
+ * Word 51 is the controller's metered electrical power in 0.1 W (its debug output calls it power_p1, next to voltage and current;
+ * a metering plug agrees within a few %). It covers more than the pump (grinder ~200 W, heaters ~1600 W) and barely moves with the
+ * back-pressure at full pump drive, so it says nothing about the puck. v6.10-v6.28 showed it scaled to "≈BAR"; Meraki+ now shows
+ * what the scale and the clock measure (weight, flow in g/s, time to the first drops) and the power only in DIAGNOSTICS. */
 
 /* ---- TIME BASE: monotonic milliseconds in 64 bits ----
  * On the device (ARMv7, ILP32) `long` is 32 bits: a 32-bit clock wraps 2^31 ms = 24.86 days after boot, timers
@@ -1322,7 +1305,13 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SL_GRINDW, K0, "GRIND DOSE", "KVÆRN-DOSIS") \
  X(TX_SN_GRINDW, KNOTE, "STOPS AUTOMATICALLY AT THIS WEIGHT", "STOPPER AUTOMATISK VED DENNE VÆGT") \
  X(TX_SL_GRINDMODE, K0, "GRIND MODE", "KVÆRN-TILSTAND") \
- X(TX_SN_GRINDMODE, KNOTE, PRODUCT " STARTS WEIGHT MODE ONLY", PRODUCT " STARTER KUN VÆGT-TILSTAND") \
+ X(TX_SN_GRINDMODE, KNOTE, "TIME: STOPS AT GRIND TIME, NOT WEIGHT", "TID: STOPPER VED KVÆRNETID, IKKE VÆGT") \
+ X(TX_SL_GRINDTIME, K0, "GRIND TIME", "KVÆRNETID") \
+ X(TX_SN_GRINDTIME, KNOTE, "GRIND MODE TIME STOPS HERE", "KVÆRN-TILSTAND TID STOPPER HER") \
+ X(TX_SL_BREWMODE, K0, "BREW MODE", "BRYG-TILSTAND") \
+ X(TX_SN_BREWMODE, KNOTE, "TIME: STOPS AT BREW TIME, NOT WEIGHT", "TID: STOPPER VED BRYGTID, IKKE VÆGT") \
+ X(TX_SL_BREWTIME, K0, "BREW TIME", "BRYGTID") \
+ X(TX_SN_BREWTIME, KNOTE, "FROM THE START, PRE-INFUSION INCLUDED", "FRA START, INKL. PRE-INFUSION") \
  X(TX_SL_BREWW, K0, "BREW WEIGHT", "BRYG-VÆGT") \
  X(TX_SN_BREWW, KNOTE, "STOPS AUTOMATICALLY AT THIS WEIGHT", "STOPPER AUTOMATISK VED DENNE VÆGT") \
  X(TX_SL_BREWT, K0, "BREW TEMP", "BRYG-TEMP") \
@@ -1435,7 +1424,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_G_WAIT, KT, "ONE MOMENT…", "ET ØJEBLIK…") \
  X(TX_G_NOCFG, KT, "CONFIG MISSING · START BLOCKED", "CONFIG MANGLER · START SPÆRRET") \
  X(TX_G_OOR, KT, "CONFIG OUT OF SPEC · FIX FIRST", "CONFIG UDEN FOR SPEC · RET FØRST") \
- X(TX_G_GRINDTIME, KT, "GRIND = TIME · USE STOCK UI", "KVÆRN = TID · BRUG STOCK-UI") \
  X(TX_G_HEAT_BREW, KT, "BREW BOILER HEATING", "BRYGKEDLEN VARMER OP") \
  X(TX_G_HEAT_STEAM, KT, "STEAM BOILER HEATING", "DAMPKEDLEN VARMER OP") \
  X(TX_T_POLICY, KT, "BLOCKED BY A SAFETY RULE", "SPÆRRET AF EN SIKKERHEDSREGEL") \
@@ -1475,7 +1463,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_T_PW_NOACK, KT, "POWER OFF: NO REPLY · TRY AGAIN", "SLUK: INTET SVAR · PRØV IGEN") \
  X(TX_T_PW_ON, KT, "MACHINE IS ON", "MASKINEN ER TÆNDT") \
  X(TX_T_HOLD_HINT, KT, "KEEP HOLDING TO START", "BLIV VED AT HOLDE FOR START") \
- X(TX_T_PINFO, K0, "PRE-INF. %d BAR = RAW %d · LINEAR", "PRÆ-INF. %d BAR = RÅ %d · LINEÆR") \
  X(TX_T_NOACK, KT, "THE MACHINE DID NOT ANSWER", "MASKINEN SVAREDE IKKE") \
  X(TX_T_NOSTART, KT, "NO START · CHECK THE MACHINE", "INGEN START · TJEK MASKINEN") \
  X(TX_H_DOSE, KLAB, "DOSE", "DOSIS") \
@@ -1489,6 +1476,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_AUTOSTOP_G, KSUB, "STOPS AT %s G", "STOPPER VED %s G") \
  X(TX_H_AUTOSTOP_R, KSUB, "STOPS AT %s G · 1:%s", "STOPPER VED %s G · 1:%s") \
  X(TX_H_AUTOSTOP_T, KSUB, "STOPS AT %s°", "STOPPER VED %s°") \
+ X(TX_H_AUTOSTOP_S, KSUB, "STOPS AT %s S", "STOPPER VED %s S") \
  X(TX_H_WAND_NOSTOP, KSUB, "RELEASE THE WAND TO STOP", "SLIP WAND FOR AT STOPPE") \
  X(TX_H_DONE_RISE, KSUB, "DONE IN %s · RISES ≈%s° MORE", "FÆRDIG PÅ %s · STIGER ≈%s° TIL") \
  X(TX_H_DONE_AT, KCHIP, "DONE · %s", "FÆRDIG · %s") \
@@ -1500,12 +1488,12 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_STARTING, KSUB, "STARTING %s…", "STARTER %s…") \
  X(TX_H_HOLD_GRIND, KSUB, "HOLD · GRIND %s G", "HOLD · KVÆRN %s G") \
  X(TX_H_HOLD_BREW, KSUB, "HOLD · BREW %s G", "HOLD · BRYG %s G") \
+ X(TX_H_HOLD_GRIND_S, KSUB, "HOLD · GRIND %s S", "HOLD · KVÆRN %s S") \
+ X(TX_H_HOLD_BREW_S, KSUB, "HOLD · BREW %s S", "HOLD · BRYG %s S") \
  X(TX_H_HOLD_WATER, KSUB, "HOLD · HOT WATER %s G", "HOLD · VARMT VAND %s G") \
  X(TX_H_HOLD_STEAM, KSUB, "HOLD · STEAM TO %s°", "HOLD · DAMP TIL %s°") \
  X(TX_ST_TIME, K0, "TIME", "TID") \
- X(TX_ST_BAR, K0, "≈BAR", "≈BAR") \
- X(TX_ST_PRAW, K0, "RAW", "RÅ") \
- X(TX_ST_PULSE, K0, "PULSE", "PULS") \
+ X(TX_ST_FIRST, K0, "DROPS", "DRÅBER") \
  X(TX_ST_FLOW, K0, "FLOW", "FLOW") \
  X(TX_ST_CURRENT, K0, "CURRENT", "STRØM") \
  X(TX_ST_GRINDSTEP, K0, "SIZE", "GRAD") \
@@ -1524,7 +1512,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_C_PREHEAT, K0, IC_CLOCK " PRE-HEAT · %s %s", IC_CLOCK " FORVARMNING · %s %s") \
  X(TX_C_ERRCODE, K0, "CODE %s · TAP FOR DETAILS", "KODE %s · TRYK FOR DETALJER") \
  X(TX_C_DIAGREF, K0, "TAP FOR DETAILS", "TRYK FOR DETALJER") \
- X(TX_C_PRESS, K0, "PRESSURE", "TRYK") \
+ X(TX_C_FLOW, K0, "FLOW", "FLOW") \
  X(TX_C_WEIGHT, K0, "WEIGHT", "VÆGT") \
  X(TX_C_MILK, K0, "MILK TEMP", "MÆLKETEMP") \
  X(TX_C_TARGET, K0, "- - TARGET", "- - MÅL") \
@@ -1558,8 +1546,10 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_BS_ORIG, K0, "NOW: ORIGINAL (A) AT BOOT", "NU: ORIGINAL (A) VED BOOT") \
  X(TX_BS_SLOTB, K0, "NOW: SLOT B (NOT " PRODUCT ") AT BOOT", "NU: SLOT B (IKKE " PRODUCT ") VED BOOT") \
  X(TX_BH1, KXSUB, "APPLIES AT NEXT RESTART", "GÆLDER NÆSTE GENSTART") \
- X(TX_BH2, KF1, "OTA MAY OVERWRITE THIS", "OTA KAN OVERSKRIVE DETTE") \
- X(TX_BH3, KF2, "CHOICE — SEE BOOT" LC ".md" UC " §7", "VALG — SE BOOT" LC ".md" UC " §7") \
+ X(TX_BH_KEEP, KF1, "STOCK OTA KEEPS " PRODUCT, "STOCK-OTA BEHOLDER " PRODUCT) \
+ X(TX_BH_LOSE, KF1, "STOCK OTA REPLACES " PRODUCT, "STOCK-OTA FJERNER " PRODUCT) \
+ X(TX_BH_FIRST, KF2, "PICK " PRODUCT " BEFORE AN OTA", "VÆLG " PRODUCT " FØR STOCK-OTA") \
+ X(TX_BH_ORIG_UPD, KF2, "OTA UPDATES THE ORIGINAL UI", "OTA OPDATERER ORIGINAL-UI") \
  X(TX_SW_LOCK, KXSUB, "LOCKED · STOCK BINARY MISSING", "LÅST · STOCK-BINÆR MANGLER") \
  X(TX_SW_LOCK_L, KNOTE, LC SLOT_A_EXE UC " IS MISSING", LC SLOT_A_EXE UC " MANGLER") \
  X(TX_D_MEASURED, K0, "MEASURED VALUE · NOT A SETTING", "MÅLT VÆRDI · INGEN INDSTILLING") \
@@ -1584,8 +1574,16 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_Y_RUNSH, KF1, "RUN.SH MODE · CLEAN EXIT", "RUN.SH-TILSTAND · REN EXIT") \
  X(TX_Y_BACK_RUNSH, KF2, "BACK HERE: RUN.SH", "TILBAGE HERTIL: RUN.SH") \
  X(TX_Y_FRESH, KNOTE, "FRESH START · READS CURRENT CONFIG", "FRISK START · LÆSER AKTUEL CONFIG") \
- X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: 3 LONG PRESSES", "TILBAGE HERTIL: 3 LANGE TRYK") \
- X(TX_Y_BACK_GESTURE2, KF2, "TOP LEFT CORNER (1.5 S)", "ØVERST TIL VENSTRE (1.5 S)") \
+ X(TX_Y_UPD_FIRST, KNOTE, "UPDATING STOCK? TAP HERE FIRST", "SKAL DU OPDATERE STOCK? TRYK HER") \
+ X(TX_X_OTA, K0, "UPDATING STOCK?", "OPDATERE STOCK?") \
+ X(TX_OTA_SUB, KXSUB, "SET BOOT UI TO", "SÆT BOOT-UI TIL") \
+ X(TX_OTA_ST, KST, "BEFORE YOU SWITCH TO ORIGINAL", "FØR DU SKIFTER TIL ORIGINAL") \
+ X(TX_OTA_NOTE, KNOTE, "OTHERWISE THE UPDATE REPLACES " PRODUCT, "ELLERS ERSTATTER OPDATERINGEN " PRODUCT) \
+ X(TX_OTA_F1, KF1, "WE SUGGEST WAITING UNTIL", "VI ANBEFALER AT VENTE TIL") \
+ X(TX_OTA_F2, KF2, "IT IS CONFIRMED ON GITHUB", "DEN ER BEKRÆFTET PÅ GITHUB") \
+ X(TX_OTA_B, KBTN, "SET BOOT UI", "TIL BOOT-UI") \
+ X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: HOLD THE CENTER", "TILBAGE HERTIL: HOLD MIDTEN") \
+ X(TX_Y_BACK_GESTURE2, KF2, "ONE FINGER · 5 S", "EN FINGER · 5 S") \
  X(TX_Y_NOSWITCHER, KF1, "SWITCHER DAEMON NOT RUNNING", "SWITCHER-DAEMON KØRER IKKE") \
  X(TX_Y_BACK_RESTART, KF2, "BACK HERE: RESTART", "TILBAGE HERTIL: GENSTART") \
  X(TX_Y_BACK_TELNET, KF2, "BACK HERE: TELNET ONLY", "TILBAGE HERTIL: KUN TELNET") \
@@ -1776,13 +1774,9 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DG_L_GRAPH, KDF, "GRAPH · TAP TO TOGGLE", "GRAF · TRYK FOR AT SKIFTE") \
  X(TX_DV_G_SMOOTH, KDF, "SMOOTH · MEDIAN 3 + EMA", "GLAT · MEDIAN 3 + EMA") \
  X(TX_DV_G_RAW, KDF, "RAW · UNFILTERED", "RÅ · UFILTRERET") \
- X(TX_DG_PCAP, KDF, "PRESSURE · ESTIMATE", "TRYK · ESTIMAT") \
- X(TX_DG_L_PANCH, KDF, "ANCHOR · PRE-INF. IN RECORDING", "ANKER · PRÆ-INF. I OPTAGELSEN") \
- X(TX_DV_PANCH, K0, "%d BAR = RAW %d · " LC "k" UC " %.5f", "%d BAR = RÅ %d · " LC "k" UC " %.5f") \
- X(TX_DG_L_PNOW, KDF, "NOW · WORD 51 · PUMP SIDE, LINEAR", "NU · ORD 51 · PUMPE-SIDE, LINEÆR") \
- X(TX_DV_PNOW, K0, "RAW %d = ≈%.1f BAR", "RÅ %d = ≈%.1f BAR") \
- X(TX_DV_PPULSE, K0, "RAW %d · PULSE, NO PRESSURE", "RÅ %d · PULS, IKKE TRYK") \
- X(TX_DV_PMAINT, K0, "RAW %d · MAINTENANCE PULSE", "RÅ %d · VEDLIGEHOLD-PULS") \
+ X(TX_DG_WCAP, KDF, "POWER · WORD 51", "EFFEKT · ORD 51") \
+ X(TX_DG_L_WNOW, KDF, "NOW · THE WHOLE MACHINE", "NU · HELE MASKINEN") \
+ X(TX_DG_L_WRAW, KDF, "RAW · 0.1 W PER STEP", "RÅ · 0.1 W PR. TRIN") \
  X(TX_DG_ABOUT, KDF, "ABOUT", "OM") \
  X(TX_DG_RAWCAP, KDF, "RAW COUNTERS · SERVICE", "RÅ TÆLLERE · SERVICE") \
  X(TX_DG_L_LANG, KDF, "UI LANGUAGE · " LC "merakiplus/lang", "UI-SPROG · " LC "merakiplus/lang") \
@@ -1822,6 +1816,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_E_MIN30, K0, "30 MIN", "30 MIN") \
  X(TX_E_MIN60, K0, "60 MIN", "60 MIN") \
  X(TX_T_OWN_SAVED, KT, "SCHEDULE SAVED", "TIDSPLAN GEMT") \
+ X(TX_T_TMD_SAVED, KT, "SAVED · " PRODUCT " ONLY", "GEMT · KUN " PRODUCT) \
  X(TX_T_OWN_NOFILE, KT, "ACTIVE · FILE NOT SAVED", "AKTIV · FIL IKKE GEMT") \
  X(TX_SL_SOUND, K0, "SOUND", "LYD") \
  X(TX_SL_SNDRDY, K0, "READY TONE", "KLAR-TONE") \
@@ -1916,7 +1911,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_X_TAG_NONE, KXSUB, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
  X(TX_TAG_TITLE, K0, "BEAN CARD", "BØNNEKORT") \
  X(TX_TAG_NONE, K0, "NO TAG RECIPE", "INGEN TAG-OPSKRIFT") \
- X(TX_TAG_HOLD, KNOTE, "HOLD A COFFEESENSE TAG TO THE READER", "HOLD ET COFFEESENSE-TAG TIL LÆSEREN") \
+ X(TX_TAG_HOLD, KNOTE, "PLACE A COFFEESENSE TAG ON THE MARK", "LÆG ET COFFEESENSE-TAG PÅ MÆRKET") \
  X(TX_TAG_RECIPE, KST, "%s → %s · %s", "%s → %s · %s") \
  X(TX_TAG_GRINDER, KNOTE, "GRINDER %d", "KVÆRN %d") \
  X(TX_TAG_NOGRIND, KNOTE, "NO GRINDER SETTING", "INGEN KVÆRN-INDSTILLING") \
@@ -1943,7 +1938,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_TAG_B_APPLY, KBTN, "APPLY", "ANVEND") \
  X(TX_TAG_B_CLEAR, KBTN, "CLEAR", "RYD") \
  X(TX_TAG_F_TAP1, KF1, "SET FOR MERAKI+ ONLY", "SAT KUN FOR MERAKI+") \
- X(TX_TAG_F_TAP2, KF2, "LIFT + TAP AGAIN TO RE-APPLY", "LØFT + TAP IGEN = GENTAG") \
+ X(TX_TAG_F_TAP2, KF2, "LIFT + PLACE AGAIN = RE-APPLY", "LØFT + LÆG PÅ IGEN = GENTAG") \
  X(TX_TAG_F_ASK1, KF1, "NOTHING IS SET BEFORE APPLY", "INTET SÆTTES FØR ANVEND") \
  X(TX_TAG_F_CLR1, KF1, "CLEAR = BACK TO YOUR VALUES", "RYD = TILBAGE TIL DINE VÆRDIER") \
  X(TX_TAG_F_INFO1, KF1, "NO VALUE THE EDITOR ALLOWS", "INGEN GYLDIG VÆRDI PÅ TAGGET") \
@@ -1973,7 +1968,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DT_SET, K0, "SET ROAST DATE", "SÆT RISTEDATO") \
  X(TX_DT_ROASTED, K0, "ROASTED %d %s", "RISTET %d. %s") \
  X(TX_DT_TEMP, KBTN, "ONLY NOW", "KUN NU") \
- X(TX_DT_TAG, KBTN, "SAVE TO TAG", "GEM PÅ TAG") \
+ X(TX_DT_TAG, KBTN, "WRITE TAG", "SKRIV TAG") \
  X(TX_DT_TFOOT, KF1, "ONLY NOW = TAG NOT CHANGED", "KUN NU = TAGGET ÆNDRES IKKE") \
  X(TX_DT_TSET, KT, "ROAST DATE SET · NOT ON THE TAG", "RISTEDATO SAT · IKKE PÅ TAGGET") \
  X(TX_DT_TODAY, K0, "TODAY · %s", "I DAG · %s") \
@@ -1983,12 +1978,12 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_GR_SKIP, KBTNS, "CLOSE", "LUK") \
  X(TX_GR_DONE, KBTNS, "DONE", "FÆRDIG") \
  X(TX_GR_FOOT, KF1, "A GUIDE · ADJUST BY TASTE", "VEJLEDENDE · SMAG TIL") \
- X(TX_GR_HOLD, KF1, "HOLD THE TAG TO THE READER", "HOLD TAGGET TIL LÆSEREN") \
+ X(TX_GR_HOLD, KF1, "PLACE THE TAG ON THE MARK", "LÆG TAGGET PÅ MÆRKET") \
  X(TX_GR_SAVED, KT, "ROAST DATE SAVED ON THE TAG", "RISTEDATO GEMT PÅ TAGGET") \
  X(TX_GR_LOCAL, KT, "ROAST DATE SAVED HERE, NOT ON TAG", "RISTEDATO GEMT HER, IKKE PÅ TAG") \
  X(TX_TAG_CLEARED, KT, "TAG RECIPE CLEARED", "TAG-OPSKRIFT RYDDET") \
  X(TX_TAG_FAIL, KT, "TAG NOT APPLIED", "TAG IKKE ANVENDT") \
- X(TX_TAG_BUSY, KT, "BUSY · TAP THE TAG AGAIN", "OPTAGET · HOLD TAGGET IGEN") \
+ X(TX_TAG_BUSY, KT, "BUSY · PLACE THE TAG AGAIN", "OPTAGET · LÆG TAGGET PÅ IGEN") \
  X(TX_TAG_UNREADABLE, KT, "TAG NOT READABLE", "TAG KAN IKKE LÆSES") \
  X(TX_TAG_UNSUPPORTED, KT, "UNSUPPORTED TAG", "TAG UNDERSTØTTES IKKE") \
  X(TX_TAG_NOKEY, KT, "NO TAG KEY · SEE DIAGNOSTICS", "INGEN TAG-NØGLE · SE DIAGNOSE") \
@@ -2001,11 +1996,10 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_PR_EMPTY2, KF1, "PLACE A TAG ON THE MARK", "LÆG ET TAG PÅ MÆRKET") \
  X(TX_PR_ACTIVE, K0, "ACTIVE", "AKTIV") \
  X(TX_PR_ONTAG, K0, "ON TAG", "PÅ TAG") \
- X(TX_PR_SCANNED, K0, "FROM A TAG", "FRA ET TAG") \
- X(TX_PR_EDITED, K0, "EDITED", "ÆNDRET") \
- X(TX_PR_OWN, K0, "YOUR OWN", "DIT EGET") \
- X(TX_PR_FTAG, KF1, "%s · TAG %s", "%s · TAG %s") \
- X(TX_PR_F2, KF2, "APPLY = LIKE A TAP OF IT", "ANVEND = SOM ET TAP") \
+ X(TX_PR_SCANNED, K0, "READ FROM A TAG", "LÆST FRA ET TAG") \
+ X(TX_PR_EDITED, K0, "CHANGED ON THE MACHINE", "ÆNDRET PÅ MASKINEN") \
+ X(TX_PR_OWN, K0, "MADE ON THE MACHINE", "LAVET PÅ MASKINEN") \
+ X(TX_PR_F2, KF2, "APPLY = LIKE PLACING ITS TAG", "ANVEND = SOM MED TAGGET") \
  X(TX_PR_B_ACTIVE, KBTN, "ACTIVE", "AKTIV") \
  X(TX_PR_DELETE, KBTN, "DELETE", "SLET") \
  X(TX_PR_DELSURE, KBTN, "DELETE?", "SLET?") \
@@ -2117,6 +2111,16 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_PW_WRITING, K0, "WRITING %d %%", "SKRIVER %d %%") \
  X(TX_PW_UNDOING, K0, "RESTORING", "GENDANNER") \
  X(TX_PW_NOTAG, KT, "NO TAG · NOTHING WRITTEN", "INTET TAG · INTET SKREVET") \
+ X(TX_PW_RD_TITLE, K0, "WRITE ROAST DATE", "SKRIV RISTEDATO") \
+ X(TX_PW_RD_F1, KF1, "ONLY THIS BEAN'S TAG", "KUN TAGGET TIL DENNE BØNNE") \
+ X(TX_PW_RD_F2, KF2, "OTHER TAGS ARE NOT CHANGED", "ANDRE TAGS ÆNDRES IKKE") \
+ X(TX_NB_TITLE, K0, "NFC TAGS", "NFC-TAGS") \
+ X(TX_NB_HERO, K0, "BETA", "BETA") \
+ X(TX_NB_ST, KST, "THE STOCK UI CAN ONLY READ TAGS", "STOCK-UI KAN KUN LÆSE TAGS") \
+ X(TX_NB_NOTE, KNOTE, "WRITING TAGS IS NEW AND IN DEVELOPMENT", "AT SKRIVE TAGS ER NYT OG UNDER UDVIKLING") \
+ X(TX_NB_F1, KF1, "EVERY WRITE IS CHECKED", "ALT SKREVET BLIVER TJEKKET") \
+ X(TX_NB_F2, KF2, "PROBLEMS? TELL US ON GITHUB", "NOGET GALT? SIG TIL PÅ GITHUB") \
+ X(TX_NB_B, KBTN, "GOT IT", "FORSTÅET") \
  X(TX_T_NFC_SAVED, KT, "NFC SETTING SAVED", "NFC-INDSTILLING GEMT") \
  X(TX_DG_NFCCAP, KDF, "NFC · COFFEESENSE", "NFC · COFFEESENSE") \
  X(TX_DL_NFC_READER, KDL, "READER", "LÆSER") \
@@ -2548,6 +2552,9 @@ static int boot_next_kind(void){
     return bs.lock==BL_OK?BN_OURS:BN_SLOTB;
 }
 static const char* boot_next_name(void){ return TR(TX_BN_ORIGINAL+boot_next_kind()); }
+/* issue #43: a stock update goes where the boot flag points (docs/boot.md §7). With Meraki+ in slot B and no flag, an update
+ * applied in the stock UI is unpacked into slot B and replaces Meraki+; with the flag set it goes into slot A. */
+static int stock_upd_hits_b(void){ return bs.lock==BL_OK&&!bs.flag; }
 enum { SWF_NONE=0, SWF_NOBIN, SWF_FORK, SWF_DIED };
 static int sw_fail=SWF_NONE;                               /* why the latest launch failed (-> localised toast; err goes to the log) */
 static int switch_launch(char*err,size_t en){
@@ -2601,6 +2608,7 @@ enum { M_NONE=0, M_W4, M_W23, M_W11, M_W112, M_W113, M_W114, M_W25, M_W14, M_W17
 #define SF_HHMM   256 /* minutes after midnight, shown as hh:mm (12/24 h per timemode) */
 #define SF_SND    512 /* own file (sound) */
 #define SF_NFC    1024 /* CoffeeSense NFC: own file (presets, header line nfc=) */
+#define SF_TMD    2048 /* stop by time: own file (timing) — GRIND TIME, BREW MODE, BREW TIME */
 typedef struct {
     const char *key; short label, unit;
     int tier, ptier, min, max, step, dec, kind;
@@ -2629,7 +2637,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA,"TX_UL_* must follow LANG_*");
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -2680,15 +2688,14 @@ static Setting SET[NSET]={
  [S_NFC]      ={0,                    TX_SL_NFC,       TX_NONE,  4,0,    0,   2,  1, 0,K_ENUM,OPT_NFC,   M_NONE,SF_NFC,                   1,   2,TX_SN_NFC,0},
  /* ---- issue #25: the cleaning reminder — merakiplus's OWN file (/new_customer/merakiplus/clean, clr_save), a SCHEDULE row (SF_OWN) ---- */
  [S_CLEANREM] ={0,                    TX_SL_CLEANREM,  TX_NONE,  4,0,    0,   1,  1, 0,K_ENUM,OPT_OFFON, M_NONE,SF_OWN,                   1,   1,TX_SN_CLEANREM,0},
+ /* ---- stop by time — merakiplus's OWN file (/new_customer/merakiplus/timing, tmd_save), no config key; the controller words they
+  *      touch (5, 13, 23) go out only in a start frame and are put back after the run (tm_step). GRIND MODE (word 2) is the stock one. ---- */
+ [S_GRINDTIME]={0,                    TX_SL_GRINDTIME, TX_U_S,   0,0,   20, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 100, 590,TX_SN_GRINDTIME,0,0,0,0,0},
+ [S_BREWMODE] ={0,                    TX_SL_BREWMODE,  TX_NONE,  1,0,    1,   2,  1, 0,K_ENUM,OPT_GRINDM,M_NONE,SF_TMD,                   1,   2,TX_SN_BREWMODE,0,0,0,0,0},
+ [S_BREWTIME] ={0,                    TX_SL_BREWTIME,  TX_U_S,   1,0,   50, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 280, 590,TX_SN_BREWTIME,0,0,0,0,0},
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
-/* Pressure estimate (the constants and caveats are at P_ANCHOR_RAW at the top). The anchor pressure is config preInfusionPressure,
- * so a changed config changes the scale; outside 1..15 bar (or no config: default 4) P_ANCHOR_BAR_DEF is used. */
-static int p_anchor_bar(void){ int v=sv(S_PIPRESS); return (v>=1&&v<=15)?v:P_ANCHOR_BAR_DEF; }
-static float p_k(void){ return (float)p_anchor_bar()/(float)P_ANCHOR_RAW; }
-/* raw word 51 -> bar estimate; -1 = above P_EST_MAX: a deadhead/maintenance pulse, not a physical pressure — never shown as a number */
-static float p_bar(float raw){ float b=raw*p_k(); return b>P_EST_MAX?-1.f:(b<0.f?0.f:b); }
 static int clampi(int v,int lo,int hi){ return v<lo?lo:(v>hi?hi:v); }
 static int set_valid(const Setting*s,int v){ return v>=s->lo && v<=s->hi; }
 /* loaded value outside the spec interval (only possible if config was changed behind the stock UI's back) */
@@ -3009,6 +3016,31 @@ static int snd_cfg_save(void){
     if(cn!=n||memcmp(chk,d,n)||rename(tmp,snd_path)!=0){ unlink(tmp); sndc.src=SCS_SESSION; return 0; }
     fsync_dir(snd_path); sndc.src=SCS_FILE; return 1;
 }
+/* ---- the timing file — stop by time, merakiplus's OWN settings (docs/ui-guide.md, "Stop by time") ----
+ * Text, one "key=value" per line: grind_time=<0.1 s>, brew_mode=weight|time, brew_time=<0.1 s>. Missing file / a value outside the
+ * row's range -> the default (10.0 s, weight, 28.0 s). Written atomically like the sound file. */
+static char tmd_path[256]="/new_customer/merakiplus/timing";
+static const char*const TMD_MODE_KEY[2]={"weight","time"};
+static struct { int grind10, brew_mode, brew10, src; } tmd={100,1,280,SCS_DEFAULT};
+static void tmd_load(void){
+    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.src=SCS_DEFAULT;
+    char b[256]; int fd=open(tmd_path,O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; tmd.src=SCS_FILE;
+    for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
+        char*e=strchr(l,'='); if(!e) continue; *e++=0; char*q; long v=strtol(e,&q,10);
+        if(!strcmp(l,"grind_time")&&q!=e&&!*q&&v>=20&&v<=590) tmd.grind10=(int)v;
+        else if(!strcmp(l,"brew_time")&&q!=e&&!*q&&v>=50&&v<=590) tmd.brew10=(int)v;
+        else if(!strcmp(l,"brew_mode")){ for(int k=0;k<2;k++) if(!strcmp(e,TMD_MODE_KEY[k])) tmd.brew_mode=k+1; }
+    }
+}
+static int tmd_save(void){
+    char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"grind_time=%d\nbrew_mode=%s\nbrew_time=%d\n",tmd.grind10,TMD_MODE_KEY[tmd.brew_mode==2],tmd.brew10);
+    snprintf(tmp,sizeof tmp,"%s.tmp",tmd_path);
+    if(!write_all(tmp,d,n,0)){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
+    int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
+    if(cn!=n||memcmp(chk,d,n)||rename(tmp,tmd_path)!=0){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
+    fsync_dir(tmd_path); tmd.src=SCS_FILE; return 1;
+}
 /* ---- JSON in: one flat object per line (the SIM ctrl socket and — CoffeeSense NFC — the merakiplus_nfc helper's events) ---- */
 typedef struct { const char*k; int kl; const char*v; int vl; char t; } JKV;   /* t: 's' string (without quotes), 'a' array, 'o' object, 'n' number/true/false/null */
 static const char* js_ws(const char*s){ while(*s==' '||*s=='\t'||*s=='\r'||*s=='\n') s++; return s; }
@@ -3149,6 +3181,10 @@ typedef struct { char uid[16], pid[12], f; uint32_t k; } LibTag;   /* f: 'r' rea
 typedef struct { char id[12]; int src, keep, nt; uint32_t k, ko; int64_t used; LibTag tg[LIB_TAGS]; NfcCard c; } Bean;
 static struct { int n, src; Bean b[LIB_MAX]; } lib;
 static char lib_path[256]="/new_customer/merakiplus/library";
+static char nb_path[256]="/new_customer/merakiplus/nfc-beta";    /* exists: NFC TAGS · BETA has been read (shown once, before the first write to a tag) */
+static struct { int next; } nb;                                   /* what FORSTÅET continues with: 1 = the preset's write view, 2 = the roast date's */
+static int nb_seen(void){ return access(nb_path,F_OK)==0; }
+static void nb_mark(void){ if(!nb_seen()&&write_all(nb_path,"1\n",2,0)) fsync_dir(nb_path); }
 static uint32_t crc32b(uint32_t c,const void*d,size_t n){ const unsigned char*p=(const unsigned char*)d; c=~c; while(n--){ c^=*p++; for(int k=0;k<8;k++) c=(c>>1)^(0xEDB88320u&(0u-(c&1u))); } return ~c; }
 /* the content key: the 17 values in a fixed order, 0x1F between; numbers as normalized; text trimmed, "00" (the writers' empty marker) = empty */
 static const signed char LIB_KO[13]={CT_N1,CT_N2,CT_EL,CT_PR,CT_CT,CT_RL,CT_BGN,CT_O1,CT_O2,CT_O3,CT_F1,CT_F2,CT_F3};
@@ -3402,7 +3438,7 @@ static int64_t sched_once_target(int64_t u){
  * a value outside spec is shown as it is, marked, and blocks activity start
  * until the user has chosen a valid value. */
 static void settings_load(void){
-    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); pre_load(); lib_load();
+    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); tmd_load(); pre_load(); lib_load();
     for(int i=0;i<NSET;i++){
         Setting*s=&SET[i]; int v;
         s->lo=s->min; s->hi=s->max;
@@ -3411,6 +3447,7 @@ static void settings_load(void){
         if(s->flags&SF_OWN){ s->val=sched_val(i); s->loaded=1; continue; }   /* the schedule file (sched_load) */
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* the sound file (snd_cfg_load) */
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
+        if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
         if(cfg_get_int(s->key,&v)){ s->val=v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
         if(s->flags&SF_LOCK){ s->lo=s->hi=s->val; continue; }
@@ -3478,6 +3515,19 @@ static struct { int fault, due, man; long n_fault, n_stop; } wd;   /* fault: las
 
 /* ---- frame policy (declared at the write queue): per-word spec interval + trigger words ---- */
 static int word_in(int si,int v){ return set_valid(&SET[si],v); }
+/* ---- stop by time (GRIND MODE = TIME, BREW MODE = TIME) ----
+ * Meraki+ times the run itself from when its bits come up (the hero's clock) and sends the proven STOP frame (word 6 / word 22 = 0)
+ * at the set time, to 0.1 s. The controller's own limit stays as a BACKSTOP in the start frame: grind word 5 (MCU grind-ctl 0x1A6A:
+ * stop when the counter >= word 5; word 2 = 2 only drops the weight stop, 0x1A30) and brew word 13 (0x1FD4: stop when the counter
+ * >= word 13 + word 113 lo = the pre-infusion time). Both counters tick once a second (RTC tick 0x8DDC -> 0x17EE) from an arbitrary
+ * phase, so a limit of N fires after N-1..N s: ceil(T)+1 never fires before T. Stock sends 60 in both. */
+#define TM_W_MIN 3
+static int grind_by_time(void){ return sv(S_GRINDMODE)==2; }
+static int brew_by_time(void){ return sv(S_BREWMODE)==2; }
+/* GRIND TIME / BREW TIME end at 59.0 s: ceil + 1 must fit the controller limit (<= 60), or the backstop could fire before the set time */
+static int tm_backstop(int t10,int minus){ return clampi((t10+9)/10+1-minus,TM_W_MIN,60); }
+static int tm_brew_w13(void){ return tm_backstop(sv(S_BREWTIME),sv(S_PISW)?sv(S_PITIME):0); }
+static struct { ms_t t0; int sent, grind_dirty, brew_dirty; long n_stop, n_restore; } tm={-1,0,0,0,0,0};
 static int word_ok(int idx,uint16_t v){
     switch(idx){
     case 0:   return v<=1;                               /* power: 1 = PowerOn; 0 = PowerOff only w. I_POWEROFF (frame_policy) */
@@ -3485,7 +3535,8 @@ static int word_ok(int idx,uint16_t v){
     case 2:   return word_in(S_GRINDMODE,v);
     case 3: case 6: case 9: case 16: case 19: case 20: case 22: case 24: return v<=1;   /* start words (intent checked in frame_policy); 19 = manual water, 20 = back-flush */
     case 4:   return word_in(S_GRINDW,v);
-    case 5: case 13: case 15: return v==60;              /* hardcoded recipe words [fuart_thread 0x146810] */
+    case 5: case 13: return v>=TM_W_MIN&&v<=60;         /* stock: always 60 [fuart_thread 0x146810]; stop by time: a backstop 3..60 s (tm_backstop) */
+    case 15: return v==60;                               /* hardcoded recipe word [fuart_thread 0x146810] */
     case 11:  return word_in(S_BREWT,v);
     case 14:  return word_in(S_STEAMG,v);
     case 17:  return word_in(S_HOTW,v);
@@ -3551,17 +3602,20 @@ enum { ACT_NONE=-1, ACT_GRIND=0, ACT_BREW, ACT_WATER, ACT_STEAM };
 static int act_push(int kind){
     uint16_t w[18];
     switch(kind){
-    case ACT_GRIND: { uint16_t g[4]={1,(uint16_t)sv(S_GRINDW),60,1}; return wq_push_t(3,g,4,I_GRIND); }
+    case ACT_GRIND: { int bt=grind_by_time(); uint16_t g[4]={1,(uint16_t)sv(S_GRINDW),(uint16_t)(bt?tm_backstop(sv(S_GRINDTIME),0):60),1};
+        if(!wq_push_t(3,g,4,I_GRIND)) return 0; if(bt) tm.grind_dirty=1; return 1; }
     case ACT_BREW: {
         /* sync only if the MCU mirror differs from config (stock pushes its mirror at boot).
          * word113 is compared on the hi byte only: the MCU overwrites the lo byte itself (0x1E1E). */
-        if(reg_seen[23] && reg[23]!=(uint16_t)sv(S_BREWW)){ w[0]=(uint16_t)sv(S_BREWW); if(!wq_push(23,w,1)) return 0; }
+        int bt=brew_by_time(); uint16_t w23=(uint16_t)(bt?SET[S_BREWW].hi:sv(S_BREWW));   /* BREW MODE = TIME: the highest weight, so the time decides */
+        if(bt?(!reg_seen[23]||reg[23]!=w23):(reg_seen[23]&&reg[23]!=w23)){ w[0]=w23; if(!wq_push(23,w,1)) return 0; }
         if(reg_seen[112]&&reg_seen[113]&&reg_seen[114]){
             uint16_t p[3]={pack112(sv(S_PISW),sv(S_PIPRESS)),pack113(sv(S_PITIME),sv(S_BREAK)),(uint16_t)sv(S_HEADT)};
             if(p[0]!=reg[112]||(p[1]>>8)!=(reg[113]>>8)||p[2]!=reg[114]){ if(!wq_push(112,p,3)){ wq.n=0; return 0; } }
         }
-        uint16_t b[18]={60,0,0,0,1,0,(uint16_t)sv(S_BREWT),0,60,(uint16_t)sv(S_STEAMG),60,0,(uint16_t)sv(S_HOTW),0,0,0,0,1};
+        uint16_t b[18]={60,0,0,0,1,0,(uint16_t)sv(S_BREWT),0,(uint16_t)(bt?tm_brew_w13():60),(uint16_t)sv(S_STEAMG),60,0,(uint16_t)sv(S_HOTW),0,0,0,0,1};
         if(!wq_push_t(5,b,18,I_BREW)){ wq.n=0; return 0; }      /* never half sequences */
+        if(bt) tm.brew_dirty=1;
         return 1;
     }
     case ACT_WATER: {
@@ -3640,12 +3694,30 @@ static int clean_mask(void){
 }
 static int clean_live(void){ return cln.st>=CL_ARMING&&cln.st<=CL_REST; }    /* our own arm frame is out / the cycle runs */
 static int clean_busy(ms_t now){ return clean_live()||(link_up(now)&&clean_mask()); }
+/* PRE-INFUSION vs EXTRACTION (issue #36). V5.1.4 sets WORK_STA bit 9 (0x0200, pump at full drive) when pre-infusion ends; V4.0.6
+ * never sets it, so the brew stayed on PRE-INFUSION. Like the water dosing gate, the controller's own version decides: on a
+ * controller that reports a version below 5.0, a brew counts as EXTRACTION once the pre-infusion time it runs (word 113 hi, else
+ * the config) has passed since the brew bits came up — at once when pre-infusion is off. Bit 9 still wins when it does come.
+ * V5.x and an unreadable version: bit 9 only, as before. */
+static ms_t bp_t0=-1;                                         /* when the brew bits came up (-1 = no brew) */
+static int mcu_no_ext_bit(void){ char b[20]; int v[3]; return mcu_ver_read(b,sizeof b,v)==MV_OK&&v[0]<5; }
+static int mcu_defaults_sig(void);
+static int brew_phase(uint16_t ws,ms_t now){
+    if(bp_t0<0||now<bp_t0) bp_t0=now;
+    if(ws&0x0200) return PH_EXT;
+    if(!mcu_no_ext_bit()) return PH_PRE;
+    int own=reg_seen[112]&&reg_seen[113]&&!mcu_defaults_sig();
+    int on=own?(reg[112]>>8)&1:sv(S_PISW), secs=own?reg[113]>>8:sv(S_PITIME);
+    return !on||now-bp_t0>=(ms_t)secs*1000?PH_EXT:PH_PRE;
+}
+static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
 static int phase_raw(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
+    if(!brew_bits(reg[33])) bp_t0=-1;
     uint16_t ws=reg[33];
     if((ws&0x4020)==0x4020) return PH_STEAM;                 /* bits 5+14 */
     if(ws&0x0040) return PH_GRIND;                           /* bit 6 */
-    if((ws&0x0006)==0x0006&&!clean_mask()) return (ws&0x0200)?PH_EXT:PH_PRE;/* bits 1+2 (+9 = extraction); not the back-flush pulses */
+    if(brew_bits(ws)) return brew_phase(ws,now);           /* bits 1+2 (+9 = extraction); not the back-flush pulses */
     if((ws&0x000A)==0x000A) return PH_WATER;                 /* bits 1+3 */
     if(reg[34]||reg[35]||reg[36]) return PH_ERROR;
     if(reg_seen[1]&&reg[1]==1) return PH_SLEEP;
@@ -3691,7 +3763,7 @@ static int phase_main(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
     uint16_t ws=reg[33];
     if(ws&0x0040) return PH_GRIND;
-    if((ws&0x0006)==0x0006&&!clean_mask()) return (ws&0x0200)?PH_EXT:PH_PRE;
+    if(brew_bits(ws)) return brew_phase(ws,now);
     if((ws&0x000A)==0x000A) return PH_WATER;
     return phase_raw(now);
 }
@@ -3896,6 +3968,15 @@ static void water_net_step(ms_t now,int phase){
 }
 static int16_t g_water_offset[GN];
 static float graph_weight(int i){ return wdb(g_wd[i]-g_water_offset[i]); }
+/* the flow into the cup at history sample q (chronological, 0..g_n-1) in 0.1 g/s: the weight's slope over the >= 1 s before it, like
+ * HOME's FLOW (flow_gs10). raw: from the unfiltered weight (DIAGNOSE > GRAPH = RAW). 0 outside a run (g_a) and before a second of it. */
+static float g_flow(int q,int raw){
+    int i1=(g_head+GN-g_n+q)%GN; if(!g_a[i1]) return 0; ms_t t1=g_t[i1];
+    for(int k=q-1;k>=0&&q-k<=40;k--){ int i0=(g_head+GN-g_n+k)%GN; ms_t dt=t1-g_t[i0]; if(dt<1000) continue; if(dt>3000||!g_a[i0]) return 0;
+        float w1=raw?(float)g_w[i1]-g_water_offset[i1]:graph_weight(i1), w0=raw?(float)g_w[i0]-g_water_offset[i0]:graph_weight(i0);
+        float f=(w1-w0)*1000.f/(float)dt; return f<0?0:f; }
+    return 0;
+}
 static void graph_clear(void){ g_n=0; g_head=0; cf_ph=-1; }   /* empty ring + the next sample snaps all three chart filters */
 #ifdef MERAKIPLUS_PREVIEW
 static int gr_off=0;                                           /* preview/selftest only: 1 = no reset (before/after proof) */
@@ -3931,12 +4012,6 @@ static struct { Cond f; int key,set,ok,n_snap; ms_t t; } hf;   /* the hero filte
 #if defined(MERAKIPLUS_SIM)||defined(MERAKIPLUS_PREVIEW)
 static void cond_reset(void){ cf_ph=-1; }                     /* the next sample snaps all three chart filters (ctrl "cond" / sim_reset) */
 #endif
-/* latest conditioned pressure (gauge + BAR field during brew); raw when the view is set to RAW or the history is empty/stale */
-static float p_disp(ms_t now){
-    if(cd.raw||g_n==0) return reg[51];
-    int i=(g_head+GN-1)%GN; if(now-g_t[i]>400||now<g_t[i]) return reg[51];
-    return g_pd[i];
-}
 /* latest conditioned weight from source word src (the stat field at rest), w. deadband; raw (s16) when the view is RAW, the history
  * is empty/stale or the latest sample came from the other weight word */
 static int w_disp(int src,ms_t now){
@@ -5014,9 +5089,8 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
  * The settings are grouped by the activity they belong to, not by the spec's tiers. */
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, NPAGE };   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
-enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PINFO, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_ROW0=32,
-       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
-static int pinfo_hit(int x,int y);   /* tap on the chart / BAR field -> toast w. the basis for ≈BAR (defined at draw_chart) */
+enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_ROW0=32,
+       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
 static int diag_hint_shown(void);    /* HOME's error/offline hint is on screen (the chart field is empty) -> it is the tap target for DIAGNOSTICS */
@@ -5038,7 +5112,7 @@ static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_r
  * When an activity ends, its result is CAPTURED out of the live state (the live chart only keeps ~40 s, and the stat fields are live — the
  * old 8 s DONE showed ≈BAR 0.7 / FLOW 0 of the idle machine). HOME then shows that frozen result ("DONE · 16:34" + a ✕) instead of the
  * 8 s DONE and keeps it until the ✕, until a grind or brew STARTS, or until the machine sleeps. No timeout. Per activity:
- *  - BREW (pre-infusion/extraction bits): the yield, time, dose, ratio, peak ≈BAR, brew temperature, the pressure/weight curve.
+ *  - BREW (pre-infusion/extraction bits): the yield, time, dose, ratio, first drops, brew temperature, the flow/weight curve.
  *  - GRIND: the dose weight (word 38), time, target, grind size, the weight curve.
  *  - HOT WATER: the dispensed weight, time, target (or MANUAL), the boiler temperature, the pressure/weight curve.
  *  - STEAM: the milk temperature (word 48), time, boiler, level, the milk curve. A wand/unknown run shorter than SR_PURGE_MS is a purge: ignored.
@@ -5064,21 +5138,28 @@ static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_r
 enum { SRK_SHOT=0, SRK_STEAM, SRK_GRIND, SRK_WATER };
 enum { SRL_NONE=0, SRL_STEAM, SRL_WATER };
 enum { SRC_NONE=0, SRC_DISMISS, SRC_GRIND, SRC_BREW, SRC_SLEEP };
-enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: pressure + weight (brew, water) | weight (grind) | milk temperature (steam) */
+enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: flow + weight (brew, water) | weight (grind) | milk temperature (steam) */
 static struct {
     int on,kind,vis,xcx;                     /* vis = HOME shows it right now (home_model); xcx = the ✕'s centre x */
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
-    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src; float pk;   /* shot: pk = peak conditioned pressure (raw units); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
+    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
+    int tm10;                                /* stop by time: the set GRIND / BREW TIME (0.1 s) the run stopped at; 0 = by weight */
     int settle;                              /* still following the post-drip / the post-stop rise */
     int milk10, mtgt10, sk, boil10, lvl;     /* steam alone; boil10 = the steam boiler (steam) / the brew boiler (water) */
     int line, line_ms;                       /* the added steam / water line */
-    int n, span; int ct[SR_CN]; float cp[SR_CN], cw[SR_CN]; unsigned char ca[SR_CN];   /* frozen curve: ms from the start, pressure|milk, weight, in-brew */
+    int n, span; int ct[SR_CN]; float cp[SR_CN], cw[SR_CN]; unsigned char ca[SR_CN];   /* frozen curve: ms from the start, flow (0.1 g/s)|weight|milk, weight, in-run */
     long n_cap, n_shot, n_line, n_dismiss, n_clear; int last_clear, cmode;
 } sres;
 /* the tracking behind it: mk = the main activity (ACT_*; steam is tracked separately), its start + the last time it was seen;
  * st_* = steam that ended during a brew (attached at capture); gr_* = the measured dose of the latest grind */
 static struct { int mk, st_on; ms_t t0, seen, st_end; int st_ms; int gr_w10; ms_t gr_end; long gr_shot; int clr; } srt={ACT_NONE,0,0,0,-1,0,0,-1,-1,0};   /* clr: the start has cleared the result */
+/* time to the first drops — the dial-in number next to the shot time: from the brew start to the first FD_W10 (0.3 g) in the cup that
+ * stays for FD_HOLD_MS (a bumped cup or a vibration spike does not count). t_ext = when pre-infusion ended (the chart's tick). Reset
+ * when a brew starts; display only (sr_track). */
+#define FD_W10 3
+#define FD_HOLD_MS 500
+static struct { ms_t t0, t_ext, t_cand; int ms; } fdr={-1,-1,-1,-1};
 /* ---- STABLE WEIGHT SOURCE for chart, hero and stat field (word 38 = grind weight, word 39 = brew weight; both signed 0.1 g) ----
  * Choosing the word per sample by phase lets one phase flicker (a single wrong work_sta sample, a link gap, the maintenance
  * pulses 0x0400/0x0800/0x2000/0x0C00/0x2800 at rest) put one sample of the OTHER weight word into the curve (e.g. 18.7 g grind
@@ -5112,8 +5193,9 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE };   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
-static int xsel=-1, x_edit=0, x_orig=0, x_from_switch=0, x_pending=0, bye_mode=0;
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB };   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
+            x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
 /* device hooks for docs/boot.md §9.2 step 1: release UART/touch/fb BEFORE stock is started; reacquire them on failure */
 static void (*dev_release)(void)=NULL;
@@ -5138,9 +5220,9 @@ enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
-static const signed char FEAT_ROWS[4][8]={
- {S_GRINDW,S_GRINDMODE,-1},
- {S_BREWW,S_BREWT,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,-1},
+static const signed char FEAT_ROWS[4][10]={
+ {S_GRINDW,S_GRINDTIME,S_GRINDMODE,-1},                           /* GRIND DOSE or GRIND TIME, by GRIND MODE (one of the two is a row) */
+ {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE */
  {S_HOTW,S_HOTMODE,-1},
  {S_STEAMT,S_STEAMG,-1} };
 static const signed char SEC_ROWS[NSEC][10]={
@@ -5160,6 +5242,7 @@ static int rows_get(int pg,Row*r){
     int n=0;
     if(pg_feat(pg)){ for(const signed char*p=FEAT_ROWS[pg-PG_GRIND];*p!=-1;p++){
         if(pg==PG_WATER&&!wd_dosing()) break;          /* no dosing -> the WATER page is manual-only (stock legacy page): no rows */
+        if(*p==(grind_by_time()?S_GRINDW:S_GRINDTIME)||*p==(brew_by_time()?S_BREWW:S_BREWTIME)) continue;   /* TIME mode: the stop time takes the target's row (the GRIND page has room for two rows above its size ruler) */
         r[n].kind=RK_SET; r[n++].a=*p; } }
     else if(pg==PG_SYS){
         for(int sc=0;sc<NSEC;sc++){
@@ -5205,13 +5288,13 @@ static int page_parent(int pg){ return pg==PG_DIAG?diag_from:(pg==PG_PRESETS?pr_
 #define DG_Y0 94
 #define DG_P 42
 /* DIAGNOSE is grouped: STATUS (link, phase, error codes, awake, net, version, boot push) at the top; then BOOT · SLOT · SWITCHER, NET,
- * GRAPH, PRESSURE · ESTIMATE, RAW COUNTERS (rx, crc, work_sta, cmd6, current, frame time, mirror, config md5), POWER BUTTON, TIME · SCHEDULE,
+ * GRAPH, POWER · WORD 51, RAW COUNTERS (rx, crc, work_sta, cmd6, current, frame time, mirror, config md5), POWER BUTTON, TIME · SCHEDULE,
  * SOUND, CONTROLLER (firmware string from words 80..87), NFC, and ABOUT at the bottom. The cells' content is in diag_top_text (index 0..15);
  * DG_* only sets the placement. */
 #define DG_BOOT (DG_Y0+4*DG_P+32)          /* first boot row on DIAGNOSE (4 status rows above it) */
 #define DG_GRAPH (DG_BOOT+7*DG_P)          /* the GRAPH row (smooth / raw) — the only tap target on DIAGNOSE */
-#define DG_PRESS (DG_BOOT+8*DG_P+6)        /* heading of the PRESSURE · ESTIMATE block (anchor, current value, 2 note lines) */
-#define DG_RAW (DG_PRESS+28+2*DG_P+20)      /* the RAW COUNTERS heading; 4 rows below it */
+#define DG_WATT (DG_BOOT+8*DG_P+6)        /* heading of the POWER · WORD 51 block (now in W, the raw word) */
+#define DG_RAW (DG_WATT+28+2*DG_P+20)      /* the RAW COUNTERS heading; 4 rows below it */
 #define DG_PWR (DG_RAW+28+4*DG_P+10)        /* POWER BUTTON (state, word 0, press, last button, node) */
 #define DG_TIME (DG_PWR+28+3*DG_P+10)       /* TIME · SCHEDULE (clock, zone/DST, auto off, last alarm sent, next pre-heat) */
 #define DG_SND (DG_TIME+28+3*DG_P+10)        /* SOUND (mode + volume, last event + outcome) */
@@ -5309,7 +5392,6 @@ static const char* act_guard(int kind,ms_t now){
         if(!s->loaded) return TR(TX_G_NOCFG);
         if(set_oor(s)) return TR(TX_G_OOR);
     }
-    if(kind==ACT_GRIND&&sv(S_GRINDMODE)!=1) return TR(TX_G_GRINDTIME);
     { int b=act_boiler(kind); if(b>=0&&!boiler_ready(b)) return TR(b?TX_G_HEAT_STEAM:TX_G_HEAT_BREW); }
     return NULL;
 }
@@ -5356,6 +5438,12 @@ static void save_begin(ms_t now){
         int ok=snd_cfg_save();
         toast_show(TR(ok?TX_T_SND_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
         detail_close(now); snd_preview(now); return;
+    }
+    if(s->flags&SF_TMD){     /* stop by time — merakiplus's own file; no MCU write now, no config.json (the start frame carries it) */
+        s->val=edit_val; if(sel==S_GRINDTIME) tmd.grind10=edit_val; else if(sel==S_BREWMODE) tmd.brew_mode=edit_val; else tmd.brew10=edit_val;
+        int ok=tmd_save();
+        toast_show(TR(ok?TX_T_TMD_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
+        detail_close(now); return;
     }
     if(s->flags&SF_NFC){     /* CoffeeSense NFC: NFC TAGS — merakiplus's own file; no MCU write, no config.json (nfc_step starts/stops the helper) */
         s->val=edit_val; nfcc.mode=edit_val;
@@ -5459,6 +5547,7 @@ static int card_grind(void); static void dte_open(ms_t now); static void dte_sav
 static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : 0)))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
+static int sw_ota_pill(void);
 static void sys_open(int x,ms_t now){
     boot_poll(now);
     memcpy(snapA,canvas,(size_t)W*H*4);
@@ -5467,9 +5556,10 @@ static void sys_open(int x,ms_t now){
 }
 static void sys_close(ms_t now){
     memcpy(snapA,canvas,(size_t)W*H*4);
-    view=V_MAIN; xsel=-1; x_from_switch=0; static_dirty=1; act.gkind=-1; arc_targets(now); compose(now);
+    view=V_MAIN; xsel=-1; x_back=-1; x_from_switch=0; static_dirty=1; act.gkind=-1; arc_targets(now); compose(now);
     memcpy(snapB,canvas,(size_t)W*H*4); fade_to(now,200);
 }
+static void sys_back(ms_t now){ int b=x_back; x_back=-1; sys_open(b,now); }   /* X_OTA / its BOOT UI -> SWITCH (re-read: the note follows the flag) */
 static const char* switch_guard(ms_t now){
     if(busy_raw(now)) return TR(TX_T_WAIT_ACT);
     if(wq_busy()||sav.active||act.pending!=ACT_NONE) return TR(TX_G_WAIT);
@@ -5777,11 +5867,12 @@ static void do_switch(ms_t now){
     snprintf(rn,sizeof rn,"%s/RESTART_NEEDED",cfg_bakdir); int had=unlink(rn)==0;    /* stock has started fresh and reads config itself */
     boot_log("RUNTIME SWITCH B->A: reason=user-button, stock UI pid %d (%s, argv0 ./demo_v9), LD_LIBRARY_PATH=%s%s",hp,SLOT_A_EXE,sw_ldp,had?", RESTART_NEEDED removed":"");
 }
+static Bean* pe_b(void); static void wv_open(ms_t now);
 static void sys_confirm(ms_t now){
     if(xsel==X_BOOTUI){
         if(x_edit==x_orig){ sys_close(now); return; }
         int want=x_edit;
-        if(boot_flag_set(want)){ toast_show(TR(want?TX_T_BOOT_SAVED_OURS:TX_T_BOOT_SAVED_ORIG),C_OK,now); sys_close(now); }
+        if(boot_flag_set(want)){ toast_show(TR(want?TX_T_BOOT_SAVED_OURS:TX_T_BOOT_SAVED_ORIG),C_OK,now); if(x_back>=0) sys_back(now); else sys_close(now); }
         else { toast_show(TR(bs.lock!=BL_OK?TX_T_BOOT_LOCKED:TX_T_BOOT_ERR),C_ERR,now); x_edit=x_orig=bs.flag; static_dirty=1; fprintf(stderr,"merakiplus: BOOT-UI: %s\n",boot_err); }
     } else if(xsel==X_SWITCH){
         const char*g=switch_guard(now); if(g){ toast_show(g,C_WARN,now); return; }
@@ -5789,6 +5880,8 @@ static void sys_confirm(ms_t now){
         if(switch_locked()){ static_dirty=1; return; }
         if(bs.n_stock>0&&x_pending){ x_from_switch=1; sys_open(X_EXIT,now); return; }   /* paused stock UI w. stale mirror: say so first */
         do_switch(now);
+    } else if(xsel==X_OTA){                          /* SET BOOT UI: BOOT UI with MERAKI+ picked; SAVE / BACK there return to SWITCH */
+        sys_open(X_BOOTUI,now); x_edit=1; static_dirty=1;
     } else if(xsel==X_EXIT){
         if(x_from_switch) do_switch(now); else run=0;
     } else if(xsel==X_UPD){                          /* CHECK NOW — or, with a result in hand, show it */
@@ -5799,6 +5892,11 @@ static void sys_confirm(ms_t now){
         if(card_grind()) sys_close(now); else tag_confirm(now);        /* the bean card: DONE / CLOSE */
     } else if(xsel==X_DATE){
         dte_save(1,now);
+    } else if(xsel==X_NFCB){                         /* NFC TAGS · BETA read: never again; on to the write it came from */
+        nb_mark(); int nx=nb.next; nb.next=0;
+        if(nx==2&&tagl.on){ x_back=-1; xsel=X_DATE; dte_save(1,now); }
+        else if(nx==1&&pe_b()){ x_back=-1; wv_open(now); }
+        else sys_close(now);
     } else if(xsel==X_CLEAN){                        /* START / AGAIN: arm (the lever starts the pump) */
         clean_confirm(now);
     } else if(xsel==X_REMOTE){                       /* OPEN (RA_OPEN_MS) / CLOSE NOW */
@@ -5895,6 +5993,15 @@ static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PIL
     return i==0?R(CX-STOP_GAP/2-STOP_PILL2_W,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(CX+STOP_GAP/2,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
 static int stop_font(int n){ return n>1?F_XS:F_S; }
 static int diag_hint(int ph){ return ph==PH_ERROR||ph==PH_OFFLINE; }      /* HOME's hint line points to DIAGNOSTICS -> it is a tap target */
+/* A choice between exactly two values (OFF/ON, WEIGHT/TIME, °F/°C, ENGLISH/DANSK, BOOT UI's ORIGINAL/MERAKI+) is two
+ * pills side by side instead of −/+: the left one is the lower value (−), the right one the higher (+). Both are centred on
+ * the old −/+ circles' row (y 184), so a tap at (84,184) / (396,184) still picks the same value. */
+#define PAIR_Y 150
+#define PAIR_H 68
+static Rect pair_rect(int k){ return k?R(246,PAIR_Y,172,PAIR_H):R(62,PAIR_Y,172,PAIR_H); }
+static int pair_detail(void){ if(view!=V_DETAIL||sel<0) return 0; const Setting*s=&SET[sel]; return s->kind==K_ENUM&&s->hi-s->lo==1&&!(s->flags&SF_LOCK); }
+static int pair_boot(void){ return view==V_SYS&&xsel==X_BOOTUI&&!sys_locked(); }
+static int pair_hit(int x,int y){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return k?T_PLUS:T_MINUS; } return T_NONE; }
 /* ---- the preset editor's state (the code is after the tag card: presets-spec §7.3–§7.5) ---- */
 enum { PF_TYPE=0, PF_O1, PF_O2, PF_O3, PF_EL, PF_PR, PF_RL, PF_F1, PF_F2, PF_F3, PF_BGN, NPF };
 enum { PN_DOSE=0, PN_YIELD, PN_TEMP, PN_GRIND, PN_EL, NPN };
@@ -5918,7 +6025,7 @@ __attribute__((unused)) static const char*const WV_KEY[]={"wait","verify","writi
 #define WV_IDLE_MS 60000          /* no tag (or nothing to do) this long: the view closes */
 #define WV_VERIFY_MS 20000        /* the confirmation of a replace lapses */
 #define WV_HOLD_MS 1500           /* HOLD · REPLACE */
-static struct { int st, n, of, sent, repl, why, had, tgt; ms_t t0; char id[12], uid[24], pid[12], npid[12], err[12], kind[8], howner[12]; LibTag hline; NfcCard tc; } wv;
+static struct { int st, n, of, sent, repl, why, had, tgt, rd; ms_t t0; char id[12], uid[24], pid[12], npid[12], err[12], kind[8], howner[12]; LibTag hline; NfcCard tc; } wv;
 /* the preset card (PG_PCARD): the chevron · tag line · NAME · ROASTER · the details (2 lines) · DOSE YIELD TEMP GRIND · tag space ·
  * WRITE TAG | APPLY · MORE · footer */
 #define PC_TAG_Y 52
@@ -5931,6 +6038,8 @@ static struct { int st, n, of, sent, repl, why, had, tgt; ms_t t0; char id[12], 
 #define PC_BTN_Y 284
 #define PC_MORE_Y 342             /* the MORE pill: 42 high */
 #define PC_FOOT_Y 396
+#define PC_TAG_R  R(CX-160,PC_TAG_Y-4,320,16)                                   /* rows 48..63: the F_XS glyphs end at 63 */
+#define PC_NAME_R R(64,PC_NAME_Y-6,352,PC_ROAST_Y+22-(PC_NAME_Y-6))             /* from 64 (its pressed fill's top): it must not repaint the tag line's last rows */
 #define PM_X0 72
 #define PM_W 336
 #define PM_Y0 162
@@ -5948,6 +6057,7 @@ static int pcard_hit(int x,int y){
     if(in_r(x,y,140,PC_MORE_Y-4,200,50)) return T_PMORE;
     return T_NONE;
 }
+#define WV_D 50   /* the write view (all but the replace question) sits this much lower than a standard sheet: room for the machine */
 static int kb_hit(int x,int y); static int wv_btns(const char**l,const char**r,int*rt); static int wv_by(void); static int wv_bw(void); static int wv_retry(void);
 static int hit_test(int x,int y,ms_t now){
     if(view==V_SPLASH||view==V_BYE||view==V_OFF||ui_moving()) return T_NONE;
@@ -5960,10 +6070,12 @@ static int hit_test(int x,int y,ms_t now){
         if(xsel==X_KBD) return kb_hit(x,y);
         if(xsel==X_PMORE){ for(int k=0;k<3;k++) if(in_r(x,y,PM_X0,PM_Y0+k*PM_P,PM_W,PM_H)) return T_PM0+k; return T_NONE; }
         if(xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
-            if(nb==1){ if(wv.st==WV_WRITING&&wv.n>0) return T_NONE; if(in_r(x,y,170,284,140,64)) return rt; } else { int by=wv_by(), bw=wv_bw(); if(in_r(x,y,CX-4-bw,by-8,bw,64)) return T_ALT; if(in_r(x,y,CX+4,by-8,bw,64)) return T_SAVE; } return T_NONE; }
+            if(nb==1){ if(wv.st==WV_WRITING&&wv.n>0) return T_NONE; if(in_r(x,y,170,284+WV_D,140,64)) return rt; } else { int by=wv_by(), bw=wv_bw(); if(in_r(x,y,CX-4-bw,by-8,bw,64)) return T_ALT; if(in_r(x,y,CX+4,by-8,bw,64)) return T_SAVE; } return T_NONE; }
         if(sys_one()){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }
+        if(pair_boot()){ int t=pair_hit(x,y); if(t) return t; }
         if(xsel==X_PNUM){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
         if(xsel==X_BOOTUI){ if(in_c(x,y,84,184,42)) return T_MINUS; if(in_c(x,y,396,184,42)) return T_PLUS; }
+        if(sw_ota_pill()&&in_r(x,y,60,244,360,38)) return T_OTAI;                    /* SWITCH: "UPDATING STOCK? TAP HERE FIRST" */
         if(xsel==X_DATE){ for(int k=0;k<3;k++) if(in_r(x,y,WH_X[k]-WH_HW,WH_Y-104,2*WH_HW,208)) return T_WH0+k; if(in_r(x,y,CX-132,346,130,54)) return T_ALT; if(in_r(x,y,CX+2,346,130,54)) return T_SAVE; return T_NONE; }
         if(xsel==X_TAG&&card_grind()){ if(in_r(x,y,CX-132,BC_DY-5,264,44)) return T_DATE; if(in_r(x,y,CX-132,BC_BY-3,130,52)) return T_ALT; if(in_r(x,y,CX+2,BC_BY-3,130,52)) return T_SAVE; return T_NONE; }   /* ROAST DATE · CLEAR | DONE */
         if(xsel==X_UPDI){ if(in_r(x,y,CX-4-UPD_BTN_W,284,UPD_BTN_W,64)) return T_ALT; if(in_r(x,y,CX+4,284,UPD_BTN_W,64)) return T_SAVE; return T_NONE; }   /* AT NEXT START | INSTALL NOW; back = chevron / swipe */
@@ -5973,6 +6085,7 @@ static int hit_test(int x,int y,ms_t now){
     }
     if(view==V_DETAIL){
         if(SET[sel].flags&SF_LOCK){ if(in_r(x,y,170,284,140,64)) return T_CANCEL; return T_NONE; }   /* locked/sensor: BACK only */
+        if(pair_detail()){ int t=pair_hit(x,y); if(t) return t; }
         if(in_c(x,y,84,184,42)) return T_MINUS;
         if(in_c(x,y,396,184,42)) return T_PLUS;
         if(in_r(x,y,100,284,136,64)) return T_CANCEL;
@@ -5988,7 +6101,6 @@ static int hit_test(int x,int y,ms_t now){
         { Rect b; if(presets_btn(&b)&&in_r(x,y,b.x0-6,b.y0-5,b.x1-b.x0+9,b.y1-b.y0+10)) return T_PRESETS; }   /* beside the bean / cleaning pill */
         { Rect b; if(bean_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return x>=b.x1-42?T_BEANX:T_BEAN; }
         { Rect b; if(presets_pill(&b)&&in_r(x,y,b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10)) return T_PRESETS; }
-        if(pinfo_hit(x,y)) return T_PINFO;
         if(diag_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_DIAG;   /* "TAP FOR DETAILS" (error / offline) */
         if(clean_hint_shown()&&in_r(x,y,CX-HINT_W/2,236,HINT_W,58)) return T_CLEANH;   /* issue #25: "CLEANING IS DUE · TAP" */
         if(!sn&&in_r(x,y,PULL_X0,PULL_Y0,PULL_W,PULL_H)) return T_PULL;          /* SYSTEM's handle (v6.11-v6.27: the gear at the bottom); not while the dock holds the buttons */
@@ -6028,6 +6140,25 @@ static void stop_step(ms_t now){
     if(wq.seq!=stp.seq&&wq.result==WR_FAIL&&!wq_busy()){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_NOACK),C_ERR,now); return; }
     if(now-stp.t_req>=STOP_CONFIRM_MS){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_UNCONF),C_WARN,now); }
 }
+/* stop by time: the STOP at the set time, and afterwards the controller words put back to what stock leaves there (word 5 / 13 = 60,
+ * word 23 = BREW WEIGHT) — so a grind or brew started on the machine, or by the stock UI, never meets a short backstop or a 99 g target */
+static void tm_step(ms_t now,int p){
+    if(phase_active(p)&&act.t_act0!=tm.t0){ tm.t0=act.t_act0; tm.sent=0; }
+    int kind=p==PH_GRIND?ACT_GRIND:((p==PH_PRE||p==PH_EXT)?ACT_BREW:ACT_NONE);
+    if(kind!=ACT_NONE&&!tm.sent){
+        int t10=kind==ACT_GRIND?(grind_by_time()?sv(S_GRINDTIME):0):(brew_by_time()?sv(S_BREWTIME):0);
+        if(t10>0&&now-act.t_act0>=(ms_t)t10*100){
+            if(ro_mode) tm.sent=1;                                        /* read-only: nothing is sent (the backstop is stock's 60 s) */
+            else if(act_push_stop(kind)){ tm.sent=1; tm.n_stop++; }        /* a full queue: the next frame tries again */
+        }
+    }
+    if((tm.grind_dirty||tm.brew_dirty)&&!phase_active(p)&&act.pending==ACT_NONE&&link_up(now)&&!wq_busy()&&!sav.active&&!ro_mode&&!clean_busy(now)){
+        uint16_t v=60; int n0=wq.n, ok=1;
+        if(tm.grind_dirty) ok&=wq_push(5,&v,1);
+        if(tm.brew_dirty){ ok&=wq_push(13,&v,1); uint16_t w=(uint16_t)sv(S_BREWW); if(ok&&SET[S_BREWW].loaded&&set_valid(&SET[S_BREWW],w)) ok&=wq_push(23,&w,1); }
+        if(ok){ tm.grind_dirty=tm.brew_dirty=0; tm.n_restore++; } else wq.n=n0;
+    }
+}
 static void log_open(ms_t now); static void log_enter(int from,int anim,ms_t now);
 static void kb_open(int f,int sel,int ret,ms_t now); static void kb_key(int k,ms_t now); static int kb_is_key(int t); static void wv_open(ms_t now); static void wv_close(ms_t now); static void wv_undo(ms_t now);
 static void pe_apply(ms_t now); static void pm_open(ms_t now); static void pm_tap(int t,ms_t now); static void pn_open(int f,ms_t now); static void pn_save(ms_t now); static void pe_new(ms_t now);
@@ -6048,7 +6179,7 @@ static void activate(int t,ms_t now){
     if(t==T_BACK&&view==V_MAIN){ nav_back(now); return; }                            /* a page's header chevron */
     if(t>=T_PNAME&&t<=T_PMORE){ switch(t){                                           /* the preset card: every line and number is a tap target */
         case T_PNAME: kb_open(CT_N1,0,PG_PCARD,now); break; case T_PROAST: kb_open(CT_N2,0,PG_PCARD,now); break;
-        case T_PDET: nav_open(PG_PDET,now); break; case T_PWRITE: wv_open(now); break; case T_PAPPLY: pe_apply(now); break; case T_PMORE: pm_open(now); break;
+        case T_PDET: nav_open(PG_PDET,now); break; case T_PWRITE: if(nb_seen()) wv_open(now); else { nb.next=1; x_back=-1; sys_open(X_NFCB,now); } break; case T_PAPPLY: pe_apply(now); break; case T_PMORE: pm_open(now); break;
         default: pn_open(PN_DOSE+(t-T_PT0),now); } return; }
     if(t>=T_PM0&&t<=T_PM2){ pm_tap(t,now); return; }
     if(kb_is_key(t)){ kb_key(t-T_KEY0,now); return; }
@@ -6061,7 +6192,8 @@ static void activate(int t,ms_t now){
     if(view==V_SYS&&xsel==X_CLEAN&&(t==T_BACK||t==T_CANCEL)){ if(t==T_BACK) clean_close(now); else clean_cancel(now); return; }   /* issue #25: the chevron always leaves (and disarms); the button is BACK / CANCEL / STOP / CLOSE */
     if(t==T_BACK) t=T_CANCEL;                                                        /* chevron = CANCEL/BACK */
     if(t==T_GRAPH){ cd.raw=!cd.raw; hf.ok=0; return; }          /* display only — no config, no frames, forgotten on restart */
-    if(t==T_PINFO){ char b[96]; snprintf(b,sizeof b,TR(TX_T_PINFO),p_anchor_bar(),P_ANCHOR_RAW); toast_show(b,C_TXT,now); return; }   /* the basis for ≈BAR */
+    if(t==T_OTAI){ x_back=X_SWITCH; sys_open(X_OTA,now); return; }                 /* issue #43: why to set BOOT UI before a stock update */
+    if(t==T_CANCEL&&view==V_SYS&&x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI||xsel==X_NFCB)){ sys_back(now); return; }
     if(t==T_CANCEL){ if(view==V_SYS&&xsel==X_DATE){ dte_close(now); return; } if(view==V_SYS){ sys_close(now); return; } if(!sav.active) detail_close(now); return; }
     if(t==T_SAVE){ if(view==V_SYS){ sys_confirm(now); return; } save_begin(now); return; }
     if(t==T_DATE){ dte_open(now); return; }
@@ -6600,17 +6732,23 @@ static void dte_release(ms_t now){                         /* a flick carries on
 static int dte_anim(float ms){ int a=0; for(int k=0;k<3;k++) if(k!=dte.drag){ float e=dte.t[k]-dte.p[k]; if(fabsf(e)<0.01f) dte.p[k]=(float)dte.t[k]; else { dte.p[k]+=e*(1-expf(-ms/90.f)); a=1; } } return a||dte.drag>=0; }
 static struct { int on; ms_t t0; } rdw;                   /* a roast date on its way to the tag: the helper waits for the tag, at most RDW_MS */
 #define RDW_MS 60000
-static void rdw_end(int ok,ms_t now){ if(!rdw.on) return; rdw.on=0; nfc_send("roast off\n"); toast_show(TR(ok?TX_GR_SAVED:TX_GR_LOCAL),ok?C_OK:C_WARN,now); }
+static void rdw_end(int ok,const char*err,ms_t now){ if(!rdw.on) return; rdw.on=0; nfc_send("roast off\n");
+    if(wv.rd&&view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT){ wv.st=ok?WV_DONE:WV_ERR; snprintf(wv.err,sizeof wv.err,"%s",ok?"":(err&&err[0]?err:"?")); wv.t0=now; static_dirty=1; return; }
+    toast_show(TR(ok?TX_GR_SAVED:TX_GR_LOCAL),ok?C_OK:C_WARN,now); }
 static void rdw_drop(void){ if(rdw.on){ rdw.on=0; nfc_send("roast off\n"); } }      /* another bean / cleared: nothing may be written any more */
 /* SAVE TO TAG (tag=1): the machine's own file at once, then the tag (when there is a reader and we know which tag). ONLY NOW (tag=0): the machine's own
  * file only, where it lives as long as the bean is active; the tag and any date on it stay as they are */
+static void sys_open(int x,ms_t now);
 static void dte_save(int tag,ms_t now){
     if(!today_day()||!tagl.on) return;
-    tagl.card.rd=dte_day(); tcv.c.rd=tagl.card.rd; int ok=pre_save(); rdw_drop(); dte_close(now);
-    if(!tag){ toast_show(TR(ok?TX_DT_TSET:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); return; }
-    if(nfc.fd>=0&&nfc.st==NST_READY&&nfcc.mode!=NFM_OFF&&tag_uid_ok(tagl.card.uid)&&tag_hex8(tagl.src)){
-        char b[80]; snprintf(b,sizeof b,"roast %s %s %d\n",tagl.card.uid,tagl.src,tagl.card.rd); nfc_send(b); rdw.on=1; rdw.t0=now;
-    } else toast_show(TR(ok?TX_GR_LOCAL:TX_T_OWN_NOFILE),C_WARN,now);
+    int can=tag&&nfc.fd>=0&&nfc.st==NST_READY&&nfcc.mode!=NFM_OFF&&tag_uid_ok(tagl.card.uid)&&tag_hex8(tagl.src);
+    if(can&&!nb_seen()){ nb.next=2; x_back=X_DATE; sys_open(X_NFCB,now); return; }   /* the first write to a tag: NFC TAGS · BETA first (the wheels keep the date) */
+    tagl.card.rd=dte_day(); tcv.c.rd=tagl.card.rd; int ok=pre_save(); rdw_drop();
+    if(!tag){ dte_close(now); toast_show(TR(ok?TX_DT_TSET:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); return; }
+    if(!can){ dte_close(now); toast_show(TR(ok?TX_GR_LOCAL:TX_T_OWN_NOFILE),C_WARN,now); return; }
+    char b[80]; snprintf(b,sizeof b,"roast %s %s %d\n",tagl.card.uid,tagl.src,tagl.card.rd); nfc_send(b); rdw.on=1; rdw.t0=now;
+    memset(&wv,0,sizeof wv); wv.rd=1; wv.st=WV_WAIT; wv.t0=now; tcv.t0=now; x_back=X_TAG;   /* the same write view as a preset: place the tag, ✓ or why not */
+    sys_open(X_PWRITE,now);
 }
 /* the card of an active bean with a usable grind recommendation: it has the grinder ruler with the bean's range, the roast date and CLEAR | DONE */
 static int card_grind(void){ return tagl.on&&(tcv.mode==CV_APPLIED||tcv.mode==CV_STORED)&&bean_gs_ok(&tcv.c); }
@@ -6714,7 +6852,7 @@ static uint32_t lib_row_text(int i,char*nm,size_t nn,char*sb,size_t sn,char*rc,s
 static void lib_src_line(int i,char*o,size_t n){
     if(i<0){ o[0]=0; return; }
     const Bean*b=&lib.b[i]; const char*s=TR(b->src==LS_OWN?TX_PR_OWN:(b->src==LS_EDIT?TX_PR_EDITED:TX_PR_SCANNED));
-    if(b->nt) snprintf(o,n,TR(TX_PR_FTAG),s,b->tg[0].uid); else snprintf(o,n,"%s",s);
+    snprintf(o,n,"%s",s);                                          /* where it came from only: the tag's UID and state are the top line's */
 }
 static void lib_card(int i,NfcCard*c){
     *c=lib.b[i].c; c->valid=1; snprintf(c->lib,sizeof c->lib,"%s",lib.b[i].id);
@@ -6754,7 +6892,7 @@ static void nfc_tag(const JKV*kv,int n,ms_t now){
     if(rest&&tagl.on&&!strcmp(pid,tagl.src)){ if(c.rd>0) tagl.card.rd=c.rd; return; }             /* a tag resting at start that IS the stored recipe: nothing to do (§5.7) — not even a library write */
     { int li=lib_collect(&c); if(li>=0&&lib.b[li].k==lib_key(&c)) snprintf(c.lib,sizeof c.lib,"%s",lib.b[li].id);   /* every decoded tag is kept in the library (presets-spec §4.1) */
       if(li==-2) toast_show(TR(TX_PR_LIBFULL),C_WARN,now); static_dirty=1; }
-    if(pe_view()) return;                                          /* a preset is being edited / written: the tap is kept in PRESETS, nothing replaces the view */
+    if(pe_view()||(view==V_SYS&&xsel==X_PWRITE)) return;          /* a preset is being edited / written (or a roast date): the tap is kept in PRESETS, nothing replaces the view */
     idle_kick(now);
     if(!tag_ok(&c,0)&&!tag_ok(&c,1)&&!tag_ok(&c,2)){ tag_view(CV_INFO,&c,now); return; }   /* the card says why (note + footer) */
     if(nfcc.mode==NFM_ASK){ tag_view(CV_ASK,&c,now); return; }
@@ -6774,7 +6912,7 @@ static void nfc_line(const char*l,ms_t now){
     else if(!strcmp(ev,"busy")) nfc.st=NST_BUSY;
     else if(!strcmp(ev,"gone")){}
     else if(!strcmp(ev,"tag")) nfc_tag(kv,n,now);
-    else if(!strcmp(ev,"wr")){ if(js_get(kv,n,"op")) wv_wr(kv,n,now); else rdw_end(nfc_num(kv,n,"ok")==1,now); }   /* a recipe write / undo has "op"; the roast date record has none */
+    else if(!strcmp(ev,"wr")){ if(js_get(kv,n,"op")) wv_wr(kv,n,now); else { char e[12]=""; js_str(kv,n,"err",e,sizeof e); rdw_end(nfc_num(kv,n,"ok")==1,e,now); } }   /* a recipe write / undo has "op"; the roast date record has none */
     else if(!strcmp(ev,"target")) wv_target(kv,n,now);
     else if(!strcmp(ev,"diag")){
         if(js_str(kv,n,"keyst",t,sizeof t)&&(!strcmp(t,"found")||!strcmp(t,"confirmed")||!strcmp(t,"none"))) snprintf(nfc.keyst,sizeof nfc.keyst,"%s",t);
@@ -6811,7 +6949,7 @@ static void nfc_step(ms_t now){
     tag_step(now);
     { int sh=nfc_shown(); if(sh!=nfc.shown){ nfc.shown=sh; if(!sh&&sec_open==SEC_NFC) sec_open=-1; static_dirty=1; } }   /* the SYSTEM section appears / disappears */
     if(rdw.on&&!tagl.on) rdw_drop();                                 /* the bean ended (its last value was saved by hand) */
-    if(rdw.on&&(now-rdw.t0>=RDW_MS||nfc.fd<0)) rdw_end(0,now);
+    if(rdw.on&&(now-rdw.t0>=RDW_MS||nfc.fd<0)) rdw_end(0,nfc.fd<0?"reader":"timeout",now);
     if(view==V_SYS&&((xsel==X_DATE&&!tagl.on)||((xsel==X_DATE||(xsel==X_TAG&&card_grind()))&&phase_active(phase_raw(now))))) sys_close(now);   /* an activity takes HOME; a cleared bean has no date */
     if(view==V_SYS&&xsel==X_TAG&&card_grind()&&(card_off(now)||rdw.on||tch.down)) tcv.t0=now;   /* the 8 s run only while there is nothing left to do: the dial in range, no date waiting for the tag */
     if(view==V_SYS&&xsel==X_TAG&&(tcv.mode==CV_APPLIED||tcv.mode==CV_INFO)&&!tagap.active&&now-tcv.t0>=NFC_CARD_MS) sys_close(now);
@@ -6872,7 +7010,7 @@ static const struct { short lo, hi, step, def, tx; } PNR[NPN]={{100,300,1,180,TX
 static int pe_i(void){ return pe.id[0]?lib_find_id(pe.id):-1; }
 static Bean* pe_b(void){ int i=pe_i(); return i<0?NULL:&lib.b[i]; }
 static int pe_page(int pg){ return pg==PG_PCARD||pg==PG_PDET||pg==PG_PICK; }
-static int pe_view(void){ return view==V_SYS&&(xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE); }
+static int pe_view(void){ return view==V_SYS&&(xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||(xsel==X_PWRITE&&!wv.rd)); }   /* the write view of a roast date belongs to the bean card */
 static int ct_single(const NfcCard*c){ return strcmp(c->t[CT_CT],"0")!=0; }        /* anything but a blend has one origin, an elevation and a process */
 static int pn_get(const NfcCard*c,int f){ return f==PN_DOSE?c->pw:(f==PN_YIELD?c->bw:(f==PN_TEMP?c->bt:(f==PN_GRIND?c->gs:(c->t[CT_EL][0]?atoi(c->t[CT_EL]):0)))); }
 static void pn_put(NfcCard*c,int f,int v){
@@ -7216,6 +7354,8 @@ static void wv_unp(void){
     wv.had=0; lib_save();
 }
 static void wv_close(ms_t now){
+    if(wv.rd){ int w=rdw.on; rdw_drop(); wv.rd=0; wv.st=WV_WAIT; if(tagl.on&&x_back==X_TAG){ tcv.t0=now; sys_back(now); } else sys_close(now);   /* back to the bean card */
+        if(w) toast_show(TR(TX_GR_LOCAL),C_WARN,now); return; }                     /* given up while waiting: the date is on the machine, not on the tag */
     if(wv.st==WV_WRITING&&wv.n>0){ toast_show(TR(TX_PW_STILL),C_WARN,now); return; }   /* blocks are being written: the view stays until the helper answers */
     nfc_send("wscan off\n");                                       /* drops a write / undo that has not started */
     if(wv.sent&&wv.st==WV_WRITING) wv_unp();
@@ -7297,6 +7437,7 @@ static void wv_undo(ms_t now){
 /* the write view's buttons: n = 1 (one centred) or 2 (left | right); returns the labels */
 static int wv_btns(const char**l,const char**r,int*rt){
     *l=*r=NULL; *rt=T_SAVE;
+    if(wv.rd){ if(wv.st==WV_WAIT){ *r=TR(TX_B_CANCEL); *rt=T_CANCEL; } else *r=TR(TX_KB_DONE); return 1; }
     switch(wv.st){
     case WV_VERIFY: *l=TR(TX_PW_REPLACE); *r=TR(TX_PW_KEEP); return 2;
     case WV_DONE: *r=TR(TX_KB_DONE); if(wv.repl){ *l=TR(TX_PW_UNDO); return 2; } return 1;
@@ -7310,7 +7451,7 @@ static void pe_step(ms_t now){
     if(view==V_SYS&&xsel==X_PWRITE){
         if(nfc.fd<0&&wv.st!=WV_ERR){ wv.st=WV_ERR; snprintf(wv.err,sizeof wv.err,"reader"); wv.sent=0; static_dirty=1; }
         if(wv.st==WV_VERIFY&&now-wv.t0>=WV_VERIFY_MS&&!(tch.down&&tch.target==T_ALT)){ wv.st=WV_WAIT; wv.t0=now; static_dirty=1; }   /* the confirmation lapses */
-        if(!wv.sent&&wv.st!=WV_VERIFY&&now-wv.t0>=WV_IDLE_MS){ int w=wv.st==WV_WAIT; wv_close(now); if(w) toast_show(TR(TX_PW_NOTAG),C_TXT,now); }
+        if(!wv.sent&&wv.st!=WV_VERIFY&&!(wv.rd&&rdw.on)&&now-wv.t0>=WV_IDLE_MS){ int w=wv.st==WV_WAIT; wv_close(now); if(w) toast_show(TR(TX_PW_NOTAG),C_TXT,now); }
     }
 }
 /* DIAGNOSTICS › NFC · COFFEESENSE (shared w/ the selftest) */
@@ -7349,14 +7490,14 @@ static void diag_nfc_text(char rd[28],uint32_t*rc,char key[28],uint32_t*kc,char 
  * swipe there is STOP, as before). Those keep the v6.17 swipe: past the threshold it acts, with the usual transition. */
 enum { PK_SYS=1, PK_BACK };
 static void dl_peek(int what,uint32_t*dst,ms_t now){     /* draw the screen a drag leads to into dst; nothing on screen or in the state changes */
-    int v0=view, p0=page, s0=sel, x0=xsel, so0=sec_open, gk0=act.gkind, xf0=x_from_switch, l0=ui_lang; float sc0=scroll[PG_SYS]; Arc ga=garc, pa=parc;
+    int v0=view, p0=page, s0=sel, x0=xsel, xe0=x_edit, xo0=x_orig, so0=sec_open, gk0=act.gkind, xf0=x_from_switch, l0=ui_lang; float sc0=scroll[PG_SYS]; Arc ga=garc, pa=parc;
     if(what==PK_SYS){ page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0; }
     else if(view==V_MAIN){ page=page_parent(page); if(page==PG_HOME) act.gkind=-1; }
     else if(view==V_DETAIL){ if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); view=V_MAIN; sel=-1; act.gkind=-1; }   /* a language preview goes back to the saved one */
-    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
+    else if(view==V_SYS){ if(xsel==X_DATE) xsel=X_TAG; else if(x_back>=0&&(xsel==X_OTA||xsel==X_BOOTUI||xsel==X_NFCB)){ xsel=x_back; x_edit=x_orig=bs.flag; } else { view=V_MAIN; xsel=-1; x_from_switch=0; act.gkind=-1; } }
     static_dirty=1; arc_targets(now); compose(now);
     memcpy(dst,canvas,(size_t)W*H*4);
-    view=v0; page=p0; sel=s0; xsel=x0; sec_open=so0; act.gkind=gk0; x_from_switch=xf0; scroll[PG_SYS]=sc0; garc=ga; parc=pa; lang_set(l0);
+    view=v0; page=p0; sel=s0; xsel=x0; x_edit=xe0; x_orig=xo0; sec_open=so0; act.gkind=gk0; x_from_switch=xf0; scroll[PG_SYS]=sc0; garc=ga; parc=pa; lang_set(l0);
     static_dirty=1; force_all=1;                         /* the canvas holds the peek now: the next frame draws everything again */
 }
 static int dl_grab(int dx,int dy,ms_t now){
@@ -7484,11 +7625,11 @@ enum { SS_IDLE=0, SS_BREW, SS_GRIND, SS_WATER, SS_STEAM, SS_BREW_M, SS_GRIND_M, 
 _Static_assert(SS_GRIND_M-SS_GRIND==SS_BREW_M-SS_BREW&&SS_WATER_M-SS_WATER==SS_BREW_M-SS_BREW,"SS_*_M must be at the same offset from SS_*");
 static const short STAT_SET[NSS][3]={
  [SS_IDLE] ={TX_ST_GROUP,TX_ST_BREWBOILER,TX_ST_STEAMBOILER},   /* at rest: the three temperatures */
- [SS_BREW] ={TX_ST_TIME,TX_ST_BAR,TX_ST_FLOW},
+ [SS_BREW] ={TX_ST_TIME,TX_ST_FIRST,TX_ST_FLOW},
  [SS_GRIND]={TX_ST_TIME,TX_ST_CURRENT,TX_ST_GRINDSTEP},
  [SS_WATER]={TX_ST_TIME,TX_ST_FLOW,TX_ST_BOILER},
  [SS_STEAM]={TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},          /* BOILER (the steam context): "STEAM" next to "LEVEL" reads as "STEAM LEVEL" */
- [SS_BREW_M] ={TX_ST_TIME,TX_ST_BAR,TX_ST_MILK},
+ [SS_BREW_M] ={TX_ST_TIME,TX_ST_FIRST,TX_ST_MILK},
  [SS_GRIND_M]={TX_ST_TIME,TX_ST_CURRENT,TX_ST_MILK},
  [SS_WATER_M]={TX_ST_TIME,TX_ST_FLOW,TX_ST_MILK},
 };
@@ -7535,6 +7676,8 @@ static int sr_shown(ms_t now){
     if(!sres.on||act.pending!=ACT_NONE||stm.kind!=SK_NONE) return 0;
     int p=phase_main(now); return p==PH_READY||p==PH_HEAT;
 }
+/* time to the first drops (fdr / sres.fd_ms): "7.5 S", "--" while none came */
+static void fmt_fd(char*o,size_t n,int ms){ if(ms<0) snprintf(o,n,"--"); else snprintf(o,n,"%d.%d %s",ms/1000,(ms%1000)/100,TR(TX_U_S)); }
 static void sr_secs(char*b,size_t n,int ms){ if(ms<0) ms=0; snprintf(b,n,"%d.%d %s",ms/1000,(ms%1000)/100,TR(TX_U_S)); }
 /* the result as HOME's model: the same fields the live view fills, so draw_home draws it with the same widgets (+ the ✕, the frozen
  * curve and the coloured line in the third stat field) */
@@ -7556,21 +7699,23 @@ static void sr_model(HomeM*m,ms_t now){
         snprintf(m->hero,sizeof m->hero,"%d.%d",sres.dur_ms/1000,(sres.dur_ms%1000)/100); m->unit=TR(TX_U_S);
         m->sub[0]=0;
         if(sres.dose10>0){ fmt_fix(a,sizeof a,sres.dose10,1); fmt_fix(b,sizeof b,(sres.yield10*10+sres.dose10/2)/sres.dose10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_DOSE_R),a,b); }
-        m->gf=sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0; m->gmark=1/1.15f;   /* the ring: yield vs. the target (as during the brew) */
-        m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(cd.raw?TX_ST_PRAW:TX_ST_BAR); m->sl[2]=TR(TX_ST_BREWT);
+        m->gf=sres.tm10>0?clampf(sres.dur_ms/(sres.tm10*100.f)/1.15f,0,1):(sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0); m->gmark=1/1.15f;   /* the ring: yield vs. the target, or time vs. the set time (as during the brew) */
+        m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(TX_ST_FIRST); m->sl[2]=TR(TX_ST_BREWT);
         fmt_fix(a,sizeof a,sres.yield10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
-        if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(sres.pk));
-        else { float pb=p_bar(sres.pk); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }
+        fmt_fd(m->svv[1],16,sres.fd_ms);
         fmt_t10(a,sizeof a,sres.brewt10+BREW_SHOW_OFS10,1); snprintf(m->svv[2],16,"%s°",a);   /* brewt10 = word 11 as captured */
     } else if(wg){                                                     /* grind / hot water: the weight as the hero, TIME · TARGET · SIZE|BOILER */
         snprintf(m->label,sizeof m->label,"%s",TR(k==SRK_GRIND?TX_H_DOSE:TX_H_CUP));
         fmt_fix(m->hero,sizeof m->hero,sres.yield10,1); m->unit=TR(TX_U_G);
         snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
         if(sres.man){ m->gf=clampf(sres.yield10/WMAN_GAUGE,0,1); m->gmark=-1; }                   /* MANUAL water: no target (as live) */
+        else if(sres.tm10>0){ m->gf=clampf(sres.dur_ms/(sres.tm10*100.f)/1.15f,0,1); m->gmark=1/1.15f; }   /* stop by time: time / set time (as live) */
         else { m->gf=sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0; m->gmark=1/1.15f; }
         m->sl[0]=TR(TX_ST_TIME); m->sl[1]=TR(TX_ST_TARGETR); m->sl[2]=TR(k==SRK_GRIND?TX_ST_GRINDSTEP:TX_ST_BOILER);
         snprintf(m->svv[0],16,"%s",tb);
-        if(sres.man) snprintf(m->svv[1],16,"%s",TR(TX_A_WATER_MAN)); else { fmt_fix(a,sizeof a,sres.tgt10,k==SRK_GRIND?1:-1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_G)); }   /* the water target is whole grams (as under its icon) */
+        if(sres.man) snprintf(m->svv[1],16,"%s",TR(TX_A_WATER_MAN));
+        else if(sres.tm10>0){ fmt_fix(a,sizeof a,sres.tm10,1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_S)); }   /* stop by time: the target is the set time */
+        else { fmt_fix(a,sizeof a,sres.tgt10,k==SRK_GRIND?1:-1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_G)); }   /* the water target is whole grams (as under its icon) */
         if(k==SRK_GRIND) snprintf(m->svv[2],16,"%d",sres.size); else { fmt_t10(a,sizeof a,sres.boil10,1); snprintf(m->svv[2],16,"%s°",a); }
     } else {
         fmt_t10(a,sizeof a,sres.mtgt10,1);
@@ -7651,12 +7796,12 @@ static void home_model(ms_t now){
         else if((e==PH_PRE||e==PH_EXT)&&shot_dose10(now)>0){ int d=shot_dose10(now); fmt_fix(b,sizeof b,(tgt*10+d/2)/d,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_R),a,b); }   /* + the recipe's ratio */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_G),a);
         float fr=tgt>0? (float)w/tgt : 0;
+        int t10=e==PH_GRIND?(grind_by_time()?sv(S_GRINDTIME):0):((e==PH_PRE||e==PH_EXT)&&brew_by_time()?sv(S_BREWTIME):0);   /* stop by time */
+        if(t10>0){ fr=(float)el/((float)t10*100.f); if(ph!=PH_DONE){ fmt_fix(a,sizeof a,t10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_S),a); } }   /* the ring = time / set time */
         if(e==PH_PRE||e==PH_EXT){
-            float pd=p_disp(now);                                   /* gauge + BAR = conditioned pressure (like the chart) */
-            m->gf=clampf(pd/1600.f,0,1); m->pf=clampf(fr,0,1); m->pvis=1; ss=SS_BREW;
+            m->gf=clampf(fr/1.15f,0,1); m->gmark=1/1.15f; ss=SS_BREW;   /* the gauge = weight / target, as for grind and water (word 51 is power, not pressure: issue #22) */
             snprintf(m->svv[0],16,"%s",tb);
-            if(cd.raw) snprintf(m->svv[1],16,"%d",(int)lroundf(pd));   /* the RAW view = word 51 as a raw number (label PRESSURE RAW) */
-            else { float pb=p_bar(pd); if(pb<0) snprintf(m->svv[1],16,"%s",TR(TX_ST_PULSE)); else snprintf(m->svv[1],16,"%.1f",pb); }   /* ≈bar; pulse > 20 bar = no number */
+            fmt_fd(m->svv[1],16,fdr.ms);                             /* time to the first drops; "--" until they come */
             fmt_flow(m->svv[2],16,now);
             {                                                       /* issue #37: while brewing AND after it the SHOT TIME is the hero — the weight
                                                                      * stops itself (STOPS AT …), the time is what says grind finer / coarser. The
@@ -7746,12 +7891,13 @@ static void home_model(ms_t now){
     { char u[16];
       fmt_fix(u,sizeof u,sv(S_GRINDW),1); snprintf(m->alab[ACT_GRIND],16,"%s %s",u,TR(TX_U_G));
       fmt_fix(u,sizeof u,sv(S_BREWW),-1); snprintf(m->alab[ACT_BREW],16,"%s %s",u,TR(TX_U_G));
+      if(grind_by_time()){ fmt_fix(u,sizeof u,sv(S_GRINDTIME),1); snprintf(m->alab[ACT_GRIND],16,"%s %s",u,TR(TX_U_S)); }   /* stop by time: the icon says the time */
+      if(brew_by_time()){ fmt_fix(u,sizeof u,sv(S_BREWTIME),1); snprintf(m->alab[ACT_BREW],16,"%s %s",u,TR(TX_U_S)); }
       fmt_fix(u,sizeof u,sv(S_HOTW),-1);  snprintf(m->alab[ACT_WATER],16,"%s %s",u,TR(TX_U_G));
       int wml=water_manual(); if(wml) snprintf(m->alab[ACT_WATER],16,"%s",TR(TX_A_WATER_MAN));
       fmt_t10(u,sizeof u,sv(S_STEAMT),0); snprintf(m->alab[ACT_STEAM],16,"%s\xC2\xB0",u);
       for(int k=0;k<4;k++){ static const int si[4]={S_GRINDW,S_BREWW,S_HOTW,S_STEAMT}; if(!SET[si[k]].loaded&&!(k==ACT_WATER&&wml)) snprintf(m->alab[k],16,"--"); } }
     if(m->tw) m->sl[0]=TR(TX_ST_WEIGHT);                              /* issue #37 */
-    if(cd.raw&&(ss==SS_BREW||ss==SS_BREW_M)) m->sl[1]=TR(TX_ST_PRAW);   /* the RAW view shows raw numbers, so ≈BAR is not shown above them */
     m->chip=(ph==PH_STEAM)?steam_label(stm.kind):ph_name(ph);
     m->badge=m->conc?steam_label(m->sk):NULL;
     sres.vis=sr_shown(now); if(sres.vis) sr_model(m,now);           /* issue #15: the persistent result (the hold hint below still applies) */
@@ -7763,7 +7909,9 @@ static void home_model(ms_t now){
     if(act.pending!=ACT_NONE&&!phase_active(ph)) snprintf(m->sub,sizeof m->sub,TR(TX_H_STARTING),TR(ACT_NAME[act.pending]));
     else if(tch.down&&!tch.moved&&tch.target>=T_ACT0&&tch.target<=T_ACT3&&!act_guard(tch.target-T_ACT0,now)){
         int k=tch.target-T_ACT0;
-        if(k==ACT_GRIND){ fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND),a); }
+        if(k==ACT_GRIND&&grind_by_time()){ fmt_fix(a,sizeof a,sv(S_GRINDTIME),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND_S),a); }
+        else if(k==ACT_BREW&&brew_by_time()){ fmt_fix(a,sizeof a,sv(S_BREWTIME),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_BREW_S),a); }
+        else if(k==ACT_GRIND){ fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND),a); }
         else if(k==ACT_BREW){ fmt_fix(a,sizeof a,sv(S_BREWW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_BREW),a); }
         else if(k==ACT_WATER&&water_manual()) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_HOLD_WATER_MAN));
         else if(k==ACT_WATER){ fmt_fix(a,sizeof a,sv(S_HOTW),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_WATER),a); }
@@ -7776,11 +7924,11 @@ static void arc_targets(ms_t now){
         garc.vis=0; parc.vis=0; ui_anim=1;               /* the splash animates its picture; no ring (before: a progress ring that filled in 1.25 s) */
     } else if(view==V_DETAIL){
         const Setting*s=&SET[sel]; float span=(float)(s->hi-s->lo);
-        garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;
+        garc.vis=s->kind!=K_ENUM&&span>0; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); parc.vis=0;   /* the gauge is the value's scale: a number only (a choice list has no scale) */
         garc.f_t=span>0? clampf((edit_val-s->lo)/span,0,1) : 0;
         garc.mark=(span>0&&!(s->flags&SF_SENSOR))? clampf((edit_orig-s->lo)/span,0,1) : -1;
     } else if(view==V_SYS){
-        parc.vis=0; garc.vis=!pe_view(); garc.mark=-1;   /* the keyboard and MORE have no value for the rim: no empty gauge behind them */
+        parc.vis=0; garc.vis=0; garc.mark=-1;   /* no gauge as a backdrop: a sheet shows it only while it measures something (a preset's number, writing a tag, the cleaning timer) */
         if(xsel==X_PNUM){ float span=(float)(PNR[pn.f].hi-PNR[pn.f].lo);   /* a preset's number: where it sits in its range (and where it was), as the settings editor */
             garc.vis=1; garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=span>0?clampf((pn.v-PNR[pn.f].lo)/span,0,1):0; garc.mark=span>0&&pn.v0>=0?clampf((pn.v0-PNR[pn.f].lo)/span,0,1):-1; }
         else if(xsel==X_PWRITE){                                   /* writing a tag: the rim shows only progress you need to see — the hold on REPLACE (under the finger), the blocks going on */
@@ -7788,11 +7936,9 @@ static void arc_targets(ms_t now){
             garc.vis=hold||wr;
             if(hold){ garc.c_hi=C_ERR; garc.c_lo=rgb(110,30,30); garc.f_t=garc.f_d=clampf((float)(now-tch.t0)/WV_HOLD_MS,0,1); }
             else if(wr){ garc.c_hi=wv.st==WV_MOVED?C_WARN:C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=wv.of>0?clampf((float)wv.n/wv.of,0,1):0; }
-        } else if(xsel==X_EXIT){ garc.c_hi=C_WARN; garc.c_lo=rgb(128,80,24); garc.f_t=1; }            /* full warning ring */
-        else {
+        } else {
             garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=0;
-            if(xsel==X_BOOTUI&&!sys_locked()){ garc.f_t=x_edit?1:0; garc.mark=x_orig?1:0; }
-            if(xsel==X_CLEAN){                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
+            if(xsel==X_CLEAN&&cln.st>=CL_ARMING&&cln.st<=CL_DONE){ garc.vis=1;                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
                 if(cln.st==CL_ARMING) garc.f_t=1;
                 else if(cln.st==CL_ARMED) garc.f_t=clampf(1-(now-cln.t_st)/(float)CLEAN_ARM_MS,0,1);
                 else if(cln.st==CL_RUN||cln.st==CL_REST) garc.f_t=clampf((now-cln.t_run)/(float)CLEAN_TOTAL_MS,0,1);
@@ -7831,43 +7977,34 @@ static void sr_stamp(ms_t now){
     struct tm lt; sres.t_end=now; sres.clk=clk_now(&lt); sres.hh=sres.clk?lt.tm_hour:0; sres.mm=sres.clk?lt.tm_min:0;
 }
 static int sr_milk_now(void){ return reg[48]; }
-/* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = pressure + weight, grind = cp is the weight,
+/* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = flow + weight, grind = cp is the weight,
  * milk = cp is the milk temperature; cw is unused for the last two) */
-#define SR_PK_HOLD 20        /* ≈BAR of the shot = the highest conditioned pressure HELD for 2 s (20 samples) — a start transient is no peak */
 static void sr_curve(ms_t t0,ms_t t1,int mode){
-    sres.n=0; sres.span=(int)(t1-t0); if(sres.span<1000) sres.span=1000; sres.pk=0; sres.cmode=mode;
-    float pmax=0; int na=0;
+    sres.n=0; sres.span=(int)(t1-t0); if(sres.span<1000) sres.span=1000; sres.cmode=mode;
     for(int i=0;i<g_n&&sres.n<SR_CN;i++){
         int idx=(g_head+GN-g_n+i)%GN; ms_t t=g_t[idx]; if(t<t0||t>t1) continue;
         if(sres.kind==SRK_WATER&&sres.man&&!g_a[idx]) continue;                /* the idle sample at STOP can contain gross weight */
         int k=sres.n++; sres.ct[k]=(int)(t-t0); sres.ca[k]=mode!=SRM_SHOT?1:g_a[idx];
-        sres.cp[k]=mode==SRM_MILK?g_md[idx]:(mode==SRM_GRIND?graph_weight(idx):g_pd[idx]); sres.cw[k]=mode==SRM_SHOT?graph_weight(idx):0;
-        if(mode==SRM_SHOT&&g_a[idx]){ na++; if(g_pd[idx]>pmax) pmax=g_pd[idx]; }
+        sres.cp[k]=mode==SRM_MILK?g_md[idx]:(mode==SRM_GRIND?graph_weight(idx):g_flow(i,0)); sres.cw[k]=mode==SRM_SHOT?graph_weight(idx):0;
     }
-    if(mode!=SRM_SHOT||na==0) return;
-    if(na<SR_PK_HOLD){ sres.pk=pmax; return; }                                   /* a very short brew: its plain maximum */
-    for(int k=0;k+SR_PK_HOLD<=sres.n;k++){ float mn=1e9f; int ok=1;
-        for(int j=k;j<k+SR_PK_HOLD;j++){ if(!sres.ca[j]){ ok=0; break; } if(sres.cp[j]<mn) mn=sres.cp[j]; }
-        if(ok&&mn>sres.pk) sres.pk=mn; }
-    if(sres.pk<=0) sres.pk=pmax;
 }
 /* a new result of kind k (the counters survive; nshot = +1 for a shot) */
 static void sr_new(int k,ms_t now){
     long c[5]={sres.n_cap,sres.n_shot,sres.n_line,sres.n_dismiss,sres.n_clear}; int lc=sres.last_clear;
     memset(&sres,0,sizeof sres); sres.n_cap=c[0]+1; sres.n_shot=c[1]+(k==SRK_SHOT); sres.n_line=c[2]; sres.n_dismiss=c[3]; sres.n_clear=c[4]; sres.last_clear=lc;
-    sres.on=1; sres.kind=k; sr_stamp(now);
+    sres.on=1; sres.kind=k; sres.fd_ms=sres.ext_ms=-1; sr_stamp(now);
 }
 static int sr_weight(int src,int offset,ms_t now){ int w=wdbi(w_disp(src,now)-offset); return w<0?0:(w>9999?9999:w); }
 static void sr_cap_shot(ms_t t0,ms_t now){
     long nshot=sres.n_shot;
     sr_new(SRK_SHOT,now); sres.dur_ms=(int)(now-t0);
     sres.src=wsl.src; sres.yield10=sr_weight(sres.src,0,now); sres.settle=1;
-    sres.tgt10=sv(S_BREWW); sres.brewt10=reg_seen[11]?reg[11]:sv(S_BREWT);
+    sres.tgt10=sv(S_BREWW); sres.brewt10=reg_seen[11]?reg[11]:sv(S_BREWT); sres.tm10=brew_by_time()?sv(S_BREWTIME):0;
     /* the dose: the grind measured since the previous shot (if it is recent and plausible), else the grind dose setting */
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
     else sres.dose10=sv(S_GRINDW);
     sr_curve(t0,now,SRM_SHOT);
-    if(sres.pk<=0) sres.pk=0;
+    sres.fd_ms=fdr.ms; sres.ext_ms=fdr.t_ext>=t0?(int)(fdr.t_ext-t0):-1;   /* this brew's first drops and end of pre-infusion */
     if(srt.st_end>=t0&&srt.st_ms>0){ sres.line=SRL_STEAM; sres.line_ms=srt.st_ms; sres.n_line++; }   /* steam that ended during the brew */
     srt.st_end=-1; srt.st_ms=0;
 }
@@ -7875,7 +8012,7 @@ static void sr_cap_shot(ms_t t0,ms_t now){
 static void sr_cap_grind(ms_t t0,ms_t now){
     sr_new(SRK_GRIND,now); sres.dur_ms=(int)(now-t0);
     sres.src=38; sres.yield10=srt.gr_w10<0?0:(srt.gr_w10>9999?9999:srt.gr_w10); sres.settle=1;
-    sres.tgt10=sv(S_GRINDW); sres.size=s16(37);
+    sres.tgt10=sv(S_GRINDW); sres.size=s16(37); sres.tm10=grind_by_time()?sv(S_GRINDTIME):0;
     sr_curve(t0,now,SRM_GRIND);
 }
 /* hot water alone: the dispensed weight (the latched source, following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
@@ -7910,6 +8047,12 @@ static void sr_track(ms_t now,int p){
             else if(srt.mk==ACT_WATER){ if(sres.on&&sres.kind==SRK_SHOT) sr_add_line(SRL_WATER,(int)(now-srt.t0)); else sr_cap_water(srt.t0,now); }   /* after a shot: a line; else its own result */
             else if(srt.mk==ACT_GRIND){ srt.gr_end=now; srt.gr_w10=w_disp(wsl.src,now); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
             srt.mk=mk; srt.t0=now; srt.clr=0;
+            if(mk==ACT_BREW){ fdr.t0=now; fdr.t_ext=fdr.t_cand=-1; fdr.ms=-1; }       /* a new brew: first drops / pre-infusion end from here */
+        }
+        if(srt.mk==ACT_BREW){                                                           /* the first drops: FD_W10 in the cup, held FD_HOLD_MS */
+            if(p==PH_EXT&&fdr.t_ext<0) fdr.t_ext=now;
+            if(fdr.ms<0){ int w=(int)(int16_t)reg[wsl.src];                           /* raw: the display filter lags ~0.6 s; the hold rejects noise */
+                if(w>=FD_W10){ if(fdr.t_cand<0) fdr.t_cand=now; if(now-fdr.t_cand>=FD_HOLD_MS) fdr.ms=(int)(fdr.t_cand-fdr.t0); } else fdr.t_cand=-1; }
         }
         if(!srt.clr&&srt.mk!=ACT_NONE&&now-srt.t0>=SR_GLITCH_MS){                       /* a grind / brew that really started clears the result */
             srt.clr=1; if(srt.mk==ACT_GRIND) sr_clear(SRC_GRIND); else if(srt.mk==ACT_BREW) sr_clear(SRC_BREW); }
@@ -7966,6 +8109,7 @@ static void ui_update(ms_t now){
         else if(now-act.t_req>(act.pending==ACT_STEAM?15000:3500)){ act.pending=ACT_NONE; toast_show(TR(TX_T_NOSTART),C_WARN,now); }
     }
     stop_step(now);                                                  /* manual STOP: confirmation / failure */
+    tm_step(now,p);                                                  /* stop by time: the STOP at the set time, then the words put back */
     clr_step(now); clean_step(now);                                  /* issue #25: the back-flush view's state + nothing stays armed */
     save_step(now);
     /* v6.17: a feature page is the setup for something that is NOT running. As soon as an activity runs (started here, on the machine or
@@ -8058,6 +8202,14 @@ static void draw_pill_btn(Rect r,const char*txt,int font,uint32_t bg_t,uint32_t 
     if(press) rrect(r.x0,r.y0,w,h,h/2.f,rgb(255,255,255),36);
     text_c((r.x0+r.x1)/2,r.y0+(h-(int)FS[font].cap)/2,txt,font,fg,255);
 }
+static void draw_pair(const char*l0,const char*l1,int cur,int en){   /* cur: 0 / 1 = the picked pill, -1 = neither (a value out of spec) */
+    for(int k=0;k<2;k++){
+        Rect r=pair_rect(k); const char*l=k?l1:l0; int pr=en&&pressed(k?T_PLUS:T_MINUS), w=r.x1-r.x0-24;
+        int f=F_M; while(f>F_XS&&text_wf(l,f)>w) f=(f==F_M)?F_S:F_XS;
+        if(cur==k) draw_pill_btn(r,l,f,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
+        else draw_pill_btn(r,l,f,C_SURF2,C_SURF,en?C_TXT2:C_DIS,pr);
+    }
+}
 static Rect toast_rect(ms_t now){ Rect z={0,0,0,0}; if(!toast.dur||now-toast.t0>=toast.dur) return z; return R(56,90,368,50); }
 static void overlays_damage(ms_t now){   /* the toast (no touch ripple: what is pressed shows it itself, and a drag moves what it holds) */
     Rect c0=toast_rect(now);
@@ -8081,14 +8233,8 @@ static void overlays_draw(ms_t now){
 /* ================= page: HOME ================= */
 enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2 };   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
 /* latest chart scale (state JSON "chart" + selftest) */
-static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop; } cst;   /* wmax/wtop: weight line, mode 0 */
+static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop,pre_x; } cst;   /* wmax/wtop: weight line, mode 0; pre_x: the pre-infusion tick (-1 = none) */
 static int cmp_int(const void*a,const void*b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
-/* the chart, when it shows pressure (latest drawing: active, mode 0), and the BAR field during brew are tap targets for the basis toast */
-static int pinfo_hit(int x,int y){
-    int c=hm.compact;
-    if(cst.active&&cst.mode==0&&in_r(x,y,118,HG_CH_Y(c),244,HG_CH_H(c))) return 1;
-    return (hm.eff==PH_PRE||hm.eff==PH_EXT)&&in_r(x,y,CX-STAT_PITCH/2,HG_ST_Y(c),STAT_PITCH,40);
-}
 static int diag_hint_shown(void){ return diag_hint(act.ph)&&!cst.active&&hm.hint1[0]; }
 static int clean_hint_shown(void){ return hm.hint3&&!hm.hint1[0]&&!cst.active&&!hm.res; }   /* issue #25: HOME's "CLEANING IS DUE" line is on screen -> the tap target for SYSTEM > CLEANING */
 static void sr_close(float cx,float cy,float r,int pr);
@@ -8118,29 +8264,31 @@ static int presets_btn(Rect*r){ Rect p; if(!home_rest()||!(bean_pill(&p)||clean_
 static void presets_btn_draw(void){ Rect r; if(!presets_btn(&r)) return; int pr=pressed(T_PRESETS); float cx=(r.x0+r.x1)/2.f, cy=(r.y0+r.y1)/2.f;
     disc(cx,cy,PRB_W/2.f,pr?C_SURF3:rgb(14,16,21),pr?255:225);
     for(int k=0;k<3;k++){ float y=cy-6+k*6; disc(cx-7,y,1.5f,C_ACC,255); capsule(cx-3,y,cx+7,y,1.1f,C_TXT2,255); } }   /* a list: the presets */
+#define FLOW_FLOOR10 30    /* the flow area's minimum full scale: 3.0 g/s (an espresso runs at about 1-2.5 g/s) */
+/* the end of pre-infusion on a flow chart: a dotted vertical line (live chart: fdr.t_ext, the result: sres.ext_ms) */
+static void pre_tick(int x,int yb,int h){ for(int yy=yb-h;yy<yb;yy+=4) for(int d=0;d<2;d++) pset(x,yy+d,C_TXT2,150); cst.pre_x=x; }
 static void draw_chart(Rect r,ms_t now,const HomeM*m){
     int x0=r.x0+4, w=r.x1-r.x0-8, yb=r.y1-5, h=r.y1-r.y0-(m->compact?9:20), raw=cd.raw;   /* the compact grid has no caption row (colour is the legend) */
     static int c1[260], c2[260], cr[260], ci[260], vs[GN], rs[GN];
-    /* series choice per phase: brew/water = pressure (area) + weight (line); grind = weight; steam = milk temp */
+    /* series choice per phase: brew/water = flow in 0.1 g/s (area) + weight (line); grind = weight; steam = milk temp */
     int mode=(m->eff==PH_GRIND)?1:(m->eff==PH_STEAM?2:0);
     for(int i=0;i<w;i++){ c1[i]=-1; c2[i]=-100000; cr[i]=-1; ci[i]=-1; }
     ms_t t0=now-40000; int m1=0,m2=0,mr=0,nv=0,nact=0;
     for(int i=0;i<g_n;i++){
         int idx=(g_head+GN-g_n+i)%GN; ms_t t=g_t[idx]; if(t<t0||t>now) continue;
         int c=(int)((t-t0)*(w-1)/40000); if(c<0||c>=w) continue;
-        int r1= mode==1? (g_w[idx]<0?0:g_w[idx]) : (mode==2? (g_m[idx]>200?g_m[idx]-200:0) : g_p[idx]);          /* raw */
-        /* the pressure curve (mode 0) is drawn only for samples during brew/pre-inf./water (g_a). Outside the activity, word 51 is
-         * maintenance/pump pulses; they are shown as small ticks on the baseline. */
+        int r1= mode==1? (g_w[idx]<0?0:g_w[idx]) : (mode==2? (g_m[idx]>200?g_m[idx]-200:0) : (int)lroundf(g_flow(i,1)));   /* raw */
+        /* the flow curve (mode 0) exists only during brew/pre-inf./water (g_a): outside a run g_flow is 0 */
         int ia= mode!=0||g_a[idx];
-        int v1= raw? r1 : (!ia? 0 : (int)lroundf(mode==1? fmaxf(graph_weight(idx),0) : (mode==2? fmaxf(g_md[idx]-200,0) : g_pd[idx])));   /* what is drawn (weight: deadband) */
+        int v1= raw? r1 : (!ia? 0 : (int)lroundf(mode==1? fmaxf(graph_weight(idx),0) : (mode==2? fmaxf(g_md[idx]-200,0) : g_flow(i,0))));   /* what is drawn (weight: deadband) */
         if(ia){ if(r1>cr[c]) cr[c]=r1; } else if(r1>ci[c]) ci[c]=r1;
         if(r1>mr) mr=r1; if(mode==0&&g_a[idx]) nact++;
         if(v1>c1[c]) c1[c]=v1; if(v1>m1) m1=v1;
         vs[nv]=v1; rs[nv]=raw||ia?r1:0; nv++;
         if(mode==0){ int w2=raw?g_w[idx]:(int)lroundf(graph_weight(idx)); if(w2>c2[c]) c2[c]=w2; if(w2>m2) m2=w2; }
     }
-    int active=phase_active(m->ph)||m->ph==PH_DONE||(mode==0&&(raw?mr>=40:nact>0));   /* the idle chart is "active" when the window contains a brew/water */
-    cst.mode=mode; cst.active=active; cst.raw_max=mr; cst.disp_max=m1; cst.n=nv; cst.ticks=0; cst.bticks=0; cst.clip=0; cst.na=0;
+    int active=phase_active(m->ph)||m->ph==PH_DONE||(mode==0&&nact>0);   /* the idle chart is "active" when the window contains a brew/water */
+    cst.mode=mode; cst.active=active; cst.raw_max=mr; cst.disp_max=m1; cst.n=nv; cst.ticks=0; cst.bticks=0; cst.clip=0; cst.na=0; cst.pre_x=-1;
     cst.wmax=mode==0?m2:0; cst.wtop=mode==0?(int)((m2<100?100:m2)*1.08f):0;
     Rect bp;
     if(!active&&bean_pill(&bp)){                                           /* HOME with an active bean: its name (tap = the card) and an x (= leave the bean) instead of the standing hint */
@@ -8172,13 +8320,13 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         return;
     }
     hspan(yb,x0,x0+w,C_LINE,255);
-    int stgt=steam_target(), tline=(mode==1)||(mode==2&&m->sk!=SK_WAND);   /* wand/flush has no target: no target line */
-    int floor1= mode==0? 400 : (mode==1? sv(S_GRINDW) : stgt-200);
+    int stgt=steam_target(), tline=(mode==1&&!grind_by_time())||(mode==2&&m->sk!=SK_WAND);   /* wand/flush and a grind by time have no target: no target line */
+    int floor1= mode==0? FLOW_FLOOR10 : (mode==1? sv(S_GRINDW) : stgt-200);
     int full1=floor1; float top;
     if(raw||cd.scale==CS_MAX){ if(m1>full1) full1=m1; if(full1<1) full1=1; top=full1*1.08f; }
     else {
         int lv=0;
-        if(cd.scale==CS_PCT){ int na=0; for(int i=0;i<nv;i++) if(rs[i]>=(mode==0?40:1)) vs[na++]=rs[i];   /* p90 of the ACTIVE raw samples */
+        if(cd.scale==CS_PCT){ int na=0; for(int i=0;i<nv;i++) if(rs[i]>=1) vs[na++]=rs[i];   /* p90 of the ACTIVE raw samples */
                               if(na>0){ qsort(vs,(size_t)na,sizeof vs[0],cmp_int); lv=vs[(na-1)*cd.pct/100]; } cst.na=na; }
         else { int k=cd.hold<1?1:cd.hold; for(int i=k-1;i<nv;i++){ int mn=rs[i]; for(int j=1;j<k;j++) if(rs[i-j]<mn) mn=rs[i-j]; if(mn>lv) lv=mn; } }   /* highest level HELD for k samples */
         if(full1<1) full1=1;
@@ -8200,8 +8348,8 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         last=i; ly=y;
     }
     if(!raw) for(int i=0;i<w;i++){
-        if(cr[i]>top){ cst.ticks++; for(int yy=yb-h;yy<yb-h+3;yy++) pset(x0+i,yy,pc,170); }               /* raw sample above the top: small tick just below the ceiling (not in the headings) */
-        if(ci[i]>=40){ cst.bticks++; for(int yy=yb-4;yy<yb;yy++) pset(x0+i,yy,C_DIS,200); } }           /* pulses outside the activity: the baseline */
+        if(cr[i]>top){ cst.ticks++; for(int yy=yb-h;yy<yb-h+3;yy++) pset(x0+i,yy,pc,170); } }             /* raw sample above the top: small tick just below the ceiling (not in the headings) */
+    if(mode==0&&fdr.t_ext>=t0&&fdr.t_ext<=now) pre_tick(x0+(int)((fdr.t_ext-t0)*(w-1)/40000),yb,h);       /* where pre-infusion ended */
     last=-1;
     if(mode==0) for(int i=0;i<w;i++){
         if(c2[i]<=-100000) continue; int v=c2[i]<0?0:c2[i]; float y=yb-v*s2;
@@ -8209,8 +8357,8 @@ static void draw_chart(Rect r,ms_t now,const HomeM*m){
         last=i; ly=y;
     }
     if(raw) text_r(r.x1-4,r.y0+1,TR(TX_C_RAW),F_XS,C_WARN,235);                  /* v6.9: the raw view is marked (instead of the right-hand heading) */
-    if(m->compact) return;                                                        /* no captions — the ≈BAR label has the area's colour, the hero is the white line */
-    { const char*cap=TR(mode==0?TX_C_PRESS:(mode==1?TX_C_WEIGHT:TX_C_MILK)); text_at(r.x0+4,r.y0+1,cap,F_XS,pc,235); }
+    if(m->compact) return;                                                        /* no captions — the FLOW label has the area's colour, the weight is the white line */
+    { const char*cap=TR(mode==0?TX_C_FLOW:(mode==1?TX_C_WEIGHT:TX_C_MILK)); text_at(r.x0+4,r.y0+1,cap,F_XS,pc,235); }
     if(!raw&&(mode==0||tline)) text_r(r.x1-4,r.y0+1,TR(mode==0?TX_C_WEIGHT:TX_C_TARGET),F_XS,C_TXT2,235);
 }
 /* the sub-line is F_S when it fits in the field (the idle messages: TARGET 87.0°, NO CONNECTION …, errors, are the screen's most important
@@ -8223,7 +8371,7 @@ static void sr_close(float cx,float cy,float r,int pr){
     disc(cx,cy+1,r,rgb(0,0,0),60); disc(cx,cy,r,bg,255); ring(cx,cy,r-1,r+0.2f,C_LINE,255);
     float l=r*0.36f; uint32_t c=pr?C_TXT:C_TXT2; capsule(cx-l,cy-l,cx+l,cy+l,1.3f,c,255); capsule(cx-l,cy+l,cx+l,cy-l,1.3f,c,255);
 }
-/* issue #15: the FROZEN curve of the result (sres.ct/cp/cw), drawn like the live chart: shot / water = pressure area (in-run samples only) +
+/* issue #15: the FROZEN curve of the result (sres.ct/cp/cw), drawn like the live chart: shot / water = flow area (in-run samples only) +
  * weight line over the run's own duration; grind = the weight area + the target line; steam = the milk temperature area + the target line
  * (not for the wand) */
 static void sr_chart(Rect r){
@@ -8240,12 +8388,12 @@ static void sr_chart(Rect r){
     /* a short run has fewer samples (10 Hz) than columns: fill the columns between two samples linearly (no stripes) */
     for(int q=0;q<2;q++){ float*cc=q?c2:c1; int pv=-1;
         for(int i=0;i<w;i++){ if(cc[i]<0) continue; if(pv>=0) for(int j=pv+1;j<i;j++) cc[j]=cc[pv]+(cc[i]-cc[pv])*(j-pv)/(float)(i-pv); pv=i; } }
-    int stgt=milk?sres.mtgt10:sres.tgt10, tline=(milk&&sres.sk!=SK_WAND)||(grind&&stgt>0);
-    float full1= milk? (float)(stgt-200) : (grind? (float)stgt : 400.f); if(m1>full1) full1=m1; if(full1<1) full1=1;
+    int stgt=milk?sres.mtgt10:sres.tgt10, tline=(milk&&sres.sk!=SK_WAND)||(grind&&stgt>0&&!sres.tm10);   /* a grind by time has no weight target */
+    float full1= milk? (float)(stgt-200) : (grind? (float)stgt : (float)FLOW_FLOOR10); if(m1>full1) full1=m1; if(full1<1) full1=1;
     float s1=h/(full1*1.08f), s2=h/((m2<100?100:m2)*1.08f);
     uint32_t pc=milk?ph_hi(PH_STEAM):(grind?ph_hi(PH_GRIND):ph_hi(sres.kind==SRK_WATER?PH_WATER:PH_EXT));
     cst.mode=milk?2:(grind?1:0); cst.active=1; cst.n=sres.n; cst.full=(int)full1; cst.top=(int)(full1*1.08f); cst.disp_max=(int)m1; cst.raw_max=(int)m1;
-    cst.ticks=cst.bticks=cst.clip=cst.na=0; cst.wmax=md==SRM_SHOT?(int)m2:0; cst.wtop=md==SRM_SHOT?(int)((m2<100?100:m2)*1.08f):0;
+    cst.ticks=cst.bticks=cst.clip=cst.na=0; cst.pre_x=-1; cst.wmax=md==SRM_SHOT?(int)m2:0; cst.wtop=md==SRM_SHOT?(int)((m2<100?100:m2)*1.08f):0;
     hspan(yb,x0,x0+w,C_LINE,255);
     if(tline){ int ty=yb-(int)((milk?stgt-200:stgt)*s1); for(int x=x0;x<x0+w;x+=7) hspan(ty,x,x+3,C_TXT2,200); }
     int last=-1; float ly=0;
@@ -8255,6 +8403,7 @@ static void sr_chart(Rect r){
         if(last>=0&&i-last<=3) capsule(x0+last+0.5f,ly,x0+i+0.5f,y,0.9f,pc,255);
         last=i; ly=y;
     }
+    if(md==SRM_SHOT&&sres.kind==SRK_SHOT&&sres.ext_ms>=0&&sres.ext_ms<=sres.span) pre_tick(x0+(int)((long long)sres.ext_ms*(w-1)/sres.span),yb,h);
     last=-1;
     if(md==SRM_SHOT) for(int i=0;i<w;i++){
         if(c2[i]<0) continue; float y=yb-c2[i]*s2;
@@ -8320,7 +8469,7 @@ static void draw_home(ms_t now){
             if(i==2&&m->lcol){                                        /* issue #15: the added steam / water line — a tinted label pill + the value in its colour */
                 int lw=text_w(m->sl[i],F_XS)+22; rrect(x-lw/2,sty-4,lw,16,8,mix(C_SURF,m->lcol,44),255); disc(x-lw/2+9,sty+4,3,m->lcol,255);
                 text_at(x-lw/2+16,sty,m->sl[i],F_XS,m->lcol,255); stat_val(x,sty+17,m->svv[i],m->lcol); continue; }
-            int pl=gc&&(m->sl[i]==TR(TX_ST_BAR)||m->sl[i]==TR(TX_ST_PRAW));   /* the pressure label is the chart's legend: the area's colour */
+            int pl=gc&&m->sl[i]==TR(TX_ST_FLOW);   /* the FLOW label is the chart's legend: the area's colour */
             text_c(x,sty,m->sl[i],F_XS,pl?(m->res?ph_hi(sres.kind==SRK_WATER?PH_WATER:PH_EXT):m->hi):C_TXT3,255); stat_val(x,sty+17,m->svv[i],C_TXT); }
         W_end();
     }
@@ -8604,10 +8753,10 @@ static void draw_pcard(ms_t now){
     Bean*b=pe_b(); if(!b) return; const NfcCard*c=&b->c; int i=pe_i(); (void)now;
     draw_pback();
     char tl[120]; uint32_t tc=pe_tagline(b,tl,sizeof tl-4); fit_text(tl,F_XS,300);
-    if(W_begin(W_PC_TAG,R(CX-160,PC_TAG_Y-4,320,20),hi(hs(H0,tl),(int)tc))){ text_c(CX,PC_TAG_Y,tl,F_XS,tc,255); W_end(); }
+    if(W_begin(W_PC_TAG,PC_TAG_R,hi(hs(H0,tl),(int)tc))){ text_c(CX,PC_TAG_Y,tl,F_XS,tc,255); W_end(); }
     char nm[NFC_TXT*2+8], ro[NFC_TXT*2+8]; tag_fold(c->t[CT_N1],nm,sizeof nm-4); tag_fold(c->t[CT_N2],ro,sizeof ro-4);
     int pn_=pressed(T_PNAME), pr_=pressed(T_PROAST);
-    if(W_begin(W_PC_NAME,R(64,PC_NAME_Y-8,352,PC_ROAST_Y+22-(PC_NAME_Y-8)),hi(hi(hs(hs(H0,nm),ro),pn_*2+pr_),ui_lang))){
+    if(W_begin(W_PC_NAME,PC_NAME_R,hi(hi(hs(hs(H0,nm),ro),pn_*2+pr_),ui_lang))){
         if(pn_) rrect(70,PC_NAME_Y-6,340,36,14,C_SURF3,230);
         if(pr_) rrect(90,PC_ROAST_Y-6,300,26,12,C_SURF3,230);
         int nf=text_w(nm,F_M)<=320?F_M:F_S; fit_text(nm,nf,320); if(!nm[0]) snprintf(nm,sizeof nm,"?");
@@ -8702,10 +8851,173 @@ static void nfc_mark(float cx,float cy,int ph){
         if(ph>=0){ float d=fabsf(ph/10.f-k); if(d>2) d=4-d; c=mix(C_TXT3,C_ACC,(int)(255*clampf(1-d,0,1))); } else if(!k) c=C_ACC;
         if(k<3) ring(cx,cy,r-1.1f,r+1.1f,c,255); else arc_aa(cx,cy,r,0.9f,125,415,c,255); }
 }
+/* the machine seen from above (as you stand at it), where its NFC mark is: the bean hopper at the back, the grinder (left) and the
+ * steam column (right), the brew column in the middle with the display at its front end; the mark is on the brew column, behind
+ * the display. tag: 0 = none, 1 = a tag glides in and lands on the mark (ph 0..39, one landing per 1.6 s), 2 = a tag resting on it.
+ * About 160 x 96 around (cx, cy); the mark is at (cx, cy-20). */
+/* an AA ellipse: hw<0 fills it, else a stroke 2*hw wide on its edge, only where the angle (0 = right, 90 = down; of the
+ * circle the ellipse is squashed from) is in t0..t1 (degrees, t1 may pass 360) */
+static void ell(float cx,float cy,float rx,float ry,float hw,float t0,float t1,uint32_t c,int a){
+    if(rx<0.5f||ry<0.5f) return;
+    float e=(hw<0?0:hw)+1.5f; int y0=(int)floorf(cy-ry-e), y1=(int)ceilf(cy+ry+e), xa=(int)floorf(cx-rx-e), xb=(int)ceilf(cx+rx+e);
+    int full=t1-t0>=360;
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1) continue; float dy=y+0.5f-cy;
+        for(int x=xa;x<xb;x++){ float dx=x+0.5f-cx, nx=dx/rx, ny=dy/ry, d=sqrtf(nx*nx+ny*ny);
+            float g=d>1e-4f?sqrtf((nx/rx)*(nx/rx)+(ny/ry)*(ny/ry))/d:1/fminf(rx,ry), sd=(d-1)/g, cov;
+            if(hw<0) cov=0.5f-sd; else { cov=hw+0.5f-fabsf(sd);
+                if(!full&&cov>0){ float t=atan2f(ny,nx)*57.29578f; if(t<0) t+=360; if(!((t>=t0&&t<=t1)||(t+360>=t0&&t+360<=t1))) continue; } }
+            if(cov<=0) continue; if(cov>1) cov=1; pset(x,y,c,(int)(a*cov)); } }
+}
+/* fade what is drawn in rows y0..y1 back to the plain background (the drawing's cut-off foot) */
+static void fade_rows(int x0,int x1,int y0,int y1){
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1||y<0||y>=H) continue; int a=255*(y-y0+1)/(y1-y0+1);
+        int xa=x0<cx0[y]?cx0[y]:x0, xb=x1>cx1[y]+1?cx1[y]+1:x1; if(xa<clipr.x0) xa=clipr.x0; if(xb>clipr.x1) xb=clipr.x1;
+        for(int x=xa;x<xb;x++) cv[y*W+x]=mix(cv[y*W+x],bgbase[y*W+x],a); }
+    for(int y=y1;y<y1+40&&y<H;y++){ if(y<clipr.y0||y>=clipr.y1) continue; int xa=x0<cx0[y]?cx0[y]:x0, xb=x1>cx1[y]+1?cx1[y]+1:x1; if(xa<clipr.x0) xa=clipr.x0; if(xb>clipr.x1) xb=clipr.x1;
+        for(int x=xa;x<xb;x++) cv[y*W+x]=bgbase[y*W+x]; }
+}
+/* fade what is drawn in columns from x0 (as drawn) to x1 (gone; either side of x0) back to the plain background, rows y0..y1 */
+static void fade_cols(int x0,int x1,int y0,int y1){
+    int d=x1>x0?1:-1, n=abs(x1-x0); if(n<1) return;
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1||y<0||y>=H) continue;
+        for(int i=0;i<=n+40;i++){ int x=x0+d*i; if(x<clipr.x0||x>=clipr.x1||x<cx0[y]||x>cx1[y]) continue; int al=i>=n?255:255*i/n; cv[y*W+x]=mix(cv[y*W+x],bgbase[y*W+x],al); } }
+}
+/* The machine as the manual draws it (front, from a little above; line art), close in on the brew column: the water
+ * tank behind, the bean hopper (left) and the steam boiler with its wand (right) fading out at the sides, the brew
+ * column in the middle (its top a lighter surface, round at the back; the display tilted up on its front), cut off under
+ * the display. The NFC mark is on that top, behind the display, in amber, as the manual highlights a part. Units: x 0 =
+ * the middle, the column 144 wide; y 0 = the cut, up is negative (the tank's top is at -223). k = px per unit, bot = the
+ * y of the cut, half = how far out (px) the side columns fade to nothing. tag 0: none · 1: placing it (u 0..1 = one
+ * loop: held high, lowered onto the mark, the reader answers) · 2: it moved (held beside the mark; u pulses) · 3: a
+ * still hint (the tag above the machine, an arrow down to the mark). */
+/* the machine's display, a lit round face: its ring, its status row (• • • ━), the name under it */
+static void nfc_disp(float dx,float dy,float drx,float dry){
+    ell(dx,dy+2,drx,dry,-1,0,360,rgb(70,76,92),255); ell(dx,dy,drx,dry,-1,0,360,rgb(166,172,188),255);   /* a puck: its edge under it */
+    ell(dx,dy,drx-2,dry-2,-1,0,360,rgb(36,42,56),255);
+    for(int i=0;i<3;i++) disc(dx-7.5f+i*3.6f,dy-dry*0.3f,1.1f,rgb(150,158,176),255);
+    capsule(dx+3,dy-dry*0.3f,dx+8,dy-dry*0.3f,0.9f,rgb(150,158,176),255);
+    capsule(dx-5,dy+dry*0.06f,dx+5,dy+dry*0.06f,1.f,rgb(130,138,156),255);
+}
+/* fade what is drawn in rows y0 (gone) .. y1 (as drawn) back to the background: things coming in from above */
+static void fade_up(int x0,int x1,int y0,int y1){
+    for(int y=y0;y<y1;y++){ if(y<clipr.y0||y>=clipr.y1||y<0||y>=H) continue; float f=(float)(y1-y)/(y1-y0+1); int a=(int)(255*f*(2-f));
+        int xa=x0<cx0[y]?cx0[y]:x0, xb=x1>cx1[y]+1?cx1[y]+1:x1; if(xa<clipr.x0) xa=clipr.x0; if(xb>clipr.x1) xb=clipr.x1;
+        for(int x=xa;x<xb;x++) cv[y*W+x]=mix(cv[y*W+x],bgbase[y*W+x],a); }
+}
+/* Box-bottom coffee pouch in three-quarter view. (bx,by) is the bottom centre. */
+static void nfc_bag(float bx,float by,float w,float h,float hot){
+    const uint32_t kraft=rgb(196,149,101), edge=rgb(241,203,157), ink=rgb(51,36,29), side=rgb(39,36,38), paper=rgb(186,192,196);
+#define BX(x) (bx+((x)-20)*w/40)
+#define BY(y) (by+((y)-58)*h/58)
+#define BL(x,y,u,v,r,c) capsule(BX(x),BY(y),BX(u),BY(v),r,c,255)
+    /* The gusset opens out below the zip. The front leans forward to meet the foot. */
+    for(int y=(int)BY(0);y<BY(58);y++){
+        float t=(y+0.5f-BY(0))*58/h;
+        float left=fmaxf(1,fmaxf(6-(t-6)/6,1+(t-53)*2)), seam=6+(t-6)*5/52;
+        float right=fminf(39,fminf(34+t/10,11+(58-t)*4));
+        if(t>=6 && left<seam) fill_rect(lroundf(BX(left)),y,lroundf(BX(seam))-lroundf(BX(left)),1,side,255);
+        float x=t<6?34-t*28/6:seam;
+        if(right>x) fill_rect(lroundf(BX(x)),y,lroundf(BX(right))-lroundf(BX(x)),1,kraft,255);
+        /* Paper label inset from both folds, parallel to the bottom seam. */
+        if(t>=29 && t<53){
+            float a=fmaxf(seam+3,12+(35-t)*4), b=fminf(33+t/10,14+(53-t)*4);
+            if(b>a) fill_rect(lroundf(BX(a)),y,lroundf(BX(b))-lroundf(BX(a)),1,paper,255);
+        }
+    }
+    BL(6,6,1,36,0.65f,rgb(155,142,128)); BL(1,36,1,53,0.65f,rgb(155,142,128)); BL(1,53,11,58,0.65f,rgb(155,142,128));
+    BL(2,52,6,47,0.55f,rgb(90,79,71)); BL(6,47,10,56,0.55f,rgb(90,79,71));
+    BL(6,6,11,58,0.8f,edge); BL(11,58,39,51,0.8f,edge); BL(39,51,34,0,0.8f,edge);
+    BL(6,6,34,0,0.85f,edge); BL(7,13,34,7,0.8f,rgb(115,76,49)); BL(7,11,34,5,0.65f,edge);
+    /* Bean logo and condensed COFFEE lettering, following the angle of the seal. */
+    BL(20,19,23,15,2.8f,ink); BL(19,20,21.8f,17.6f,0.55f,kraft); BL(21.8f,17.6f,23.5f,13.7f,0.55f,kraft);
+    static const unsigned char word[]={31,17,17, 31,17,31, 31,5,5, 31,5,5, 31,21,21, 31,21,21};
+    for(int i=0;i<18;i++){
+        int x=11+i+i/3, y=26-(x-11)/4;
+        for(int j=0;j<5;j++) if(word[i]&(1<<j)) fill_rect(lroundf(BX(x)),lroundf(BY(y))+j,1,1,ink,255);
+    }
+    float tx=BX(23), ty=BY(46.5f), tr=6.8f;   /* NFC sticker, the label's round stamp, low on the front: nearest the mark */
+    if(hot>0){ disc(tx,ty,tr+3.f,C_ACC,(int)(150*hot)); float r=tr+2+(1-hot)*7; ring(tx,ty,r-0.7f,r+0.7f,C_ACC,(int)(220*hot)); }   /* it answers too */
+    disc(tx,ty,tr+1.25f,ink,255); disc(tx,ty,tr,rgb(255,246,225),255);
+    ring(tx,ty,tr-1.7f-hot*0.5f,tr,rgb(220,139,46),255); disc(tx,ty,1.65f,rgb(220,139,46),255);
+#undef BL
+#undef BY
+#undef BX
+}
+static void nfc_machine(float cx,float bot,float k,float half,float u,int tag){
+#define NX(v) (cx+(v)*k)
+#define NY(v) (bot+(v)*k)
+    const uint32_t Lb=rgb(190,196,212), L=rgb(112,118,134), Ld=rgb(72,78,94), F=rgb(26,29,37), Ft=rgb(36,40,51);
+    float lw=fmaxf(0.7f,1.4f*k), sq=0.54f;                                                                     /* the line's half width; every top in one perspective */
+#define NRR(x0_,y0_,w_,h_,c_) rrect((int)lroundf(x0_),(int)lroundf(y0_),(int)lroundf(w_),(int)lroundf(h_),(h_)/2,c_,255)
+    { float x0=NX(-226), y0=NY(-223), w=452*k, h=38*k, wall=42*k;                                              /* the water tank: a slab, its top face lighter, its ends in view */
+      NRR(x0,y0+wall,w,h,rgb(52,58,70)); NRR(x0+1,y0+wall+1,w-2,h-2,F);
+      fill_rect((int)lroundf(x0),(int)lroundf(y0+h/2),(int)lroundf(w),(int)lroundf(wall),F,255);
+      capsule(x0+lw,y0+h/2,x0+lw,y0+h/2+wall,lw*0.8f,rgb(90,96,112),255); capsule(x0+w-lw,y0+h/2,x0+w-lw,y0+h/2+wall,lw*0.8f,rgb(90,96,112),255);
+      { float y=y0+h+wall*0.45f; capsule(x0+h*0.25f,y,x0+w-h*0.25f,y,0.6f,rgb(70,76,90),255); }                 /* a line on its front */
+      NRR(x0,y0,w,h,rgb(120,126,142)); NRR(x0+1,y0+1,w-2,h-2,rgb(34,38,48)); }
+    for(int i=0;i<3;i+=2){ float c=i?153:-153, rx=66, x0=NX(c-rx), x1=NX(c+rx), yt=NY(-143), yb=NY(6);              /* the hopper, the boiler: their tops level with the mark */
+        fill_rect((int)lroundf(x0),(int)lroundf(yt),(int)lroundf(x1-x0),(int)lroundf(yb-yt),F,255);
+        if(!i){ /* clear hopper above the grind selector */
+            fill_rect((int)lroundf(x0),(int)lroundf(yt),(int)lroundf(x1-x0),19,Ft,255);
+            ell(NX(c),yt+19,rx*k,rx*sq*k,-1,0,360,Ft,255);
+            ell(NX(c),yt+19,rx*k-lw,rx*sq*k-lw,lw,0,180,L,255);
+        }
+        capsule(x0+lw,yt,x0+lw,yb,lw,L,255); capsule(x1-lw,yt,x1-lw,yb,lw,L,255);
+        ell(NX(c),yt+4,rx*k-lw,rx*sq*k-lw,lw,0,180,Ld,255);
+        ell(NX(c),yt,rx*k,rx*sq*k,-1,0,360,F,255); ell(NX(c),yt,rx*k-lw,rx*sq*k-lw,lw,0,360,rgb(156,162,178),255);
+    }
+    { float px=NX(153), py=NY(-143), r=7.5f, fx=px+2*r, yt=NY(-248), ye=NY(-34), yn=ye-13;   /* the steam wand, a chrome gooseneck over the machine: */
+      const uint32_t Lw=rgb(128,134,150), Ln=rgb(170,176,192);
+      ell(px,py,10.f,4.5f,-1,0,360,rgb(40,44,56),255); ell(px,py,10.f,4.5f,0.7f,0,360,L,255); ell(px,py,5.f,2.3f,-1,0,360,rgb(64,68,82),255);   /* its collar on the lid, */
+      capsule(px,py,px,yt+r,3.f,F,255); ell(px+r,yt+r,r,r,3.f,180,360,F,255); capsule(fx,yt+r,fx+2,yn,3.f,F,255);
+      capsule(px,py,px,yt+r,1.6f,Lw,255); ell(px+r,yt+r,r,r,1.6f,180,360,Lw,255);                                /* up from it, over, */
+      capsule(fx,yt+r,fx+2,yn,1.6f,Lw,255); capsule(fx+2,yn,fx+2.7f,ye,3.f,Ln,255);
+      capsule(fx+2.7f,ye+3,fx+2.7f,ye+4,1.3f,L,255); }
+    fade_cols((int)(cx-half+13),(int)(cx-half),(int)NY(-186),(int)NY(8)); fade_cols((int)(cx+half-13),(int)(cx+half),(int)NY(-186),(int)NY(8));
+    { float rx=72*k, ry=72*sq*k, yb=NY(-163), ys=NY(-55), x0=NX(-72), x1=NX(72), ye=NY(6);                    /* one continuous deck from the mark to the display */
+      fill_rect((int)lroundf(x0),(int)lroundf(ys),(int)lroundf(x1-x0),(int)lroundf(ye-ys),F,255);                 /* its front, */
+      ell(NX(0),yb,rx,ry,-1,0,360,Ft,255); ell(NX(0),ys,rx,ry,-1,0,360,Ft,255); fill_rect((int)lroundf(x0),(int)lroundf(yb),(int)lroundf(x1-x0),(int)lroundf(ys-yb),Ft,255);   /* its top: a lighter surface */
+      ell(NX(0),yb,rx-lw,ry-lw,lw,180,360,Lb,255); ell(NX(0),ys,rx-lw,ry-lw,lw,0,180,L,255);
+      capsule(x0+lw,yb,x0+lw,ye,lw,Lb,255); capsule(x1-lw,yb,x1-lw,ye,lw,Lb,255); }
+    nfc_disp(cx,NY(-70),53*k,43*k);
+    fade_rows((int)(cx-half-4),(int)(cx+half+4),(int)NY(-24),(int)NY(-5));
+#undef NRR
+    float mx=NX(0), my=NY(-153), mr=fmaxf(12.f,40*k), bw=90*k, bh=132*k, gy=bw*0.14f, land=my+gy*0.4f-4;      /* the mark; the bag, standing on it when down */
+    float p=1, rip=-1, hot=0, bx=mx, ytop=bot-134;                                                               /* p: 1 = down, 0 = up there (mostly above the band, coming in) */
+    if(tag==1){
+        if(u<0.08f) p=0;                                                                                         /* held up there */
+        else if(u<0.30f){ float t=(u-0.08f)/0.22f; p=t*t*(3-2*t); }                                              /* set down on the mark */
+        else if(u<0.90f){ rip=(u-0.31f)/0.42f; hot=rip<0?0:fmaxf(0,1-rip*1.4f); }                              /* down: the reader answers */
+        else { float t=(u-0.90f)/0.10f; p=1-t*t; }                                                              /* and up again */
+    } else if(tag==2){ p=1; bx=mx-17; }                                                                          /* lifted, off to the side of the mark */
+    else if(tag==3){ p=1; }
+    float by=tag==3?land-33:tag==2?land-13:land-(1-p)*(land-(ytop+bh*0.66f));
+    if(tag==1&&p>0){ float sr=bw*0.52f*(0.8f+0.2f*p); ell(mx,my-1,sr,sr*sq,-1,0,360,rgb(6,8,12),(int)(30+70*p)); }   /* its shadow on the top, closing in */
+    uint32_t mc=tag==2?C_WARN:C_ACC;
+    if(tag==2) for(int d=0;d<7;d++){ float a0=d*51.43f+(float)u*51.43f; ell(mx,my,mr-1,(mr-1)*sq,1.2f,a0,a0+26,mc,255); }   /* moved: its ring broken, turning */
+    else ell(mx,my,mr-1,(mr-1)*sq,1.f,0,360,mc,255);
+    ell(mx,my,mr*0.55f,mr*0.55f*sq,1.f,0,360,mc,255);                                                          /* two rings and a dot */
+    ell(mx,my,2.2f,2.2f*sq+0.4f,-1,0,360,mc,255);
+    if(tag==2){ float q=u, r=mr+2+q*8; ell(mx,my,r,r*sq,1.f,0,360,mc,(int)(190*(1-q))); }                         /* the mark calls: a ring going out */
+#undef NX
+#undef NY
+    if(!tag) return;
+    float rr[2]={-1,-1}; int ra[2]={0,0};
+    if(rip>=0) for(int j=0;j<2;j++){ float q=rip*1.35f-j*0.35f; if(q<0||q>1) continue; rr[j]=bw/2+3+q*13; ra[j]=(int)(255*powf(1-q,0.5f)); }
+    for(int j=0;j<2;j++) if(rr[j]>0) ell(mx,my+1,rr[j],rr[j]*sq,1.f,180,360,C_ACC,ra[j]);                       /* the answer: rings out from under the bag (behind it, */
+    if(tag==3){ float y0=by+5, y1=my-mr*sq-3;                                                                   /* the still: the bag just above, a chevron down to the mark */
+        float yy=(y0+y1)/2+3.f; capsule(mx,yy,mx-6,yy-6,1.6f,C_ACC,255); capsule(mx,yy,mx+6,yy-6,1.6f,C_ACC,255); }
+    if(tag==2){ float yy=my-mr*sq-3; capsule(mx+9,yy,mx+4,yy-5,1.5f,C_WARN,255); capsule(mx+9,yy,mx+14,yy-5,1.5f,C_WARN,255); }   /* back down, here */
+    Rect sc=clipr; if(tag!=3){ Rect c=clipr; if(c.y0<(int)ytop) c.y0=(int)ytop; set_clip(c); }
+    nfc_bag(bx,by,bw,bh,hot);
+    for(int j=0;j<2;j++) if(rr[j]>0) ell(mx,my+1,rr[j],rr[j]*sq,1.f,0,180,C_ACC,ra[j]);                         /*  and in front) */
+    if(tag!=3) fade_up((int)(cx-half),(int)(cx+half),(int)ytop,(int)ytop+22);                                    /* it comes in from above */
+    set_clip(sc);
+}
 /* an empty library: the NFC mark, what to do */
 static void presets_empty(int y){
-    y+=40; nfc_mark(CX,(float)y+46,-1);
-    text_c(CX,y+104,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+132,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+151,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);
+    y+=36; nfc_machine(CX,(float)y+122,0.44f,118.f,0,3);                    /* where the mark is (on the brew column, behind the display), and the tag going there; the pair centred */
+    text_c(CX,y+136,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+159,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+176,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);   /* the last line ends above the list's bottom fade */
 }
 /* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
 static void draw_kbd(ms_t now){
@@ -8763,6 +9075,7 @@ static void draw_pmore(ms_t now){
 /* X_PWRITE: the picture of what happens (a tag with waves / the progress ring / ✓ / !) · what to do · the buttons */
 /* after a failed write: 0 = nothing to do here (no reader / key), 1 = the same tag again finishes it, 2 = lift it and hold it again, 3 = another tag */
 static int wv_retry(void){
+    if(wv.rd) return 0;
     if(wv.st==WV_REFUSED) return 3;
     if(wv.st!=WV_ERR) return 0;
     static const char*const NO[]={"nokey","reader","big","json","cmd","store","mode"};
@@ -8770,12 +9083,24 @@ static int wv_retry(void){
     if(!strcmp(wv.err,"ro")||!strcmp(wv.err,"locked")||!strcmp(wv.err,"type")) return 3;
     return wv.n>0?1:2;
 }
-static int wv_by(void){ return 292; }   /* the two buttons' top: the standard row */
+static int wv_by(void){ return wv.st==WV_VERIFY?292:292+WV_D; }   /* the two buttons' top */
 static int wv_bw(void){ return wv.st==WV_VERIFY?184:136; }   /* the pair's width: wide only for HOLD TO REPLACE */
 static int wv_pct(void){ return wv.of>0?clampi(wv.n*100/wv.of,0,100):0; }
+static void date_roasted(char*o,size_t n,int rd);
 static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc){
     Bean*b=pe_b(); char rc[80]="", nm[NFC_TXT*2+8]=""; if(b){ tag_recipe_g(rc,sizeof rc,&b->c); tag_fold(b->c.t[CT_N1],nm,sizeof nm); }
     *hc=C_TXT; *stc=C_TXT2; *ntc=C_TXT3; st[0]=nt[0]=0;
+    if(wv.rd){                                                       /* the roast date: what goes on the tag, then ✓ or why not */
+        char rdt[48]; date_roasted(rdt,sizeof rdt,tagl.card.rd);
+        if(wv.st==WV_WAIT){ *hero=TR(TX_PW_HOLDIT); snprintf(st,sn,"%s",rdt); }
+        else if(wv.st==WV_DONE){ *hero=TR(TX_PW_DONE); *hc=C_OK; snprintf(st,sn,"%s",rdt); }
+        else { *hero=TR(TX_PW_NOTW); *hc=C_ERR;
+            if(!strcmp(wv.err,"timeout")) snprintf(st,sn,"%s",TR(TX_PW_E_TIME));
+            else if(!strcmp(wv.err,"ro")) snprintf(st,sn,"%s",TR(TX_PW_LOCKED));
+            else if(!strcmp(wv.err,"reader")) snprintf(st,sn,"%s",TR(TX_PW_NOREADER));
+            else { char e[16]; snprintf(e,sizeof e,"%s",wv.err); for(char*q=e;*q;q++) if(*q>='a'&&*q<='z') *q-=32; snprintf(st,sn,TR(TX_PW_E_OTHER),e); }
+            snprintf(nt,nn,"%s",TR(TX_GR_LOCAL)); *ntc=C_WARN; }        /* the date is kept on the machine */
+        return; }
     switch(wv.st){
     case WV_WAIT: *hero=TR(TX_PW_HOLD); snprintf(st,sn,"%s",rc); (void)nm; break;   /* what the tag gets: the preset named above, this whole recipe */
     case WV_WRITING: *hero=TR(TX_PW_STILL); *hc=C_ACC; snprintf(st,sn,TR(TX_PW_WRITING),wv_pct()); *stc=C_TXT; break;
@@ -8817,21 +9142,22 @@ static void draw_pwrite(ms_t now){
             W_end(); }
         if(W_begin(W_XNOTE,R(40,261,400,18),hs(H0,nt))){ fit_text(nt,F_XS,380); text_c(CX,264,nt,F_XS,ntc,255); W_end(); }   /* clear of the buttons (286) */
     } else {
-        if(W_begin(W_DHERO,R(60,112,360,100),hi(hi(hi(hi(hi(H0,wv.st),anim?ph:0),wv.n*64+wv.of),ui_lang),rt_))){
-            float cx=CX, cy=164;                                      /* the rect ends at 212, above the hero text: the rings repaint every frame */
+        if(W_begin(W_DHERO,R(60,112,360,100+WV_D),hi(hi(hi(hi(hi(H0,wv.st),anim?ph:0),wv.n*64+wv.of),ui_lang),rt_))){
+            float cx=CX, cy=164+WV_D/2;                               /* the rect ends above the hero text: the rings repaint every frame */
             if(wv.st==WV_DONE||wv.st==WV_UNDONE||wv.st==WV_SAME){ disc(cx,cy,32,wv.st==WV_SAME?C_SURF3:C_OK,255); float iw=text_wf(IC_CHECK,F_ICL); text_at(cx-iw/2,(int)cy-15,IC_CHECK,F_ICL,wv.st==WV_SAME?C_OK:rgb(10,32,22),255); }
             else if(wv.st==WV_REFUSED||wv.st==WV_ERR){ uint32_t dc=wv.st==WV_ERR?C_ERR:C_WARN;   /* refused (the tag): amber · failed (the write): red */
                 disc(cx,cy,32,dc,255); text_c((int)cx,(int)cy-(int)FS[F_L].cap/2,"!",F_L,wv.st==WV_ERR?rgb(255,255,255):rgb(40,26,6),255);
                 if(rt_) for(int k=0;k<2;k++){ float q=fmodf(ph/40.f+k*0.5f,1.f); ring(cx,cy,36+q*5,38.5f+q*5,C_TXT2,(int)(150*(1-q))); } }   /* still listening: the next tag is taken */
             else {                                                    /* the machine's NFC mark: listening (waiting, moved) or still, with a spinner while starting / undoing */
-                nfc_mark(cx,cy,wv.st==WV_WAIT||wv.st==WV_MOVED?ph:-1);
+                if(wv.st==WV_WAIT||wv.st==WV_MOVED) nfc_machine(cx,256.f,0.44f,104.f,(float)(now%2400)/2400.f,wv.st==WV_MOVED?2:1);   /* where the mark is, and what to do */
+                else nfc_mark(cx,cy,-1);
                 if(wv.st==WV_UNDOING||(wv.st==WV_WRITING&&wv.n<=0)){ float a0=(float)(ph*9); ring(cx,cy,40,43,C_SURF3,255); arc_aa(cx,cy,41.5f,2.2f,a0,a0+70,C_ACC,255); }   /* starting / undoing: a spinner (the blocks' progress is on the rim) */
             }
             W_end(); }
         int hf=text_w(hero,F_M)<=330?F_M:F_S;
-        if(W_begin(W_DCHG,R(40,212,400,66),hi(hi(hi(hs(hs(hs(H0,hero),st),nt),(int)hc),(int)stc),(int)ntc))){
-            char h2[160]; snprintf(h2,sizeof h2-4,"%s",hero); fit_text(h2,hf,370); text_c(CX,218,h2,hf,hc,255);
-            fit_text(st,F_XS,370); text_c(CX,246,st,F_XS,stc,255); fit_text(nt,F_XS,360); text_c(CX,265,nt,F_XS,ntc,255); W_end(); }
+        if(W_begin(W_DCHG,R(40,212+WV_D,400,66),hi(hi(hi(hs(hs(hs(H0,hero),st),nt),(int)hc),(int)stc),(int)ntc))){
+            char h2[160]; snprintf(h2,sizeof h2-4,"%s",hero); fit_text(h2,hf,370); text_c(CX,218+WV_D,h2,hf,hc,255);
+            fit_text(st,F_XS,370); text_c(CX,246+WV_D,st,F_XS,stc,255); fit_text(nt,F_XS,360); text_c(CX,265+WV_D,nt,F_XS,ntc,255); W_end(); }
     }
     const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt), pl=pressed(T_ALT), pr=pressed(rt);
     if(nb==2){                                                        /* wide pills (as the install view): HOLD TO REPLACE fits */
@@ -8845,15 +9171,17 @@ static void draw_pwrite(ms_t now){
         if(W_begin(W_SAVE,R(CX+4,by-6,bw,60),hi(hi(hs(H0,r),pr),wv.st))){ draw_pill_btn(rb,r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr); W_end(); }
     } else {
         int pri=rt==T_SAVE;
-        if(W_begin(W_CANCEL,R(170,286,140,60),hi(hi(hi(hs(H0,r),pr),pri),busy))){
+        if(W_begin(W_CANCEL,R(170,286+WV_D,140,60),hi(hi(hi(hs(H0,r),pr),pri),busy))){
             if(busy){}                                                /* nothing to tap while blocks are written */
-            else if(pri) draw_pill_btn(R(178,292,124,48),r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
-            else draw_pill_btn(R(178,292,124,48),r,F_XS,C_SURF2,C_SURF,C_TXT,pr);
+            else if(pri) draw_pill_btn(R(178,292+WV_D,124,48),r,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,pr);
+            else draw_pill_btn(R(178,292+WV_D,124,48),r,F_XS,C_SURF2,C_SURF,C_TXT,pr);
             W_end(); }
     }
     char lf[48]=""; if(wv.st==WV_VERIFY){ int left=(int)((WV_VERIFY_MS-(now-wv.t0)+999)/1000); if(pl) left=(int)(WV_VERIFY_MS/1000); snprintf(lf,sizeof lf,TR(TX_PW_LEFT),clampi(left,1,99)); }   /* the confirmation lapses: say when */
+    if(wv.rd&&wv.st==WV_WAIT){ if(W_begin(W_XFOOT,R(70,392,340,46),hi(H0,ui_lang+7))){ text_c(CX,404,TR(TX_PW_RD_F1),F_XS,C_TXT3,255); text_c(CX,422,TR(TX_PW_RD_F2),F_XS,C_TXT3,255); W_end(); } return; }   /* the foot sits 6 px lower: room for the buttons */
+    if(wv.rd){ if(W_begin(W_XFOOT,R(70,392,340,46),hi(H0,ui_lang+9))) W_end(); return; }
     const char*f1=wv.st==WV_WAIT?TR(TX_PW_F1):(rt_==1?why_:(wv.st==WV_VERIFY?TR(pl?TX_PW_LETGO:TX_PW_NOANS):"")), *f2=wv.st==WV_WAIT?TR(TX_PW_F2):(rt_==1?TR(TX_PW_TORNF):(wv.st==WV_DONE&&wv.repl?TR(TX_PW_UNDOHINT):(why_[0]?why_:(pl?"":lf))));   /* half written: the cause, then what leaving means (amber) · held: the countdown is paused, so not shown */
-    if(W_begin(W_XFOOT,R(70,392,340,40),hs(hs(H0,f1),f2))){ text_c(CX,398,f1,F_XS,C_TXT3,255); text_c(CX,416,f2,F_XS,rt_==1?C_WARN:C_TXT3,255); W_end(); }
+    if(W_begin(W_XFOOT,R(70,392,340,46),hs(hs(H0,f1),f2))){ text_c(CX,404,f1,F_XS,C_TXT3,255); text_c(CX,422,f2,F_XS,rt_==1?C_WARN:C_TXT3,255); W_end(); }
 }
 #define WMAN_Y0 170          /* the manual-only WATER page's three lines (title F_S, two F_XS lines) */
 static void draw_list(ms_t now){
@@ -9017,7 +9345,11 @@ static void draw_detail(ms_t now){
     (void)now; draw_backch(); const Setting*s=&SET[sel]; char b[40],l[112];
     int lock=(s->flags&SF_LOCK)!=0; set_fmt(sel,edit_val,b,sizeof b); const char*u=set_unit(sel);
     int eoor=!lock&&!set_valid(s,edit_val);
-    if(W_begin(W_DHERO,R(122,128,236,90),hi(hs(hs(H0,b),u),eoor))){
+    if(pair_detail()){                                   /* two values: two pills, no hero, no −/+ */
+        char l0[40],l1[40]; set_fmt(sel,s->lo,l0,sizeof l0); set_fmt(sel,s->hi,l1,sizeof l1);
+        int cur=edit_val==s->lo?0:(edit_val==s->hi?1:-1), en=!sav.active;
+        if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(hi(hs(hs(H0,l0),l1),cur),en),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang))){ draw_pair(l0,l1,cur,en); W_end(); }
+    } else if(W_begin(W_DHERO,R(122,128,236,90),hi(hs(hs(H0,b),u),eoor))){
         float uw=(*u&&s->kind==K_NUM)?text_wf(u,F_M)+10:0;
         int f=(s->kind==K_NUM)?F_XXL:F_XL;                       /* largest font that fits in the field */
         while(f>F_M&&text_wf(b,f)+uw>228) f=(f==F_XXL)?F_XL:(f==F_XL?F_L:F_M);
@@ -9029,7 +9361,7 @@ static void draw_detail(ms_t now){
     int chg=edit_val!=edit_orig;
     { uint32_t stc=detail_status(l,sizeof l);
       if(W_begin(W_DCHG,R(100,224,280,22),hi(hs(H0,l),(int)stc))){ if(l[0]) text_c(CX,228,l,F_XS,stc,255); W_end(); } }
-    for(int k=0;k<2;k++){
+    for(int k=0;k<2&&!pair_detail();k++){
         int cx=k?396:84, t=k?T_PLUS:T_MINUS; int en=!lock&&!sav.active&&(eoor||(k?edit_val<s->hi:edit_val>s->lo)); int pr=pressed(t);
         if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
             if(!lock){
@@ -9078,7 +9410,8 @@ static void sys_text(SysT*t){
         else if(chg){ snprintf(st,sizeof st,TR(TX_Y_CHANGED),TR(x_orig?TX_BN_OURS:TX_BN_ORIGINAL)); t->status=st; t->c_status=C_ACC; }
         t->note=lock?boot_lock_text(bs.lock,1):TR(TX_BH1); if(lock) t->c_note=C_WARN;
         if(lock){ t->l1=TR(bs.flag?TX_Y_FLAG_YES:TX_Y_FLAG_NO); t->l2=TR(TX_Y_FLAG_HANDSOFF); }
-        else { t->l1=TR(TX_BH2); t->l2=TR(TX_BH3); }
+        else if(x_edit){ t->l1=TR(TX_BH_KEEP); t->l2=TR(TX_BH_ORIG_UPD); }      /* the flag decides where a stock update goes (boot.md §7, issue #43) */
+        else { t->l1=TR(TX_BH_LOSE); t->c_l1=C_WARN; t->l2=TR(TX_BH_FIRST); }
     } else if(xsel==X_SWITCH){
         int cont=switch_mode()==SWM_CONT;
         snprintf(sb,sizeof sb,TR(TX_Y_NEXT),boot_next_name());      /* the runtime switch does not touch the boot choice */
@@ -9090,10 +9423,19 @@ static void sys_text(SysT*t){
             else { snprintf(nt,sizeof nt,TR(TX_Y_PAUSED_PID),bs.stock[0]); t->note=nt; }
             t->l1=TR(TX_Y_RUNSH); t->l2=TR(TX_Y_BACK_RUNSH);
         } else {
-            t->note=TR(TX_Y_FRESH);
+            if(stock_upd_hits_b()){ t->note=TR(TX_Y_UPD_FIRST); t->c_note=C_WARN; }   /* issue #43: an update from here would replace us */
+            else t->note=TR(TX_Y_FRESH);
             if(bs.sw_pid){ t->l1=TR(TX_Y_BACK_GESTURE1); t->l2=TR(TX_Y_BACK_GESTURE2); }
             else { t->l1=TR(TX_Y_NOSWITCHER); t->c_l1=C_WARN; t->l2=TR(bs.flag?TX_Y_BACK_RESTART:TX_Y_BACK_TELNET); }
         }
+    } else if(xsel==X_NFCB){                        /* once, before the first write to a tag: the stock UI only reads; writing is ours, and new */
+        t->title=TR(TX_NB_TITLE); t->sub=""; t->hero=TR(TX_NB_HERO); t->ok=TR(TX_NB_B); t->cancel=TR(TX_B_BACK);
+        t->status=TR(TX_NB_ST); t->c_status=C_TXT2; t->note=TR(TX_NB_NOTE); t->c_note=C_WARN;
+        t->l1=TR(TX_NB_F1); t->c_l1=C_TXT2; t->l2=TR(TX_NB_F2);
+    } else if(xsel==X_OTA){                         /* issue #43: a stock update from ORIGINAL lands in slot B and replaces us */
+        t->title=TR(TX_X_OTA); t->sub=TR(TX_OTA_SUB); t->hero=TR(TX_BN_OURS); t->ok=TR(TX_OTA_B); t->cancel=TR(TX_B_BACK);
+        t->status=TR(TX_OTA_ST); t->c_status=C_TXT2; t->note=TR(TX_OTA_NOTE); t->c_note=C_WARN;
+        t->l1=TR(TX_OTA_F1); t->c_l1=C_TXT2; t->l2=TR(TX_OTA_F2);              /* a new stock version may change what Meraki+ relies on: wait until the project confirms it */
     } else if(xsel==X_UPD){                         /* the UPDATES view */
         static char hv[32],pg[96]; int lk=upd_lock_tx(0);
         uint32_t c=ota_line(sb,sizeof sb,ro_mode); (void)c;
@@ -9186,7 +9528,8 @@ static void sys_text(SysT*t){
             t->l1=TR(TX_PN_F1); }
         else if(xsel==X_PMORE) t->title=TR(TX_PR_MORE);
         else if(xsel==X_KBD) t->title=TR(kb.f==CT_N1?TX_PF_N1:TX_PF_N2);
-        else { static char st2[200], nt2[160]; uint32_t hc,stc,ntc; t->title=TR(TX_PW_TITLE); wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
+        else { static char st2[200], nt2[160]; uint32_t hc,stc,ntc; t->title=TR(wv.rd?TX_PW_RD_TITLE:TX_PW_TITLE);
+            if(wv.rd){ tag_fold(tagl.card.t[CT_N1],sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; } wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
             const char*l,*r; int rt; wv_btns(&l,&r,&rt); t->ok=r; t->cancel=l?l:r;
             if(wv.st==WV_VERIFY){ t->title=TR(TX_PW_ASK); t->sub=""; } }              /* the question is the title (amber); the boxes name both recipes */
     } else {   /* X_EXIT */
@@ -9196,6 +9539,7 @@ static void sys_text(SysT*t){
     }
 }
 /* the exit reminder's body text: TX_Y_EXIT_L1 / _L2 + the command TX_Y_EXIT_CMD */
+static int sw_ota_pill(void){ if(view!=V_SYS||xsel!=X_SWITCH) return 0; SysT t; sys_text(&t); return t.note==TR(TX_Y_UPD_FIRST); }   /* the warning shows -> it is the way to X_OTA */
 static int sys_hero_font(const char*hero){ if(xsel==X_BOOTUI) return F_H; int f=F_XL, mw=xsel==X_PNUM?228:296; while(f>F_M&&text_wf(hero,f)>mw) f=(f==F_XL)?F_L:F_M; return f; }   /* BOOT UI: both choices in the SAME font */
 static void static_sys(void){
     if((xsel==X_TAG&&card_grind())||xsel==X_KBD) return;                   /* the bean card / the keyboard draw their own head */
@@ -9365,7 +9709,9 @@ static void draw_sys(ms_t now){
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
         uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT);   /* REMOTE ACCESS open / in use: amber */
-        if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
+        if(pair_boot()){                                  /* BOOT UI: ORIGINAL | MERAKI+ as two pills */
+            if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(H0,x_edit),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang+4))){ draw_pair(TR(TX_BN_ORIGINAL),TR(TX_BN_OURS),x_edit?1:0,1); W_end(); }
+        } else if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
             const char*sp=xsel==X_PNUM?strrchr(t.hero,' '):NULL;
             if(sp&&sp[1]>='A'&&sp[1]<='Z'){                                  /* a preset's number: the unit small beside it, as in the editors */
                 char nb[32]; size_t l=(size_t)(sp-t.hero); if(l>=sizeof nb) l=sizeof nb-1; memcpy(nb,t.hero,l); nb[l]=0;
@@ -9374,7 +9720,7 @@ static void draw_sys(ms_t now){
             } else text_c(CX,173-(int)FS[f].cap/2,t.hero,f,hc,255);
             W_end();
         }
-        for(int k=0;k<2&&(xsel==X_BOOTUI||xsel==X_PNUM);k++){
+        for(int k=0;k<2&&((xsel==X_BOOTUI&&!pair_boot())||xsel==X_PNUM);k++){
             int cx=k?396:84, tt=k?T_PLUS:T_MINUS; int en=!lock&&(xsel==X_PNUM?(k?pn.v<PNR[pn.f].hi:pn.v>PNR[pn.f].lo):(k?!x_edit:x_edit)); int pr=pressed(tt);
             if(W_begin(k?W_PLUS:W_MINUS,R(cx-38,146,76,78),hi(hi(hi(H0,en),pr),lock))){
                 if(!lock){
@@ -9389,7 +9735,10 @@ static void draw_sys(ms_t now){
         }
     }
     if(xsel!=X_CLEAN&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
-    if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
+    if(sw_ota_pill()){                               /* issue #43: SWITCH's warning is a button -> X_OTA */
+        int po=pressed(T_OTAI), w=(int)text_wf(t.note,F_XS)+36;
+        if(W_begin(W_XNOTE,R(40,246,400,36),hi(hi(hs(H0,t.note),po),ui_lang+2))){ draw_pill_btn(R(CX-w/2,250,w,28),t.note,F_XS,C_SURF3,C_SURF2,C_WARN,po); W_end(); }
+    } else if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
     if(xsel==X_UPDI&&!lock){                        /* AT NEXT START | INSTALL NOW (wide pills; back = the chevron / a swipe) */
         int en=!upd_busy(), pa=pressed(T_ALT), ps=pressed(T_SAVE);
         if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hi(H0,pa),en),ui_lang))){
@@ -9429,7 +9778,7 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
         else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
@@ -9547,14 +9896,8 @@ static void diag_net_text(char*o,size_t n,uint32_t*col){
     snprintf(o,n,"%s / %s / %s",pid,net_ipstr(net.p.ip,ipb,sizeof ipb),TR(TX_NS_OFF+s));
     *col=s==NS_UP?C_OK:(s==NS_OFF?C_TXT2:C_WARN);
 }
-/* the PRESSURE · ESTIMATE block (shared w/ the selftest): the anchor line, the now line (raw word 51 -> ≈bar; above P_EST_MAX a pulse —
- * at idle "MAINTENANCE PULSE", during an activity "PULSE, NO PRESSURE", never a bar value) and note line 2 (the limit) */
-static void diag_press_text(char*anc,size_t an,char*nw,size_t nn,uint32_t*col){
-    snprintf(anc,an,TR(TX_DV_PANCH),p_anchor_bar(),P_ANCHOR_RAW,(double)p_k());
-    int r=reg[51]; float b=p_bar((float)r);
-    if(b>=0.f){ snprintf(nw,nn,TR(TX_DV_PNOW),r,(double)b); *col=C_TXT; }
-    else { snprintf(nw,nn,TR(!phase_active(act.ph)&&act.ph!=PH_DONE?TX_DV_PMAINT:TX_DV_PPULSE),r); *col=C_WARN; }
-}
+/* the POWER · WORD 51 block (shared w/ the selftest): word 51 is the machine's electrical power in 0.1 W (issue #22) — the watts and the raw word */
+static void diag_power_text(char*w,size_t wn,char*rw,size_t rn){ snprintf(w,wn,"%u.%u W",reg[51]/10u,reg[51]%10u); snprintf(rw,rn,"%u",reg[51]); }
 static void dg_caption(int yc,const char*cap,Rect vr){
     int tw=text_w(cap,F_XS);
     if(yc+11>=vr.y0&&yc<=vr.y1){ text_c(CX,yc,cap,F_XS,C_ACC,255); hspan(yc+5,84,CX-tw/2-12,C_LINE,255); hspan(yc+5,CX+tw/2+12,396,C_LINE,255); }
@@ -9590,8 +9933,8 @@ static void diag_time_text(char clk[28],uint32_t*cc,char zone[40],char ao[28],ch
     if(!home_preheat_text(nx,72)) snprintf(nx,72,"%s",TR(sch.on&&!ok?TX_T_NOCLOCK:TX_DV_T_NOSCHED));
 }
 static void draw_diag(ms_t now){
-    char v[DG_N+DG_NB][28]; uint32_t col[DG_N+DG_NB]; char exe[160],evt[128],pids[48],lng[96],nets[64],panc[64],pnow[64]; uint32_t netc,pcol;
-    diag_top_text(v,col,now); diag_net_text(nets,sizeof nets,&netc); diag_press_text(panc,sizeof panc,pnow,sizeof pnow,&pcol);
+    char v[DG_N+DG_NB][28]; uint32_t col[DG_N+DG_NB]; char exe[160],evt[128],pids[48],lng[96],nets[64],panc[64],pnow[64]; uint32_t netc;
+    diag_top_text(v,col,now); diag_net_text(nets,sizeof nets,&netc); diag_power_text(panc,sizeof panc,pnow,sizeof pnow);
     diag_boot_text(v+DG_N,col+DG_N,exe,sizeof exe,evt,sizeof evt,pids,sizeof pids);
     diag_lang_text(lng,sizeof lng); draw_pback();
     char pst[28],pw0[28],pcnt[28],pkey[40],pnode[80]; uint32_t pstc; diag_pw_text(pst,&pstc,pw0,pcnt,pkey,pnode,sizeof pnode,now);
@@ -9599,7 +9942,7 @@ static void draw_diag(ms_t now){
     char mver[28],mwd[28]; uint32_t mvc,mwc; diag_mcu_text(mver,&mvc,mwd,&mwc);
     char nrd[28],nky[28],nla[28],nct[28],nrec[72]; uint32_t nrc,nkc,nrecc; diag_nfc_text(nrd,&nrc,nky,&nkc,nla,nct,nrec,&nrecc);
     int sc=(int)lroundf(scroll[PG_DIAG]); float mx=scroll_max(PG_DIAG);
-    uint32_t h=hi(hi(hi(hi(hi(H0,sc),ui_lang),repush_count()),cd.raw),pressed(T_GRAPH)); for(int i=0;i<DG_N+DG_NB;i++) h=hi(hs(h,v[i]),(int)col[i]); h=hs(hs(hs(hs(h,exe),evt),pids),lng); h=hi(hs(h,nets),(int)netc); h=hi(hs(hs(h,panc),pnow),(int)pcol);
+    uint32_t h=hi(hi(hi(hi(hi(H0,sc),ui_lang),repush_count()),cd.raw),pressed(T_GRAPH)); for(int i=0;i<DG_N+DG_NB;i++) h=hi(hs(h,v[i]),(int)col[i]); h=hs(hs(hs(hs(h,exe),evt),pids),lng); h=hi(hs(h,nets),(int)netc); h=hs(hs(h,panc),pnow);
     h=hi(hs(hs(hs(hs(hs(h,pst),pw0),pcnt),pkey),pnode),(int)pstc);
     h=hi(hs(hs(hs(hs(hs(h,tck),tzn),tao),tal),tnx),(int)tcc);
     h=hi(hi(hs(hs(h,mver),mwd),(int)mvc),(int)mwc);
@@ -9626,11 +9969,11 @@ static void draw_diag(ms_t now){
               uint32_t gc=cd.raw?C_WARN:C_TXT; rrect(CX-150,y+12,300,26,13,cd.raw?mix(C_SURF,C_WARN,40):C_SURF2,255);
               if(pressed(T_GRAPH)) rrect(CX-150,y+12,300,26,13,rgb(255,255,255),36);
               text_c(CX,y+18,TR(cd.raw?TX_DV_G_RAW:TX_DV_G_SMOOTH),F_XS,gc,255); } }
-        /* PRESSURE · ESTIMATE — anchor (pre-infusion in the capture = config pressure), current value (raw -> ≈bar / pulse), caveat */
-        dg_caption(DG_PRESS-sc,TR(TX_DG_PCAP),vr);
-        { int y=DG_PRESS+28-sc;
-          if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_PANCH),F_XS,C_TXT3,255); text_c(CX,y+16,panc,F_S,C_TXT,255); }
-          y+=DG_P; if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_PNOW),F_XS,C_TXT3,255); text_c(CX,y+16,pnow,F_S,pcol,255); } }   /* the two caveat lines are in docs/calibration.md */
+        /* POWER · WORD 51 — the machine's electrical power now (W) and the raw word (0.1 W) */
+        dg_caption(DG_WATT-sc,TR(TX_DG_WCAP),vr);
+        { int y=DG_WATT+28-sc;
+          if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_WNOW),F_XS,C_TXT3,255); text_c(CX,y+16,panc,F_S,C_TXT,255); }
+          y+=DG_P; if(y+30>=vr.y0&&y<=vr.y1){ text_c(CX,y,TR(TX_DG_L_WRAW),F_XS,C_TXT3,255); text_c(CX,y+16,pnow,F_S,C_TXT,255); } }
         dg_caption(DG_RAW-sc,TR(TX_DG_RAWCAP),vr);                               /* RAW COUNTERS (the cells are drawn in the loop above) */
         /* POWER BUTTON — state, the controller's word 0, press/off/on, latest key event, node */
         dg_caption(DG_PWR-sc,TR(TX_DG_PWCAP),vr);
@@ -9759,8 +10102,8 @@ static void draw_log(void){
 /* open from the UPDATES view (or its install view) / close back to it: one slide, the view goes with it */
 static void log_enter(int from,int anim,ms_t now){
     log_scan(); lg.from=from; scroll[PG_LOG]=0;
-    if(anim){ if(ui_moving()) return; view=V_MAIN; xsel=-1; x_from_switch=0; go_page(PG_LOG,1,now); return; }
-    view=V_MAIN; xsel=-1; x_from_switch=0; page=PG_LOG; static_dirty=1;
+    if(anim){ if(ui_moving()) return; view=V_MAIN; xsel=-1; x_back=-1; x_from_switch=0; go_page(PG_LOG,1,now); return; }
+    view=V_MAIN; xsel=-1; x_back=-1; x_from_switch=0; page=PG_LOG; static_dirty=1;
 }
 static void log_open(ms_t now){ log_enter(xsel==X_UPDI?X_UPDI:X_UPD,1,now); }
 static void log_close(ms_t now){
@@ -10347,12 +10690,16 @@ static void sim_env(void){
     else snprintf(sched_path,sizeof sched_path,"%s/new_customer/merakiplus/schedule",sysroot);
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))){ if(strlen(e)>=sizeof snd_path) sim_die(2,"MERAKIPLUS_SOUNDFILE is too long"); snprintf(snd_path,sizeof snd_path,"%s",e); }
     else snprintf(snd_path,sizeof snd_path,"%s/new_customer/merakiplus/sound",sysroot);
+    if((e=getenv("MERAKIPLUS_TIMINGFILE"))){ if(strlen(e)>=sizeof tmd_path) sim_die(2,"MERAKIPLUS_TIMINGFILE is too long"); snprintf(tmd_path,sizeof tmd_path,"%s",e); }
+    else snprintf(tmd_path,sizeof tmd_path,"%s/new_customer/merakiplus/timing",sysroot);         /* stop by time */
     if((e=getenv("MERAKIPLUS_CLEANFILE"))){ if(strlen(e)>=sizeof clr_path) sim_die(2,"MERAKIPLUS_CLEANFILE is too long"); snprintf(clr_path,sizeof clr_path,"%s",e); }
     else snprintf(clr_path,sizeof clr_path,"%s/new_customer/merakiplus/clean",sysroot);         /* issue #25: the cleaning record */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))){ if(strlen(e)>=sizeof pre_path) sim_die(2,"MERAKIPLUS_PRESETFILE is too long"); snprintf(pre_path,sizeof pre_path,"%s",e); }
     else snprintf(pre_path,sizeof pre_path,"%s/new_customer/merakiplus/presets",sysroot);
     if((e=getenv("MERAKIPLUS_LIBFILE"))){ if(strlen(e)>=sizeof lib_path) sim_die(2,"MERAKIPLUS_LIBFILE is too long"); snprintf(lib_path,sizeof lib_path,"%s",e); }
     else snprintf(lib_path,sizeof lib_path,"%s/new_customer/merakiplus/library",sysroot);
+    if((e=getenv("MERAKIPLUS_NFCBETAFILE"))){ if(strlen(e)>=sizeof nb_path) sim_die(2,"MERAKIPLUS_NFCBETAFILE is too long"); snprintf(nb_path,sizeof nb_path,"%s",e); }
+    else snprintf(nb_path,sizeof nb_path,"%s/new_customer/merakiplus/nfc-beta",sysroot);
     if((e=getenv("MERAKIPLUS_SIM_CLOCK"))&&*e){ int64_t u=sim_parse_utc(e); if(u<0) sim_die(2,"MERAKIPLUS_SIM_CLOCK: expected YYYY-MM-DDTHH:MM:SSZ"); clk_off=u-(int64_t)time(NULL); }   /* the wall clock (UTC) */
     sim_env_path("MERAKIPLUS_SIM_TTY",sim_tty,sizeof sim_tty,1);
     sim_env_path("MERAKIPLUS_SIM_FB",sim_fb_path,sizeof sim_fb_path-8,1);
@@ -10578,9 +10925,8 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
        cd.raw?"true":"false",cd.a_chart,cd.a_hero,cd.med,CS_KEY[cd.scale],cd.pct,cd.hold,cd.head,hf.n_snap,(double)CD_WDB,cd.gate);
     /* the weight source (latch) and the displayed weight (0.1 g, signed, conditioned + deadband) — regs/regs_s are raw */
     jb(&j,",\"weight\":{\"src\":%d,\"switches\":%d,\"shown\":%d}",wsl.src,wsl.n_sw,w_disp(wsl.src,now));
-    { float pb=p_bar((float)reg[51]);                       /* the pressure estimate (display only; regs are raw) — bar = null above P_EST_MAX (pulse) */
-      jb(&j,",\"press\":{\"raw\":%u,\"k\":%.6f,\"anchor_bar\":%d,\"p0\":%d,\"max_bar\":%.1f",reg[51],(double)p_k(),p_anchor_bar(),P_ANCHOR_RAW,(double)P_EST_MAX);
-      if(pb<0.f) jb(&j,",\"bar\":null,\"pulse\":true}"); else jb(&j,",\"bar\":%.2f,\"pulse\":false}",(double)pb); }
+    jb(&j,",\"power_w\":%.1f,\"w51\":%u",reg[51]/10.0,reg[51]);   /* word 51 = electrical power in 0.1 W (issue #22) */
+    jb(&j,",\"first_drops_ms\":%d,\"pre_end_ms\":%lld",fdr.ms,(long long)(fdr.t_ext>=0&&fdr.t0>=0?fdr.t_ext-fdr.t0:-1));   /* the current / latest brew (fdr) */
     jb(&j,",\"chart\":{\"mode\":%d,\"active\":%s,\"full\":%d,\"top\":%d,\"raw_max\":%d,\"disp_max\":%d,\"ticks\":%d,\"base_ticks\":%d,\"clipped\":%d,\"n\":%d,\"n_active\":%d",
        cst.mode,cst.active?"true":"false",cst.full,cst.top,cst.raw_max,cst.disp_max,cst.ticks,cst.bticks,cst.clip,cst.n,cst.na);
     /* graph reset on activity start — buf = samples in the ring, w_max/w_top = the weight line's max + axis top (mode 0),
@@ -10588,9 +10934,9 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     jb(&j,",\"buf\":%d,\"w_max\":%d,\"w_top\":%d,\"resets\":%d,\"reanchors\":%d,\"act_ms\":%lld}",
        g_n,cst.wmax,cst.wtop,gr.resets,gr.reanchors,(long long)(gr.resets?now-gr.t0:-1));
     /* issue #15: the persistent result (display only): on = it exists, shown = HOME draws it now; values as captured (0.1 g / 0.1 °C / ms) */
-    { static const char*const LK[]={"none","steam","water"}, *const CK[]={"none","dismiss","grind","brew","sleep"}, *const KK[]={"shot","steam","grind","water"}; float pb=p_bar(sres.pk);
-      jb(&j,",\"result\":{\"on\":%s,\"shown\":%s,\"kind\":\"%s\",\"time_ms\":%d,\"yield\":%d,\"target\":%d,\"dose\":%d,\"dose_measured\":%s,\"brew_t\":%d,\"bar\":%.1f,\"milk\":%d,\"milk_target\":%d,\"line\":\"%s\",\"line_ms\":%d,\"clock\":",
-         sres.on?"true":"false",(sres.on&&view==V_MAIN&&page==PG_HOME&&sres.vis)?"true":"false",KK[clampi(sres.kind,0,3)],sres.on?sres.dur_ms:0,sres.yield10,sres.tgt10,sres.dose10,sres.dose_meas?"true":"false",sres.brewt10,(double)(pb<0?-1.f:pb),sres.milk10,sres.mtgt10,LK[clampi(sres.line,0,2)],sres.line_ms);
+    { static const char*const LK[]={"none","steam","water"}, *const CK[]={"none","dismiss","grind","brew","sleep"}, *const KK[]={"shot","steam","grind","water"};
+      jb(&j,",\"result\":{\"on\":%s,\"shown\":%s,\"kind\":\"%s\",\"time_ms\":%d,\"yield\":%d,\"target\":%d,\"dose\":%d,\"dose_measured\":%s,\"brew_t\":%d,\"first_drops_ms\":%d,\"pre_end_ms\":%d,\"milk\":%d,\"milk_target\":%d,\"line\":\"%s\",\"line_ms\":%d,\"clock\":",
+         sres.on?"true":"false",(sres.on&&view==V_MAIN&&page==PG_HOME&&sres.vis)?"true":"false",KK[clampi(sres.kind,0,3)],sres.on?sres.dur_ms:0,sres.yield10,sres.tgt10,sres.dose10,sres.dose_meas?"true":"false",sres.brewt10,sres.on?sres.fd_ms:-1,sres.on?sres.ext_ms:-1,sres.milk10,sres.mtgt10,LK[clampi(sres.line,0,2)],sres.line_ms);
       if(sres.on&&sres.clk) jb(&j,"\"%02d:%02d\"",sres.hh,sres.mm); else jb(&j,"null");
       jb(&j,",\"weight\":%d,\"size\":%d,\"manual\":%s,\"boiler\":%d",(sres.kind==SRK_GRIND||sres.kind==SRK_WATER)?sres.yield10:0,sres.size,sres.man?"true":"false",sres.boil10);
       jb(&j,",\"settle\":%s,\"curve_n\":%d,\"curve_ms\":%d,\"captures\":%ld,\"shots\":%ld,\"lines\":%ld,\"dismissed\":%ld,\"cleared\":%ld,\"last_clear\":\"%s\"}",
@@ -10608,14 +10954,14 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_PWRITE+1,"XK: one key per X_*");
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_PWRITE)],x_edit,sys_locked()?"true":"false");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_NFCB+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_OTA)],x_edit,sys_locked()?"true":"false");
         if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%s,\"text\":",CT_KEY[kb.f],kb.sel?"true":"false",kb.num?"true":"false"); jb_s(&j,kb.t); jb(&j,"}"); }
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
-        if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\"}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -10739,7 +11085,7 @@ static void sim_go_main(void){
     if(sim_bye_on){ sim_bye_on=0; sim_bye_until=0; if(view==V_BYE) view=V_MAIN; }
     if(view==V_DETAIL&&sel>=0){ if(SET[sel].flags&SF_BL) bl_set(SET[sel].val); if(SET[sel].flags&SF_LOCAL) lang_set(SET[sel].val); }
     if(view!=V_MAIN&&view!=V_BYE){ view=V_MAIN; act.gkind=-1; }
-    sel=-1; xsel=-1; x_from_switch=0; tr.type=TR_NONE; static_dirty=1; force_all=1; ui_kick=1;
+    sel=-1; xsel=-1; x_back=-1; x_from_switch=0; tr.type=TR_NONE; static_dirty=1; force_all=1; ui_kick=1;
 }
 static void sim_set_page(int np){ if(page!=np){ page=np; static_dirty=1; if(np==PG_HOME) act.gkind=-1; } }
 /* the page a row lives on — and, on SYSTEM, its section opened (as the user would have had to) */
@@ -10761,7 +11107,7 @@ static int sim_save_now(int idx,int val,const char*param,ms_t now){
     save_begin(now);
     if(sav.active){ ssave.state=SSV_PENDING; return 1; }
     if(was==val){ ssave.state=SSV_UNCHANGED; return 1; }    /* SAVE without a change just closes the editor */
-    if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC)){ ssave.state=SSV_OK; return 1; }
+    if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC|SF_TMD)){ ssave.state=SSV_OK; return 1; }
     ssave.state=SSV_REJECTED; if(view==V_DETAIL) detail_close(now);   /* a guard rejected it (toast shown): the user cancels */
     return 0;
 }
@@ -10953,10 +11299,12 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                     LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }
             else if(view==V_SYS&&xsel==X_PMORE){ static const char*const MN[3]={"update","copy","delete"}; for(int k=0;k<3;k++) LT_R(MN[k],PM_X0,PM_Y0+k*PM_P,PM_W,PM_H); }
             else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
-                if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
+                if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284+WV_D,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
-            else { if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
+            else { if(pair_detail()||pair_boot()){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); LT_R(k?"plus":"minus",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }   /* a two-value choice: the pills keep the −/+ names */
+                   else if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
             if(view==V_SYS) LT_R("close",BACK_X0,BACK_Y0,BACK_W,BACK_H);
+            if(view==V_SYS&&sw_ota_pill()) LT_R("updating_stock",60,244,360,38);
             if(view==V_SYS&&xsel==X_UPD) LT_R("changelog",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
             if(view==V_SYS&&xsel==X_UPDI&&upd_nnotes()>4) LT_R("changelog",60,124,360,100);
         } else if(view==V_MAIN&&page==PG_HOME){
@@ -11145,8 +11493,10 @@ int main(int argc,char**argv){
     if((e=getenv("MERAKIPLUS_LANGFILE"))) snprintf(lang_path,sizeof lang_path,"%s",e);
     if((e=getenv("MERAKIPLUS_SCHEDFILE"))) snprintf(sched_path,sizeof sched_path,"%s",e);
     if((e=getenv("MERAKIPLUS_SOUNDFILE"))) snprintf(snd_path,sizeof snd_path,"%s",e);
+    if((e=getenv("MERAKIPLUS_TIMINGFILE"))) snprintf(tmd_path,sizeof tmd_path,"%s",e);        /* stop by time */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))) snprintf(pre_path,sizeof pre_path,"%s",e);      /* CoffeeSense NFC: the presets file (nfc= + [tag]) */
     if((e=getenv("MERAKIPLUS_LIBFILE"))) snprintf(lib_path,sizeof lib_path,"%s",e);          /* the bean library (PRESETS) */
+    if((e=getenv("MERAKIPLUS_NFCBETAFILE"))) snprintf(nb_path,sizeof nb_path,"%s",e);     /* NFC TAGS · BETA read */
     if(getenv("MERAKIPLUS_SWITCH_DRY")) sw_dry=1;
     if(getenv("MERAKIPLUS_NOBOOTPUSH")) bp_on=0;
     SIM_ENV
@@ -11279,6 +11629,7 @@ static void sim_run(ms_t ms){
 }
 #define PV_CLK (days_civil(2026,11,18)*86400+15*3600+35*60+28)   /* preview clock = 2026-11-18 15:35:28 UTC (16:35:28 in zone #48) */
 static void sim_reset(void){
+    bp_t0=-1;
     clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
@@ -11903,8 +12254,8 @@ static void st_phases(void){
     for(int q=0;q<14;q++){ st_s0(0x5327,0,0x000D,1,523,t+=100); ui_frame(t); }     /* the hero is conditioned: let it settle at 22.3 (1.4 s is taken from the next gap) */
     { char h[16],m1[16]; fmt_fix(h,sizeof h,223,1); fmt_t10(a,sizeof a,523,1); snprintf(m1,sizeof m1,"%s\xC2\xB0",a); fmt_fix(a,sizeof a,sv(S_BREWW),1); { int d=shot_dose10(t); char r[16]; fmt_fix(r,sizeof r,(sv(S_BREWW)*10+d/2)/(d>0?d:1),1); if(d>0) snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_R),a,r); else snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); }
       char hw[24]; snprintf(hw,sizeof hw,"%s %s",h,TR(TX_U_G));   /* issue #37: the hero is the shot time, the weight is the first stat field */
-      st_check("CONCURRENT: the brew's gauge/weight stays (hero = shot time, WEIGHT 22.3 G, progress ring, STOPS AT 36.0 G · 1:2.0), and the milk temperature is in the stat row (WEIGHT · ≈BAR* · MILK 52.3°)",
-               stm.wand&&!strcmp(hm.svv[0],hw)&&hm.unit==TR(TX_U_S)&&hm.tw&&hm.pvis&&!strcmp(hm.sub,b)&&hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_MILK)&&!strcmp(hm.svv[2],m1)); }
+      st_check("CONCURRENT: the brew's gauge/weight stays (hero = shot time, WEIGHT 22.3 G, the weight/target ring, STOPS AT 36.0 G · 1:2.0), and the milk temperature is in the stat row (WEIGHT · FIRST DROP · MILK 52.3°)",
+               stm.wand&&!strcmp(hm.svv[0],hw)&&hm.unit==TR(TX_U_S)&&hm.tw&&!hm.pvis&&hm.gmark>0&&!strcmp(hm.sub,b)&&hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_FIRST)&&hm.sl[2]==TR(TX_ST_MILK)&&!strcmp(hm.svv[2],m1)); }
     reg[39]=262; st_s0(0x5327,0,0x000D,1,669,t+=1473-1400); ui_frame(t); reg[39]=272; st_s0(0x5327,0,0x000D,1,695,t+=480); ui_frame(t);   /* 241.666 / 242.146: probe above 650 */
     { fmt_t10(a,sizeof a,695,1); char m1[16]; snprintf(m1,sizeof m1,"%s\xC2\xB0",a);
       int sk[2], sn=stop_btns(t,sk);   /* the brew has its own STOP button; the wand still has none */
@@ -12348,23 +12699,16 @@ static void st_cond(void){
       snprintf(b,sizeof b,"%.0f",(double)dmax);
       st_check("SPIKE TRAIN: raw peak >= 15500, DISPLAYED peak <= plateau + 5 % (median-3 removes the 1-sample pulse, the pulse gate the 2-sample pulse)",rmax>=15500&&dmax<=1340*1.05f);
       printf("       raw max %d · displayed max %s (last 110 samples = 14.5 s)\n",rmax,b);
-      st_check("SPIKE TRAIN: chart top = p90 of active samples x 1.15 (1340..1800) — the curve is not flattened; the pulses are shown as ticks at the top edge",
-               cst.active&&cst.mode==0&&cst.top>=1340&&cst.top<=1800&&cst.ticks>0&&cst.disp_max<=1400&&cst.na>140);
+      st_check("SPIKE TRAIN, issue #22: the brew chart is the FLOW, not word 51 — the cup holds still (flow 0), so the scale stays at the 3 g/s floor whatever word 51 does",
+               cst.active&&cst.mode==0&&cst.full==FLOW_FLOOR10&&cst.top<=FLOW_FLOOR10*2&&cst.disp_max==0);
       { int keep=cd.gate; cd.gate=0; sim_reset(); cs_ws=0x1307; cs_p=1320; cs_w39=200; cs_pulse=1; sim_tick=tick_cs; sim_run(20000); float g0=0; for(int i=0;i<110;i++){ int k=(g_head+GN-1-i)%GN; if(g_pd[k]>g0) g0=g_pd[k]; }
         cd.gate=keep; sim_reset(); cs_ws=0x1307; cs_p=1320; cs_w39=200; cs_pulse=1; sim_tick=tick_cs; sim_run(20000); st_chart_now();
         st_check("… control: without the pulse gate (cd.gate=0) the 2-sample pulse gets through median-3 (displayed > 3000) — the gate is what keeps it down",g0>3000);
         printf("       without gate: displayed max %.0f\n",(double)g0); }
       int top_pct=cst.top; cd.raw=1; st_chart_now(); int rawtop=cst.top, rawd=cst.disp_max; cd.raw=0; st_chart_now();
       printf("       chart top: smooth (p90) %d · RAW = v6.8 (raw series + max scale) %d\n",top_pct,rawtop);
-      st_check("… vs v6.8 = DIAGNOSE → GRAPH = RAW (unconditioned series, max scale): top >= 16000 x 1.08, so the plateau filled less than 1/10 of the height; back to SMOOTH afterwards",
-               rawd>=15500&&rawtop>=16000*1.08f-1&&1340*10<rawtop&&!cd.raw&&cst.top==top_pct); }
-    /* ---- (1b) the first seconds of an extraction while the window is mostly NOT brew. this only happens when the brew starts during steam
-     * (idle -> brew clears the graph): 36 s of steam (pressure 0), then brew + steam ---- */
-    sim_reset(); cs_ws=0x4121; cs_p=0; cs_w39=0; cs_pulse=0; sim_tick=tick_cs; sim_run(36000); cs_ws=0x5327; cs_p=1320; sim_run(3000); st_chart_now();
-    { int all[GN],n=0; ms_t t0=sim_now-40000; for(int i=0;i<g_n;i++){ int k=(g_head+GN-g_n+i)%GN; if(g_t[k]>=t0) all[n++]=g_p[k]; } qsort(all,(size_t)n,sizeof all[0],cmp_int);
-      int p90all=all[(n-1)*90/100];
-      st_check("3 s into an extraction: p90 of ACTIVE samples keeps the plateau in scale (top >= 1320), where p90 of the WHOLE window would be ~0 and squash the curve against the ceiling",
-               cst.top>=1320&&cst.top<=1800&&p90all<40&&cst.clip==0); printf("       p90 whole window %d · top %d\n",p90all,cst.top); }
+      st_check("… DIAGNOSE → GRAPH = RAW (unconditioned series): the raw flow ignores word 51 too (top at the floor); back to SMOOTH afterwards",
+               rawd==0&&rawtop<=FLOW_FLOOR10*2&&!cd.raw&&cst.top==top_pct); }
     /* ---- (2) step within the same phase: 360 -> 1320 (no phase change = no snap) ---- */
     sim_reset(); cs_ws=0x1307; cs_p=360; cs_w39=100; cs_pulse=0; sim_tick=tick_cs; sim_run(5000);
     { int i0=g_n; cs_p=1320; sim_run(4000); int n=g_n-i0, settle=-1, over=0; float first=g_pd[(g_head+GN-n)%GN];
@@ -12392,8 +12736,8 @@ static void st_cond(void){
     { cs_w38=0; cs_w39=367; sim_tick=tick_idle_maint; sim_run(100); sr_dismiss(sim_now);   /* issue #15: this tests the LIVE chart — the persistent shot result is dismissed (✕) first */
       sim_run(19900); st_chart_now(); int ok=act.ph==PH_READY&&cst.active&&cst.mode==0;
       float mx=0; int rmx=0; for(int i=0;i<140;i++){ int k=(g_head+GN-1-i)%GN; float v=g_a[k]?g_pd[k]:0; if(v>mx) mx=v; if(g_p[k]>rmx) rmx=g_p[k]; }
-      st_check("IDLE AFTER BREW with maintenance pulses (0.25 s, up to 13800): the chart still shows the brew; the 20 s of idle are drawn flat (0), the pulses as ticks on the baseline; scale = the brew plateau",
-               ok&&rmx>=8000&&mx==0&&cst.bticks>0&&cst.top>=1320&&cst.top<=1800);
+      st_check("IDLE AFTER BREW with maintenance pulses (0.25 s, up to 13800 in word 51): the chart still shows the brew; the pulses do not reach the flow chart (scale at the floor)",
+               ok&&rmx>=8000&&mx==0&&cst.top<=FLOW_FLOOR10*2);
       sim_run(31000); st_chart_now();
       st_check("… when the brew is out of the 40 s window: the field is EMPTY at rest — no baseline, no pulse ticks (v6.8: every maintenance pulse lit up a spike chart; v6.9-v6.25: ticks on a dashed baseline)",!cst.active&&cst.bticks==0); }
     /* ---- (4) the weight source: maintenance pulses + one bit-6 glitch while idle — no flicker ---- */
@@ -12457,78 +12801,42 @@ static void st_cond(void){
       st_check("… control: the same filter on UNSIGNED words smears the tare out to > 1000 g — the test has teeth",um>10000); }
     sim_reset(); sim_tick=NULL;
 }
-/* ============================ pressure estimate ============================ */
+/* ============================ issue #22: no pressure figure — first drops, flow chart, power ============================ */
 static int str_any(const char*needle){ for(int lg=0;lg<NLANG;lg++) for(int i=0;i<NSTR;i++) if(STR[lg][i]&&strstr(STR[lg][i],needle)) return 1; return 0; }
-static void st_press(const char*cfgsrc,const char*dir){
-    printf("== selftest: v6.10 pressure estimate (anchor: pre-infusion %d raw in the capture = config preInfusionPressure; k = anchor / P0; > %.0f bar = pulse) ==\n",P_ANCHOR_RAW,(double)P_EST_MAX);
-    char b[96],e[96];
-    /* ---- (1) the scale math ---- */
-    sim_reset();
-    { float k=p_k(); int ok=P_ANCHOR_RAW==358&&SET[S_PIPRESS].loaded&&sv(S_PIPRESS)==4&&p_anchor_bar()==4&&fabsf(k-4.f/358.f)<1e-7f;
-      ok&=fabsf(p_bar(358)-4.f)<0.001f&&fabsf(p_bar(1346)-15.039f)<0.01f&&fabsf(p_bar(1379)-15.408f)<0.01f&&p_bar(0)==0.f;
-      snprintf(b,sizeof b,"%.1f / %.1f / %.1f",(double)p_bar(358),(double)p_bar(1346),(double)p_bar(1379));
-      st_check("SCALE: P0 = 358 raw, anchor = config preInfusionPressure 4 -> k = 4/358 = 0.011173 bar/raw; 358 -> 4.0, 1346 -> 15.0, 1379 -> 15.4, 0 -> 0",ok&&!strcmp(b,"4.0 / 15.0 / 15.4"));
-      printf("       k = %.6f bar/raw · pre 358 -> %.2f · ext 1346 -> %.2f · ext-top 1379 -> %.2f\n",(double)k,(double)p_bar(358),(double)p_bar(1346),(double)p_bar(1379)); }
-    /* ---- (2) HOME: the BAR field during pre-infusion and extraction ---- */
-    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(4000); st_chart_now();
-    { float v=(float)atof(hm.svv[1]);
-      st_check("HOME, PRE-INF. (plateau 358 +- 20 noise): the BAR field shows 4.0 (+- 0.1) under the label '≈BAR'",act.ph==PH_PRE&&hm.sl[1]==TR(TX_ST_BAR)&&fabsf(v-4.f)<=0.1f&&strstr(TR(TX_ST_BAR),"\xE2\x89\x88"));
-      printf("       pre: '%s' = '%s'\n",hm.sl[1],hm.svv[1]); }
-    cs_ws=0x1307; cs_p=1346; sim_run(6000); st_chart_now();
-    { float v=(float)atof(hm.svv[1]);
-      st_check("HOME, EXTRACTION (plateau 1346): the BAR field shows 15.0 (+- 0.2) — linear anchor, pump side (UI_v6.md §16)",act.ph==PH_EXT&&hm.sl[1]==TR(TX_ST_BAR)&&fabsf(v-15.f)<=0.2f);
-      printf("       ext: '%s' = '%s'\n",hm.sl[1],hm.svv[1]); }
-    st_check("v6.17: the BAR field's label is '≈BAR' (EN + DA; the ≈ says 'estimate' — v6.11-v6.16 added 'EST.' on top of it), the chart caption is short ('PRESSURE' / 'TRYK'); 'UKALIBRERET' / 'UNCAL' no longer appear in any string",
-             !strcmp(STR[LANG_EN][TX_ST_BAR],"≈BAR")&&!strcmp(STR[LANG_DA][TX_ST_BAR],"≈BAR")&&!strcmp(STR[LANG_EN][TX_C_PRESS],"PRESSURE")&&!strcmp(STR[LANG_DA][TX_C_PRESS],"TRYK")&&!str_any("UKALIB")&&!str_any("UNCAL"));
-    /* ---- (3) the basis: toast on tapping the chart / the BAR field (no frames, no phase change) ---- */
-    { snprintf(e,sizeof e,TR(TX_T_PINFO),4,358); int n0=wq.n; long ok0=wq.n_ok;
-      toast.dur=0; tap(240,268); int t1=toast.dur>0&&!strcmp(toast.msg,e); sim_run(3000);
-      toast.dur=0; tap(CX,HG_ST_Y(1)+12); int t2=toast.dur>0&&!strcmp(toast.msg,e);
-      st_check("BASIS: tapping the chart and the BAR field during a brew -> toast 'PRE-INF. 4 BAR = RAW 358 · LINEAR' (no frames sent, brew unchanged)",t1&&t2&&wq.n==n0&&wq.n_ok==ok0&&act.ph==PH_EXT);
-      printf("       toast: '%s'\n",toast.msg);
-      sim_reset(); sim_run(1500); toast.dur=0; tap(240,268); int t3=toast.dur==0;
-      st_check("… while idle with no brew in the window ('NO ACTIVITY') the chart gives no toast",t3&&!cst.active); }
-    /* ---- (4) the config anchor: preInfusionPressure 3 in a config copy changes the scale ---- */
-    { char op[400],kb[400]; snprintf(op,sizeof op,"%s/press_anchor.json",dir); snprintf(kb,sizeof kb,"%s",cfg_bakdir);
-      int ok=copy_file(cfgsrc,op); snprintf(cfg_path,sizeof cfg_path,"%s",op); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s/pressbak",dir);
-      ok&=cfg_set_int("preInfusionPressure",3);
-      sim_reset(); cs_ws=0x1307; cs_p=1346; cs_pulse=0; sim_tick=tick_cs; sim_run(6000); st_chart_now();
-      char anc[64],nw[64]; uint32_t c; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c);
-      snprintf(b,sizeof b,TR(TX_DV_PANCH),3,358,(double)(3.f/358.f)); snprintf(e,sizeof e,TR(TX_T_PINFO),3,358); toast.dur=0; tap(240,268);
-      float v=(float)atof(hm.svv[1]);
-      st_check("CONFIG ANCHOR: preInfusionPressure = 3 (config copy, settings_load) -> k = 3/358; ext 1346 -> 11.3; the DIAGNOSE anchor and the toast say 3 BAR",
-               ok&&p_anchor_bar()==3&&fabsf(p_k()-3.f/358.f)<1e-7f&&fabsf(v-11.3f)<=0.2f&&!strcmp(anc,b)&&!strcmp(toast.msg,e));
-      printf("       anchor 3: BAR '%s' · '%s'\n",hm.svv[1],anc);
-      snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s",kb);
-      sim_reset(); cs_ws=0x1307; cs_p=1346; sim_tick=tick_cs; sim_run(6000); st_chart_now(); v=(float)atof(hm.svv[1]);
-      int kv=SET[S_PIPRESS].val; SET[S_PIPRESS].val=0; int d0=p_anchor_bar(); SET[S_PIPRESS].val=99; int d99=p_anchor_bar(); SET[S_PIPRESS].val=kv;
-      st_check("… back on the real config (4) -> 15.0; an anchor value outside 1..15 (0 / 99) gives the default 4 bar",p_anchor_bar()==4&&fabsf(v-15.f)<=0.2f&&d0==4&&d99==4); }
-    /* ---- (5) deadhead / maintenance: never a false bar figure ---- */
-    { float lim=P_EST_MAX/p_k(); int ok=p_bar(16670)<0.f&&p_bar(15716)<0.f&&p_bar(floorf(lim))>=0.f&&p_bar(ceilf(lim)+1)<0.f;
-      st_check("LIMIT: linear > 20 bar (raw > 1790) is a pulse -> no figure; 16670 (186 bar linear) and 15716 (176) are pulses; 1790 = 20.0 is shown",ok); }
-    sim_reset(); cs_ws=0x1307; cs_p=1346; cs_pulse=0; sim_tick=tick_cs; sim_run(5000); cs_p=16670; sim_run(1500); st_chart_now();
-    { int no186=1; for(int i=0;i<3;i++) if(strstr(hm.svv[i],"186")||strstr(hm.svv[i],"17")==hm.svv[i]) no186=0;
-      st_check("HOME, sustained deadhead (16670 for 1.5 s during EXTRACTION): the BAR field shows 'PULSE' — not '186.2'",act.ph==PH_EXT&&!strcmp(hm.svv[1],TR(TX_ST_PULSE))&&no186);
-      printf("       deadhead: '%s' = '%s' (raw %u)\n",hm.sl[1],hm.svv[1],reg[51]);
-      char anc[64],nw[64]; uint32_t c; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c); snprintf(e,sizeof e,TR(TX_DV_PPULSE),(int)reg[51]);
-      st_check("… the DIAGNOSE now line during a brew: 'RAW 16670 · PULSE, NO PRESSURE' (amber), no bar figure",!strcmp(nw,e)&&c==C_WARN&&!strstr(nw,"BAR")); }
-    sim_reset(); cs_w38=0; cs_w39=367; cs_glitch=0; sim_tick=tick_idle_maint; sim_run(3000); sim_tick=NULL; reg[33]=0x0101; reg[51]=16670; sim_run(100); st_chart_now();
-    { char anc[64],nw[64]; uint32_t c; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c); snprintf(e,sizeof e,TR(TX_DV_PMAINT),16670);
-      st_check("IDLE + maintenance pulse 16670: DIAGNOSE shows 'RAW 16670 · MAINTENANCE PULSE' (amber) — not 186 bar; HOME shows no BAR (the chart: ticks on the baseline)",
-               act.ph==PH_READY&&!strcmp(nw,e)&&c==C_WARN&&!strstr(nw,"186")&&hm.sl[1]!=TR(TX_ST_BAR));
-      printf("       idle: '%s'\n",nw);
-      reg[51]=12; diag_press_text(anc,sizeof anc,nw,sizeof nw,&c); snprintf(e,sizeof e,TR(TX_DV_PNOW),12,(double)(12*4.f/358.f));
-      st_check("… and idle without a pulse (raw 12): 'RAW 12 = ≈0.1 BAR'",!strcmp(nw,e)&&c==C_TXT); }
-    /* ---- (6) the RAW view (DIAGNOSE → GRAPH) is untouched: raw figures, raw ring buffer ---- */
-    sim_reset(); cs_ws=0x1307; cs_p=1346; cs_pulse=0; sim_tick=tick_cs; sim_run(6000); st_chart_now();
-    { char glat[16]; snprintf(glat,sizeof glat,"%s",hm.svv[1]); int rb=g_last(g_p)==(int)reg[51];
-      cd.raw=1; hf.ok=0; st_chart_now(); snprintf(b,sizeof b,"%d",(int)reg[51]); int r1=!strcmp(hm.svv[1],b)&&hm.sl[1]==TR(TX_ST_PRAW)&&cst.mode==0&&cst.raw_max>=1326;
-      printf("       SMOOTH '%s' · RAW '%s' = '%s'\n",glat,hm.sl[1],hm.svv[1]);
-      cs_p=16670; sim_run(400); st_chart_now(); snprintf(b,sizeof b,"%d",(int)reg[51]); int r2=!strcmp(hm.svv[1],b);
-      cd.raw=0; hf.ok=0; cs_p=1346; sim_run(6000); st_chart_now();
-      printf("       raw pulse '%s' · back in SMOOTH '%s' = '%s' (rb %d r1 %d r2 %d)\n",b,hm.sl[1],hm.svv[1],rb,r1,r2);
-      st_check("RAW VIEW: the BAR field shows word 51 as a raw figure (label 'PRESSURE RAW'), also a pulse (16670 — no clamping in raw); the ring buffer is raw; back to SMOOTH -> ≈bar again",
-               rb&&r1&&r2&&g_last(g_p)==(int)reg[51]&&hm.sl[1]==TR(TX_ST_BAR)&&fabsf((float)atof(hm.svv[1])-15.f)<=0.2f); }
+static void st_flow(void){
+    printf("== selftest: issue #22 — word 51 is power: the brew shows WEIGHT · FIRST DROP · FLOW, the chart flow + weight, DIAGNOSE the watts ==\n");
+    char b[64],e[64];
+    /* ---- (1) pre-infusion, empty cup ---- */
+    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(3000); st_chart_now();
+    st_check("BREW, PRE-INF., empty cup: stats WEIGHT · FIRST DROP · FLOW, FIRST DROP = '--'; the gauge is weight / target (target mark, no pressure ring)",
+             act.ph==PH_PRE&&hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_FIRST)&&hm.sl[2]==TR(TX_ST_FLOW)&&!strcmp(hm.svv[1],"--")&&fdr.ms<0&&!hm.pvis&&hm.gmark>0);
+    /* ---- (2) a bumped cup (one sample of 5 g) is no first drop; then 0.5 g stays: the first drops ---- */
+    cs_w39=50; sim_run(30); cs_w39=0; sim_run(1500); int nobump=fdr.ms<0;
+    ms_t t_drop=sim_now; cs_w39=5; sim_run(1200); st_chart_now();
+    int exp_ms=(int)(t_drop-fdr.t0); fmt_fd(e,sizeof e,fdr.ms);
+    st_check("FIRST DROP: a one-sample 5 g bump does not count; 0.5 g that stays does — FIRST DROP = the time from the brew start to it (+- 0.4 s), shown as e.g. '4.6 S'",
+             nobump&&fdr.ms>=exp_ms-100&&fdr.ms<=exp_ms+400&&!strcmp(hm.svv[1],e)&&strstr(hm.svv[1],TR(TX_U_S)));
+    printf("       bump ignored %d · drops at %d ms -> FIRST DROP %d ms '%s'\n",nobump,exp_ms,fdr.ms,hm.svv[1]);
+    /* ---- (3) extraction: the cup fills steadily -> FLOW in g/s, the chart = flow area + weight line + the pre-infusion tick ---- */
+    int fd=fdr.ms; ms_t t_ext=sim_now; cs_ws=0x1307; cs_p=1346; ms_t tr0=sim_now; int w0=cs_w39;
+    for(int q=0;q<60;q++){ cs_w39+=3; sim_run(100); }
+    st_chart_now(); float rate=(cs_w39-w0)*1000.f/(float)(sim_now-tr0);   /* the fed flow in 0.1 g/s (sim_run advances in 33 ms ticks) */
+    float fl=(float)atof(hm.svv[2]);
+    st_check("EXTRACTION, the cup fills steadily: FLOW = the fed rate (+- 15 %); the chart is the flow area (disp_max ~ the rate, not word 51) with the pre-infusion tick; FIRST DROP is kept",
+             act.ph==PH_EXT&&fabsf(fl*10.f-rate)<=rate*0.15f&&cst.active&&cst.mode==0&&cst.disp_max>=rate*0.8f&&cst.disp_max<=rate*1.3f&&cst.pre_x>=0&&fdr.ms==fd&&fdr.t_ext>=t_ext);
+    printf("       fed %.1f g/s · FLOW '%s' · chart disp_max %d · pre tick x %d\n",(double)rate/10,hm.svv[2],cst.disp_max,cst.pre_x);
+    /* ---- (4) the shot result keeps FIRST DROP and the pre-infusion end ---- */
+    int ext_exp=(int)(fdr.t_ext-fdr.t0); cs_ws=0x0101; sim_run(9000); st_chart_now(); fmt_fd(b,sizeof b,fd);
+    st_check("SHOT RESULT: WEIGHT · FIRST DROP · BREW TEMP, FIRST DROP = the shot's; the frozen chart = flow + weight with the pre-infusion tick",
+             sres.on&&hm.res&&sres.kind==SRK_SHOT&&sres.fd_ms==fd&&sres.ext_ms==ext_exp&&hm.sl[1]==TR(TX_ST_FIRST)&&!strcmp(hm.svv[1],b)&&hm.sl[2]==TR(TX_ST_BREWT)&&cst.mode==0&&cst.pre_x>=0&&cst.disp_max>=rate*0.8f);
+    printf("       result: FIRST DROP '%s' · pre-infusion end %d ms\n",hm.svv[1],sres.ext_ms);
+    /* ---- (5) a shot without drops (STOP during pre-infusion) has no FIRST DROP ---- */
+    sim_reset(); cs_ws=0x1107; cs_w39=0; sim_tick=tick_cs; sim_run(3000); cs_ws=0x0101; sim_run(9000); st_chart_now();
+    st_check("… a brew stopped before any drop: FIRST DROP '--' in the result, no pre-infusion tick (it never ended)",sres.on&&sres.fd_ms<0&&sres.ext_ms<0&&!strcmp(hm.svv[1],"--")&&cst.pre_x<0);
+    /* ---- (6) DIAGNOSE: the power in W + the raw word; no bar anywhere ---- */
+    { char w[32],rw[16]; reg[51]=1168; diag_power_text(w,sizeof w,rw,sizeof rw);
+      st_check("DIAGNOSE POWER · WORD 51: 1168 -> '116.8 W' and the raw '1168' (word 51 = 0.1 W, issue #22)",!strcmp(w,"116.8 W")&&!strcmp(rw,"1168")); }
+    st_check("no '≈BAR' / '≈ BAR' is left in any string (EN + DA); the chart caption is FLOW",!str_any("\xE2\x89\x88" "BAR")&&!str_any("\xE2\x89\x88 BAR")&&!strcmp(STR[LANG_EN][TX_C_FLOW],"FLOW"));
     sim_reset(); sim_tick=NULL;
 }
 /* ============================ UX review (touch targets, contrast, swipe guard, close chevron, gear, hints, plain language, DIAGNOSE groups) ============================ */
@@ -12562,9 +12870,9 @@ static void st_graph(void){
     sim_run(1100); st_chart_now();
     st_check("1 s after the brew starts: ONE reset; the ring holds only the ~8 samples since the start, none with the cup's 250 g",
              gr.resets==1&&gr.reanchors==0&&g_n>=6&&g_n<=11&&g_oldest()>=ts&&g_maxw()<2000);
-    printf("       1 s in: ring %d samples · weight top %d · pressure top %d\n",g_n,cst.wtop,cst.top);
-    st_check("… the y-autoscale is recomputed from the fresh ring: weight axis top = the 10 g floor x 1.08 (108), not 250 g x 1.08 (2700); pressure top from the plateau (< 600)",
-             cst.active&&cst.mode==0&&cst.wtop>=100&&cst.wtop<=110&&cst.top>=400&&cst.top<600);
+    printf("       1 s in: ring %d samples · weight top %d · flow top %d\n",g_n,cst.wtop,cst.top);
+    st_check("… the y-autoscale is recomputed from the fresh ring: weight axis top = the 10 g floor x 1.08 (108), not 250 g x 1.08 (2700); the flow at its 3 g/s floor (the cup's removal is no flow)",
+             cst.active&&cst.mode==0&&cst.wtop>=100&&cst.wtop<=110&&cst.full==FLOW_FLOOR10);
     sim_run(12000); st_chart_now();                                               /* t = 33.0 s: wand flush (0x5327) during the extraction */
     st_check("a wand flush DURING the brew (secondary, concurrent): NO reset — the brew curve is kept (oldest sample = the brew start, ring keeps growing)",
              hm.conc&&act.ph==PH_EXT&&gr.resets==1&&gr.reanchors==0&&g_oldest()>=ts&&g_oldest()<ts+150&&g_n>=90);
@@ -12684,8 +12992,8 @@ static void st_v611(void){
     /* ---- (8) DIAGNOSE groups ---- */
     { int perm[DG_N]={0}, okp=1; for(int i=0;i<DG_N;i++){ if(DG_SLOT[i]<0||DG_SLOT[i]>=DG_N||perm[DG_SLOT[i]]++) okp=0; }
       static const int st[]={0,1,5,7,8,13,14,15}; int s8=1; for(int i=0;i<8;i++) s8&=DG_SLOT[st[i]]<8;
-      int order=DG_Y0+3*DG_P+30<DG_BOOT-28&&DG_GRAPH<DG_PRESS&&DG_PRESS+28+DG_P+30<DG_RAW-11&&DG_RAW+28+3*DG_P+30<DG_ABOUT&&dg_cell_y(2)>DG_RAW&&dg_cell_y(12)>DG_RAW;
-      printf("       STATUS y %d..%d · BOOT %d · GRAPH %d · PRESSURE %d · RAW COUNTERS %d · ABOUT %d · bottom %d\n",DG_Y0,DG_Y0+3*DG_P,DG_BOOT,DG_GRAPH,DG_PRESS,DG_RAW,DG_ABOUT,DG_BOTTOM);
+      int order=DG_Y0+3*DG_P+30<DG_BOOT-28&&DG_GRAPH<DG_WATT&&DG_WATT+28+DG_P+30<DG_RAW-11&&DG_RAW+28+3*DG_P+30<DG_ABOUT&&dg_cell_y(2)>DG_RAW&&dg_cell_y(12)>DG_RAW;
+      printf("       STATUS y %d..%d · BOOT %d · GRAPH %d · PRESSURE %d · RAW COUNTERS %d · ABOUT %d · bottom %d\n",DG_Y0,DG_Y0+3*DG_P,DG_BOOT,DG_GRAPH,DG_WATT,DG_RAW,DG_ABOUT,DG_BOTTOM);
       st_check("DIAGNOSE: STATUS at the top (link, phase, E1/E2/E3, awake, net, version, boot push), then boot/net/graph/pressure, RAW COUNTERS (rx, crc, work_sta, cmd6, current, frame, mirror, md5) in their own section, ABOUT at the bottom; every cell has exactly one slot",okp&&s8&&order); }
     sim_reset(); sim_tick=NULL;
 }
@@ -12943,12 +13251,15 @@ static void st_v617(void){
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
                ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==4&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
-      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 6, WATER 2, STEAM 2 — each at most 2 rows away from fitting without scrolling (4 rows are in view above START)",
-               page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==6&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=2*ROW_P); }
+      { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==7&&scroll_max(PG_BREW)<=3*ROW_P;
+        SET[S_GRINDMODE].val=kg; SET[S_BREWMODE].val=kb;
+      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 7 (in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 3 rows away from fitting without scrolling (4 rows are in view above START)",
+               page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==7&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=3*ROW_P&&g3&&b8); } }
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
     { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
-          st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier;
+          st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier, kgm=SET[S_GRINDMODE].val, kbm=SET[S_BREWMODE].val;
+          if(i==S_GRINDTIME) SET[S_GRINDMODE].val=2; if(i==S_BREWTIME) SET[S_BREWMODE].val=2;   /* a stop time is a row only in its TIME mode (in the target's place) */
           if(pg_feat(pg)){ tap(ACT_X[pg-PG_GRIND],ACT_Y); taps++; st_settle(); }
           else { tap(CX,PULL_Y+8); taps++; st_settle(); tap(240,row_y0(PG_SYS,sec_of_set(i))+25); taps++; st_settle(); }
           int k=row_find(page,RK_SET,i);
@@ -12956,6 +13267,7 @@ static void st_v617(void){
           for(int q=0;q<8;q++){ int y=row_y0(page,k)-(int)scroll[page]; if(y>=LIST_VY0+10&&y+ROW_H<=list_vy1(page)-10) break; int g[]={240,300, 240,280, 240,200}; st_drag(g,3); sim_run(100); drags++; }
           tap(240,row_y0(page,k)-(int)scroll[page]+25); taps++; st_settle();
           if(!(view==V_DETAIL&&sel==i)){ ok=0; printf("     %s: the row tap did not open its editor (view %d sel %d)\n",TR(SET[i].label),view,sel); }
+          SET[S_GRINDMODE].val=kgm; SET[S_BREWMODE].val=kbm;
           tap(CX,57); st_settle(); if(!(view==V_MAIN&&page==pg)) ok=0;
           tap(CX,PG_TITLE_Y+6); st_settle(); if(page!=PG_HOME) ok=0;
           if(wq.n||txq_len){ ok=0; printf("     %s: navigating queued/sent a frame\n",TR(SET[i].label)); }
@@ -12992,10 +13304,10 @@ static void st_v617(void){
     /* ---- (4) the live line: values when a start is possible, the reason when it is not ---- */
     { st_home(); page=PG_BREW; uint32_t c=page_live_text(PG_BREW,a,sizeof a,sim_now); char t1[16],t2[16]; fmt_t10(t1,sizeof t1,reg[40],1); fmt_t10(t2,sizeof t2,reg[42],0); snprintf(b,sizeof b,TR(TX_LV_BREW),t1,t2);
       int v1=!strcmp(a,b)&&c==C_TXT2; page_live_text(PG_WATER,a,sizeof a,sim_now); snprintf(b,sizeof b,TR(TX_LV_WATER),t1); int v2=!strcmp(a,b);
-      int kg=SET[S_GRINDMODE].val; SET[S_GRINDMODE].val=2; c=page_live_text(PG_GRIND,a,sizeof a,sim_now); int g1=!strcmp(a,TR(TX_G_GRINDTIME))&&c==C_WARN; c=page_live_text(PG_BREW,a,sizeof a,sim_now); int g2=c==C_TXT2; SET[S_GRINDMODE].val=kg;
+      int kg=SET[S_GRINDMODE].val; SET[S_GRINDMODE].val=2; c=page_live_text(PG_GRIND,a,sizeof a,sim_now); int g1=c==C_TXT2&&!act_guard(ACT_GRIND,sim_now); c=page_live_text(PG_BREW,a,sizeof a,sim_now); int g2=c==C_TXT2; SET[S_GRINDMODE].val=kg;
       uint16_t w1[1]={(uint16_t)sv(S_BREWW)}; wq_push(23,w1,1); c=page_live_text(PG_BREW,a,sizeof a,sim_now); int bz=act_guard(ACT_BREW,sim_now)==TR(TX_G_WAIT)&&c==C_TXT2&&strcmp(a,TR(TX_G_WAIT)); memset(&wq,0,sizeof wq);
       sim_link=0; sim_run(3000); c=page_live_text(PG_STEAM,a,sizeof a,sim_now); int off=!strcmp(a,TR(TX_G_NOLINK))&&c==C_WARN; st_hold(CX,START_Y+START_H/2,80); int nf=wq.n==0&&act.pending==ACT_NONE&&toast.dur&&!strcmp(toast.msg,TR(TX_G_NOLINK)); sim_link=1; sim_run(400);
-      st_check("feature page live line: BREW 'BOILER 99.9° · GROUP 70°', WATER 'WATER 99.9°' (word 40 — the row that looked like a setting in v6.16); GRIND MODE = TIME shows the reason on GRIND only; a write in transit does not flicker 'ONE MOMENT…'",v1&&v2&&g1&&g2&&bz);
+      st_check("feature page live line: BREW 'BOILER 99.9° · GROUP 70°', WATER 'WATER 99.9°' (word 40 — the row that looked like a setting in v6.16); GRIND MODE = TIME starts like WEIGHT (stop by time: no 'USE STOCK UI' any more); a write in transit does not flicker 'ONE MOMENT…'",v1&&v2&&g1&&g2&&bz);
       st_check("feature page offline: the live line says NO CONNECTION (amber), START starts nothing and says why",off&&nf); }
     /* ---- (5) something starts running while a page is open: HOME (with STOP) takes over ---- */
     { st_home(); tap(ACT_X[ACT_GRIND],ACT_Y); st_settle(); int on=page==PG_GRIND; reg[33]=0x1307; sim_run(700); int h1=page==PG_HOME&&view==V_MAIN&&hit_test(160,DOCK_TY,sim_now)==T_STOP;   /* STOP BREW is the left slot (HOLD · STEAM right) */
@@ -13066,7 +13378,7 @@ static void st_v617(void){
       int bad=0; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KCON||k==KDL||k==KDV||k==KDF) continue; for(int lg=0;lg<NLANG;lg++){ const char*t=STR[lg][i];
             if(strstr(t,"CONFIG ONLY")||strstr(t,"KUN CONFIG")||strstr(t,"CMD8")||strstr(t,"CONFIG.JSON")||strstr(t,"OR STOP")||strstr(t,"ELLER STOP")||strstr(t,"EST.")){ bad++; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],t); } } }
       printf("       string table: %d ids (v6.16: 449)\n",NSTR);
-      st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)-(TX_DV_NFC_NOREC-TX_SL_NFC+1)-(TX_H_SCALE-TX_MO_JAN+1)-(TX_CL_T_STOP-TX_CL_ROW+1)<449);   /* not counted: the sound, water gate, water tank, bean container (chip + the G/H pair), cleaning cycle (#25), SYSTEM › UPDATES and the ready face's date (months + format) */
+      st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)-(TX_DV_NFC_NOREC-TX_SL_NFC+1)-(TX_H_SCALE-TX_MO_JAN+1)-(TX_CL_T_STOP-TX_CL_ROW+1)-(TX_OTA_B-TX_X_OTA+1)<449);   /* not counted: the sound, water gate, water tank, bean container (chip + the G/H pair), cleaning cycle (#25), SYSTEM › UPDATES, SWITCH › UPDATING STOCK? (#43) and the ready face's date (months + format) */
       st_home(); home_model(sim_now); int one=!hm.hint1[0]&&hm.hint2==NULL&&hm.clk&&!st_has(hm.label,"\xC2\xB7");   /* READY: the date over the clock */
       reg[33]=0x0141; sim_run(600); home_model(sim_now); fmt_fix(a,sizeof a,sv(S_GRINDW),1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); int g=!strcmp(hm.label,TR(TX_H_DOSE))&&!st_has(hm.label,a)&&!strcmp(hm.sub,b)&&sub_font(&hm)==F_S;
       st_check("HOME: no hint line at rest; the label is the name of the number only ('BREW BOILER', 'DOSE' — no '· NOW', no repeated target); during an activity the target is said once, in F_S ('STOPS AT 18.5 G')",one&&g); }
@@ -14077,6 +14389,98 @@ static void st_log(const char*dir){
 }
 /* ============================ water dosing gate + MANUAL hot water (docs/water-dosing-compat.md) ============================ */
 static int st_rows_water(void){ Row r[ROW_MAX]; return rows_get(PG_WATER,r); }
+/* ============================ issue #36: V4.0.6 never sets WORK_STA bit 9 — PRE-INFUSION -> EXTRACTION by the pre-infusion time ============================ */
+static int st_v4_brew(const char*ver,uint16_t w112,uint16_t w113,ms_t at){   /* a brew that stays 0x1107; the phase `at` ms after the brew bits */
+    sim_reset(); pv_mcu_ver(ver,NULL); reg[112]=w112; reg[113]=w113; cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(2000);
+    cs_ws=0x1107; cs_p=358; sim_run(at); return phase_main(sim_now);
+}
+static void st_v4pre(void){
+    printf("== selftest: issue #36 — a controller < 5.0 (V4.0.6) never sets WORK_STA bit 9: EXTRACTION after the pre-infusion time ==\n");
+    int a,b,c,d;
+    a=st_v4_brew("V5.1.4",0x0104,0x0605,15000);
+    st_check("V5.1.4, WORK_STA stays 1107 for 15 s: still PRE-INFUSION — on V5 bit 9 alone decides, as before",a==PH_PRE);
+    a=st_v4_brew("V4.0.6",0x0104,0x0605,5500); b=act.ph;
+    sim_run(1000); c=phase_main(sim_now); d=act.ph;
+    st_check("V4.0.6, pre-infusion on, 6 s (words 112/113 = 0104 / 0605): PRE-INFUSION at 5.5 s, EXTRACTION at 6.5 s (HOME's phase too)",a==PH_PRE&&b==PH_PRE&&c==PH_EXT&&d==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0A05,9500); sim_run(1000); b=phase_main(sim_now);
+    st_check("V4.0.6, pre-infusion 10 s (issue #36's setting): PRE-INFUSION at 9.5 s, EXTRACTION at 10.5 s",a==PH_PRE&&b==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0004,0x0605,300);
+    st_check("V4.0.6, pre-infusion OFF (word 112 bit 8 clear): EXTRACTION from the start",a==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0A05,3000); cs_ws=0x1307; sim_run(300); b=phase_main(sim_now);
+    st_check("V4.0.6 that does send bit 9 (1307 at 3 s of a 10 s pre-infusion): EXTRACTION at once — the bit still wins",a==PH_PRE&&b==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0605,8000); cs_ws=0x0101; sim_run(3000); cs_ws=0x1107; sim_run(2000); b=phase_main(sim_now); sim_run(4500); c=phase_main(sim_now);
+    st_check("V4.0.6, the next brew: the timer starts again at its own brew bits (PRE-INFUSION at 2 s, EXTRACTION at 6.5 s)",a==PH_EXT&&b==PH_PRE&&c==PH_EXT);
+    a=st_v4_brew("V4.0.6",0,0,5500); sim_run(1000); b=phase_main(sim_now);
+    st_check("V4.0.6 before the config push (words 112/113 = 0 = the controller's defaults): the config's pre-infusion (on, 6 s) is used",a==PH_PRE&&b==PH_EXT&&mcu_defaults_sig());
+    sim_reset(); pv_mcu_ver("V4.0.6",NULL); reg_seen[87]=0; cs_ws=0x0101; cs_pulse=0; sim_tick=tick_cs; sim_run(2000); cs_ws=0x1107; sim_run(15000); a=phase_main(sim_now); reg_seen[87]=1;
+    st_check("version not (yet) reported: bit 9 only, as before (PRE-INFUSION at 15 s) — the fallback needs a version < 5.0",a==PH_PRE);
+    sim_reset(); sim_tick=NULL;
+}
+/* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
+static const WFrame* st_wq_sub(int sub){ for(int i=0;i<wq.n;i++) if(wq.q[i].sub==sub) return &wq.q[i]; return NULL; }
+static int st_tm_until_stop(int max_ms){ long n0=tm.n_stop; for(int q=0;q*33<max_ms&&tm.n_stop==n0;q++) sim_run(33); return tm.n_stop!=n0?(int)(sim_now-act.t_act0):-1; }
+static void st_tm(const char*dir){
+    printf("== selftest: stop by time — GRIND MODE / BREW MODE = TIME: Meraki+ sends the STOP at the set time, the controller's limit (word 5 / 13) is a backstop ==\n");
+    const WFrame*f; char a[48],b[48];
+    /* (1) the start frames */
+    sim_reset(); wq.n=0; SET[S_GRINDMODE].val=2; SET[S_GRINDTIME].val=101; act_push(ACT_GRIND); f=st_wq_sub(3);
+    int g1=f&&f->len==4&&f->w[0]==1&&f->w[1]==(uint16_t)sv(S_GRINDW)&&f->w[2]==12&&f->w[3]==1&&tm.grind_dirty;
+    wq.n=0; tm.grind_dirty=0; SET[S_GRINDMODE].val=1; act_push(ACT_GRIND); f=st_wq_sub(3); int g2=f&&f->w[2]==60&&!tm.grind_dirty;
+    st_check("GRIND start (sub3 len4): TIME 10.1 s -> word 5 = 12 (ceil + 1: the controller's 1 s counter fires after 11..12 s, never before 10.1); WEIGHT -> 60 as stock",g1&&g2);
+    wq.n=0; reg_seen[23]=1; reg[23]=360; SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=280; SET[S_PISW].val=1; SET[S_PITIME].val=6; act_push(ACT_BREW);
+    const WFrame*f23=st_wq_sub(23); f=st_wq_sub(5);
+    int b1=f23&&f23->w[0]==(uint16_t)SET[S_BREWW].hi&&f&&f->len==18&&f->w[8]==23&&f->w[0]==60&&f->w[17]==1&&tm.brew_dirty;
+    wq.n=0; SET[S_PISW].val=0; act_push(ACT_BREW); f=st_wq_sub(5); int b2=f&&f->w[8]==29;
+    wq.n=0; tm.brew_dirty=0; SET[S_BREWMODE].val=1; reg[23]=(uint16_t)SET[S_BREWW].hi; act_push(ACT_BREW); f23=st_wq_sub(23); f=st_wq_sub(5);
+    int b3=f23&&f23->w[0]==(uint16_t)sv(S_BREWW)&&f&&f->w[8]==60&&!tm.brew_dirty; wq.n=0;
+    st_check("BREW start: TIME 28.0 s -> word 23 = the highest BREW WEIGHT (the time decides), word 13 = 23 (+ the 6 s pre-infusion = 29 = ceil + 1); pre-infusion off -> 29; WEIGHT -> word 23 = BREW WEIGHT again, word 13 = 60",b1&&b2&&b3);
+    st_check("the longest times (59.0 s) still get a backstop past them: word 5 = 60, word 13 = 60 (pre-infusion off)",tm_backstop(SET[S_GRINDTIME].max,0)==60&&tm_backstop(SET[S_BREWTIME].max,0)==60&&(SET[S_BREWTIME].max+9)/10+1<=60);
+    st_check("frame policy: word 5 / 13 = 3..60 (a backstop), 2 and 61 rejected; word 15 is still only 60",
+             rej(5,W1(2),1,0,WJ_RANGE)&&rej(5,W1(61),1,0,WJ_RANGE)&&rej(13,W1(2),1,0,WJ_RANGE)&&rej(15,W1(30),1,0,WJ_RANGE)&&word_ok(5,3)&&word_ok(13,60)&&word_ok(5,12));
+    /* (2) a brew by time: the STOP at 10.0 s from the brew bits, once; the words are put back afterwards */
+    sim_reset(); SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=100; SET[S_PISW].val=1; SET[S_PITIME].val=6; reg[22]=0;
+    cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(1000);
+    act_push(ACT_BREW); act.pending=ACT_BREW; act.t_req=sim_now; act.seq=wq.seq; sim_run(400); int pre=reg[13]==5&&reg[23]==(uint16_t)SET[S_BREWW].hi&&reg[22]==1;
+    cs_ws=0x1107; sim_run(5000); home_model(sim_now); fmt_fix(a,sizeof a,100,1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_S),a); int sub=!strcmp(hm.sub,b);
+    cs_ws=0x1307; int el=st_tm_until_stop(8000); sim_run(300); int once=tm.n_stop==1&&reg[22]==0&&st_tx_is(ST_V_BREW);
+    sim_run(3000); once&=tm.n_stop==1;
+    st_check("BREW by time 10.0 s: the start frame leaves word 13 = 5 (+ 6 s pre-infusion) and word 23 = 99 g; HOME says 'STOPS AT 10.0 S'; the STOP (" ST_V_BREW ") goes out 10.0..10.1 s after the brew bits — once",pre&&sub&&el>=10000&&el<=10100&&once);
+    printf("       stop sent %d ms after the brew bits\n",el);
+    cs_ws=0x0101; sim_run(1500);
+    st_check("… after the brew: word 5 / 13 = 60 and word 23 = BREW WEIGHT again (a brew started on the machine or by the stock UI meets stock's values)",reg[5]==60&&reg[13]==60&&reg[23]==(uint16_t)sv(S_BREWW)&&!tm.brew_dirty&&tm.n_restore>=1);
+    /* (3) a grind by time */
+    sim_reset(); SET[S_GRINDMODE].val=2; SET[S_GRINDTIME].val=85; cs_ws=0x0101; cs_pulse=0; sim_tick=tick_cs; sim_run(1000);
+    act_push(ACT_GRIND); act.pending=ACT_GRIND; act.t_req=sim_now; act.seq=wq.seq; sim_run(400); int gw=reg[5]==10; home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S)); int lab=!strcmp(hm.alab[ACT_GRIND],b);
+    cs_ws=0x0141; sim_run(4250); st_chart_now(); home_model(sim_now); int ring=fabsf(hm.gf-clampf(0.5f/1.15f,0,1))<0.05f&&fabsf(hm.gmark-1/1.15f)<1e-4f;
+    el=st_tm_until_stop(8000); sim_run(300); int gs=st_tx_is(ST_V_GRIND); cs_ws=0x0101; sim_run(1500);
+    st_check("GRIND by time 8.5 s: word 5 = 10; the icon says '8.5 S'; half way the ring is half full (time / set time); the STOP (" ST_V_GRIND ") 8.5..8.6 s after the grind bits; word 5 = 60 afterwards",
+             gw&&lab&&ring&&el>=8500&&el<=8600&&gs&&reg[5]==60&&!tm.grind_dirty);
+    printf("       stop sent %d ms after the grind bits\n",el);
+    { sim_run(SR_SETTLE_MS+500); home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S));
+      int res=sres.on&&sres.kind==SRK_GRIND&&sres.tm10==85&&sres.vis&&hm.sl[1]==TR(TX_ST_TARGETR)&&!strcmp(hm.svv[1],b)&&fabsf(hm.gf-clampf(sres.dur_ms/8500.f/1.15f,0,1))<1e-4f;
+      printf("       grind result: TARGET '%s' · ring %.3f · %d ms\n",hm.svv[1],hm.gf,sres.dur_ms);
+      st_check("GRIND by time, the result: TARGET says the set time ('8.5 S', not the grind dose in g), the ring is time / set time, no weight target line",res); }
+    /* (4) WEIGHT mode and a read-only UI send no timed STOP */
+    sim_reset(); SET[S_GRINDMODE].val=1; SET[S_BREWMODE].val=1; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); long n0=tm.n_stop;
+    cs_ws=0x0141; sim_run(20000); cs_ws=0x0101; sim_run(1000); cs_ws=0x1307; sim_run(40000); int wm=tm.n_stop==n0;
+    sim_reset(); ro_mode=1; SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=100; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); cs_ws=0x1307; sim_run(12000); int ro=tm.n_stop==n0&&tm.sent; ro_mode=0;
+    st_check("WEIGHT mode: no timed STOP (a 20 s grind, a 40 s brew); read-only: nothing is sent",wm&&ro);
+    /* (5) the rows and the timing file */
+    sim_reset(); SET[S_GRINDMODE].val=1; SET[S_BREWMODE].val=1; int r0=row_find(PG_GRIND,RK_SET,S_GRINDTIME)<0&&row_find(PG_BREW,RK_SET,S_BREWTIME)<0&&row_find(PG_GRIND,RK_SET,S_GRINDW)==0&&row_find(PG_BREW,RK_SET,S_BREWW)==0;
+    SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int r1=row_find(PG_GRIND,RK_SET,S_GRINDTIME)==0&&row_find(PG_GRIND,RK_SET,S_GRINDW)<0&&row_find(PG_BREW,RK_SET,S_BREWTIME)==0&&row_find(PG_BREW,RK_SET,S_BREWW)<0&&row_find(PG_BREW,RK_SET,S_BREWMODE)==2&&GS_Y0>=row_y0(PG_GRIND,page_rows(PG_GRIND)-1)+ROW_H+8;
+    st_check("rows: in TIME mode GRIND TIME / BREW TIME take GRIND DOSE's / BREW WEIGHT's row (the GRIND page keeps two rows above its size ruler)",r0&&r1);
+    char keep[256]; snprintf(keep,sizeof keep,"%s",tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s/timing",dir); unlink(tmd_path);
+    { sim_reset(); settings_load(); int d=sv(S_GRINDTIME)==100&&sv(S_BREWMODE)==1&&sv(S_BREWTIME)==280&&tmd.src==SCS_DEFAULT;
+      SET[S_GRINDMODE].val=2; int s1=st_own_save(S_GRINDTIME,95,sim_now), s2=st_own_save(S_BREWMODE,2,sim_now); SET[S_BREWMODE].val=2; int s3=st_own_save(S_BREWTIME,305,sim_now);
+      char rb[128]; int fd=open(tmd_path,O_RDONLY); int rn=fd>=0?(int)read(fd,rb,sizeof rb-1):-1; if(fd>=0) close(fd); if(rn<0) rn=0; rb[rn]=0;
+      int file=!strcmp(rb,"grind_time=95\nbrew_mode=time\nbrew_time=305\n")&&wq.n==0;
+      settings_load(); int back=sv(S_GRINDTIME)==95&&sv(S_BREWMODE)==2&&sv(S_BREWTIME)==305&&tmd.src==SCS_FILE;
+      put_bytes(tmd_path,"grind_time=5\nbrew_mode=fast\nbrew_time=99999\n",43); settings_load(); int bad=sv(S_GRINDTIME)==100&&sv(S_BREWMODE)==1&&sv(S_BREWTIME)==280;
+      st_check("the timing file (merakiplus's own, no config key, no MCU word on SAVE): defaults 10.0 s / WEIGHT / 28.0 s; SAVE writes 'grind_time=95 / brew_mode=time / brew_time=305'; it loads back; values out of range -> defaults",
+               d&&s1&&s2&&s3&&file&&back&&bad&&!SET[S_GRINDTIME].key&&SET[S_BREWTIME].mcu==M_NONE&&(SET[S_BREWMODE].flags&SF_TMD)); }
+    unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); settings_load();
+    sim_reset(); sim_tick=NULL;
+}
 static void st_v622(void){
     printf("== selftest: v6.22 water dosing gate (stock mcu_has_hot_water_weight_ui 0x10885C: words 80..87 > 5.1.2; scale fault word 35 & 0x1400) + MANUAL hot water (sub19 len1) ==\n");
     char a[96],b[96]; int v[3], ok; ms_t t;
@@ -14230,23 +14634,22 @@ static void st_result(void){
     char a[32],b[96]; int ok, kl=ui_lang;
     /* (1) capture at the END: the values are the shot's, not the idle machine's */
     pv_shot();                                                                  /* tick_brew: bits clear at 28.9 s, weight 34.4 -> post-drip 36.6 g */
-    int on0=sres.on&&sres.kind==SRK_SHOT&&sres.n_shot==1, dur=sres.dur_ms; float pk=sres.pk, w_stop=sres.n?sres.cw[sres.n-1]:0;   /* the curve's last weight = at the stop */
+    int on0=sres.on&&sres.kind==SRK_SHOT&&sres.n_shot==1, dur=sres.dur_ms, fd=sres.fd_ms; float w_stop=sres.n?sres.cw[sres.n-1]:0;   /* the curve's last weight = at the stop */
     sim_run(9000); home_model(sim_now);
     st_check("shot end: ONE capture (kind shot), time = the brew's own duration (28.0..29.0 s), the post-drip is followed as a running max (34.4 -> 36.6 g)",
              on0&&dur>=28000&&dur<=29000&&sres.yield10==366&&w_stop>=330&&w_stop<=350&&!sres.settle);
     st_check("after the old 8 s DONE (phase READY) HOME still shows the RESULT: chip 'DONE · 16:35', issue #37: hero = the shot time (TIME 28.x S), WEIGHT 36.6 G, 'DOSE 18.5 G · 1:2.0', the ring = yield vs. target",
              act.ph==PH_READY&&sres.vis&&hm.res&&hm.tw&&st_has(hm.hero,"28.")&&hm.unit==TR(TX_U_S)&&!strcmp(hm.label,TR(TX_ST_TIME))&&st_has(hm.svv[0],"36.6")&&st_has(hm.chip,"16:35")&&st_has(hm.sub,"1:2.0")&&st_has(hm.sub,"18.5")&&
              fabsf(hm.gf-clampf(366/(float)sv(S_BREWW)/1.15f,0,1))<1e-4f&&fabsf(hm.gmark-1/1.15f)<1e-4f&&!hm.pvis);
-    { float pb=p_bar(pk); snprintf(a,sizeof a,"%.1f",pb); fmt_t10(b,sizeof b,(reg_seen[11]?reg[11]:sv(S_BREWT))+BREW_SHOW_OFS10,1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);   /* shown like the set temperature: word 11 + 5.0 °C */
-      reg[51]=60; reg[52]=0; reg[39]=12; sim_run(400); home_model(sim_now);       /* the idle machine: ~0.7 bar, flow 0, cup gone */
-      float live=p_bar((float)reg[51]); char lv[16]; snprintf(lv,sizeof lv,"%.1f",live);
-      st_check("stats = the SHOT's (WEIGHT · ≈BAR · BREW TEMP): ≈BAR is the highest pressure held 2 s in the brew (not the start spike, not the live 0.7); later cup lift / live values change nothing",
-               hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_BAR)&&hm.sl[2]==TR(TX_ST_BREWT)&&!strcmp(hm.svv[1],a)&&strcmp(hm.svv[1],lv)&&!strcmp(hm.svv[2],t2)&&
-               pb>14.f&&pb<16.f&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")&&st_has(hm.sub,"18.5")); }
+    { fmt_fd(a,sizeof a,fd); fmt_t10(b,sizeof b,(reg_seen[11]?reg[11]:sv(S_BREWT))+BREW_SHOW_OFS10,1); char t2[24]; snprintf(t2,sizeof t2,"%s°",b);   /* shown like the set temperature: word 11 + 5.0 °C */
+      reg[51]=60; reg[52]=0; reg[39]=12; sim_run(400); home_model(sim_now);       /* the idle machine: flow 0, cup gone */
+      st_check("stats = the SHOT's (WEIGHT · FIRST DROP · BREW TEMP): FIRST DROP = brew start -> the first 0.3 g that stays (tick_brew: ~9.1 s); later cup lift / live values change nothing",
+               hm.sl[0]==TR(TX_ST_WEIGHT)&&hm.sl[1]==TR(TX_ST_FIRST)&&hm.sl[2]==TR(TX_ST_BREWT)&&!strcmp(hm.svv[1],a)&&!strcmp(hm.svv[2],t2)&&
+               fd>=8600&&fd<=9800&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")&&st_has(hm.sub,"18.5")); }
     /* (2) the curve is frozen; persistent without timeout */
     { int n=sres.n, span=sres.span; float c0=sres.cp[n/2], w0=sres.cw[n-1]; int ns=sres.n_cap;
       sim_run(10*60000); home_model(sim_now); st_chart_now();
-      st_check("10 min later (no timeout): still the result; the frozen curve (>= 200 samples over the shot's 28.x s, pressure + weight) is unchanged although the live 40 s chart window holds no brew any more",
+      st_check("10 min later (no timeout): still the result; the frozen curve (>= 200 samples over the shot's 28.x s, flow + weight) is unchanged although the live 40 s chart window holds no brew any more",
                sres.on&&sres.vis&&n>=200&&span==dur&&sres.n==n&&sres.cp[n/2]==c0&&sres.cw[n-1]==w0&&sres.n_cap==ns&&cst.active&&cst.mode==0&&cst.n==n&&cst.wmax>=300&&st_has(hm.hero,"28.")&&st_has(hm.svv[0],"36.6")); }
     /* (3) the ✕ */
     { int x=sres.xcx, f0=hit_test(x,SR_X_Y,sim_now)==T_SRX, f1=hit_test(x+21,SR_X_Y,sim_now)==T_SRX&&hit_test(x,SR_X_Y+21,sim_now)==T_SRX, f2=hit_test(x+30,SR_X_Y,sim_now)!=T_SRX&&hit_test(CX-60,SR_X_Y,sim_now)!=T_SRX;
@@ -14393,7 +14796,7 @@ static void st_result(void){
         LAY((float)tot,256.f,"result chip + ✕ (chip widget 260)",hm.chip);
         LAY(text_wf(hm.chip,F_S),(float)SR_CHIP_TW,"result chip text",hm.chip);
         LAY(text_wf(hm.sub,F_S),(float)(SUB_W-8),"result subline (F_S)",hm.sub);
-        static const short TRIO[][3]={{TX_ST_WEIGHT,TX_ST_BAR,TX_ST_BREWT},{TX_ST_WEIGHT,TX_ST_PRAW,TX_ST_STEAMR},{TX_ST_WEIGHT,TX_ST_BAR,TX_ST_WATERR},{TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},
+        static const short TRIO[][3]={{TX_ST_WEIGHT,TX_ST_FIRST,TX_ST_BREWT},{TX_ST_WEIGHT,TX_ST_FIRST,TX_ST_STEAMR},{TX_ST_WEIGHT,TX_ST_FIRST,TX_ST_WATERR},{TX_ST_TIME,TX_ST_BOILER,TX_ST_LEVEL},
                                       {TX_ST_TIME,TX_ST_TARGETR,TX_ST_GRINDSTEP},{TX_ST_TIME,TX_ST_TARGETR,TX_ST_BOILER}};   /* shot (+ lines), steam, grind, water */
         for(unsigned q=0;q<sizeof TRIO/sizeof TRIO[0];q++){ float w[3]; for(int i=0;i<3;i++) w[i]=text_wf(TR(TRIO[q][i]),F_XS)+((TRIO[q][i]==TX_ST_STEAMR||TRIO[q][i]==TX_ST_WATERR)?22:0);   /* the same rules as HOME's trios; a line = its pill */
             LAY(w[0],2*(CX-STAT_PITCH-96),"result stat label L",TR(TRIO[q][0])); LAY(w[2],2*(384-CX-STAT_PITCH),"result stat label R (+ pill)",TR(TRIO[q][2]));
@@ -14793,6 +15196,9 @@ static int st_pe_line(const char*uid,const char*id,char f){ int ti, li=lib_tag_f
 static void st_pe(const char*dir){
     printf("== selftest: PRESETS — the editor (tag payload, writable check, keyboard, pick lists, numbers, NEW / COPY / UPDATE, the write view) ==\n");
     char kpp[256], kcp[sizeof cfg_path], cfgc[400], ln[1400], cmds[8192], w[200]; int ok;
+    { Rect t=PC_TAG_R, n=PC_NAME_R;
+      st_check("preset card: the tag line's area holds its F_XS glyphs (to PC_TAG_Y + cap) and the name's area starts below it — a redraw of the name never cuts the tag line's last row",
+               t.y1>=PC_TAG_Y+(int)FS[F_XS].cap&&n.y0>=t.y1); }
     snprintf(kpp,sizeof kpp,"%s",pre_path); snprintf(pre_path,sizeof pre_path,"%s/pe_presets",dir); unlink(pre_path);
     snprintf(kcp,sizeof kcp,"%s",cfg_path); snprintf(cfgc,sizeof cfgc,"%s/pe_config.json",dir); copy_file(kcp,cfgc); snprintf(cfg_path,sizeof cfg_path,"%s",cfgc);
     unlink(lib_path); memset(&lib,0,sizeof lib); settings_load(); st_home(); wq.sim_ack=1;
@@ -14896,6 +15302,13 @@ static void st_pe(const char*dir){
     nfc.fd=pe_sp[0]; nfc.restarts=NFC_MAX_RESTARTS; snprintf(nfc.key,sizeof nfc.key,"stock"); snprintf(nfc.keyst,sizeof nfc.keyst,"confirmed");
     snprintf(pe.id,sizeof pe.id,"%s",id); nav_open(PG_PCARD,sim_now); sim_run(500); cmds[0]=0; st_pe_cmds(cmds,sizeof cmds); cmds[0]=0;
     const char*UA="04A1B2C3D4E5F6", *UB="04FFEEDDCCBBAA";
+    { /* NFC TAGS · BETA once, before the first write: BACK = the card, nothing starts; GOT IT = the write view */
+      unlink(nb_path); activate(T_PWRITE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds); int a1=view==V_SYS&&xsel==X_NFCB&&!strstr(cmds,"wscan");
+      activate(T_CANCEL,sim_now); sim_run(400); int a2=view==V_MAIN&&page==PG_PCARD&&!nb_seen();
+      activate(T_PWRITE,sim_now); sim_run(300); int a3=xsel==X_NFCB; activate(T_SAVE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds);
+      int a4=nb_seen()&&view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT&&!wv.rd&&!!strstr(cmds,"wscan\n"); wv_close(sim_now); sim_run(400);
+      activate(T_PWRITE,sim_now); sim_run(300); int a5=xsel==X_PWRITE; wv_close(sim_now); sim_run(400); cmds[0]=0;
+      st_check("NFC BETA from a preset: the first WRITE TAG shows NFC TAGS · BETA (no write mode yet); BACK = the card; GOT IT = the write view; never again after that",a1&&a2&&a3&&a4&&a5); }
     { /* a blank tag: written at once; the p line is there before the write; progress; DONE without UNDO */
       activate(T_PWRITE,sim_now); sim_run(300); st_pe_cmds(cmds,sizeof cmds); int o1=view==V_SYS&&xsel==X_PWRITE&&wv.st==WV_WAIT&&strstr(cmds,"wscan\n")&&lib.b[lib_find_id(id)].keep;
       cmds[0]=0; st_pe_tgt(ln,sizeof ln,"blank",UA,"5a5a5a5a",NULL); nfc_line(ln,sim_now); st_pe_cmds(cmds,sizeof cmds);
@@ -15051,16 +15464,28 @@ static void st_bean_home(const char*dir){
       dte.t[0]=31; dte.t[1]=2; dte.t[2]=y; dte_settle(1); int g3=dte.t[0]==28&&dte.t[1]==2; dte.t[2]=dte.ymin; dte.t[1]=12; dte.t[0]=31; dte_settle(0); int g4=dte_day()==(int)days_civil(dte.ymin,12,31);
       int nost=tagl.card.rd==0; activate(T_CANCEL,sim_now); sim_run(400); int g5=xsel==X_TAG&&tagl.card.rd==0;
       st_check("bean: dragging a wheel down goes back (130 px = 3 days), a downward drag on a wheel never closes the view; 31 FEB settles on 28; closing without SAVE stores nothing",g1&&g2&&g3&&g4&&nost&&g5);
-      while(read(sp[1],rb,sizeof rb)>0){} ST_DSAVE(td-11); ssize_t n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; char want[80]; snprintf(want,sizeof want,"roast 3B9C11F0 9c1f02ab %d\n",td-11);
-      char fl[40]; snprintf(fl,sizeof fl,"c.rd=%d\n",td-11); SysT t; sys_text(&t);
-      st_check("bean: SAVE writes the roast date to merakiplus's own file, sends exactly one 'roast <uid> <pid> <day>' to the helper and goes back to the card, whose footer asks for the tag",
-               xsel==X_TAG&&strstr(rb,want)&&!strstr(strstr(rb,want)+5,"roast")&&file_has(pre_path,fl)&&file_has(pre_path,"c.uid=3B9C11F0\n")&&rdw.on&&!strcmp(t.l1,TR(TX_GR_HOLD)));
-      long na=nfc.n_apply; nfc.t_pid=-100000; nfc_line(ln,sim_now); sim_run(200); int b1=xsel==X_TAG&&nfc.n_apply==na; nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":20000}",sim_now); sim_run(100);
-      int b2=!rdw.on&&!strcmp(toast.msg,TR(TX_GR_SAVED)); toast.dur=0; nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":1}",sim_now); int b3=!toast.dur&&tagl.card.rd==td-11;
-      st_check("bean: the same tag arriving while its date is being saved is not applied again; 'wr ok' -> ROAST DATE SAVED ON THE TAG; a stray 'wr' does nothing",b1&&b2&&b3);
-      ST_DSAVE(td-12); int c0=rdw.on; nfc_line("{\"ev\":\"wr\",\"ok\":0,\"err\":\"other\"}",sim_now); int c1=!rdw.on&&!strcmp(toast.msg,TR(TX_GR_LOCAL))&&tagl.card.rd==td-12;
-      ST_DSAVE(td-13); int c2=rdw.on; toast.dur=0; while(read(sp[1],rb,sizeof rb)>0){} sim_run(RDW_MS+200); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; int c3=!rdw.on&&!!strstr(rb,"roast off\n")&&tagl.card.rd==td-13;
-      st_check("bean: a refused write or no tag within 60 s keeps the date on the machine and says so; the helper is told to forget it ('roast off')",c0&&c1&&c2&&c3);
+      while(read(sp[1],rb,sizeof rb)>0){} unlink(nb_path); ST_DSAVE(td-11); ssize_t n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; SysT t; sys_text(&t);
+      int nb1=view==V_SYS&&xsel==X_NFCB&&!strstr(rb,"roast")&&tagl.card.rd==0&&!strcmp(t.hero,TR(TX_NB_HERO))&&!strcmp(t.status,TR(TX_NB_ST))&&!strcmp(t.ok,TR(TX_NB_B));
+      activate(T_CANCEL,sim_now); sim_run(400); int nb2=view==V_SYS&&xsel==X_DATE&&!nb_seen()&&dte_day()==td-11&&tagl.card.rd==0;
+      tap(CX+66,372); sim_run(400); int nb3=xsel==X_NFCB; while(read(sp[1],rb,sizeof rb)>0){}
+      activate(T_SAVE,sim_now); sim_run(400); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; char want[80]; snprintf(want,sizeof want,"roast 3B9C11F0 9c1f02ab %d\n",td-11);
+      char fl[40]; snprintf(fl,sizeof fl,"c.rd=%d\n",td-11); sys_text(&t);
+      st_check("NFC BETA: the first WRITE TAG shows NFC TAGS · BETA (nothing saved or sent yet); BACK = the date wheels with the date kept; GOT IT is remembered and goes on to the write",nb1&&nb2&&nb3&&nb_seen()&&xsel==X_PWRITE);
+      st_check("bean: WRITE TAG saves the roast date in merakiplus's own file, sends exactly one 'roast <uid> <pid> <day>' and opens the write view: WRITE ROAST DATE · PLACE THE TAG ON THE MARK · the date · CANCEL",
+               xsel==X_PWRITE&&wv.rd&&wv.st==WV_WAIT&&strstr(rb,want)&&!strstr(strstr(rb,want)+5,"roast")&&file_has(pre_path,fl)&&file_has(pre_path,"c.uid=3B9C11F0\n")&&rdw.on
+               &&!strcmp(t.title,TR(TX_PW_RD_TITLE))&&!strcmp(t.hero,TR(TX_PW_HOLDIT))&&!strcmp(t.ok,TR(TX_B_CANCEL)));
+      long na=nfc.n_apply; nfc.t_pid=-100000; nfc_line(ln,sim_now); sim_run(200); int b1=xsel==X_PWRITE&&nfc.n_apply==na; toast.dur=0;
+      nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":20000}",sim_now); sim_run(100); sys_text(&t); int b2=!rdw.on&&wv.st==WV_DONE&&!strcmp(t.hero,TR(TX_PW_DONE))&&!toast.dur;
+      nfc_line("{\"ev\":\"wr\",\"ok\":1,\"rd\":1}",sim_now); int b3=wv.st==WV_DONE&&!toast.dur&&tagl.card.rd==td-11;
+      activate(T_SAVE,sim_now); sim_run(400); int b4=view==V_SYS&&xsel==X_TAG;
+      st_check("bean: the same tag arriving while its date is written is not applied again; 'wr ok' -> WRITTEN AND CHECKED in the view (no toast); a stray 'wr' does nothing; DONE = back to the bean card",b1&&b2&&b3&&b4);
+      ST_DSAVE(td-12); int c0=rdw.on&&xsel==X_PWRITE; nfc_line("{\"ev\":\"wr\",\"ok\":0,\"err\":\"other\"}",sim_now); sim_run(100); sys_text(&t);
+      int c1=!rdw.on&&wv.st==WV_ERR&&!strcmp(t.hero,TR(TX_PW_NOTW))&&!strcmp(t.note,TR(TX_GR_LOCAL))&&tagl.card.rd==td-12; activate(T_SAVE,sim_now); sim_run(400);
+      ST_DSAVE(td-13); int c2=rdw.on; while(read(sp[1],rb,sizeof rb)>0){} sim_run(RDW_MS+200); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; sys_text(&t);
+      int c3=!rdw.on&&!!strstr(rb,"roast off\n")&&xsel==X_PWRITE&&wv.st==WV_ERR&&!strcmp(t.status,TR(TX_PW_E_TIME))&&tagl.card.rd==td-13; activate(T_SAVE,sim_now); sim_run(400);
+      ST_DSAVE(td-15); while(read(sp[1],rb,sizeof rb)>0){} toast.dur=0; activate(T_CANCEL,sim_now); sim_run(400); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0;
+      int c4=view==V_SYS&&xsel==X_TAG&&!rdw.on&&!!strstr(rb,"roast off\n")&&!strcmp(toast.msg,TR(TX_GR_LOCAL))&&tagl.card.rd==td-15;
+      st_check("bean: a refused write or no tag within 60 s says NOT WRITTEN and why in the view, and that the date stays on the machine; CANCEL while waiting goes back to the card, says so and tells the helper to forget it ('roast off')",c0&&c1&&c2&&c3&&c4);
       while(read(sp[1],rb,sizeof rb)>0){} toast.dur=0; tap(CX,BC_DY+17); sim_run(400); { int y_,m_,d_; dte_ymd(td-20,&y_,&m_,&d_); dte.t[0]=d_; dte.t[1]=m_; dte.t[2]=y_; } sim_run(500); tap(CX-66,372); sim_run(300); n=read(sp[1],rb,sizeof rb-1); rb[n>0?n:0]=0; snprintf(fl,sizeof fl,"c.rd=%d\n",td-20);
       st_check("bean: ONLY NOW keeps the date with the active bean (own file) and sends nothing to the helper; the toast says it is not on the tag",!rdw.on&&!strstr(rb,"roast")&&tagl.card.rd==td-20&&file_has(pre_path,fl)&&!strcmp(toast.msg,TR(TX_DT_TSET))&&xsel==X_TAG);
       ST_DSAVE(td-14); int d2=rdw.on; while(read(sp[1],rb,sizeof rb)>0){}
@@ -15119,7 +15544,8 @@ static void st_bean_home(const char*dir){
 static int selftest(const char*cfgsrc){
     int base_lang=ui_lang;
     { char d0[300]; snprintf(d0,sizeof d0,"/tmp/merakiplus_v6_selftest_%d",(int)getpid()); mkdir(d0,0755);   /* the bean library: never the real path in a selftest */
-      snprintf(lib_path,sizeof lib_path,"%s/library",d0); unlink(lib_path); memset(&lib,0,sizeof lib); }
+      snprintf(lib_path,sizeof lib_path,"%s/library",d0); unlink(lib_path); memset(&lib,0,sizeof lib);
+      snprintf(nb_path,sizeof nb_path,"%s/nfc-beta",d0); unlink(nb_path); nb_mark(); }   /* NFC TAGS · BETA: read (its own test removes the file) */
     printf("== selftest (UI language during the test: %s) ==\n",LANG_CODE[ui_lang]);
     printf("== selftest: frame vectors (observed bytes) ==\n");
     snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); settings_load();
@@ -15344,7 +15770,7 @@ static int selftest(const char*cfgsrc){
     st_check("brewTemper 880 -> 870 (revert)",cfg_set_int("brewTemper",870));
     st_check("md5 after revert == baseline",!strcmp(cfg_md5,m0));
     /* the whole table: every editable field is saved as min, max and back */
-    { int ok=1,nf=0; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(s->flags&(SF_LOCK|SF_SENSOR|SF_LOCAL|SF_OWN|SF_SND|SF_NFC)) continue; int o; nf++;
+    { int ok=1,nf=0; for(int i=0;i<NSET;i++){ Setting*s=&SET[i]; if(s->flags&(SF_LOCK|SF_SENSOR|SF_LOCAL|SF_OWN|SF_SND|SF_NFC|SF_TMD)) continue; int o; nf++;
           if(!cfg_get_int(s->key,&o)||!cfg_set_int(s->key,s->min)||!cfg_set_int(s->key,s->max)||!cfg_set_int(s->key,o)){ ok=0; printf("     %s: %s\n",s->key,cfg_err); } }
       char nm[120]; snprintf(nm,sizeof nm,"all %d editable fields: save min -> max -> original",nf); st_check(nm,ok&&nf==21);
       st_check("md5 after a full table round trip == baseline",!strcmp(cfg_md5,m0)&&cfglen==on&&!memcmp(cfgbuf,orig,on)); }
@@ -15574,12 +16000,38 @@ static int selftest(const char*cfgsrc){
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
-      ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn);
+      { SysT k; sys_text(&k); int keep=k.l1==TR(TX_BH_KEEP)&&k.l2==TR(TX_BH_ORIG_UPD);
+        ui_touch(TE_DOWN,84,184,tn); ui_touch(TE_UP,84,184,tn); sys_text(&k);
+        st_check("issue #43: BOOT UI footer says where a stock update goes — MERAKIPLUS: STOCK OTA KEEPS MERAKI+ + OTA UPDATES THE ORIGINAL UI; ORIGINAL: STOCK OTA REPLACES MERAKI+ (amber) + pick Meraki+ first",
+                 keep&&k.l1==TR(TX_BH_LOSE)&&k.c_l1==C_WARN&&k.l2==TR(TX_BH_FIRST)); }
+      st_check("SWITCH's way-back hint names the switcher's default gesture (boot/switcher.c: ONE center hold, 5 s), not the old 3x corner",
+               strstr(STR[LANG_EN][TX_Y_BACK_GESTURE1],"CENTER")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE1],"MIDTEN")&&strstr(STR[LANG_EN][TX_Y_BACK_GESTURE2],"5 S")&&strstr(STR[LANG_DA][TX_Y_BACK_GESTURE2],"5 S"));
+      st_check("BOOT UI is two pills, ORIGINAL | MERAKI+: a tap anywhere on a pill picks it (not only on the old −/+ circles), a second tap on the picked one changes nothing",
+               pair_boot()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE&&x_edit==0&&(ui_touch(TE_DOWN,150,184,tn),ui_touch(TE_UP,150,184,tn),x_edit==0));
       st_check("− selects ORIGINAL; nothing is written before SAVE",x_edit==0&&x_orig==1&&access(fl,F_OK)==0);
       activate(T_SAVE,tn); tr.type=0;
       st_check("SAVE removes the flag, closes the view and confirms",access(fl,F_OK)!=0&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_ORIG)));
       activate(T_ROW0+ns,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn); int e1=x_edit; activate(T_CANCEL,tn); tr.type=0;
       st_check("+ and then CANCEL: the flag is unchanged",e1==1&&access(fl,F_OK)!=0&&view==V_MAIN);
+      { SysT k; int ks=xsel, kv=view; view=V_SYS; xsel=X_SWITCH; boot_refresh(); sys_text(&k); int warn=k.note==TR(TX_Y_UPD_FIRST)&&k.c_note==C_WARN&&stock_upd_hits_b();
+        int fd=open(fl,O_WRONLY|O_CREAT,0644); if(fd>=0) close(fd); boot_refresh(); sys_text(&k); int fresh=k.note==TR(TX_Y_FRESH)&&!stock_upd_hits_b();
+        unlink(fl); boot_refresh(); xsel=ks; view=kv;
+        st_check("issue #43: SWITCH TO ORIGINAL NOW without the boot flag warns (amber) that a stock OTA from there replaces Meraki+ — set BOOT UI first; with the flag set the usual FRESH START note",
+                 warn&&fresh&&access(fl,F_OK)!=0); }
+      { sys_open(X_SWITCH,tn); tr.type=0;                                               /* issue #43: the warning opens UPDATING STOCK? */
+        int p0=view==V_SYS&&xsel==X_SWITCH&&sw_ota_pill()&&hit_test(240,264,tn)==T_OTAI&&hit_test(310,316,tn)==T_SAVE&&hit_test(168,316,tn)==T_CANCEL;
+        activate(T_OTAI,tn); tr.type=0; SysT k; sys_text(&k);
+        int p1=view==V_SYS&&xsel==X_OTA&&x_back==X_SWITCH&&k.hero==TR(TX_BN_OURS)&&k.note==TR(TX_OTA_NOTE)&&k.c_note==C_WARN&&k.ok==TR(TX_OTA_B)&&access(fl,F_OK)!=0;
+        activate(T_CANCEL,tn); tr.type=0; int p2=view==V_SYS&&xsel==X_SWITCH&&x_back<0;
+        activate(T_OTAI,tn); tr.type=0; activate(T_SAVE,tn); tr.type=0;
+        int p3=view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==0&&x_back==X_SWITCH&&access(fl,F_OK)!=0;        /* MERAKI+ picked, nothing written yet */
+        activate(T_SAVE,tn); tr.type=0;
+        int p4=access(fl,F_OK)==0&&view==V_SYS&&xsel==X_SWITCH&&x_back<0&&!sw_ota_pill()&&hit_test(240,264,tn)!=T_OTAI&&!strcmp(toast.msg,TR(TX_T_BOOT_SAVED_OURS));
+        unlink(fl); boot_refresh(); sys_open(X_SWITCH,tn); tr.type=0; activate(T_OTAI,tn); tr.type=0; activate(T_SAVE,tn); tr.type=0; activate(T_CANCEL,tn); tr.type=0;
+        int p5=view==V_SYS&&xsel==X_SWITCH&&x_back<0&&access(fl,F_OK)!=0&&sw_ota_pill();
+        activate(T_CANCEL,tn); tr.type=0; toast.dur=0;
+        st_check("issue #43: SWITCH's warning is a pill that opens UPDATING STOCK? (BACK returns to SWITCH); SET BOOT UI opens BOOT UI with MERAKI+ picked; its SAVE sets the flag and returns to SWITCH, now without the warning; its BACK returns to SWITCH and writes nothing",
+                 p0&&p1&&p2&&p3&&p4&&p5&&view==V_MAIN&&x_back<0); }
       if(geteuid()!=0){   /* §9.1: write error -> show the error, keep the old state */
           activate(T_ROW0+ns,tn); tr.type=0; ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
           chmod(cdir,0555); activate(T_SAVE,tn); chmod(cdir,0755);
@@ -15599,7 +16051,8 @@ static int selftest(const char*cfgsrc){
     st_cleanrem(dir);                  /* issue #25 */
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
     for(int lg=0;lg<NLANG;lg++){ int ok=1; SysT t; view=V_SYS; lang_set(lg);
-      for(int x=X_BOOTUI;x<=X_EXIT;x++) for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int e=0;e<2;e++) for(int m=0;m<4;m++){
+      for(int x=X_BOOTUI;x<=X_OTA;x++) for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int e=0;e<2;e++) for(int m=0;m<4;m++){
+          if(x>X_EXIT&&x!=X_OTA) continue;                                              /* issue #43: + UPDATING STOCK? */
           xsel=x; bs.lock=lock; bs.flag=f; x_orig=f; x_edit=e; bs.a_bin=!(m==3); bs.n_stock=(m==1||m==2)?1:0; bs.stock[0]=18712; x_pending=(m==2); bs.sw_pid=(lock&1)?301:0;
           sys_text(&t);
           float tw=text_wf(t.title,F_S)+(x==X_EXIT?text_wf(IC_WARN,F_IC)+9:0)+(x==X_CLEAN?text_wf(IC_CLEAN,F_IC)+9:0);
@@ -15608,11 +16061,17 @@ static int selftest(const char*cfgsrc){
           if(t.status) LAY(text_wf(t.status,F_XS),KB[KST].maxw,"status (field 360 px)",t.status);
           LAY(text_wf(t.note,F_XS),KB[KNOTE].maxw,"note (field 400 px)",t.note);
           LAY(text_wf(t.l1,F_XS),KB[KF1].maxw,"footer 1 (clear of the gauge ends)",t.l1); LAY(text_wf(t.l2,F_XS),2*chord_half(416,11)-12,"footer 2",t.l2);
-          if(t.ok) LAY(text_wf(t.ok,x==X_SWITCH?F_XS:F_S),104,"button",t.ok); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
+          if(t.ok) LAY(text_wf(t.ok,x==X_SWITCH||x==X_OTA?F_XS:F_S),104,"button",t.ok);
+          if(x==X_SWITCH&&t.note==TR(TX_Y_UPD_FIRST)) LAY(text_wf(t.note,F_XS)+36,2*ring_half(248,32)-8,"SWITCH's UPDATING STOCK? pill",t.note); LAY(text_wf(t.cancel,F_XS),104,"button",t.cancel);
       }
       LAY(text_wf(TR(TX_Y_EXIT_L1),F_S),2*ring_half(138,14)-12,"exit line 1",TR(TX_Y_EXIT_L1)); LAY(text_wf(TR(TX_Y_EXIT_L2),F_S),2*ring_half(162,17)-12,"exit line 2",TR(TX_Y_EXIT_L2));
       LAY(text_wf(TR(TX_Y_EXIT_CMD),F_M)+40,2*ring_half(188,38)-12,"command field",TR(TX_Y_EXIT_CMD));
-      st_check(stl("the system views (BOOT UI / SWITCH / exit reminder): title, hero, status, note, footers and buttons fit in all states"),ok);
+      st_check(stl("the system views (BOOT UI / SWITCH / exit reminder / UPDATING STOCK?): title, hero, status, note, footers and buttons fit in all states"),ok);
+      { int ok=1, n2=0; char a2[40];                                                     /* a two-value choice is two pills (pair_rect: 172 px wide) */
+        for(int i=0;i<NSET;i++){ Setting*q=&SET[i]; if(q->kind!=K_ENUM||q->hi-q->lo!=1) continue; n2++;
+            for(int k=0;k<2;k++){ set_fmt(i,k?q->hi:q->lo,a2,sizeof a2); LAY(text_wf(a2,F_S),172-24,"two-value pill",a2); } }
+        for(int k=0;k<2;k++) LAY(text_wf(TR(k?TX_BN_OURS:TX_BN_ORIGINAL),F_S),172-24,"BOOT UI pill",TR(k?TX_BN_OURS:TX_BN_ORIGINAL));
+        st_check(stl("every two-value choice (OFF/ON, WEIGHT/TIME, °F/°C, 12/24 H, ENGLISH/DANSK, BOOT UI) fits its pill in the S font"),ok&&n2>=10); }
       ok=1; view=V_MAIN;
       for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int a=0;a<2;a++) for(int x=0;x<=X_SWITCH;x++){
           const char*label,*sub,*val; int lk; bs.lock=lock; bs.flag=f; bs.a_bin=a; bs.n_stock=0; xrow_text(x,&label,&sub,&val,&lk);
@@ -15649,16 +16108,13 @@ static int selftest(const char*cfgsrc){
       LAY(text_wf(TR(TX_DG_CAP),F_XS),250,"diagnose heading",TR(TX_DG_CAP)); LAY(text_wf(TR(TX_DG_ABOUT),F_XS),250,"diagnose heading",TR(TX_DG_ABOUT));
       { int ks=lang_src; for(lang_src=LS_DEFAULT;lang_src<=LS_SESSION;lang_src++){ diag_lang_text(lng,sizeof lng); LAY(text_wf(lng,F_S),DG_FULL_W,"ABOUT: UI language line",lng); } lang_src=ks; }
       LAY(text_wf(PRODUCT " " MERAKIPLUS_VERSION,F_S),DG_FULL_W,"ABOUT: wordmark + version",PRODUCT " " MERAKIPLUS_VERSION);
-      /* the PRESSURE · ESTIMATE block — anchor 1..15 bar, the now line with a 5-digit raw value in all three forms, the notes, the toast */
-      { uint16_t k51=reg[51]; int kph=act.ph,kv=SET[S_PIPRESS].val; char anc[64],nw[64],tb[96]; uint32_t c;
-        LAY(text_wf(TR(TX_DG_PCAP),F_XS),250,"diagnose heading",TR(TX_DG_PCAP));
-        for(int av=1;av<=15;av+=14) for(int q=0;q<4;q++){ SET[S_PIPRESS].val=av; reg[51]=(uint16_t)(q==0?1790*av/4:(q==1?1790*4/av:65535)); act.ph=q==3?PH_EXT:PH_READY;
-            diag_press_text(anc,sizeof anc,nw,sizeof nw,&c);
-            LAY(text_wf(anc,F_S),DG_FULL_W,"PRESSURE · ESTIMATE: anchor line",anc); LAY(text_wf(nw,F_S),DG_FULL_W,"PRESSURE · ESTIMATE: now line",nw);
-            snprintf(tb,sizeof tb,TR(TX_T_PINFO),p_anchor_bar(),P_ANCHOR_RAW); LAY(text_wf(tb,F_XS),TOAST_TW,"basis toast",tb); }
-        reg[51]=k51; act.ph=kph; SET[S_PIPRESS].val=kv; }
-      LAY(text_wf(TR(TX_ST_PULSE),F_M),STAT_PITCH-8,"BAR field: PULSE",TR(TX_ST_PULSE)); LAY(text_wf("65535",F_M),STAT_PITCH-8,"BAR field: raw value","65535"); }
-      st_check(stl("DIAGNOSE: label/cell pairs do not touch, boot cells <= column width, long paths/events truncated with …, PRESSURE · ESTIMATE and the ABOUT block fit"),ok);
+      /* the POWER · WORD 51 block — the now line up to 6553.5 W, the raw line up to 65535 */
+      { uint16_t k51=reg[51]; char w[32],rw[16];
+        LAY(text_wf(TR(TX_DG_WCAP),F_XS),250,"diagnose heading",TR(TX_DG_WCAP));
+        LAY(text_wf(TR(TX_DG_L_WNOW),F_XS),KB[KDF].maxw,"POWER: label",TR(TX_DG_L_WNOW)); LAY(text_wf(TR(TX_DG_L_WRAW),F_XS),KB[KDF].maxw,"POWER: label",TR(TX_DG_L_WRAW));
+        reg[51]=65535; diag_power_text(w,sizeof w,rw,sizeof rw); LAY(text_wf(w,F_S),DG_FULL_W,"POWER: now line",w); LAY(text_wf(rw,F_S),DG_FULL_W,"POWER: raw line",rw);
+        reg[51]=k51; } }
+      st_check(stl("DIAGNOSE: label/cell pairs do not touch, boot cells <= column width, long paths/events truncated with …, POWER · WORD 51 and the ABOUT block fit"),ok);
       ok=1; for(bye_mode=0;bye_mode<2;bye_mode++) LAY(text_wf(bye_sub(),F_XS),340,"goodbye",bye_sub()); bye_mode=0;
       LAY(text_wf(TR(TX_Y_BYE_T),F_M),340,"goodbye",TR(TX_Y_BYE_T)); LAY(text_wf(TR(TX_Y_BYE_CLOSED),F_XS),340,"goodbye",TR(TX_Y_BYE_CLOSED));
       { char q[64]="LC-test " LC "kill $(pidof demo_v9)" UC " OK"; int w0=text_w(q,F_XS); fit_text(q,F_XS,90); ok&=text_w(q,F_XS)<=90&&w0>90&&strstr(q,"\xE2\x80\xA6")!=NULL;
@@ -15669,8 +16125,8 @@ static int selftest(const char*cfgsrc){
       for(int ss=0;ss<NSS;ss++){ float w[3]; for(int i=0;i<3;i++) w[i]=text_wf(TR(STAT_SET[ss][i]),F_XS);
           LAY(w[0],2*(CX-STAT_PITCH-96),"stat label L (field 96..384)",TR(STAT_SET[ss][0])); LAY(w[2],2*(384-CX-STAT_PITCH),"stat label R",TR(STAT_SET[ss][2]));
           LAY(w[0]/2+w[1]/2+STAT_GAP,STAT_PITCH,"stat label pair (v6.11: >= 16 px gap)",TR(STAT_SET[ss][1])); LAY(w[1]/2+w[2]/2+STAT_GAP,STAT_PITCH,"stat label pair (v6.11: >= 16 px gap)",TR(STAT_SET[ss][2]));
-          if(STAT_SET[ss][1]==TX_ST_BAR){ float wr=text_wf(TR(TX_ST_PRAW),F_XS); LAY(w[0]/2+wr/2+STAT_GAP,STAT_PITCH,"stat label pair (RAW, v6.10)",TR(TX_ST_PRAW)); LAY(wr/2+w[2]/2+STAT_GAP,STAT_PITCH,"stat label pair (RAW, v6.10)",TR(TX_ST_PRAW)); } }
-      { static const short cp[3][2]={{TX_C_PRESS,TX_C_WEIGHT},{TX_C_WEIGHT,TX_C_TARGET},{TX_C_MILK,TX_C_TARGET}};
+          }
+      { static const short cp[3][2]={{TX_C_FLOW,TX_C_WEIGHT},{TX_C_WEIGHT,TX_C_TARGET},{TX_C_MILK,TX_C_TARGET}};
         for(int i=0;i<3;i++) LAY(text_wf(TR(cp[i][0]),F_XS)+text_wf(TR(cp[i][1]),F_XS)+12,236,"chart captions (field 236)",TR(cp[i][0]));
         for(int i=0;i<3;i++) LAY(text_wf(TR(cp[i][0]),F_XS)+text_wf(TR(TX_C_RAW),F_XS)+12,236,"chart caption + RAW tag (v6.9)",TR(TX_C_RAW));
         /* the hint lines in the empty chart field (field HINT_W, 4 px margin on each side) — every text that can appear there */
@@ -15686,7 +16142,7 @@ static int selftest(const char*cfgsrc){
       { int ktu=SET[S_TUNIT].val; uint16_t kr[REGN]; int ks[REGN]; memcpy(kr,reg,sizeof reg); memcpy(ks,reg_seen,sizeof reg_seen); ms_t klr=last_rx_ms; char lv[96];
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; reg[38]=(uint16_t)-9999; reg[40]=reg[42]=reg[47]=reg[48]=1500; reg_seen[38]=reg_seen[40]=reg_seen[42]=reg_seen[47]=reg_seen[48]=1; reg[33]=0x0101; reg[34]=reg[35]=reg[36]=0; reg[1]=0; last_rx_ms=1000000000L;
             for(int pg=PG_GRIND;pg<=PG_SYS;pg++){ page_live_text(pg,lv,sizeof lv,1000000000L); LAY(text_wf(lv,F_XS),LIVE_W,"page live line",lv); LAY(text_wf(lv,F_XS),2*chord_half(PG_LIVE_Y,11)-12,"page live line (chord)",lv); } }
-        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_G_GRINDTIME,TX_DV_VERSION_RO};
+        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_DV_VERSION_RO};
           for(size_t i=0;i<sizeof gl/sizeof gl[0];i++) LAY(text_wf(TR(gl[i]),F_XS),LIVE_W,"page live line (guard text)",TR(gl[i])); }
         memcpy(reg,kr,sizeof reg); memcpy(reg_seen,ks,sizeof reg_seen); last_rx_ms=klr;
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; int kv[4]={SET[S_GRINDW].val,SET[S_BREWW].val,SET[S_HOTW].val,SET[S_STEAMT].val};
@@ -15779,6 +16235,12 @@ static int selftest(const char*cfgsrc){
       const char*t_en=TR(TX_B_CANCEL); static_dirty=0;
       ui_touch(TE_DOWN,396,184,tn); ui_touch(TE_UP,396,184,tn);
       st_check("+ : LIVE — the whole UI switches to Danish immediately (lookup per render, static layer redrawn); nothing is written yet",edit_val==LANG_DA&&ui_lang==LANG_DA&&static_dirty==1&&TR(TX_B_CANCEL)!=t_en&&!strcmp(TR(TX_B_CANCEL),"ANNULLER")&&SET[S_UILANG].val==LANG_EN&&access(lp,F_OK)!=0);
+      { int pd=pair_detail()&&hit_test(150,184,tn)==T_MINUS&&hit_test(330,184,tn)==T_PLUS&&hit_test(240,184,tn)==T_NONE;
+        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn); int same=edit_val==LANG_DA;            /* the picked pill again: no wrap */
+        ui_touch(TE_DOWN,150,184,tn); ui_touch(TE_UP,150,184,tn); int left=edit_val==LANG_EN&&ui_lang==LANG_EN;
+        ui_touch(TE_DOWN,330,184,tn); ui_touch(TE_UP,330,184,tn);
+        st_check("  a two-value editor is two pills (ENGLISH | DANSK): a tap anywhere on a pill picks it, the picked one again changes nothing; no −/+, no gauge",
+                 pd&&same&&left&&edit_val==LANG_DA&&!garc.vis); }
       ui_frame(tn+40); tr.type=0;
       { char l[112], sm[40]; detail_text(S_UILANG,l,sizeof l); sec_summary(SEC_DISPLAY,sm,sizeof sm); st_check("  the detail shows 'ENGLISH / DANSK' (endonyms); the DISPLAY header's summary is the live language's own name",!strcmp(l,"ENGLISH / DANSK")&&!strcmp(sm,"DANSK")); }
       activate(T_CANCEL,tn); tr.type=0;
@@ -15815,13 +16277,15 @@ static int selftest(const char*cfgsrc){
     lang_set(base_lang);
     st_net(dir);
     st_cond();
-    st_press(cfgsrc,dir);
+    st_flow();
     st_v611();
     st_v617();
     st_v618(dir);
     st_ready();                        /* boiler readiness */
     st_v619();
     st_v620();
+    st_v4pre();
+    st_tm(dir);
     st_v622();
     st_v624();
     st_bean();                         /* bean container (work_sta bit 8) */
@@ -15840,7 +16304,7 @@ static void dump_table(void){
     printf("#key\tlabel\tpage\tspec_tier\tmin\tmax\tstep\tdefault\thard\tlock\test\tsensor\tmcu\thint\n");
     static const char*const MW[]={"-","4","23","11","112","113","114","25","14","17","2"};
     for(int i=0;i<NSET;i++){ const Setting*s=&SET[i];
-        if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC)) continue;   /* merakiplus's own settings (UI language, schedule, sound, NFC TAGS) are not spec parameters */
+        if(s->flags&(SF_LOCAL|SF_OWN|SF_SND|SF_NFC|SF_TMD)) continue;   /* merakiplus's own settings (UI language, schedule, sound, NFC TAGS, stop by time) are not spec parameters */
         printf("%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",s->key?s->key:"-",TR(s->label),TR(TIER_NAME[s->tier]),s->ptier,s->min,s->max,s->step,s->def,s->hard,
                !!(s->flags&SF_LOCK),!!(s->flags&SF_EST),!!(s->flags&SF_SENSOR),MW[s->mcu],s->hint?TR(s->hint):"-"); }
 }
@@ -15882,8 +16346,8 @@ int main(int argc,char**argv){
     snprintf(snd_path,sizeof snd_path,"%s/_preview_sound",out);           /* likewise */
     snprintf(clr_path,sizeof clr_path,"%s/_preview_clean",out); unlink(clr_path);   /* issue #25: likewise (and no record left from an earlier run) */
     snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
-    if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); }   /* the bean library (PRESETS) */
-    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
+    if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); snprintf(nb_path,sizeof nb_path,"%s/_preview_nfcbeta",out); }   /* the bean library (PRESETS) */
+    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--dump-strings")){ dump_strings(); return 0; }
     if(!strcmp(out,"--textw")){ for(int i=ai+1;i<argc;i++) printf("%4d %4d %4d %4d %4d  %s\n",text_w(argv[i],F_XS),text_w(argv[i],F_S),text_w(argv[i],F_M),text_w(argv[i],F_L),text_w(argv[i],F_XL),argv[i]); return 0; }
@@ -15974,6 +16438,11 @@ int main(int argc,char**argv){
     SYS_BOTTOM(); sim_run(300); ROW_TAP(nsys+X_BOOTUI); sim_run(900); dump(out,"43_bootui_locked");
     mock_boot_b(pvr);
     SYS_BOTTOM(); sim_run(300); ROW_TAP(nsys+X_SWITCH); sim_run(900); dump(out,"44_switch_confirm_boot");
+    /* issue #43: BOOT UI = ORIGINAL -> SWITCH's warning is a pill; it opens UPDATING STOCK?, whose button opens BOOT UI with MERAKI+ picked */
+    mock_boot_b(pvr); mock_flag(pvr,0); SYS_BOTTOM(); sim_run(300); ROW_TAP(nsys+X_SWITCH); sim_run(900); dump(out,"44b_switch_ota_pill");
+    tap(240,264); sim_run(900); dump(out,"44c_updating_stock");
+    tap(310,316); sim_run(900); dump(out,"44d_updating_stock_bootui");
+    mock_boot_b(pvr);
     tap(310,316); sim_run(200); dump(out,"47_switching_bye");
     printf("   (switch scenario: view=%s, run=%d, stock started=%s)\n",view==V_BYE?"BYE":"?",(int)run,sw_child?"YES":"no (preview)");
     mock_runsh(pvr,6000);
@@ -16012,8 +16481,8 @@ int main(int argc,char**argv){
     sim_reset(); sim_run(400); sim_tick=tick_steam; sim_t0=sim_now; sim_run(34000); dump(out,"60_home_steam_done");       /* auto-stop: DONE + post-stop rise */
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_P; rps.n_ver=1; rps.n_def=1; rps.last=RPC_VER; sim_run(600); dump(out,"61_diag_repush"); memset(&rps,0,sizeof rps);
     /* the NET row in the middle of a self-heal (wpa_supplicant killed, the IP still on wlan0) */
-    /* DIAGNOSE is longer (PRESSURE · ESTIMATE): 62 and 66 scroll to DG_SC_V69 so the NET and GRAPH rows stay in the same place */
-#define DG_SC_V69 (DG_PRESS+133-(LIST_VY1-14))
+    /* DIAGNOSE is longer (POWER · WORD 51): 62 and 66 scroll to DG_SC_V69 so the NET and GRAPH rows stay in the same place */
+#define DG_SC_V69 (DG_WATT+133-(LIST_VY1-14))
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_SC_V69; nm.wpa_pid=0; nm.carrier=0; nh_probe(&net.p,sim_now,1); net.state=NS_STARTING; sim_run(600); dump(out,"62_diag_net_heal");
     /* display conditioning: brew with deadhead pulses (SMOOTH + RAW), idle after a brew with maintenance pulses, DIAGNOSE GRAPH = RAW */
     sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
@@ -16021,15 +16490,12 @@ int main(int argc,char**argv){
     cd.raw=1; sim_run(200); dump(out,"64_home_brew_spikes_raw"); cd.raw=0;
     cs_w39=367; sim_tick=tick_idle_maint; sim_run(20000); dump(out,"65_home_idle_after_brew_pulses");
     sim_reset(); page=PG_DIAG; scroll[PG_DIAG]=DG_SC_V69; cd.raw=1; sim_run(600); dump(out,"66_diag_graph_raw"); cd.raw=0;
-    /* pressure estimate — DIAGNOSE PRESSURE · ESTIMATE during extraction (1346 = ≈15.0 BAR) and idle with a maintenance pulse (16670 = MAINTENANCE PULSE),
-     * and the basis toast on tapping the chart during a brew */
-#define DG_SC_PRESS (DG_PRESS-LIST_VY0-62)
+    /* issue #22 — DIAGNOSE POWER · WORD 51 during extraction (1346 = 134.6 W), and HOME mid-brew: WEIGHT · DROPS · FLOW, the flow chart with the pre-infusion tick */
+#define DG_SC_WATT (DG_WATT-LIST_VY0-62)
     sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
-    cs_ws=0x1307; cs_p=1346; for(int q=0;q<6;q++){ cs_w39=q*30; sim_run(1000); } page=PG_DIAG; scroll[PG_DIAG]=DG_SC_PRESS; static_dirty=1; sim_run(600); dump(out,"67_diag_pressure_ext");
-    sim_reset(); cs_w38=0; cs_w39=367; sim_tick=tick_idle_maint; sim_run(3000); sim_tick=NULL; reg[33]=0x0101|0x0800; reg[51]=16670; reg[52]=0;
-    page=PG_DIAG; scroll[PG_DIAG]=DG_SC_PRESS; sim_run(600); dump(out,"68_diag_pressure_maint_pulse");
-    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_w38=0; cs_pulse=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(3000);
-    cs_ws=0x1307; cs_p=1346; for(int q=0;q<8;q++){ cs_w39=q*25; sim_run(1000); } tap(240,268); sim_run(500); dump(out,"69_home_brew_pinfo_toast");
+    cs_ws=0x1307; cs_p=1346; for(int q=0;q<6;q++){ cs_w39=q*30; sim_run(1000); } page=PG_DIAG; scroll[PG_DIAG]=DG_SC_WATT; static_dirty=1; sim_run(600); dump(out,"67_diag_power_ext");
+    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0; cs_w38=0; cs_pulse=0; sim_tick=tick_cs; sim_t0=sim_now; sim_run(4000); cs_w39=4; sim_run(1500);
+    cs_ws=0x1307; cs_p=1346; for(int q=0;q<80;q++){ cs_w39+=2+(q>20); sim_run(100); } dump(out,"69_home_brew_drops_flow");
     /* press feedback on the gear and the close chevron (held down), and DIAGNOSE's RAW COUNTERS section */
     sim_reset(); sim_run(1500); ui_touch(TE_DOWN,CX,PULL_Y+8,sim_now); sim_run(120); dump(out,"70_home_pull_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_BREW; static_dirty=1; sim_run(400); activate(T_ROW0+1,sim_now); sim_run(400); ui_touch(TE_DOWN,CX,57,sim_now); sim_run(120); dump(out,"71_detail_back_pressed"); memset(&tch,0,sizeof tch);
@@ -16136,6 +16602,13 @@ int main(int argc,char**argv){
       PV_BEAN(15,12); static_dirty=1; sim_run(600); dump(out,"150_bean_card_finer");
       PV_BEAN(6,40); static_dirty=1; sim_run(600); dump(out,"151_bean_card_coarser");
       PV_BEAN(12,-1); dte_open(sim_now); sim_run(600); dump(out,"152_roast_date_today");
+#define PV_RDW(st_) do{ PV_BEAN(12,30); if(rsp[0]<0){ socketpair(AF_UNIX,SOCK_STREAM,0,rsp); fcntl(rsp[0],F_SETFL,O_NONBLOCK); fcntl(rsp[1],F_SETFL,O_NONBLOCK); } nfc.fd=rsp[0]; nfc.restarts=NFC_MAX_RESTARTS; memset(&wv,0,sizeof wv); wv.rd=1; wv.st=(st_); wv.t0=sim_now; x_back=X_TAG; sys_open(X_PWRITE,sim_now); }while(0)
+      int rsp[2]={-1,-1};
+      PV_RDW(WV_WAIT); sim_run(900); dump(out,"205_roast_date_write_wait");
+      PV_RDW(WV_DONE); sim_run(900); dump(out,"206_roast_date_write_done");
+      PV_RDW(WV_ERR); snprintf(wv.err,sizeof wv.err,"timeout"); sim_run(900); dump(out,"207_roast_date_write_error");
+      memset(&wv,0,sizeof wv); x_back=-1; sys_close(sim_now); sim_run(300); nfc.fd=-1; nfc.restarts=0; if(rsp[0]>=0){ close(rsp[0]); close(rsp[1]); }
+#undef PV_RDW
       PV_BEAN(12,12); dte_open(sim_now); sim_run(600); dump(out,"153_roast_date_set");
       PV_BEAN(12,12); sys_close(sim_now); sim_run(400); page=PG_GRIND; static_dirty=1; sim_run(600); dump(out,"154_page_grind_bean_range");
       memset(&tagl,0,sizeof tagl);
@@ -16166,11 +16639,15 @@ int main(int argc,char**argv){
             if(pvsp[0]<0){ socketpair(AF_UNIX,SOCK_STREAM,0,pvsp); fcntl(pvsp[0],F_SETFL,O_NONBLOCK); fcntl(pvsp[1],F_SETFL,O_NONBLOCK); } \
             nfc.fd=pvsp[0]; nfc.restarts=NFC_MAX_RESTARTS; { char dr_[512]; while(read(pvsp[1],dr_,sizeof dr_)>0); } sys_open(X_PWRITE,sim_now); }while(0)
         int pvsp[2]={-1,-1};   /* the write view's previews: a reader that takes the commands and says nothing */
-        PV_WV(WV_WAIT); sim_run(900); dump(out,"198_presets_write_wait");
+        PV_WV(WV_WAIT); sim_run(900); while((int)((sim_now%2400)/40)!=15) sim_run(10); dump(out,"198_presets_write_wait");   /* the tag on its way down */
         PV_WV(WV_VERIFY); sim_run(900); dump(out,"199_presets_write_other_recipe");
         PV_WV(WV_VERIFY); sim_run(600); tch.down=1; tch.moved=0; tch.target=T_ALT; tch.t0=sim_now; tch.fired=1; sim_now+=900; static_dirty=1; arc_targets(sim_now); compose(sim_now); dump(out,"200_presets_write_hold_replace"); memset(&tch,0,sizeof tch);
         PV_WV(WV_WRITING); wv.n=7; sim_run(900); dump(out,"201_presets_writing");
         PV_WV(WV_DONE); wv.repl=1; sim_run(900); dump(out,"202_presets_write_done");
+        PV_WV(WV_MOVED); sim_run(900); dump(out,"208_presets_write_moved");
+        { static const int UT[4]={120,640,1320,1760}; PV_WV(WV_WAIT); sim_run(300);   /* the waiting illustration through one loop: beside, carried, set down, the answer */
+          for(int k=0;k<4;k++){ char nm[40]; while((int)((sim_now%2400)/40)!=UT[k]/40) sim_run(10); snprintf(nm,sizeof nm,"21%d_presets_write_wait_t%04d",k,UT[k]); dump(out,nm); } }
+        PV_CARD(); nb.next=1; x_back=-1; sys_open(X_NFCB,sim_now); sim_run(900); dump(out,"209_nfc_beta");
         PV_WV(WV_REFUSED); wv.why=TX_PW_DATA; sim_run(900); dump(out,"203_presets_write_refused");
         PV_WV(WV_ERR); snprintf(wv.err,sizeof wv.err,"timeout"); wv.n=7; sim_run(900); dump(out,"204_presets_write_error");
         memset(&wv,0,sizeof wv); sys_close(sim_now); sim_run(300); nfc.fd=-1; nfc.restarts=0; if(pvsp[0]>=0){ close(pvsp[0]); close(pvsp[1]); }

@@ -8,16 +8,17 @@
 ![status](https://img.shields.io/badge/status-unofficial%20%C2%B7%20experimental-red)
 
 <p align="center">
-  <img src="screenshots/home-ready-en.png" width="220" alt="HOME screen, ready">
-  <img src="screenshots/brew-extraction.png" width="220" alt="Brewing: shot time, weight, pressure estimate and flow">
-  <img src="screenshots/page-brew.png" width="220" alt="The BREW page">
+  <img src="screenshots/brew-demo.gif" width="360" alt="Meraki+ in the simulator: the start-up splash, the boilers heat up, the BREW page, tap START, pre-infusion, extraction with shot time, weight, pressure and flow, the shot result, then the illustrated back-flush cleaning cycle">
 </p>
+<p align="center"><sub>From the simulator (the same code as on the machine), sped up. Every page and setting: <a href="docs/ui-guide.md">docs/ui-guide.md</a></sub></p>
 
 <details>
-<summary>More screenshots (from the simulator, the same code as on the machine)</summary>
+<summary>Screenshots</summary>
 
 | | | |
 |---|---|---|
+| ![](screenshots/home-ready-en.png) | ![](screenshots/brew-extraction.png) | ![](screenshots/page-brew.png) |
+| HOME, ready | Brewing | The BREW page |
 | ![](screenshots/steam.png) | ![](screenshots/settings-system.png) | ![](screenshots/system-schedule.png) |
 | Steam | SYSTEM | SYSTEM › SCHEDULE |
 | ![](screenshots/setting-brew-temp.png) | ![](screenshots/diagnostics.png) | ![](screenshots/home-ready-da.png) |
@@ -36,14 +37,6 @@ is never touched and `./revert.sh` brings it back.
 liability, no support obligation.** It may void your warranty, a bug could leave the display without
 a working UI, and the machine runs on mains voltage. Not affiliated with MerakiTech, Sanbon or Cisco
 Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
-
-## In action
-
-<p align="center">
-  <img src="screenshots/brew-demo.gif" width="360" alt="Meraki+ in the simulator: the start-up splash, the boilers heat up, the BREW page, tap START, pre-infusion, extraction with shot time, weight, pressure and flow, the shot result, then the illustrated back-flush cleaning cycle">
-</p>
-
-From the simulator, sped up. Every page and setting: [docs/ui-guide.md](docs/ui-guide.md).
 
 ## Meraki+ compared with the stock UI
 
@@ -126,8 +119,10 @@ Settings you saved stay in effect in the stock UI; how to undo them: [docs/insta
   Meraki+ closes it while it runs (*SYSTEM › REMOTE ACCESS* opens it for 15 min), but the stock UI
   opens it again ([docs/remote-access.md](docs/remote-access.md)). Put the machine on a separate IoT
   network and block access from outside.
-- **Vendor updates can overwrite Meraki+.** To keep it, block `oss.sanbontft.com` in your router or
-  DNS. The installer and Meraki+ detect a vendor update and tell you.
+- **Stock updates can replace Meraki+.** Before you update the stock UI, set *SYSTEM › STOCK UI ›
+  BOOT UI* to MERAKI+: the update then goes into the stock UI's own slot and leaves Meraki+ alone
+  ([what happens otherwise](docs/compatibility.md#stock-updates)). To avoid updates altogether, block
+  `oss.sanbontft.com` in your router or DNS. The installer and Meraki+ detect a vendor update and tell you.
 - **Releases are signed** offline by the maintainer (Ed25519, key `26f673cde8584ba0`), and the
   installer and the on-display updater refuse anything unsigned, modified or older
   ([docs/signing.md](docs/signing.md)).

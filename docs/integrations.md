@@ -385,7 +385,7 @@ No serial number, no network name, no address, no host name (R6).
 ```json
 {"schema": "merakiplus.live/1", "uptime_s": 530.5, "activity": "brew", "phase": "extraction",
  "t_s": 12.5, "brew_weight_g": 14.2, "cup_flow_gs": 1.6, "flow_raw": 212, "pump_raw": 1346,
- "pressure_est_bar": 9.1, "group_c": 90.2}
+ "power_w": 134.6, "group_c": 90.2}
 ```
 
 | Key | Source | Note |
@@ -394,8 +394,8 @@ No serial number, no network name, no address, no host name (R6).
 | `brew_weight_g`, `grind_weight_g` | words 39, 38 | Signed, 0.1 g steps, accurate to roughly 0.4 g |
 | `cup_flow_gs` | derived | Slope of the weight over the trailing two seconds (the definition in §3.3) |
 | `flow_raw` | word 52 | Pump-side flow velocity, not calibrated |
-| `pump_raw` | word 51 | Raw pump value |
-| `pressure_est_bar` | derived from word 51 | **An estimate** scaled from one anchor point; pump side, not at the puck. Omitted when the estimate has no basis. |
+| `pump_raw` | word 51 | Raw value, kept for continuity |
+| `power_w` | word 51 ÷ 10 | The controller's metered electrical power for the **whole machine** (heaters, pump, grinder) in W. Not a pressure ([issue #22](https://github.com/thomasgrastein/merakitech-plus/issues/22)); no pressure figure is published. |
 
 Sent only while something runs, and only if `live = 1`.
 
@@ -424,7 +424,7 @@ codes. The key is named `event_type` because that is what Home Assistant's event
  "pre_infusion": {"enabled": 1, "pressure_choice": 4, "duration_setting_s": 6},
  "grind_workflow": {"duration_estimate_s": 9.8, "dose_setting_g": 18.0, "settled_dose_g": 18.1},
  "temps": {"brew_boiler_start_c": 93.1, "group_start_c": 88.0, "group_avg_c": 90.4},
- "pump": {"preinfusion_raw": 358, "extraction_raw": 1346, "pressure_est_bar": 9.1},
+ "pump": {"preinfusion_raw": 358, "extraction_raw": 1346},
  "preset": null, "bean": null,
  "machine": {"model": "gen1", "controller_fw": "V5.1.4", "ui_version": "6.25"},
  "curve": {"fidelity": "full", "t": [0, 250, 250], "weight": [0, 0, 1],
@@ -437,7 +437,7 @@ codes. The key is named `event_type` because that is what Home Assistant's event
 | `kind` | `espresso`, or `short` for a brew under 15 s or under 2 g (a flush) | §3.3 definitions |
 | `completion_reason` | `target_weight`, `manual_stop`, `fault`, `timeout` | UI phase model |
 | `duration_estimate_s` | Brew start to brew stop | word 33 transitions |
-| `preinfusion_s`, `first_drip_s` | Length of the pre-infusion plateau; first sustained 0.3 g rise | words 51, 39 |
+| `preinfusion_s`, `first_drip_s` | Length of the pre-infusion phase; brew start to the first 0.3 g that stays for 0.5 s (the UI's *DROPS*) | words 33, 39 |
 | `settled_yield_g`, `yield_at_stop_g` | Weight after the last drips; weight at the stop | word 39 |
 | `dose_g`, `dose_source` | Settled weight of the grind that ended at most 300 s before the shot (`measured`), otherwise the target (`target`) | word 38 or word 4 |
 | `dose_target_g`, `yield_target_g` | Targets at the start | words 4, 23 |

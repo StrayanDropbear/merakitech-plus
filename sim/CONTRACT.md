@@ -222,6 +222,12 @@ Exit codes as in §6. `SIGTERM` gives exit 0 (a clean shutdown, like the device)
 * **`regs`** also contains words 2, 3, 6, 9, 16, 19, 22, 24, 37, 41 — the scenarios' `word` checks on 3/6/16/22/24 therefore measure the UI's real mirror (the reference client leaves them out, and the runner reads a missing word as 0).
 * **New hook `layout`:** returns the real touch targets in the current view (`{"name","x","y","r"}` or `{"name","x","y","w","h"}`, x/y = center). HOME: `grind` (150,372), `brew` (210,372), `water` (270,372), `steam` (330,372), all r 30; `revert`; the edge zones. Editor: `minus` (84,184), `plus` (396,184), `cancel`, `save`. Lists: one row per visible setting. Use it instead of `ref_client.BUTTONS` (`play.py` already does).
 * **`page`** takes `tab` (0–2) for `settings`, `param` for `detail` and `x` (0 = BOOT UI, 1 = SWITCH) for `sys`.
+* **`shown.x`** in a system view: `bootui`, `switch`, `exit`, `updates`, `install`, `tag`, `date`, `clean`, `remote` (was
+  reported as `clean`), `ota` (*UPDATING STOCK?*, issue #43). `switch` and `ota` also carry `title/hero/status/note/ok`.
+  **Layout:** a two-value choice (OFF/ON, WEIGHT/TIME, °F/°C, ENGLISH/DANSK, BOOT UI, …) is two pills; their targets keep
+  the names `minus` (the left, lower value) and `plus` (the right) but are rectangles (62..233 / 246..417 × 150..217).
+  SWITCH adds `updating_stock` (the amber pill) while BOOT UI = ORIGINAL; a tap opens `ota`, whose `save`
+  opens `bootui` with MERAKI+ picked; `cancel` / `save` there and `cancel` on `ota` return to `switch`.
 * **`save`** also accepts `ui_language` (0 = en, 1 = da; merakiplus's own language file) and the config key as `param`.
 
 ### C. Reference client ≠ the real UI: the UI profile
@@ -556,7 +562,8 @@ additive; the contract above, `mcu_sim.py` and the runner are unchanged. Backgro
   tag_write (a date waits for its tag), edit_day}`; `shown.x` = `"date"` for the roast date wheels. Layout: the card of an active
   bean has `roast_date` / `clear` / `done` (instead of `cancel` / `save`), the wheels `wheel_day` / `wheel_month` / `wheel_year` /
   `only_now` / `save_to_tag`, HOME `bean` / `bean_exit`. The card stays open while the dial (word 37) is outside the bean's range, so scenarios
-  that expect it to close set word 37 = 12 first. `coffeesense_bean_grind` (46 s, 41 checks; the real helper) covers the whole path.
+  that expect it to close set word 37 = 12 first. `coffeesense_bean_grind` (46 s, 44 checks; the real helper) covers the whole path (SAVE TO TAG -> the write view -> DONE ->
+  the card).
 
 ## ADDENDUM v6.27 — cleaning cycle and its reminder (state.clean, `lever` event, `page clean`, sim_log `event`)
 
@@ -619,7 +626,10 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   `-1` = not set), `open` (the open preset: `{id, json: payload length, writable, why}` or `null`).
 * **State JSON `shown`** (view `sys`): `x` adds `kbd`, `number`, `more`, `write`, with `shown.kbd {field, sel, num, text}`,
   `shown.number {field, value, was}`, `shown.more {delete_armed, update_armed}`, `shown.write {state: wait|verify|writing|moved|done|
-  undoing|undone|err|refused|same, uid, kind, n, of, sent, undo, err}`.
+  undoing|undone|err|refused|same, uid, kind, n, of, sent, undo, err, roast}` (`roast` true: the roast date's write from the
+  wheels' SAVE TO TAG — wait, done or err, one button). `x` = `nfc_beta` for NFC TAGS · BETA, shown once before the first
+  write to a tag (layout `cancel` = BACK, `save` = GOT IT, which goes on to the write); the runner marks it seen in every
+  sandbox (`new_customer/merakiplus/nfc-beta`) unless the scenario sets `"nfc_beta_unseen": true`.
 * **`layout`:** PRESETS rows `new` (the first row), then `bean_0`, `bean_1`, … (the presets in list order, as the
   ctrl `lib` index); the preset's page `back`, `name`, `roaster`,
   `details`, `tile_dose`, `tile_yield`, `tile_temp`, `tile_grind`, `write`, `apply`, `more`; DETAILS rows `type`, `o1`,

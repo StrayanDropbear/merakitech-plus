@@ -257,6 +257,9 @@ class ScenarioRun:
         sb = self.sandbox
         (sb / "customer").mkdir(parents=True, exist_ok=True)
         (sb / "new_customer" / "merakiplus" / "boot").mkdir(parents=True, exist_ok=True)
+        # NFC TAGS · BETA has been read (the one-time sheet before the first write to a tag; its own checks are in the UI selftest)
+        if not self.scen.get("nfc_beta_unseen"):
+            (sb / "new_customer" / "merakiplus" / "nfc-beta").write_text("1\n")
         (sb / "tmp").mkdir(exist_ok=True)
         (sb / "proc").mkdir(exist_ok=True)
         (sb / "dev" / "input").mkdir(parents=True, exist_ok=True)

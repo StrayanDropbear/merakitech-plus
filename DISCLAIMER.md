@@ -57,9 +57,9 @@ obligation to provide support.** Read all of it. Only continue if you understand
     what extent — this is legal depends on the law of your country (e.g. Article 6 of the EU
     Software Directive vs. other jurisdictions). **It is your responsibility to comply with the law
     where you live** and with any license terms you have accepted.
-11. **Pressure and weight readings are estimates.** The pressure figure (≈bar · EST.) is a linear
-    estimate based on a single anchor point, not a calibrated measurement. Do not use it for safety
-    assessments. Meraki+ does not change the firmware of the machine's controller (MCU), which keeps
+11. **Readings are not measurements you can rely on for safety.** Meraki+ shows no pressure; the
+    weight, flow and power figures come from the controller's own sensors and are not calibrated
+    instruments. Do not use them for safety assessments. Meraki+ does not change the firmware of the machine's controller (MCU), which keeps
     its own fault handling. The controller does not check the range of the settings a display sends
     it, however, so Meraki+ enforces the stock UI's limits itself, and a bug in Meraki+ could send a
     value outside them. See [docs/safety.md](docs/safety.md).
