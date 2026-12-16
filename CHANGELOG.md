@@ -2,38 +2,31 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
-## [Unreleased]
+## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
-with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format — never over another
-recipe by accident.**
-**Meraki+ and the installer warn before a stock update would replace Meraki+.**
-**Hardware status:** PRESETS not yet run on a machine. The UI's decisions are covered by the selftest (`st_pe`), the helper's
-write path by `tests/test_nfc.py` against the fake chip, and both together by the `presets_write_chain` scenario (the
-real helper's fake-reader TEST build). Hardware checks HW14–HW20 in [docs/presets-spec.md](docs/presets-spec.md) §12.
+with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format (BETA) — never over
+another recipe by accident. Brewing shows weight, first drops and flow instead of the ≈BAR estimate, grind and brew can
+stop by time, V4.0.6 controllers show EXTRACTION again, and Meraki+ and the installer warn before a stock update would
+replace Meraki+.**
+**Hardware status:** a development build of this source (version string V6.28) ran healthy on a Gen 1 machine on
+2026-12-16 (installer health check: no restart in 60 s, controller link live). Writing tags (PRESETS, roast date) is
+not yet verified on hardware — hence the one-time BETA note before the first write. The UI's decisions are covered by
+the selftest (`st_pe`), the helper's write path by `tests/test_nfc.py` against the fake chip, and both together by the
+`presets_write_chain` scenario (the real helper's fake-reader TEST build). Hardware checks HW14–HW20 in
+[docs/presets-spec.md](docs/presets-spec.md) §12.
 ### On the machine
 - PRESETS: every tapped tag is kept
-- + NEW: a preset from the machine
-- Edit name, origin, flavours, recipe
-- On-screen keyboard
-- APPLY a preset without a tag
-- WRITE TAG in the stock format
-- Other recipes: hold REPLACE first
-- UNDO after replacing a tag
-- Place tags on the NFC mark
-- PRESETS one tap from HOME
-- Warning before a stock update
-- BOOT UI says where updates go
-- SWITCH shows the right gesture back
-- UPDATING STOCK? explains BOOT UI
-- No gauge behind views and choices
-- Two-value choices are two buttons
+- Make, edit and APPLY presets
+- WRITE TAG in stock format (BETA)
 - Brew: WEIGHT, DROPS, FLOW (#22)
-- Chart: flow + pre-infusion tick
-- V4.0.6: EXTRACTION shown again
 - Grind and brew by time
-- NFC: a one-time BETA note
-- Roast date: the shared write view
-- The machine shows where the mark is
+- V4.0.6: EXTRACTION shown again
+- Warning before a stock update
+- Roast date: SAVE TO TAG
+- Shows where the NFC mark is
+- PRESETS one tap from HOME
+- Chart: flow + pre-infusion tick
+- SWITCH shows the right gesture back
 ### Added
 - **Stop by time** ([ui-guide.md §30](docs/ui-guide.md#30-stop-by-time-grind-mode--brew-mode--time)): GRIND MODE = TIME
   (the stock setting; blocked up to v6.28 with *GRIND = TIME · USE STOCK UI*) with a GRIND TIME, and a new BREW MODE =
