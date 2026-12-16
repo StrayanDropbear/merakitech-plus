@@ -42,6 +42,11 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
 
 **Better than stock:**
 
+- **Presets and tags are the same thing.** Every CoffeeSense tag you tap is kept as a preset, and a preset works with or
+  without its tag: APPLY it from the list, no tag needed. Make your own on the screen (name, roaster, origin, flavours,
+  recipe; on-screen keyboard), write a preset to a tag in the stock format, update a tag's recipe or roast date — never
+  over another recipe by accident (hold REPLACE, then UNDO if you change your mind). Stock only reads tags.
+- **Brew by time:** the shot stops at a set time instead of a weight. Stock has no brew by time.
 - Starts wait for a cold boiler; stock starts anyway.
 - One ready tone per boiler; stock plays one sound once both are hot.
 - A low or missing water tank is spelled out and blocks starts; stock shows an icon.
@@ -52,14 +57,12 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
   overwriting your edits.
 - Updates are signed and roll back by themselves; vendor updates are unsigned.
 - The display's passwordless root telnet is closed while Meraki+ runs, and opened from the screen
-  for 15 min when you need it (not yet verified on a machine); stock leaves it open.
+  for 15 min when you need it; stock leaves it open.
 
-**Still needs the stock UI:** grind by time, presets, more than one pre-heat time, Wi-Fi and time
-zone setup, languages other than English and Danish, and service functions (calibration, draining,
-firmware updates — left out on purpose).
+**Still needs the stock UI:** more than one pre-heat time, Wi-Fi and time zone setup, languages other than English and
+Danish, and service functions (calibration, draining, firmware updates — left out on purpose).
 
-**Planned:** presets ([spec](docs/presets-spec.md)) and a read-only shot data feed for MQTT / Home
-Assistant ([design](docs/integrations.md), [#6](https://github.com/thomasgrastein/merakitech-plus/issues/6)).
+**Coming soon:** shot history, MQTT / Home Assistant ([design](docs/integrations.md)) and a shot calibrator.
 
 ## Requirements
 
