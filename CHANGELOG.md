@@ -2,6 +2,22 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+**SYSTEM › WI-FI: set the machine's network on the display — no stock UI, no computer needed.**
+### On the machine
+- Set the Wi-Fi network on the screen
+
+### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))
+#### Added
+- **SYSTEM › WI-FI** shows the saved network, whether the machine is connected (and its address), and why not: the
+  password was refused, the network was not found, or there is no Wi-Fi module (`wlan0`). **CHANGE** types a name and a
+  password on the PRESETS keyboard, now with capitals, digits and every printable sign; **CONNECT** saves them to
+  `config.json` the way the stock UI does (one write, backups, the log has lengths only) and tells the running
+  `wpa_supplicant` to RECONFIGURE over its control socket — no restart, no kill.
+- **DIAGNOSTICS:** the NET line says *NO WLAN0* when the interface never appeared.
+#### Documentation
+- [docs/ui-guide.md](docs/ui-guide.md) §31.
+
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
 with an on-screen keyboard, apply them without a tag, and write them to a tag in the stock format (BETA) — never over
