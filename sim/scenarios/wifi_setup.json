@@ -62,6 +62,13 @@
       "text": "short"
     },
     {
+      "t": 12.35,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "reveal",
+      "ms": 90
+    },
+    {
       "t": 12.8,
       "target": "ui",
       "cmd": "touch",
@@ -224,6 +231,13 @@
       "t": 12.6,
       "window": 0.25,
       "equals": "*****"
+    },
+    {
+      "kind": "state",
+      "path": "shown.kbd.reveal",
+      "t": 12.65,
+      "window": 0.1,
+      "equals": true
     },
     {
       "kind": "state",

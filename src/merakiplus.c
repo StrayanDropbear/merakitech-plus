@@ -5441,7 +5441,7 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, PG_WLIST, NPAGE };   /* PG_WLIST: SYSTEM › WI-FI's network list (issue #52) */   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
 enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_ROW0=32,
-       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+       T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
 static int diag_hint_shown(void);    /* HOME's error/offline hint is on screen (the chart field is empty) -> it is the tap target for DIAGNOSTICS */
@@ -6378,7 +6378,7 @@ enum { KB_BS=29, KB_MODE=30, KB_SP=31, KB_DONE=32, KB_SHIFT=33, KB_N=34 };   /* 
 #define KB_FY 90            /* the field: 44 high (its label line above, clear of the back chevron at 42..71) */
 #define KB_REP0 450
 #define KB_REP 80
-static struct { int f, sel, num, ret, w, caps; ms_t t_full; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;   /* w: SYSTEM › WI-FI's fields (KW_*), 0 = a preset's text */
+static struct { int f, sel, num, ret, w, caps, rev; ms_t t_full; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;   /* w: SYSTEM › WI-FI's fields (KW_*), 0 = a preset's text */
 enum { KW_NONE=0, KW_PSK };   /* issue #52: the keyboard types a Wi-Fi password (the name comes from the list) */
 static struct { int f, v, v0; } pn;
 static struct { int del, up; ms_t t0; } pm;   /* MORE: DELETE / UPDATE armed (a second tap does it) since t0 */
@@ -6545,6 +6545,7 @@ static void activate(int t,ms_t now){
         case T_PDET: nav_open(PG_PDET,now); break; case T_PWRITE: if(nb_seen()) wv_open(now); else { nb.next=1; x_back=-1; sys_open(X_NFCB,now); } break; case T_PAPPLY: pe_apply(now); break; case T_PMORE: pm_open(now); break;
         default: pn_open(PN_DOSE+(t-T_PT0),now); } return; }
     if(t>=T_PM0&&t<=T_PM2){ pm_tap(t,now); return; }
+    if(t==T_KREV){ kb.rev=!kb.rev; return; }                                         /* the password: shown / hidden again */
     if(kb_is_key(t)){ kb_key(t-T_KEY0,now); return; }
     if(view==V_SYS&&xsel==X_PWRITE){                                                 /* the write view: its buttons depend on the state */
         if(t==T_BACK||t==T_CANCEL||t==T_SAVE) wv_close(now);                         /* CANCEL / KEEP TAG / DONE */
@@ -7620,6 +7621,7 @@ static Rect kb_key_r(int k){
 static void kb_cap(int k,char*o){ char g[4]; kb_glyph(k/10,k%10,g); snprintf(o,6,"%s%s",kb.w?LC:"",g); }   /* a key's label (Wi-Fi: lower case as typed) */
 static int kb_key_ok(int k){ if(k==KB_SHIFT) return kb.w!=KW_NONE; if(k>=KB_BS) return 1; char g[4]; return kb_glyph(k/10,k%10,g); }
 static int kb_hit(int x,int y){
+    if(kb.w&&x>=354&&x<418&&y>=KB_FY-8&&y<KB_FY+52) return T_KREV;                    /* issue #52: the eye at the password field's right end */
     for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); if(x>=r.x0-2&&x<r.x1+2&&y>=r.y0-4&&y<r.y1+4) return T_KEY0+k; }
     return T_NONE;
 }
@@ -9514,19 +9516,25 @@ static void draw_kbd(ms_t now){
     draw_backch();
     int lim=kb_lim(kb.f), ng=utf8_glyphs(kb.t), full=now-kb.t_full<1500, tfull=full&&!kb_fits(kb.t)?0:full;
     const char*lab=kb.w?TR(TX_WF_K_PSK):TR(kb.f==CT_N1?TX_PF_N1:(kb.f==CT_N2?TX_PF_N2:PF_TX[kb.f<=CT_O3?PF_O1+(kb.f-CT_O1):PF_F1+(kb.f-CT_F1)]));
-    char ds[NFC_TXT+2]; snprintf(ds,sizeof ds,"%s",kb_shown());   /* issue #52: a Wi-Fi password field shows * */
+    int wv=kb.w!=KW_NONE, rv=wv&&kb.rev, ep=wv&&tch.down&&!tch.moved&&tch.target==T_KREV;
+    char ds[NFC_TXT+4]; if(rv) snprintf(ds,sizeof ds,LC "%s",kb.t); else snprintf(ds,sizeof ds,"%s",kb_shown());   /* issue #52: a Wi-Fi password shows * until the eye is tapped (then lower case as typed) */
     char cnt[32]; snprintf(cnt,sizeof cnt,TR(TX_KB_MAX),ng,lim); int tagfull=tfull&&ng<lim&&kb.t[0]&&!kb.sel;
-    if(W_begin(W_DCHG,R(56,72,368,KB_FY+46-72),hi(hi(hi(hs(hs(H0,kb.t),cnt),kb.sel*4+full*2+tagfull),ui_lang),kb.f+16*kb.w))){
+    if(W_begin(W_DCHG,R(56,72,368,KB_FY+46-72),hi(hi(hi(hs(hs(H0,kb.t),cnt),kb.sel*4+full*2+tagfull),ui_lang),kb.f+16*kb.w+64*rv+128*ep))){
         text_at(88,KB_FY-17,lab,F_XS,C_TXT3,255);
         if(tagfull) text_r(392,KB_FY-17,TR(TX_KB_FULL),F_XS,C_WARN,255); else text_r(392,KB_FY-17,cnt,F_XS,(ng>=lim-2||full)?C_WARN:C_TXT3,255);
         rrect(70,KB_FY,340,44,16,C_ACC,200); rrect(72,KB_FY+2,336,40,14,C_SURF2,255);
-        int tf=text_wf(ds,F_M)<=296?F_M:F_S; float tw=text_wf(ds,tf); int x0=tw<=296?(int)(CX-tw/2):(int)(386-tw), ty=KB_FY+22-(int)FS[tf].cap/2;   /* long text: one size smaller, then it scrolls (the end stays in view) */
-        set_clip(R(84,KB_FY,312,44));
+        int tl=wv?96:84, tr=wv?364:396, mw=wv?240:296;                                   /* Wi-Fi: the eye takes the right end, the text stays centred */
+        int tf=text_wf(ds,F_M)<=mw?F_M:F_S; float tw=text_wf(ds,tf); int x0=tw<=mw?(int)(CX-tw/2):(int)(tr-10-tw), ty=KB_FY+22-(int)FS[tf].cap/2;   /* long text: one size smaller, then it scrolls (the end stays in view) */
+        set_clip(R(tl,KB_FY,tr-tl,44));
         if(kb.sel&&kb.t[0]) rrect(x0-5,KB_FY+8,(int)tw+10,28,6,C_ACC,235);   /* selected: the first key replaces it */
         text_at(x0,ty,ds,tf,kb.sel?C_ACCD:C_TXT,255);
-        if(tw>296) for(int i=0;i<10;i++) fill_rect(84+i,KB_FY+4,1,36,C_SURF2,(int)(255*(10-i)/10));   /* the start fades out under the edge */
+        if(tw>mw) for(int i=0;i<10;i++) fill_rect(tl+i,KB_FY+4,1,36,C_SURF2,(int)(255*(10-i)/10));   /* the start fades out under the edge */
         set_clip(R(56,72,368,KB_FY+46-72));
         if(!kb.sel){ float cx=kb.t[0]?x0+tw+3:CX; capsule(cx,KB_FY+8,cx,KB_FY+36,1.3f,C_ACC,255); }   /* the caret, always at the end */
+        if(wv){ float ex=385, ey=KB_FY+22; uint32_t ec=ep?C_ACC:(rv?C_TXT:C_TXT3);      /* the eye: struck through while hidden, open while shown */
+            if(ep) disc(ex,ey,19,C_SURF,255);
+            arc_aa(ex,ey+8,12.8f,1.1f,218.7f,321.3f,ec,255); arc_aa(ex,ey-8,12.8f,1.1f,38.7f,141.3f,ec,255); disc(ex,ey,3.6f,ec,255);
+            if(!rv){ capsule(ex-9,ey-9,ex+9,ey+9,2.8f,ep?C_SURF:C_SURF2,255); capsule(ex-9,ey-9,ex+9,ey+9,1.1f,ec,255); } }
         W_end();
     }
     int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=kb.w==KW_PSK?1:!(kb.f==CT_N1&&!kb.t[0]);
@@ -11482,7 +11490,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect"};
         _Static_assert(sizeof XK/sizeof XK[0]==X_WIFIC+1,"XK: one key per X_*");
         jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_WIFIC)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"text\":",kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false"); jb_s(&j,kb_shown()); jb(&j,"}"); }
+        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"text\":",kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false"); jb_s(&j,kb_shown()); if(kb.w) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
@@ -11834,7 +11842,8 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                     if(k==KB_BS) snprintf(nm,sizeof nm,"key_bs"); else if(k==KB_MODE) snprintf(nm,sizeof nm,"key_mode"); else if(k==KB_SP) snprintf(nm,sizeof nm,"key_space"); else if(k==KB_DONE) snprintf(nm,sizeof nm,"key_done");
                     else if(k==KB_SHIFT) snprintf(nm,sizeof nm,"key_shift");
                     else { kb_glyph(k/10,k%10,g); snprintf(nm,sizeof nm,"key_%s",!strcmp(g,"\"")?"quote":(!strcmp(g,"\\")?"backslash":g)); }   /* JSON-safe names */
-                    LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }
+                    LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); }
+                if(kb.w) LT_R("reveal",354,KB_FY-8,64,60); }
             else if(view==V_SYS&&xsel==X_PMORE){ static const char*const MN[3]={"update","copy","delete"}; for(int k=0;k<3;k++) LT_R(MN[k],PM_X0,PM_Y0+k*PM_P,PM_W,PM_H); }
             else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
                 if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284+WV_D,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
@@ -14724,13 +14733,22 @@ static void st_wifi_ui(const char*dir){
     st_kb_tap(KB_MODE); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("#")); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("1")); st_kb_tap(KB_MODE); st_kb_tap(KB_SP); st_kb_tap(KB_SP);
     int k2=!strcmp(kb.t,"HOm#1  ")&&kb.num==0&&!kb.caps&&!strcmp(kb_shown(),"*******");
     st_check("WI-FI password: ⇧ stays on until tapped again; 123 / #+= type digits and signs; spaces count (no trimming); the field (and the SIM's state) shows ******* — never the text",k2);
+    /* the eye at the field's right end: shows the text, hides it again; the SIM's state stays masked */
+    { int r0=!kb.rev, clear=1; for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); if(r.x1>354&&r.x0<418&&r.y0<KB_FY+52) clear=0; }
+      tap(385,KB_FY+22); st_settle(); int r1=kb.rev&&!strcmp(kb.t,"HOm#1  ")&&!strcmp(kb_shown(),"*******")&&xsel==X_KBD;
+      tap(385,KB_FY+22); st_settle(); int r2=!kb.rev&&!strcmp(kb.t,"HOm#1  ");
+      tap(385,KB_FY+22); st_settle(); r2&=kb.rev; tap(CX,KB_FY+22); st_settle(); r2&=kb.rev&&!strcmp(kb.t,"HOm#1  ");
+      tap(385,KB_FY+22); st_settle(); r2&=!kb.rev;
+      st_check("WI-FI password: hidden at first; the eye shows the text and hides it again (the text is untouched, the SIM's state still shows *); the field's centre is no button; no key under the eye",r0&&r1&&r2&&clear); }
     st_kb_tap(KB_DONE); st_settle();
     int k4=view==V_SYS&&xsel==X_KBD&&kb.w==KW_PSK&&!strcmp(toast.msg,TR(TX_T_WF_PSKLEN))&&!wz.psk[0];
     st_kb_tap(st_kb_find("x")); st_kb_tap(KB_DONE); st_settle(); sys_text(&x);
     int k5=view==V_SYS&&xsel==X_WIFIC&&!kb.t[0]&&!strcmp(wz.psk,"HOm#1  x")&&!strcmp(x.hero,LC "Caf? \"Corner\"")&&st_has(x.status,"8")&&x.ok==TR(TX_WF_B_CONNECT)&&cfg_writes==w0;
     st_check("WI-FI password: 7 characters are refused (toast: 8 TO 63 · OR NONE), 8 go on to CONNECT TO (the name + the length, never the password); the typed text is wiped from the keyboard; nothing saved yet",k4&&k5);
     tap(168,316); st_settle(); int b1=view==V_MAIN&&page==PG_WLIST&&!wz.psk[0]&&cfg_writes==w0;
-    st_wl_tap(1); for(int i=0;i<70;i++) kb_type("x",sim_now); int lim=strlen(kb.t)==63; tap(CX,57); st_settle(); b1&=view==V_MAIN&&page==PG_WLIST&&!kb.t[0];
+    st_wl_tap(1); int rv0=kb.w==KW_PSK; tap(385,KB_FY+22); st_settle(); rv0&=kb.rev; tap(CX,57); st_settle(); st_wl_tap(1); rv0&=xsel==X_KBD&&!kb.rev;
+    st_check("WI-FI password: shown once, hidden again the next time the keyboard opens",rv0);
+    for(int i=0;i<70;i++) kb_type("x",sim_now); int lim=strlen(kb.t)==63; tap(CX,57); st_settle(); b1&=view==V_MAIN&&page==PG_WLIST&&!kb.t[0];
     tap(CX,24); st_settle(); sys_text(&x); sim_run(200);
     int b2=view==V_SYS&&xsel==X_WIFI&&page==PG_SYS&&!wl.on&&!wz.list&&!strcmp(x.hero,LC "ExampleAP")&&cfg_writes==w0;
     st_check("WI-FI: BACK on CONNECT TO and the keyboard's chevron return to the list (the typed text wiped); a password stops at 63; the list's chevron returns to SYSTEM > WI-FI (the scan stops); nothing saved",b1&&b2&&lim);
@@ -17413,7 +17431,8 @@ int main(int argc,char**argv){
     kb.caps=1; static_dirty=1; sim_run(300); dump(out,"219_wifi_keyboard_caps");
     kb.caps=0; kb.num=1; static_dirty=1; sim_run(300); dump(out,"220_wifi_keyboard_123");
     kb.num=2; static_dirty=1; sim_run(300); dump(out,"221_wifi_keyboard_symbols");
-    kb.num=0; kb.t[0]=0; { const char*q="c0ffee&{beans}~"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } static_dirty=1; sim_run(300); dump(out,"222_wifi_keyboard_password");
+    kb.num=0; kb.t[0]=0; { const char*q="c0ffee&{beans}~"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } static_dirty=1; sim_run(300); dump(out,"222_wifi_keyboard_password"); kb.rev=1; static_dirty=1; sim_run(300); dump(out,"222b_wifi_keyboard_revealed");
+    { char lg[80]={0}; for(int i=0;i<40;i++) lg[i]="c0ffee&{beans}~"[i%15]; kb.t[0]=0; kb_type(lg,sim_now); } static_dirty=1; sim_run(300); dump(out,"222c_wifi_keyboard_revealed_long"); tch.down=1; tch.moved=0; tch.target=T_KREV; kb.rev=0; static_dirty=1; sim_run(100); dump(out,"222d_wifi_keyboard_hidden_long_pressed"); tch.down=0; tch.target=T_NONE; kb.rev=0;
     kb_done(sim_now); sim_run(600); dump(out,"223_wifi_connect_to");
     wf_scrub(); memset(&wz,0,sizeof wz); sys_close(sim_now); sim_run(300);
     sim_reset(); page=PG_SYS; sim_run(300); sys_open(X_WIFI,sim_now); net.state=NS_CONNECTING; net.p.carrier=0; net.p.ip=0; net.wst=NW_SCANNING; net.hs_seen=3; static_dirty=1; sim_run(600); dump(out,"224_wifi_password_refused");
