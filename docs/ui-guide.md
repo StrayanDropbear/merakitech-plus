@@ -859,12 +859,17 @@ row's value is the network's name, *NOT SET*, *OFF*, *CONNECTING* or *OFFLINE* (
 | Screen | What it says | Buttons |
 |---|---|---|
 | **WI-FI** | the saved name; the state (*CONNECTED · 192.168.1.100* in green, *CONNECTING …*, *STARTING WI-FI …*, *NOT CONNECTED*, *WI-FI IS OFF*, *NO NETWORK SAVED*) and the reason under it; footer *WI-FI MODULE · WLAN0 OK* (or *NO WLAN0*) · *PASSWORD SAVED* / *OPEN NETWORK · NO PASSWORD* | BACK · **CHANGE** (*SET UP* when no network is saved) |
-| **Keyboard: NETWORK NAME** | the saved name, selected (⌫ clears it); 1–32 bytes | ⇧ capitals · *123* digits and signs · *#+=* more signs · SPACE · **DONE** |
+| **NETWORKS** (a page) | the networks in range, strongest first: the name (green with ✓: the saved one), a padlock when it has a password, four signal bars; WEP, WPA3-only and 802.1X networks greyed with *NOT SUPPORTED*; last row *OTHER NETWORK …*. Under the title: *SEARCHING …*, *7 NETWORKS FOUND* (amber while a scan runs), *NO NETWORKS FOUND*, or *WI-FI NOT RUNNING · TYPE THE NAME* (amber; only *OTHER NETWORK …* then) | a row: a secured network → PASSWORD, an open one → CONNECT TO, a greyed one → toast *ONLY WPA/WPA2 OR OPEN NETWORKS*; the chevron → WI-FI |
+| **Keyboard: NETWORK NAME** (*OTHER NETWORK …*: a hidden network, or one not in range) | the saved name, selected (⌫ clears it); 1–32 bytes | ⇧ capitals · *123* digits and signs · *#+=* more signs · SPACE · **DONE** |
 | **Keyboard: PASSWORD** | always empty — the saved password is never shown; 8–63 characters, or none for an open network (*8 TO 63 CHARACTERS · OR NONE* otherwise) | as above |
 | **CONNECT TO** | the name and *PASSWORD · 11 CHARACTERS* / *OPEN NETWORK · NO PASSWORD* · *REPLACES THE NETWORK SAVED NOW*; footer *SAVED ON THE MACHINE* · *THE STOCK UI USES IT TOO* | BACK · **CONNECT** |
 
+BACK on the keyboard or on CONNECT TO returns to the list. After CONNECT the view is over SYSTEM again (its BACK goes to
+SYSTEM, not to the list).
+
 The keyboard's Wi-Fi layout types all 95 printable ASCII characters and keeps spaces as typed (no trimming). Lower
-case is shown as typed, with a dotted zero so `0` and `O` differ. A name byte the font lacks shows as `?`.
+case is shown as typed, with a dotted zero so `0` and `O` differ. A character the font lacks shows as one `?` (a name
+from the list keeps its bytes, e.g. UTF-8: *Café* is shown as *Caf?* and saved as `Café`).
 
 **The reasons** under the state line: *THE NETWORK REFUSED THE PASSWORD* (the supplicant's handshake starts and never
 completes), *NETWORK NOT FOUND · CHECK THE NAME* (only scanning for 15 s), *NO WI-FI MODULE · WLAN0 DID NOT APPEAR*
@@ -886,8 +891,19 @@ TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *T
   supplicant running, the bring-up starts at once instead of at the 30 s recheck. A supplicant that does not answer is
   left alone (logged); the new network applies at the next start.
 - **No frame goes to the controller.** Read-only mode shows the view with BACK only and *READ-ONLY MODE*.
+- **The list** asks the same control socket: `SCAN_RESULTS` at once (the supplicant's cache), `SCAN`, then
+  `SCAN_RESULTS` once a second until the scan has reported (6 s), and a new `SCAN` every 15 s — only while the list is
+  on screen. One row per name (the strongest access point); hidden networks are left out; the SSID column's escapes
+  (`\xNN`, `\"`, `\\`) are undone. Rows keep their place once shown (a network seen later is added at the end), so
+  the list never moves under a finger. A scan while connected interrupts the connection for a moment; that is the
+  supplicant's own scan.
+- **Only WPA/WPA2-PSK and open networks can be saved:** the conf file holds `key_mgmt=WPA-PSK` or `NONE`, as stock's.
+  A WPA2/WPA3 transition network is WPA2-PSK and is offered.
+- A name with bytes outside printable ASCII goes into `wpa_supplicant.conf` in hex (`ssid=436166c3a9…`), as
+  `wpa_config_write_string` writes it.
 - The view polls the supplicant's `STATUS` once a second while it is open, and only then.
 
 Self-test sections *SYSTEM > WI-FI* (the writer, the log, the rules, RECONFIGURE on a healthy stack, the bring-up with
-Wi-Fi off, each reason) and *SYSTEM > WI-FI on screen* (the row, the view, both keyboard steps, every printable
-character, BACK, CONNECT, the limits, read-only); scenario `wifi_setup`. **Not yet verified on a machine.**
+Wi-Fi off, each reason) and *SYSTEM > WI-FI on screen* (the row, the view, the list: cache, scan, order, one row per
+name, hidden and unsupported networks, rescans, BACK; both keyboard steps, every printable character, CONNECT from the
+list with an open and a UTF-8 network, the limits, no supplicant, read-only); scenario `wifi_setup`. **Not yet verified on a machine.**
