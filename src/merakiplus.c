@@ -1807,7 +1807,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SN_PHREP, KNOTE, "ONCE = SWITCHES ITSELF OFF AFTER USE", "EN GANG = SLÅR SIG SELV FRA BAGEFTER") \
  X(TX_SN_AUTOOFF, KNOTE, "NO TOUCH OR ACTIVITY · THEN OFF", "INGEN BERØRING ELLER AKTIVITET · SÅ SLUK") \
  X(TX_SL_SAVER, K0, "SCREENSAVER", "PAUSESKÆRM") \
- X(TX_SV_AOIN, K0, "AUTO OFF IN %d MIN", "AUTO-SLUK OM %d MIN") \
+ X(TX_SV_AOIN, K0, "%d MIN", "%d MIN") \
  X(TX_SN_SAVER, KNOTE, "NO TOUCH OR ACTIVITY · THEN A DIM SCREEN", "IKKE RØRT ELLER BRUGT · SÅ DÆMPES SKÆRMEN") \
  X(TX_SN_TIMEFMT, KNOTE, "HOME CLOCK + STOCK UI CLOCK", "UR PÅ HJEM + STOCK-UI'ETS UR") \
  X(TX_E_ONCE, K0, "ONCE", "EN GANG") \
@@ -7593,7 +7593,7 @@ static void fl_step(ms_t now){                           /* exact for v(t) = v0 
  * the screensaver. merakiplus: SYSTEM › SCHEDULE › SCREENSAVER = off / 2 / 5 / 10 / 15 min (default 10, the schedule file's saver=).
  * The idle clock is auto off's (idle_t0: every touch, button press, SAVE, tag and any activity restarts it), so whatever restarts auto off
  * also wakes the saver. Shown only over a V_MAIN page at rest (no editor, sheet, dialog, SAVE, gesture or toast) while ON and not in
- * an error; a toast, an error or another view wakes it. With AUTO OFF on it shows AUTO OFF IN n MIN under the machine, so auto off's
+ * an error; a toast, an error or another view wakes it. With AUTO OFF on it dreams of n MIN (a bubble by its display), so auto off's
  * 30 s warning toast is skipped while it shows (the saver stays until the power-off, which stays dim — svr_dim). The touch that wakes it is swallowed (down to
  * up) and never reaches the page. The backlight drops to SV_BL (or the user's level, if lower) and comes back on wake.
  * The picture: the splash's machine (machine.ill) asleep — its screen dark with closed eyes, three z's rising — breathing: it slowly
@@ -9894,16 +9894,23 @@ static void draw_off(ms_t now){
 
 /* ================= the SCREENSAVER's picture (issue #53; the logic is at saver_step) =================
  * The machine (the splash's machine.ill) with its screen dark and closed eyes BREATHES: over SV_PER it grows to SV_S·(1+SV_PULSE) while it
- * rises SV_BOB px, and sinks back (saver_pose; scaled about the machine's centre). Three z's rise from its display, and with AUTO OFF on
- * the AUTO OFF IN … line sits under it (it bobs, it does not scale). All of it is one widget (W_SVZ, SV_RECT), redrawn ~10 times a second
- * over the plain background; no element keeps its edges in one place. */
+ * rises SV_BOB px, and sinks back (saver_pose; scaled about the machine's centre). Three z's rise from its display to the right; with
+ * AUTO OFF on it dreams of the time left: a bubble up-left of its display (two trail dots from it) says ⏻ n MIN (the bubble moves with
+ * the machine; its size and text do not scale). All of it is one widget (W_SVZ, SV_RECT), redrawn ~10 times a second over the plain
+ * background; no element keeps its edges in one place. */
 #define SV_S     1.2f                     /* the mean scale: 240 x 190 units -> 288 x 228 px */
 #define SV_PULSE 0.07f                    /* ± 7 % */
 #define SV_BOB   6.f                      /* ± 6 px up / down, in step with the breath */
 #define SV_PER   8000                     /* one breath: 8 s */
-#define SV_CY    (CY+14)                  /* the machine's centre at rest (the z's above, the line below balance it) */
+#define SV_CY    (CY+14)                  /* the machine's centre at rest (the z's and the bubble sit above it) */
 #define SV_RECT  R(CX-160,CY-184,320,352) /* everything the saver draws, at every pose */
 #define SV_ZPER 6000                      /* one z rises for 6 s; three of them, 2 s apart */
+#define SV_BU    36.f                     /* the dream bubble's centre, machine.ill units (up-left of the display at E120,20.25) */
+#define SV_BV    2.f
+#define SV_BH    26                       /* its height (px; a pill), and its width is the text's + SV_BPAD */
+#define SV_BPAD  20
+#define SV_BI    11                       /* the power symbol in it (px wide), and the gap to the text */
+#define SV_BGAP  5
 static void saver_pose(ms_t e,float*s,float*dy){ float w=sinf(2*(float)M_PI*(float)(e%SV_PER)/SV_PER); *s=SV_S*(1+SV_PULSE*w); *dy=-SV_BOB*w; }
 static void static_saver(void){ }                                                 /* the plain background: everything is in draw_saver */
 static void draw_saver(ms_t now){
@@ -9926,7 +9933,16 @@ static void draw_saver(ms_t now){
             int a=(int)(200*sinf((float)M_PI*p)); if(a<=0) continue;
             capsule(zx-h,zy-h,zx+h,zy-h,hw,C_ACC,a); capsule(zx+h,zy-h,zx-h,zy+h,hw,C_ACC,a); capsule(zx-h,zy+h,zx+h,zy+h,hw,C_ACC,a);
         }
-        if(svr.ao_left>0){ char b[48]; snprintf(b,sizeof b,TR(TX_SV_AOIN),svr.ao_left); text_c(CX,(int)lroundf(SV_CY+95*SV_S+14+dy),b,F_XS,C_TXT3,200); }   /* until auto off */
+        if(svr.ao_left>0){                                                        /* it dreams of the time until auto off */
+            float ox=CX-120*sc, oy=my-95*sc, bx=ox+SV_BU*sc, by=oy+SV_BV*sc;
+            char b[48]; snprintf(b,sizeof b,TR(TX_SV_AOIN),svr.ao_left); int tw=text_w(b,F_XS), w=SV_BI+SV_BGAP+tw+SV_BPAD;
+            int x=(int)lroundf(bx-w/2.f), y=(int)lroundf(by-SV_BH/2.f);
+            disc(ox+90*sc,oy+16*sc,2.3f*sc,C_TXT3,170); disc(ox+82*sc,oy+9.5f*sc,3.2f*sc,C_TXT3,170);   /* the trail: small by the display, bigger out */
+            rrect(x,y,w,SV_BH,SV_BH/2.f,C_TXT3,60); rrect(x+2,y+2,w-4,SV_BH-4,SV_BH/2.f-2,rgb(31,34,43),255);   /* a pill, thin rim */
+            float ix=x+SV_BPAD/2.f+SV_BI/2.f, iy=by+0.5f;                                   /* the power symbol, then n MIN */
+            arc_aa(ix,iy,4.6f,0.85f,-50,230,C_TXT2,220); capsule(ix,iy-6.6f,ix,iy-1.2f,0.85f,C_TXT2,220);
+            text_c((int)lroundf(ix+SV_BI/2.f+SV_BGAP+tw/2.f),(int)lroundf(by)-6,b,F_XS,C_ACC,220);
+        }
         W_end();
     }
 }
@@ -13610,10 +13626,12 @@ static void st_saver(const char*dir){
           in&=mx>=rr.x0&&CX+120*sc<=rr.x1&&mt>=rr.y0&&my+95*sc<=rr.y1&&ey-92>=rr.y0&&CX+8+84<=rr.x1;          /* in the widget's rect */
           in&=st_sv_in(mx+40*sc,mt+184*sc)&&st_sv_in(mx+200*sc,mt+184*sc)&&st_sv_in(mx+54*sc,mt+46*sc)&&st_sv_in(mx+188*sc,mt+46*sc);   /* the machine's outer corners */
           in&=st_sv_in(CX+8,ey-92)&&st_sv_in(CX+92,ey-92)&&st_sv_in(CX+92,ey+4);                                          /* the z's */
-          char b[48]; for(int l=0;l<2;l++){ int keep=ui_lang; lang_set(l); snprintf(b,sizeof b,TR(TX_SV_AOIN),60); int hw=text_w(b,F_XS)/2+2; lang_set(keep);   /* the widest countdown, both languages */
-              float ty=SV_CY+95*SV_S+14+dy; in&=CX-hw>=rr.x0&&CX+hw<=rr.x1&&ty+16<=rr.y1&&ty>my+95*sc&&st_sv_in(CX-hw,ty+16)&&st_sv_in(CX+hw,ty+16); } }
-      st_check("... at every pose the machine, the z's and the countdown line (EN + DA, 60 MIN; never under the machine) stay in its rect, inside the round screen (r 234)",in);
-      st_check("... AUTO OFF = OFF: no countdown line under the machine",svr.ao_left==-1);
+          char b[48]; for(int l=0;l<2;l++){ int keep=ui_lang; lang_set(l); snprintf(b,sizeof b,TR(TX_SV_AOIN),60); int w=SV_BI+SV_BGAP+text_w(b,F_XS)+SV_BPAD; lang_set(keep);   /* the widest bubble, both languages */
+              float bx=mx+SV_BU*sc, by=mt+SV_BV*sc, l0=bx-w/2.f-1, r0=bx+w/2.f+1, t0=by-SV_BH/2.f-1, b0=by+SV_BH/2.f+1;
+              in&=l0>=rr.x0&&r0<=rr.x1&&t0>=rr.y0&&st_sv_in(l0,t0)&&st_sv_in(r0,t0)&&st_sv_in(l0,b0);
+              in&=r0<mx+78*sc&&b0<mt+46*sc; } }                                           /* clear of the trail and the display, above the hopper */
+      st_check("... at every pose the machine, the z's and the dream bubble (EN + DA, ⏻ 60 MIN; clear of the trail and the display, above the hopper) stay in its rect, inside the round screen (r 234)",in);
+      st_check("... AUTO OFF = OFF: no dream bubble (no countdown)",svr.ao_left==-1);
       /* (2) a touch wakes it and goes nowhere */
       int bl=SET[S_BL].val; ui_touch(TE_DOWN,hx,hy,t); int woke=!svr.on&&bl_last==bl;
       ui_touch(TE_MOVE,hx+180,hy,t+30); ui_touch(TE_UP,hx+180,hy,t+60); t=st_sv_loop(t,1000);
@@ -13639,7 +13657,7 @@ static void st_saver(const char*dir){
       t=st_sv_loop(t,10*60000+500); int s=svr.on, l5=svr.ao_left; t=st_sv_loop(t,4*60000); int s2=svr.on, l1=svr.ao_left;
       st_check("AUTO OFF 15 MIN: the saver shows how long until the power-off — 5 MIN at 10:00, 1 MIN at 14:00 (whole minutes, rounded up)",s&&l5==5&&s2&&l1==1);
       t=st_sv_loop(t,30000); int warn=svr.on&&ao_warned&&!toast.dur&&svr.ao_left==1; t=st_sv_loop(t,30000); int off_dim=pw.state!=PW_ON&&view==V_OFF&&!svr.on&&bl_last==SV_BL;
-      st_check("AUTO OFF 15 MIN + SCREENSAVER 10 MIN: the saver from 10:00; at 14:30 no warning toast and no wake (the saver says AUTO OFF IN 1 MIN); the power-off at 15:00 stays dim",
+      st_check("AUTO OFF 15 MIN + SCREENSAVER 10 MIN: the saver from 10:00; at 14:30 no warning toast and no wake (its bubble says 1 MIN); the power-off at 15:00 stays dim",
                s&&s2&&warn&&off_dim);
       t=st_pw_loop(t,3000,1,1); reg[0]=1; t=st_sv_loop(t,2000);
       st_check("... TURNING ON… / ON again: the user's brightness is back",pw.state==PW_ON&&bl_last==SET[S_BL].val&&!svr_dim);
@@ -16752,7 +16770,7 @@ int main(int argc,char**argv){
     sim_reset(); PV_SCHED(1,390,2,3); arm.n_sent=2; arm.n_ack=2; arm.ad=19; arm.ah=6; arm.am=30; idle_t0=sim_now-754000; page=PG_DIAG; scroll[PG_DIAG]=DG_TIME-LIST_VY0-12; sim_run(600); dump(out,"88_diag_time");
     sim_reset(); PV_SCHED(0,390,1,1); pv_sched=1; idle_t0=sim_now-(15*60000-20000); sim_run(1200); dump(out,"89_home_autooff_warn"); pv_sched=0;
     /* issue #53: the screensaver after 10 min idle — the sleeping machine; 3 drift steps later, elsewhere */
-    sim_reset(); PV_SCHED(0,390,1,3); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(2600); dump(out,"89s_home_screensaver");   /* auto off 30 min: AUTO OFF IN 20 MIN */
+    sim_reset(); PV_SCHED(0,390,1,3); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(2600); dump(out,"89s_home_screensaver");   /* auto off 30 min: the bubble says 20 MIN */
     sim_run(SV_PER/2); dump(out,"89t_home_screensaver_breath"); pv_sched=0; svr.on=0;   /* half a breath later: the smallest + lowest */
     /* the per-feature pages and the consolidated SYSTEM (docs/ui-guide.md §3) */
     sim_reset(); page=PG_BREW; sim_run(600); ui_touch(TE_DOWN,CX,START_Y+START_H/2,sim_now); sim_run(400); dump(out,"90_page_brew_start_pressed"); memset(&tch,0,sizeof tch);

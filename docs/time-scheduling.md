@@ -201,8 +201,8 @@ is not exactly one of those values → 10 min; an explicit `saver=0` stays off. 
   flight, toast, auto off warning or error. The page underneath keeps its state and is back on wake.
 * **What wakes it:** a touch (the whole gesture is swallowed; it never reaches the page), a short press of the power
   button, any activity (also one started at the machine), an error or a toast.
-* **With AUTO OFF on** it shows *AUTO OFF IN n MIN* under the machine (whole minutes, rounded up; the line bobs with
-  the picture but does not scale). Because the countdown is on screen, auto off's 30 s warning toast is
+* **With AUTO OFF on** the machine dreams of the time left: a thought bubble up-left of its display (two trail dots)
+  says *⏻ n MIN* — a power symbol, then whole minutes, rounded up. The bubble moves with the picture but does not scale. Because the countdown is on screen, auto off's 30 s warning toast is
   **not** shown while the saver is up and does not wake it: the machine powers off from the saver, and the backlight
   stays at the saver's level through *TURNING OFF…* (no flash of full brightness at night). It comes back with the
   next power-on — or at once if the power-off fails. If something other than a touch wakes the saver within the

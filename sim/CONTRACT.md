@@ -608,8 +608,8 @@ Background: [docs/ui-guide.md §25](../docs/ui-guide.md).
   that auto off and the screensaver share. Reply `{ok, idle_s}`. Nothing else changes.
 * **ctrl `save`** accepts `screensaver` (0..4 = off / 2 / 5 / 10 / 15 min; the schedule file's `saver=`, no frame, no config write).
 * **State JSON `saver`:** `{on, mins, shown, woken, scale, dy, ao_left}` — `on` while it shows, `mins` the setting (0 = off, 10 by
-  default), `shown` / `woken` counters since start, `scale` / `dy` the breath's current scale (1.2 ± 7 %) and vertical offset in px (0 when not shown), `ao_left` the AUTO OFF IN … minutes
-  it shows (-1 = auto off is off, or the saver is not shown). `backlight_preview` is 2 while
+  default), `shown` / `woken` counters since start, `scale` / `dy` the breath's current scale (1.2 ± 7 %) and vertical offset in px (0 when not shown), `ao_left` the minutes in its
+  dream bubble (⏻ n MIN) (-1 = auto off is off, or the saver is not shown). `backlight_preview` is 2 while
   it shows (or the user's level if lower) and the user's level again after a wake.
 * **`layout`** is unchanged while it shows (the page underneath's targets); a tap on any of them only wakes it.
 * **Scenario** `screensaver` (`ui_only`, 28 s, 25 checks).

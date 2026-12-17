@@ -1,6 +1,6 @@
 {
   "name": "screensaver",
-  "description": "issue #53 the screensaver (stock: ~600 s idle): idle for 10 min (ctrl idle age_s) -> the saver shows, the backlight drops to 2 and it shows AUTO OFF IN 20 MIN (auto off's default 30 min); the first tap on HOME's GRIND icon only wakes it (stays on HOME, brightness back), the next tap opens GRIND; a short press of the power button also wakes it and the machine stays on; no frame from the saver itself",
+  "description": "issue #53 the screensaver (stock: ~600 s idle): idle for 10 min (ctrl idle age_s) -> the saver shows, the backlight drops to 2 and its dream bubble says ⏻ 20 MIN (auto off's default 30 min); the first tap on HOME's GRIND icon only wakes it (stays on HOME, brightness back), the next tap opens GRIND; a short press of the power button also wakes it and the machine stays on; no frame from the saver itself",
   "duration_s": 28,
   "ui_only": true,
   "events": [

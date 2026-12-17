@@ -181,7 +181,7 @@ reported as *CONFIG OUT OF SPEC*, and 92.0–96.0 in Meraki+ sent 920..960, whic
 | TIME ZONE | `timeZone` | — | `UTC+01:00` + place names | 3 | **LOCKED** (set in the stock UI) |
 | PRE-HEAT · PRE-HEAT AT · REPEAT | *(none — `/new_customer/merakiplus/schedule`)* | off/on · 00:00–23:55 · once / every day / Mon–Fri / Sat–Sun | the next occurrence is sent as the controller's wake alarm | — | Meraki+'s own ([time-scheduling.md](time-scheduling.md)) |
 | AUTO OFF | *(same file)* | off / 15 / 20 / 30 / 60 min (default 30) | power-off after that long without touch or activity | — | Meraki+'s own (stock: fixed 30 min); no file / no valid value → 30, explicit `autooff=0` stays off ([time-scheduling.md §5.1](time-scheduling.md#51-default-and-migration-v623)) |
-| SCREENSAVER | *(same file, `saver=`)* | off / 2 / 5 / 10 / 15 min (default 10) | the dimmed sleeping machine after that long without touch or activity, with AUTO OFF IN … under it when auto off is on | — | Meraki+'s own (stock: fixed ~600 s); issue #53 ([time-scheduling.md §5.2](time-scheduling.md#52-screensaver-issue-53)) |
+| SCREENSAVER | *(same file, `saver=`)* | off / 2 / 5 / 10 / 15 min (default 10) | the dimmed sleeping machine after that long without touch or activity, with a ⏻ n MIN dream bubble (time to auto off) when auto off is on | — | Meraki+'s own (stock: fixed ~600 s); issue #53 ([time-scheduling.md §5.2](time-scheduling.md#52-screensaver-issue-53)) |
 
 ### 4.4 What is still estimated or locked
 | Row | What is uncertain | How the UI shows it | Why it is justifiable |
