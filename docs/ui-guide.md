@@ -859,17 +859,17 @@ row's value is the network's name, *NOT SET*, *OFF*, *CONNECTING* or *OFFLINE* (
 | Screen | What it says | Buttons |
 |---|---|---|
 | **WI-FI** | the saved name; the state (*CONNECTED · 192.168.1.100* in green, *CONNECTING …*, *STARTING WI-FI …*, *NOT CONNECTED*, *WI-FI IS OFF*, *NO NETWORK SAVED*) and the reason under it; footer *WI-FI MODULE · WLAN0 OK* (or *NO WLAN0*) · *PASSWORD SAVED* / *OPEN NETWORK · NO PASSWORD* | BACK · **CHANGE** (*SET UP* when no network is saved) |
-| **NETWORKS** (a page) | the networks in range, strongest first: the name (green with ✓: the saved one), a padlock when it has a password, four signal bars; WEP, WPA3-only and 802.1X networks greyed with *NOT SUPPORTED*; last row *OTHER NETWORK …*. Under the title: *SEARCHING …*, *7 NETWORKS FOUND* (amber while a scan runs), *NO NETWORKS FOUND*, or *WI-FI NOT RUNNING · TYPE THE NAME* (amber; only *OTHER NETWORK …* then) | a row: a secured network → PASSWORD, an open one → CONNECT TO, a greyed one → toast *ONLY WPA/WPA2 OR OPEN NETWORKS*; the chevron → WI-FI |
-| **Keyboard: NETWORK NAME** (*OTHER NETWORK …*: a hidden network, or one not in range) | the saved name, selected (⌫ clears it); 1–32 bytes | ⇧ capitals · *123* digits and signs · *#+=* more signs · SPACE · **DONE** |
-| **Keyboard: PASSWORD** | always empty — the saved password is never shown; 8–63 characters, or none for an open network (*8 TO 63 CHARACTERS · OR NONE* otherwise) | as above |
+| **NETWORKS** (a page) | the networks in range, strongest first: the name (green with ✓: the saved one), a padlock when it has a password, four signal bars; WEP, WPA3-only and 802.1X networks greyed with *NOT SUPPORTED*. Under the title: *STARTING WI-FI …* (no supplicant yet, see below), *SEARCHING …*, *7 NETWORKS FOUND* (amber while a scan runs), *NO NETWORKS FOUND*; in amber *NO WI-FI MODULE · NO WLAN0*, *WI-FI DID NOT START · TRYING AGAIN*, or *WI-FI CANNOT BE STARTED* (the network guard is off) | a row: a secured network → PASSWORD, an open one → CONNECT TO, a greyed one → toast *ONLY WPA/WPA2 OR OPEN NETWORKS*; the chevron → WI-FI |
+| **Keyboard: PASSWORD** | a password field: one `*` per character typed (the SIM's state shows the same); always empty at first — the saved password is never shown; 8–63 characters, or none for an open network (*8 TO 63 CHARACTERS · OR NONE* otherwise) | ⇧ capitals · *123* digits and signs · *#+=* more signs · SPACE · **DONE** |
 | **CONNECT TO** | the name and *PASSWORD · 11 CHARACTERS* / *OPEN NETWORK · NO PASSWORD* · *REPLACES THE NETWORK SAVED NOW*; footer *SAVED ON THE MACHINE* · *THE STOCK UI USES IT TOO* | BACK · **CONNECT** |
 
 BACK on the keyboard or on CONNECT TO returns to the list. After CONNECT the view is over SYSTEM again (its BACK goes to
 SYSTEM, not to the list).
 
-The keyboard's Wi-Fi layout types all 95 printable ASCII characters and keeps spaces as typed (no trimming). Lower
-case is shown as typed, with a dotted zero so `0` and `O` differ. A character the font lacks shows as one `?` (a name
-from the list keeps its bytes, e.g. UTF-8: *Café* is shown as *Caf?* and saved as `Café`).
+**The name is never typed:** it comes from the list, so a hidden network (one that does not broadcast its name) cannot
+be set here. The keyboard's Wi-Fi layout types all 95 printable ASCII characters and keeps spaces as typed (no
+trimming). Names keep lower case, with a dotted zero so `0` and `O` differ; a character the font lacks shows as one `?`
+(the name keeps its bytes, e.g. UTF-8: *Café* is shown as *Caf?* and saved as `Café`).
 
 **The reasons** under the state line: *THE NETWORK REFUSED THE PASSWORD* (the supplicant's handshake starts and never
 completes), *NETWORK NOT FOUND · CHECK THE NAME* (only scanning for 15 s), *NO WI-FI MODULE · WLAN0 DID NOT APPEAR*
@@ -897,6 +897,14 @@ TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *T
   (`\xNN`, `\"`, `\\`) are undone. Rows keep their place once shown (a network seen later is added at the end), so
   the list never moves under a finger. A scan while connected interrupts the connection for a moment; that is the
   supplicant's own scan.
+- **No supplicant, no list:** on a Meraki+ boot the network guard starts `wpa_supplicant` only for a valid saved network
+  with Wi-Fi on. When none is running, opening the list asks for one at once: with a saved network the normal bring-up
+  (its retry wait skipped); with none saved (after the stock UI's factory reset), Wi-Fi off or an unusable password, a
+  **scan-only start** — the same steps as stock's `MI_WLAN_Init` / `MI_WLAN_Open` (the init script if `wlan0` is
+  missing, `ifconfig wlan0 up`, `wpa_supplicant`) with a `wpa_supplicant.conf` that has the global lines and **no
+  network**, and no `udhcpc`. Nothing is joined and `config.json` is not touched; the supplicant is left running when
+  the list is closed (it is idle without a network). CONNECT then writes the network into the conf and `RECONFIGURE`s
+  that same supplicant. Nothing is started while the list is not open.
 - **Only WPA/WPA2-PSK and open networks can be saved:** the conf file holds `key_mgmt=WPA-PSK` or `NONE`, as stock's.
   A WPA2/WPA3 transition network is WPA2-PSK and is offered.
 - A name with bytes outside printable ASCII goes into `wpa_supplicant.conf` in hex (`ssid=436166c3a9…`), as
@@ -905,5 +913,7 @@ TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *T
 
 Self-test sections *SYSTEM > WI-FI* (the writer, the log, the rules, RECONFIGURE on a healthy stack, the bring-up with
 Wi-Fi off, each reason) and *SYSTEM > WI-FI on screen* (the row, the view, the list: cache, scan, order, one row per
-name, hidden and unsupported networks, rescans, BACK; both keyboard steps, every printable character, CONNECT from the
-list with an open and a UTF-8 network, the limits, no supplicant, read-only); scenario `wifi_setup`. **Not yet verified on a machine.**
+name, hidden and unsupported networks, rescans, BACK; the password keyboard: every printable character, the `*` field;
+CONNECT from the list with an open and a UTF-8 network, the limit, no supplicant, read-only), the scan-only start (no
+network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup` and `wifi_first_setup` (a cold boot after a
+factory reset). **Not yet verified on a machine.**
