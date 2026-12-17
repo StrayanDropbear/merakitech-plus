@@ -5120,7 +5120,7 @@ static struct { int down,x0,y0,x,y,moved,target,scrolling,fired,rep_n,axis; ms_t
 static struct { char msg[96]; ms_t t0; int dur; uint32_t col; } toast;
 /* issue #53: the SCREENSAVER (saver_step). An overlay over the current V_MAIN page, not a view of its own: the page underneath keeps its
  * state and comes back on wake. on = shown; swallow = the touch that woke it is eaten until its release; step/dx/dy = the drift. */
-static struct { int on, swallow, step, dx, dy, ao_left; ms_t t0; long n, n_wake; } svr={0,0,-1,0,0,-1,0,0,0};   /* ao_left: the minutes shown until auto off, -1 = none */
+static struct { int on, swallow, ao_left; ms_t t0; long n, n_wake; } svr={0,0,-1,0,0,0};   /* ao_left: the minutes shown until auto off, -1 = none */
 /* a list that was flicked keeps going and slows down (scroll units per ms; it decays with FL_TAU, stops at the ends, a touch catches it) */
 static struct { int pg; float v; ms_t t; ms_t ts[4]; float ps[4]; int ns; } fl;
 #define FL_TAU 325.f
@@ -7596,10 +7596,9 @@ static void fl_step(ms_t now){                           /* exact for v(t) = v0 
  * an error; a toast, an error or another view wakes it. With AUTO OFF on it shows AUTO OFF IN n MIN under the machine, so auto off's
  * 30 s warning toast is skipped while it shows (the saver stays until the power-off, which stays dim — svr_dim). The touch that wakes it is swallowed (down to
  * up) and never reaches the page. The backlight drops to SV_BL (or the user's level, if lower) and comes back on wake.
- * The picture: the splash's machine (machine.ill) asleep — its screen dark with closed eyes, three z's rising — drifting every
- * SV_STEP_MS so nothing stays lit in one place. Display only: no frame, no config write. */
+ * The picture: the splash's machine (machine.ill) asleep — its screen dark with closed eyes, three z's rising — breathing: it slowly
+ * grows and shrinks and bobs a little up and down (saver_pose), so its edges never sit still. Display only: no frame, no config write. */
 #define SV_BL       2        /* backlight while shown (1..10 scale, bl_set) */
-#define SV_STEP_MS  20000    /* the picture moves to its next drift position this often */
 static int saver_mins(void){ int v=SET[S_SAVER].val; return SV_MIN[v>=0&&v<5?v:SV_DEF]; }
 /* whole minutes (rounded up) until auto off powers the machine down, -1 = auto off is OFF (nothing to show) */
 static int saver_ao_left(ms_t now){
@@ -7607,7 +7606,6 @@ static int saver_ao_left(ms_t now){
     ms_t left=(ms_t)mins*60000-(now-idle_t0); if(left<0) left=0;
     return (int)((left+59999)/60000);
 }
-static void saver_drift(int step,int*dx,int*dy){ *dx=(int)lroundf(30*sinf(step*0.61f)); *dy=(int)lroundf(24*sinf(step*0.83f+1.f)); }
 /* the light is at the saver's level (svr_dim) until the machine is ON again: a power-off from the saver (auto off) stays dim through
  * TURNING OFF… instead of flashing to full brightness; pw_on / pw_fail bring it back (saver_step), the exit paths at once (saver_undim) */
 static int svr_dim=0;
@@ -7629,13 +7627,11 @@ static void saver_step(ms_t now){
     }
     if(svr.on){
         if(!idle||!saver_can(now)){ saver_wake(); return; }
-        int st=(int)((now-svr.t0)/SV_STEP_MS);
-        if(st!=svr.step){ svr.step=st; saver_drift(st,&svr.dx,&svr.dy); static_dirty=1; ui_kick=1; }
-        int al=saver_ao_left(now); if(al!=svr.ao_left){ svr.ao_left=al; static_dirty=1; ui_kick=1; }   /* the countdown line: once a minute */
+        int al=saver_ao_left(now); if(al!=svr.ao_left){ svr.ao_left=al; ui_kick=1; }   /* the countdown line: once a minute */
         return;
     }
     if(idle&&saver_can(now)){
-        svr.on=1; svr.t0=now; svr.n++; svr.step=0; saver_drift(0,&svr.dx,&svr.dy); svr.ao_left=saver_ao_left(now);
+        svr.on=1; svr.t0=now; svr.n++; svr.ao_left=saver_ao_left(now);
         bl_set(SET[S_BL].val<SV_BL?SET[S_BL].val:SV_BL); svr_dim=1; static_dirty=1; ui_kick=1;
     }
 }
@@ -9897,40 +9893,40 @@ static void draw_off(ms_t now){
 }
 
 /* ================= the SCREENSAVER's picture (issue #53; the logic is at saver_step) =================
- * The machine (the splash's machine.ill, SV_S) with its screen dark and closed eyes is drawn into the STATIC layer at the drift position
- * (it moves only every SV_STEP_MS -> a static rebuild); only the three rising z's are redrawn, ~7 times a second, in their own small
- * rect (W_SVZ) restored from that layer. The group (z's above, machine, the AUTO OFF IN … line below it) is SV_GH px tall, centred on the
- * screen + the drift. The line is in the static layer too: it changes once a minute (saver_step -> svr.ao_left). */
-#define SV_S   1.2f                       /* 240 x 190 units -> 288 x 228 px */
-#define SV_GH  328                        /* the group's height: 72 px of z's + the machine (228) + the countdown line (28) */
-#define SV_TY(dy) (SV_MY(dy)+228+12)      /* the countdown line's top */
-#define SV_MX(dx) (CX-144+(dx))           /* the machine's top-left */
-#define SV_MY(dy) (CY-SV_GH/2+72+(dy))
-#define SV_DX(dx) (SV_MX(dx)+120*SV_S)    /* its display's centre (machine.ill: E120,20.25) */
-#define SV_DY(dy) (SV_MY(dy)+20.25f*SV_S)
+ * The machine (the splash's machine.ill) with its screen dark and closed eyes BREATHES: over SV_PER it grows to SV_S·(1+SV_PULSE) while it
+ * rises SV_BOB px, and sinks back (saver_pose; scaled about the machine's centre). Three z's rise from its display, and with AUTO OFF on
+ * the AUTO OFF IN … line sits under it (it bobs, it does not scale). All of it is one widget (W_SVZ, SV_RECT), redrawn ~10 times a second
+ * over the plain background; no element keeps its edges in one place. */
+#define SV_S     1.2f                     /* the mean scale: 240 x 190 units -> 288 x 228 px */
+#define SV_PULSE 0.07f                    /* ± 7 % */
+#define SV_BOB   6.f                      /* ± 6 px up / down, in step with the breath */
+#define SV_PER   8000                     /* one breath: 8 s */
+#define SV_CY    (CY+14)                  /* the machine's centre at rest (the z's above, the line below balance it) */
+#define SV_RECT  R(CX-160,CY-184,320,352) /* everything the saver draws, at every pose */
 #define SV_ZPER 6000                      /* one z rises for 6 s; three of them, 2 s apart */
-static void static_saver(void){
-    const char*src=ill_src(ILL_MACHINE);
-    IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
-    g[1].a=0;                                                                     /* the lit screen: off */
-    ill_draw(src,SV_MX(svr.dx),SV_MY(svr.dy),SV_S,g,190);
-    float ex=SV_DX(svr.dx), ey=SV_DY(svr.dy);
-    for(int k=-1;k<=1;k+=2){
-        arc_aa(ex+k*7.5f,ey-2.5f,4.2f,0.9f,25,155,C_TXT2,230);                     /* closed eyes: two small arcs, bowed down */
-        disc(ex+k*12.5f,ey+4.5f,1.7f,C_ACC,80);                                   /* a little blush */
-    }
-    if(svr.ao_left>0){ char b[48]; snprintf(b,sizeof b,TR(TX_SV_AOIN),svr.ao_left); text_c(CX+svr.dx,SV_TY(svr.dy),b,F_XS,C_TXT3,200); }   /* until auto off */
-}
+static void saver_pose(ms_t e,float*s,float*dy){ float w=sinf(2*(float)M_PI*(float)(e%SV_PER)/SV_PER); *s=SV_S*(1+SV_PULSE*w); *dy=-SV_BOB*w; }
+static void static_saver(void){ }                                                 /* the plain background: everything is in draw_saver */
 static void draw_saver(ms_t now){
-    int x0=(int)SV_DX(svr.dx)+8, y0=(int)SV_DY(svr.dy)-92;
     ms_t e=now-svr.t0; if(e<0) e=0;
-    if(W_begin(W_SVZ,R(x0,y0,84,96),hi(hi(H0,(int)(e/140)),x0*977+y0))){
+    if(W_begin(W_SVZ,SV_RECT,hi(hi(hi(H0,(int)(e/100)),svr.ao_left),ui_lang))){
+        float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy;
+        const char*src=ill_src(ILL_MACHINE);
+        IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
+        g[1].a=0;                                                                 /* the lit screen: off */
+        ill_draw(src,CX-120*sc,my-95*sc,sc,g,190);
+        float ex=CX, ey=my+(20.25f-95)*sc, k1=sc/SV_S;                            /* its display's centre (machine.ill: E120,20.25) */
+        for(int k=-1;k<=1;k+=2){
+            arc_aa(ex+k*7.5f*k1,ey-2.5f*k1,4.2f*k1,0.9f,25,155,C_TXT2,230);       /* closed eyes: two small arcs, bowed down */
+            disc(ex+k*12.5f*k1,ey+4.5f*k1,1.7f*k1,C_ACC,80);                      /* a little blush */
+        }
+        float x0=ex+8, y0=ey-92;                                                  /* the z's rise up and right from the display */
         for(int i=0;i<3;i++){
-            float p=(float)((e+(ms_t)i*SV_ZPER/3)%SV_ZPER)/SV_ZPER;                 /* 0 -> 1 along its way up */
+            float p=(float)((e+(ms_t)i*SV_ZPER/3)%SV_ZPER)/SV_ZPER;               /* 0 -> 1 along its way up */
             float zx=x0+10+56*p+3*sinf(p*6.f+i), zy=y0+84-74*p, h=2.5f+3.5f*p, hw=0.6f+0.5f*p;
             int a=(int)(200*sinf((float)M_PI*p)); if(a<=0) continue;
             capsule(zx-h,zy-h,zx+h,zy-h,hw,C_ACC,a); capsule(zx+h,zy-h,zx-h,zy+h,hw,C_ACC,a); capsule(zx-h,zy+h,zx+h,zy+h,hw,C_ACC,a);
         }
+        if(svr.ao_left>0){ char b[48]; snprintf(b,sizeof b,TR(TX_SV_AOIN),svr.ao_left); text_c(CX,(int)lroundf(SV_CY+95*SV_S+14+dy),b,F_XS,C_TXT3,200); }   /* until auto off */
         W_end();
     }
 }
@@ -10426,7 +10422,7 @@ static void static_build(void){
     memcpy(bgbase,bgpure,(size_t)W*H*4);
     cv=bgbase; set_clip(FULL);
     if(view==V_OFF) memset(bgbase,0,(size_t)W*H*4);                   /* the OFF page is black (the backlight is off anyway) */
-    else if(svr.on) static_saver();                                   /* issue #53: the sleeping machine (moves only with the drift) */
+    else if(svr.on) static_saver();                                   /* issue #53: the screensaver (drawn whole in draw_saver) */
     else if(view==V_DETAIL) static_detail();
     else if(view==V_SYS){ if(xsel==X_TAG&&tcv.mode!=CV_NONE) bean_bg_paint(tcv.c.t[CT_BGN],1); tx_halo=bean_bg_on(); static_sys(); tx_halo=0; }
     else if(view==V_MAIN){
@@ -11115,7 +11111,8 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     jb(&j,",\"repush\":{\"count\":%d,\"ver\":%d,\"defaults\":%d,\"last\":\"%s\",\"armed\":%s,\"ver_reqs\":%u,\"defaults_sig\":%s}",repush_count(),rps.n_ver,rps.n_def,
        rps.last==RPC_VER?"ver":(rps.last==RPC_DEF?"defaults":"none"),rps.armed?"true":"false",ver_n,mcu_defaults_sig()?"true":"false");
     jb(&j,",\"ka_hold\":%s,\"backlight_preview\":%d",sim_ka_hold?"true":"false",sim_bl);
-    jb(&j,",\"saver\":{\"on\":%s,\"mins\":%d,\"shown\":%ld,\"woken\":%ld,\"dx\":%d,\"dy\":%d,\"ao_left\":%d}",svr.on?"true":"false",saver_mins(),svr.n,svr.n_wake,svr.dx,svr.dy,svr.on?svr.ao_left:-1);   /* issue #53 */
+    float sv_sc=0,sv_dy=0; if(svr.on) saver_pose(now-svr.t0,&sv_sc,&sv_dy);
+    jb(&j,",\"saver\":{\"on\":%s,\"mins\":%d,\"shown\":%ld,\"woken\":%ld,\"scale\":%.3f,\"dy\":%.1f,\"ao_left\":%d}",svr.on?"true":"false",saver_mins(),svr.n,svr.n_wake,sv_sc,sv_dy,svr.on?svr.ao_left:-1);   /* issue #53 */
     { struct tm lt; int64_t u=clk_utc(); int ok=clk_now(&lt), d=ok&&SET[S_DST].val&&dst_on(tz_idx(),u); char c[24]="", st[72]="";   /* clock + schedule */
       if(ok) fmt_hm(c,sizeof c,lt.tm_hour,lt.tm_min,1);
       jb(&j,",\"clock\":{\"utc\":%lld,\"valid\":%s,\"local\":\"%04d-%02d-%02dT%02d:%02d:%02d\",\"wday\":%d,\"timemode\":%d,\"tz\":%d,\"dst\":%s,\"shown\":",
@@ -11758,7 +11755,7 @@ static void sim_run(ms_t ms){
 #define PV_CLK (days_civil(2026,11,18)*86400+15*3600+35*60+28)   /* preview clock = 2026-11-18 15:35:28 UTC (16:35:28 in zone #48) */
 static void sim_reset(void){
     bp_t0=-1;
-    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&svr,0,sizeof svr); svr.step=-1; svr.ao_left=-1; svr_dim=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
+    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&svr,0,sizeof svr); svr.ao_left=-1; svr_dim=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
     xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang); memset(&cln,0,sizeof cln); clean_rx_ms=-100000; clr.remind=1; clr.last=clr.since=0; clr.t_chk=-100000;
@@ -13605,14 +13602,17 @@ static void st_saver(const char*dir){
       txq_len=0; t=st_sv_loop(t,2000);
       st_check("idle on HOME: no saver until 9:59; at 10:00 the saver shows and the backlight drops to SV_BL (2)",quiet&&svr.on&&svr.n==n0+1&&bl_last==SV_BL);
       st_check("... while shown: nothing underneath is tappable (hit_test = none), no gauge ring, and it sends no frame",home_tap&&hit_test(hx,hy,t)==T_NONE&&!garc.vis&&!parc.vis&&st_sv_ka_only());
-      int d0x=svr.dx,d0y=svr.dy; t=st_sv_loop(t,SV_STEP_MS+500);
-      st_check("... it drifts: a new position after SV_STEP_MS (20 s)",svr.on&&(svr.dx!=d0x||svr.dy!=d0y));
-      int in=1; for(int k=0;k<400;k++){ int dx,dy; saver_drift(k,&dx,&dy); float mx=SV_MX(dx), my=SV_MY(dy);
-          in&=st_sv_in(mx+40*SV_S,my+184*SV_S)&&st_sv_in(mx+200*SV_S,my+184*SV_S)&&st_sv_in(mx+54*SV_S,my+46*SV_S)&&st_sv_in(mx+188*SV_S,my+46*SV_S);
-          int zx=(int)SV_DX(dx)+8, zy=(int)SV_DY(dy)-92; in&=st_sv_in(zx,zy)&&st_sv_in(zx+84,zy)&&st_sv_in(zx,zy+96)&&st_sv_in(zx+84,zy+96);
+      { float s0,y0,s1,y1,s2,y2; saver_pose(0,&s0,&y0); saver_pose(SV_PER/4,&s1,&y1); saver_pose(3*SV_PER/4,&s2,&y2);
+        st_check("... it breathes: from the mean size to +7 % and 6 px up a quarter breath (2 s) later, to -7 % and 6 px down at three quarters",
+                 fabsf(s0-SV_S)<1e-4f&&fabsf(s1-SV_S*1.07f)<1e-3f&&fabsf(y1+6)<0.01f&&fabsf(s2-SV_S*0.93f)<1e-3f&&fabsf(y2-6)<0.01f); }
+      int in=1; Rect rr=SV_RECT;
+      for(ms_t e=0;e<SV_PER;e+=50){ float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy, mx=CX-120*sc, mt=my-95*sc, ey=my+(20.25f-95)*sc;
+          in&=mx>=rr.x0&&CX+120*sc<=rr.x1&&mt>=rr.y0&&my+95*sc<=rr.y1&&ey-92>=rr.y0&&CX+8+84<=rr.x1;          /* in the widget's rect */
+          in&=st_sv_in(mx+40*sc,mt+184*sc)&&st_sv_in(mx+200*sc,mt+184*sc)&&st_sv_in(mx+54*sc,mt+46*sc)&&st_sv_in(mx+188*sc,mt+46*sc);   /* the machine's outer corners */
+          in&=st_sv_in(CX+8,ey-92)&&st_sv_in(CX+92,ey-92)&&st_sv_in(CX+92,ey+4);                                          /* the z's */
           char b[48]; for(int l=0;l<2;l++){ int keep=ui_lang; lang_set(l); snprintf(b,sizeof b,TR(TX_SV_AOIN),60); int hw=text_w(b,F_XS)/2+2; lang_set(keep);   /* the widest countdown, both languages */
-              in&=st_sv_in(CX+dx-hw,SV_TY(dy))&&st_sv_in(CX+dx+hw,SV_TY(dy))&&st_sv_in(CX+dx-hw,SV_TY(dy)+16)&&st_sv_in(CX+dx+hw,SV_TY(dy)+16); } }
-      st_check("... every drift position keeps the machine, the z's and the countdown line (EN + DA, 60 MIN) inside the round screen (r 234)",in);
+              float ty=SV_CY+95*SV_S+14+dy; in&=CX-hw>=rr.x0&&CX+hw<=rr.x1&&ty+16<=rr.y1&&ty>my+95*sc&&st_sv_in(CX-hw,ty+16)&&st_sv_in(CX+hw,ty+16); } }
+      st_check("... at every pose the machine, the z's and the countdown line (EN + DA, 60 MIN; never under the machine) stay in its rect, inside the round screen (r 234)",in);
       st_check("... AUTO OFF = OFF: no countdown line under the machine",svr.ao_left==-1);
       /* (2) a touch wakes it and goes nowhere */
       int bl=SET[S_BL].val; ui_touch(TE_DOWN,hx,hy,t); int woke=!svr.on&&bl_last==bl;
@@ -16551,6 +16551,9 @@ static void bench(void){
     t0=msnow(); for(int i=0;i<200;i++){ force_all=1; static_dirty=1; compose(sim_now); } printf("bench full rebuild (static+all):       %.3f ms/frame (host)\n",(msnow()-t0)/200);
     sim_reset(); sim_run(500); t0=msnow(); n=0; go_page(PG_BREW,1,sim_now); while(ui_moving()){ sim_run(33); n++; } printf("bench layer transition:               %.3f ms/frame over %d frames (host)\n",(msnow()-t0)/(n?n:1),n);
     sim_reset(); sim_run(3000); t0=msnow(); for(int i=0;i<300;i++) sim_run(33); printf("bench idle (no change):               %.3f ms/frame (host)\n",(msnow()-t0)/300);
+    sim_reset(); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(500); t0=msnow(); mx=0; n=0;   /* issue #53: the breathing screensaver (redrawn every 100 ms) */
+    for(int i=0;i<300;i++){ double a=msnow(); sim_run(100); double d=msnow()-a; if(d>mx)mx=d; n++; }
+    printf("bench screensaver (machine + z's, 10/s): avg %.3f ms/frame, max %.3f ms (host)%s\n",(msnow()-t0)/n,mx,svr.on?"":" — NOT SHOWN"); pv_sched=0; svr.on=0;
 }
 int main(int argc,char**argv){
     if(getenv("MERAKIPLUS_MOCK_STOCK")) return mock_stock_main(argv[0]);
@@ -16750,7 +16753,7 @@ int main(int argc,char**argv){
     sim_reset(); PV_SCHED(0,390,1,1); pv_sched=1; idle_t0=sim_now-(15*60000-20000); sim_run(1200); dump(out,"89_home_autooff_warn"); pv_sched=0;
     /* issue #53: the screensaver after 10 min idle — the sleeping machine; 3 drift steps later, elsewhere */
     sim_reset(); PV_SCHED(0,390,1,3); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(2600); dump(out,"89s_home_screensaver");   /* auto off 30 min: AUTO OFF IN 20 MIN */
-    sim_run(3*SV_STEP_MS+1500); dump(out,"89t_home_screensaver_drift"); pv_sched=0; svr.on=0;
+    sim_run(SV_PER/2); dump(out,"89t_home_screensaver_breath"); pv_sched=0; svr.on=0;   /* half a breath later: the smallest + lowest */
     /* the per-feature pages and the consolidated SYSTEM (docs/ui-guide.md §3) */
     sim_reset(); page=PG_BREW; sim_run(600); ui_touch(TE_DOWN,CX,START_Y+START_H/2,sim_now); sim_run(400); dump(out,"90_page_brew_start_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_WATER; sim_run(600); dump(out,"91_page_water");

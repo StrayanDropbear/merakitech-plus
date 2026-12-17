@@ -201,17 +201,18 @@ is not exactly one of those values → 10 min; an explicit `saver=0` stays off. 
   flight, toast, auto off warning or error. The page underneath keeps its state and is back on wake.
 * **What wakes it:** a touch (the whole gesture is swallowed; it never reaches the page), a short press of the power
   button, any activity (also one started at the machine), an error or a toast.
-* **With AUTO OFF on** it shows *AUTO OFF IN n MIN* under the machine (whole minutes, rounded up; the line moves with
-  the picture and is redrawn once a minute). Because the countdown is on screen, auto off's 30 s warning toast is
+* **With AUTO OFF on** it shows *AUTO OFF IN n MIN* under the machine (whole minutes, rounded up; the line bobs with
+  the picture but does not scale). Because the countdown is on screen, auto off's 30 s warning toast is
   **not** shown while the saver is up and does not wake it: the machine powers off from the saver, and the backlight
   stays at the saver's level through *TURNING OFF…* (no flash of full brightness at night). It comes back with the
   next power-on — or at once if the power-off fails. If something other than a touch wakes the saver within the
   last 30 s (an error, another message), the warning is shown then, for the time actually left.
 * **The screen:** the backlight drops to 2 on the 1–10 BRIGHTNESS scale (or stays at the user's level if that is lower)
   and comes back on wake (after a power-off from the saver: on the next power-on). The picture is the splash's machine (`machine.ill`), asleep: its display dark with two closed
-  eyes, three z's rising. It moves to a new drift position every 20 s (±30 px across, ±24 px up and down; always inside
-  the round screen), so nothing is lit in one place for long. Only the z's are redrawn (~7 times a second, an 84 × 96 px
-  rect); the machine sits in the static layer.
+  eyes, three z's rising. It **breathes**: over 8 s it grows to +7 % while rising 6 px, then
+  shrinks to −7 % while sinking 6 px (scaled about its centre; always inside the round screen), so no edge sits in one
+  place. The machine, the z's and the line are one 320 × 352 px widget redrawn ~10 times a second (`--bench`:
+  ~1 ms a frame on a laptop; the display's frame time is on DIAGNOSTICS).
 * No UART frame, no config write — display only.
 
 ## 6. Safety notes
@@ -231,7 +232,8 @@ is not exactly one of those values → 10 min; an explicit `saver=0` stays off. 
   with no file, an explicit OFF surviving a save of another row, the default being written as `autooff=30` on the
   first save, explicit OFF staying on through 61 min idle and the default powering off at 30:00 (warning at 29:30).
 * Selftest section *issue #53 the screensaver* (19 checks): the default, the idle threshold and the dim backlight,
-  nothing tappable and no frame while shown, the drift (with the countdown line, EN + DA) staying inside the screen, a
+  nothing tappable and no frame while shown, the breath (+7 % / 6 px up, −7 % / 6 px down) and every pose (with the countdown line, EN + DA) staying inside the
+  screen, a
   touch waking it without reaching HOME, the power button, an activity, a toast, never over an editor, the countdown,
   auto off from the saver (no warning toast, no wake, dim through the power-off, brightness back on power-on), the
   late warning after a wake in the last 30 s, OFF, and the file.
