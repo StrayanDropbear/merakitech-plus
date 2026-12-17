@@ -9893,7 +9893,7 @@ static void draw_off(ms_t now){
 }
 
 /* ================= the SCREENSAVER's picture (issue #53; the logic is at saver_step) =================
- * The machine (the splash's machine.ill) with its screen dark and closed eyes BREATHES: over SV_PER it grows to SV_S·(1+SV_PULSE) while it
+ * The looks are in SV_LOOKS (below). Look 0, NIGHT SHIFT: the machine (the splash's machine.ill) with its screen dark and closed eyes BREATHES: over SV_PER it grows to SV_S·(1+SV_PULSE) while it
  * rises SV_BOB px, and sinks back (saver_pose; scaled about the machine's centre). Three z's rise from its display to the right; with
  * AUTO OFF on it dreams of the time left: a bubble up-left of its display (two trail dots from it) says ⏻ n MIN (the bubble moves with
  * the machine; its size and text do not scale). All of it is one widget (W_SVZ, SV_RECT), redrawn ~10 times a second over the plain
@@ -9912,39 +9912,64 @@ static void draw_off(ms_t now){
 #define SV_BI    11                       /* the power symbol in it (px wide), and the gap to the text */
 #define SV_BGAP  5
 static void saver_pose(ms_t e,float*s,float*dy){ float w=sinf(2*(float)M_PI*(float)(e%SV_PER)/SV_PER); *s=SV_S*(1+SV_PULSE*w); *dy=-SV_BOB*w; }
+/* Night shift's dream bubble at scale sc with the machine's centre at my: its text b, centre (bx,by), width w, text width tw */
+static void nap_bubble(float sc,float my,int ao,char*b,int bn,float*bx,float*by,int*w,int*tw){
+    snprintf(b,bn,TR(TX_SV_AOIN),ao); *tw=text_w(b,F_XS); *w=SV_BI+SV_BGAP+*tw+SV_BPAD;
+    *bx=CX-120*sc+SV_BU*sc; *by=my-95*sc+SV_BV*sc;
+}
+static void nap_draw(ms_t e,int ao){                                              /* look 0, Night shift: the sleeping machine */
+    float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy;
+    const char*src=ill_src(ILL_MACHINE);
+    IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
+    g[1].a=0;                                                                     /* the lit screen: off */
+    ill_draw(src,CX-120*sc,my-95*sc,sc,g,190);
+    float ex=CX, ey=my+(20.25f-95)*sc, k1=sc/SV_S;                                /* its display's centre (machine.ill: E120,20.25) */
+    for(int k=-1;k<=1;k+=2){
+        arc_aa(ex+k*7.5f*k1,ey-2.5f*k1,4.2f*k1,0.9f,25,155,C_TXT2,230);           /* closed eyes: two small arcs, bowed down */
+        disc(ex+k*12.5f*k1,ey+4.5f*k1,1.7f*k1,C_ACC,80);                          /* a little blush */
+    }
+    float x0=ex+8, y0=ey-92;                                                      /* the z's rise up and right from the display */
+    for(int i=0;i<3;i++){
+        float p=(float)((e+(ms_t)i*SV_ZPER/3)%SV_ZPER)/SV_ZPER;                   /* 0 -> 1 along its way up */
+        float zx=x0+10+56*p+3*sinf(p*6.f+i), zy=y0+84-74*p, h=2.5f+3.5f*p, hw=0.6f+0.5f*p;
+        int a=(int)(200*sinf((float)M_PI*p)); if(a<=0) continue;
+        capsule(zx-h,zy-h,zx+h,zy-h,hw,C_ACC,a); capsule(zx+h,zy-h,zx-h,zy+h,hw,C_ACC,a); capsule(zx-h,zy+h,zx+h,zy+h,hw,C_ACC,a);
+    }
+    if(ao>0){                                                                     /* it dreams of the time until auto off */
+        float ox=CX-120*sc, oy=my-95*sc, bx,by; char b[48]; int w,tw; nap_bubble(sc,my,ao,b,sizeof b,&bx,&by,&w,&tw);
+        int x=(int)lroundf(bx-w/2.f), y=(int)lroundf(by-SV_BH/2.f);
+        disc(ox+90*sc,oy+16*sc,2.3f*sc,C_TXT3,170); disc(ox+82*sc,oy+9.5f*sc,3.2f*sc,C_TXT3,170);   /* the trail: small by the display, bigger out */
+        rrect(x,y,w,SV_BH,SV_BH/2.f,C_TXT3,60); rrect(x+2,y+2,w-4,SV_BH-4,SV_BH/2.f-2,rgb(31,34,43),255);   /* a pill, thin rim */
+        float ix=x+SV_BPAD/2.f+SV_BI/2.f, iy=by+0.5f;                             /* the power symbol, then n MIN */
+        arc_aa(ix,iy,4.6f,0.85f,-50,230,C_TXT2,220); capsule(ix,iy-6.6f,ix,iy-1.2f,0.85f,C_TXT2,220);
+        text_c((int)lroundf(ix+SV_BI/2.f+SV_BGAP+tw/2.f),(int)lroundf(by)-6,b,F_XS,C_ACC,220);
+    }
+}
+static int nap_pts(ms_t e,int ao,float(*p)[2]){                                   /* the corners of the machine's box, the z's and the bubble */
+    float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy, mx=CX-120*sc, mt=my-95*sc, ey=my+(20.25f-95)*sc; int n=0;
+#define SVP(X,Y) (p[n][0]=(X),p[n][1]=(Y),n++)
+    SVP(mx,mt); SVP(mx+240*sc,mt); SVP(mx,mt+190*sc); SVP(mx+240*sc,mt+190*sc);  /* machine.ill's whole 240 x 190 box */
+    SVP(CX+8,ey-92); SVP(CX+92,ey-92); SVP(CX+92,ey+4);                           /* the z's: everywhere they go */
+    if(ao>0){ float bx,by; char b[48]; int w,tw; nap_bubble(sc,my,ao,b,sizeof b,&bx,&by,&w,&tw);
+        float l=bx-w/2.f-1, r=bx+w/2.f+1, t=by-SV_BH/2.f-1, d=by+SV_BH/2.f+1; SVP(l,t); SVP(r,t); SVP(l,d); SVP(r,d); }
+#undef SVP
+    return n;
+}
+/* The screensaver's LOOKS. A look draws the whole picture, e ms after the saver showed, inside SV_RECT over the plain background (one
+ * widget, redrawn ~10 times a second), and shows the minutes to auto off its own way (ao; -1 = auto off is off). pts gives the points its
+ * drawing reaches at e (at most SV_NPT; corners of what it draws) — the selftest sweeps one cycle (per) of every look, both languages,
+ * with and without the countdown, and checks them against SV_RECT and the round screen. sv_look picks one; there is no setting yet
+ * (a STYLE row would set it, saved in the schedule file). To add a look: a draw + pts pair, a row here, and the preview dumps show it. */
+#define SV_NPT 16
+typedef struct { const char*id; void(*draw)(ms_t e,int ao); int(*pts)(ms_t e,int ao,float(*p)[2]); ms_t per; } SvLook;
+static const SvLook SV_LOOKS[]={ {"night",nap_draw,nap_pts,SV_PER} };
+#define SV_NLOOK ((int)(sizeof SV_LOOKS/sizeof SV_LOOKS[0]))
+static int sv_look=0;
+static const SvLook*saver_look(void){ return &SV_LOOKS[sv_look>=0&&sv_look<SV_NLOOK?sv_look:0]; }
 static void static_saver(void){ }                                                 /* the plain background: everything is in draw_saver */
 static void draw_saver(ms_t now){
     ms_t e=now-svr.t0; if(e<0) e=0;
-    if(W_begin(W_SVZ,SV_RECT,hi(hi(hi(H0,(int)(e/100)),svr.ao_left),ui_lang))){
-        float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy;
-        const char*src=ill_src(ILL_MACHINE);
-        IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
-        g[1].a=0;                                                                 /* the lit screen: off */
-        ill_draw(src,CX-120*sc,my-95*sc,sc,g,190);
-        float ex=CX, ey=my+(20.25f-95)*sc, k1=sc/SV_S;                            /* its display's centre (machine.ill: E120,20.25) */
-        for(int k=-1;k<=1;k+=2){
-            arc_aa(ex+k*7.5f*k1,ey-2.5f*k1,4.2f*k1,0.9f,25,155,C_TXT2,230);       /* closed eyes: two small arcs, bowed down */
-            disc(ex+k*12.5f*k1,ey+4.5f*k1,1.7f*k1,C_ACC,80);                      /* a little blush */
-        }
-        float x0=ex+8, y0=ey-92;                                                  /* the z's rise up and right from the display */
-        for(int i=0;i<3;i++){
-            float p=(float)((e+(ms_t)i*SV_ZPER/3)%SV_ZPER)/SV_ZPER;               /* 0 -> 1 along its way up */
-            float zx=x0+10+56*p+3*sinf(p*6.f+i), zy=y0+84-74*p, h=2.5f+3.5f*p, hw=0.6f+0.5f*p;
-            int a=(int)(200*sinf((float)M_PI*p)); if(a<=0) continue;
-            capsule(zx-h,zy-h,zx+h,zy-h,hw,C_ACC,a); capsule(zx+h,zy-h,zx-h,zy+h,hw,C_ACC,a); capsule(zx-h,zy+h,zx+h,zy+h,hw,C_ACC,a);
-        }
-        if(svr.ao_left>0){                                                        /* it dreams of the time until auto off */
-            float ox=CX-120*sc, oy=my-95*sc, bx=ox+SV_BU*sc, by=oy+SV_BV*sc;
-            char b[48]; snprintf(b,sizeof b,TR(TX_SV_AOIN),svr.ao_left); int tw=text_w(b,F_XS), w=SV_BI+SV_BGAP+tw+SV_BPAD;
-            int x=(int)lroundf(bx-w/2.f), y=(int)lroundf(by-SV_BH/2.f);
-            disc(ox+90*sc,oy+16*sc,2.3f*sc,C_TXT3,170); disc(ox+82*sc,oy+9.5f*sc,3.2f*sc,C_TXT3,170);   /* the trail: small by the display, bigger out */
-            rrect(x,y,w,SV_BH,SV_BH/2.f,C_TXT3,60); rrect(x+2,y+2,w-4,SV_BH-4,SV_BH/2.f-2,rgb(31,34,43),255);   /* a pill, thin rim */
-            float ix=x+SV_BPAD/2.f+SV_BI/2.f, iy=by+0.5f;                                   /* the power symbol, then n MIN */
-            arc_aa(ix,iy,4.6f,0.85f,-50,230,C_TXT2,220); capsule(ix,iy-6.6f,ix,iy-1.2f,0.85f,C_TXT2,220);
-            text_c((int)lroundf(ix+SV_BI/2.f+SV_BGAP+tw/2.f),(int)lroundf(by)-6,b,F_XS,C_ACC,220);
-        }
-        W_end();
-    }
+    if(W_begin(W_SVZ,SV_RECT,hi(hi(hi(hi(H0,(int)(e/100)),svr.ao_left),ui_lang),sv_look))){ saver_look()->draw(e,svr.ao_left); W_end(); }
 }
 
 /* ================= page: DIAGNOSE ================= */
@@ -11128,7 +11153,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
        rps.last==RPC_VER?"ver":(rps.last==RPC_DEF?"defaults":"none"),rps.armed?"true":"false",ver_n,mcu_defaults_sig()?"true":"false");
     jb(&j,",\"ka_hold\":%s,\"backlight_preview\":%d",sim_ka_hold?"true":"false",sim_bl);
     float sv_sc=0,sv_dy=0; if(svr.on) saver_pose(now-svr.t0,&sv_sc,&sv_dy);
-    jb(&j,",\"saver\":{\"on\":%s,\"mins\":%d,\"shown\":%ld,\"woken\":%ld,\"scale\":%.3f,\"dy\":%.1f,\"ao_left\":%d}",svr.on?"true":"false",saver_mins(),svr.n,svr.n_wake,sv_sc,sv_dy,svr.on?svr.ao_left:-1);   /* issue #53 */
+    jb(&j,",\"saver\":{\"on\":%s,\"look\":\"%s\",\"mins\":%d,\"shown\":%ld,\"woken\":%ld,\"scale\":%.3f,\"dy\":%.1f,\"ao_left\":%d}",svr.on?"true":"false",saver_look()->id,saver_mins(),svr.n,svr.n_wake,sv_sc,sv_dy,svr.on?svr.ao_left:-1);   /* issue #53 */
     { struct tm lt; int64_t u=clk_utc(); int ok=clk_now(&lt), d=ok&&SET[S_DST].val&&dst_on(tz_idx(),u); char c[24]="", st[72]="";   /* clock + schedule */
       if(ok) fmt_hm(c,sizeof c,lt.tm_hour,lt.tm_min,1);
       jb(&j,",\"clock\":{\"utc\":%lld,\"valid\":%s,\"local\":\"%04d-%02d-%02dT%02d:%02d:%02d\",\"wday\":%d,\"timemode\":%d,\"tz\":%d,\"dst\":%s,\"shown\":",
@@ -13621,16 +13646,16 @@ static void st_saver(const char*dir){
       { float s0,y0,s1,y1,s2,y2; saver_pose(0,&s0,&y0); saver_pose(SV_PER/4,&s1,&y1); saver_pose(3*SV_PER/4,&s2,&y2);
         st_check("... it breathes: from the mean size to +7 % and 6 px up a quarter breath (2 s) later, to -7 % and 6 px down at three quarters",
                  fabsf(s0-SV_S)<1e-4f&&fabsf(s1-SV_S*1.07f)<1e-3f&&fabsf(y1+6)<0.01f&&fabsf(s2-SV_S*0.93f)<1e-3f&&fabsf(y2-6)<0.01f); }
-      int in=1; Rect rr=SV_RECT;
-      for(ms_t e=0;e<SV_PER;e+=50){ float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy, mx=CX-120*sc, mt=my-95*sc, ey=my+(20.25f-95)*sc;
-          in&=mx>=rr.x0&&CX+120*sc<=rr.x1&&mt>=rr.y0&&my+95*sc<=rr.y1&&ey-92>=rr.y0&&CX+8+84<=rr.x1;          /* in the widget's rect */
-          in&=st_sv_in(mx+40*sc,mt+184*sc)&&st_sv_in(mx+200*sc,mt+184*sc)&&st_sv_in(mx+54*sc,mt+46*sc)&&st_sv_in(mx+188*sc,mt+46*sc);   /* the machine's outer corners */
-          in&=st_sv_in(CX+8,ey-92)&&st_sv_in(CX+92,ey-92)&&st_sv_in(CX+92,ey+4);                                          /* the z's */
-          char b[48]; for(int l=0;l<2;l++){ int keep=ui_lang; lang_set(l); snprintf(b,sizeof b,TR(TX_SV_AOIN),60); int w=SV_BI+SV_BGAP+text_w(b,F_XS)+SV_BPAD; lang_set(keep);   /* the widest bubble, both languages */
-              float bx=mx+SV_BU*sc, by=mt+SV_BV*sc, l0=bx-w/2.f-1, r0=bx+w/2.f+1, t0=by-SV_BH/2.f-1, b0=by+SV_BH/2.f+1;
-              in&=l0>=rr.x0&&r0<=rr.x1&&t0>=rr.y0&&st_sv_in(l0,t0)&&st_sv_in(r0,t0)&&st_sv_in(l0,b0);
-              in&=r0<mx+78*sc&&b0<mt+46*sc; } }                                           /* clear of the trail and the display, above the hopper */
-      st_check("... at every pose the machine, the z's and the dream bubble (EN + DA, ⏻ 60 MIN; clear of the trail and the display, above the hopper) stay in its rect, inside the round screen (r 234)",in);
+      int in=1, npt=0; Rect rr=SV_RECT; float pt[SV_NPT][2];
+      for(int lk=0;lk<SV_NLOOK;lk++) for(int l=0;l<2;l++) for(int ao=-1;ao<=60;ao+=61) for(ms_t e=0;e<SV_LOOKS[lk].per;e+=50){   /* every look, EN + DA, ±countdown */
+          int keep=ui_lang; lang_set(l); int n=SV_LOOKS[lk].pts(e,ao,pt); lang_set(keep); npt+=n; in&=n>0&&n<=SV_NPT;
+          for(int k=0;k<n&&k<SV_NPT;k++) in&=pt[k][0]>=rr.x0&&pt[k][0]<=rr.x1&&pt[k][1]>=rr.y0&&pt[k][1]<=rr.y1&&st_sv_in(pt[k][0],pt[k][1]); }
+      st_check("... every look (SV_LOOKS), over its whole cycle, EN + DA, with the widest countdown (60 MIN) and without: all it draws stays in SV_RECT, inside the round screen (r 234)",in&&npt>0);
+      int clear=1; char b[48];
+      for(int l=0;l<2;l++) for(ms_t e=0;e<SV_PER;e+=50){ float sc,dy,bx,by; int w,tw; saver_pose(e,&sc,&dy); float my=SV_CY+dy, mx=CX-120*sc, mt=my-95*sc;
+          int keep=ui_lang; lang_set(l); nap_bubble(sc,my,60,b,sizeof b,&bx,&by,&w,&tw); lang_set(keep);
+          clear&=bx+w/2.f+1<mx+78*sc&&by+SV_BH/2.f+1<mt+46*sc; }                 /* clear of the trail and the display, above the hopper */
+      st_check("... Night shift: the dream bubble (⏻ 60 MIN, EN + DA) stays clear of its trail and the display and above the hopper, at every pose",clear);
       st_check("... AUTO OFF = OFF: no dream bubble (no countdown)",svr.ao_left==-1);
       /* (2) a touch wakes it and goes nowhere */
       int bl=SET[S_BL].val; ui_touch(TE_DOWN,hx,hy,t); int woke=!svr.on&&bl_last==bl;
@@ -16769,9 +16794,12 @@ int main(int argc,char**argv){
     sim_reset(); PV_SEC(SEC_CLOCK); sim_run(300); detail_open(S_TZ,sim_now); sim_run(400); dump(out,"87_detail_timezone");
     sim_reset(); PV_SCHED(1,390,2,3); arm.n_sent=2; arm.n_ack=2; arm.ad=19; arm.ah=6; arm.am=30; idle_t0=sim_now-754000; page=PG_DIAG; scroll[PG_DIAG]=DG_TIME-LIST_VY0-12; sim_run(600); dump(out,"88_diag_time");
     sim_reset(); PV_SCHED(0,390,1,1); pv_sched=1; idle_t0=sim_now-(15*60000-20000); sim_run(1200); dump(out,"89_home_autooff_warn"); pv_sched=0;
-    /* issue #53: the screensaver after 10 min idle — the sleeping machine; 3 drift steps later, elsewhere */
-    sim_reset(); PV_SCHED(0,390,1,3); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(2600); dump(out,"89s_home_screensaver");   /* auto off 30 min: the bubble says 20 MIN */
-    sim_run(SV_PER/2); dump(out,"89t_home_screensaver_breath"); pv_sched=0; svr.on=0;   /* half a breath later: the smallest + lowest */
+    /* issue #53: the screensaver after 10 min idle, per look (SV_LOOKS); half a cycle later, the other end of its motion */
+    for(int lk=0;lk<SV_NLOOK;lk++){ char nm[64], sx[24]=""; if(lk) snprintf(sx,sizeof sx,"_%s",SV_LOOKS[lk].id);   /* every look (look 0 keeps the plain names) */
+        sv_look=lk; sim_reset(); PV_SCHED(0,390,1,3); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(2600);   /* auto off 30 min: 20 MIN to go */
+        snprintf(nm,sizeof nm,"89s_home_screensaver%s",sx); dump(out,nm);
+        sim_run(SV_LOOKS[lk].per/2); snprintf(nm,sizeof nm,"89t_home_screensaver_breath%s",sx); dump(out,nm); pv_sched=0; svr.on=0; }   /* half a cycle later */
+    sv_look=0;
     /* the per-feature pages and the consolidated SYSTEM (docs/ui-guide.md §3) */
     sim_reset(); page=PG_BREW; sim_run(600); ui_touch(TE_DOWN,CX,START_Y+START_H/2,sim_now); sim_run(400); dump(out,"90_page_brew_start_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_WATER; sim_run(600); dump(out,"91_page_water");
