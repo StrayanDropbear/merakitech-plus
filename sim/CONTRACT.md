@@ -659,7 +659,8 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   verdict is on HOME's result), `verdict` (`none|on|fast|slow|settle|skip`), `move` (`none|dial|dose|yield|temp|hold|
   limit`), `error` (target − time, 0.1 s), `finer` (dial steps, < 0 coarser), `time` (0.1 s), `grind` (the dial the
   dose was ground at), `first` (first shot after a dial change), `taste`, `changes` (dose / weight / temperature would
-  change), `applied`, `why` (0, or why not counted / the note), `text` (the pill's text).
+  change), `applied`, `why` (0; 1–3 not counted: brew by time, stopped early, too short; 4–7 a note: time first, dial
+  at its end, limits reached, a first miss that waits for a second), `text` (the pill's text).
 * **State JSON `shown.x`** = `dial` on the dial-in card.
 * **`layout`:** HOME `dial` (the verdict and the shot time on a judged result), `dial_hint` (*SET GRINDER TO n*); the
   card `sour`, `good`, `bitter`, `undo`, `apply` | `to_preset` | `done` (the one primary button, named by what it
@@ -669,7 +670,8 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   s_per_step + (word 4 − dose) / 10 × s_per_g` (at least 4 s). It is dial-in's own rule of thumb, not a measurement:
   the scenarios prove the bookkeeping and the frames, not the coffee.
 * **Scenarios** (all `ui_only`): `dial_in_hint` (108 s: FAST · 2 FINER, the HOME hint until the dial is there, then on
-  target; nothing pushed), `dial_in_auto_dose` (108 s: AUTO sends word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste`
-  (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it back) and `dial_in_preset` (118 s: the trim on top of
-  a tapped tag's recipe, GOOD, TO PRESET writes `pw` 190 into the library without a frame). Each checks that word 37 is
+  target; nothing pushed), `dial_in_auto_dose` (146 s: the first 3 s miss changes nothing, the second makes AUTO send
+  word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste` (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it
+  back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
+  `pw` 190 into the library without a frame). Each checks that word 37 is
   never written and that `config.json` is unchanged.

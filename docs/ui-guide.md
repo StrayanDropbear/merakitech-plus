@@ -859,7 +859,8 @@ of a shot: it speaks on the result that is already there, and everything else is
 
 1. **Pull a shot.** Nothing to set up; DIAL-IN MODE is ASK FIRST out of the box.
 2. **The result says it** (§24). The small TIME label over the shot time becomes a pill with the verdict and the one
-   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *ON TARGET · TASTE? ›*. Amber when something should change,
+   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *PULL ONE MORE ›* (a first, middling miss: nothing changes
+   yet), *ON TARGET · TASTE? ›*. Amber when something should change,
    green when on target. The sub-line (*DOSE 18.5 G · 1:2.0*) and everything else stay as they are. A shot that does
    not count (*NOT COUNTED*) and a brew by time show the plain result.
 3. **A tap on the pill or the time opens the dial-in card** (below). Tapping nothing is fine too: the advice is
