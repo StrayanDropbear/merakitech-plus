@@ -152,7 +152,7 @@ are Meraki+'s own (*SAVED · MERAKI+ ONLY*); no frame.
   uses it; (2) the trim survives a restart of the display and of the controller; (3) word 37 at the end of a grind is
   the position the dose was ground at; (4) SWITCH TO ORIGINAL shows the trimmed values in the stock UI and nothing
   else.
-* **3 s per dial step, and 0.2 g of coffee moving a shot by about a second, are starting points.** The first is
+* **3 s per dial step, and 0.2 g of coffee moving a shot by about 0.8 s, are starting points.** The first is
   learned per bean; the second is not, and is only used for errors of 2.5–4 s, where being wrong costs one more shot.
 * **The windows (± 2.5 s on target, 4 s for the grinder) are a judgement**, set wider than a first draft (± 1.5 s /
   2.5 s) after comparing with other machines (§10). They are constants (`DI_BAND`, `DI_WIN`).

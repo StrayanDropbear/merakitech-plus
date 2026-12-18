@@ -862,7 +862,7 @@ of a shot: it speaks on the result that is already there, and everything else is
    thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *PULL ONE MORE ›* (a first, middling miss: nothing changes
    yet), *ON TARGET · TASTE? ›*. Amber when something should change,
    green when on target. The sub-line (*DOSE 18.5 G · 1:2.0*) and everything else stay as they are. A shot that does
-   not count (*NOT COUNTED*) and a brew by time show the plain result.
+   not count says *NOT COUNTED* on the pill (the card says why); a brew by time shows the plain result.
 3. **A tap on the pill or the time opens the dial-in card** (below). Tapping nothing is fine too: the advice is
    remembered.
 4. **Turn the grinder.** While the dial is not where the hint says, HOME at rest shows *SET GRINDER TO 13 ›* (in the

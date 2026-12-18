@@ -3427,8 +3427,8 @@ static int lib_ontags(void){ int n=0; for(int i=0;i<lib.n;i++) n+=lib.b[i].nt>0;
 #define DI_WIN 40                     /* beyond +/- 4.0 s the grinder has to move, at once; in between the dose trims — after TWO misses the same way */
 #define DI_FIRST 15                   /* the first shot after a grinder change: that much more slack (old grounds in the chute) */
 #define DI_GPS 30                     /* one dial step is worth about 3 s until two shots have shown what it is here */
-#define DI_DOSE_STEP 2                /* 0.2 g per shot (about 0.8 s), at most +/- 0.5 g in all — then the dial takes over */
-#define DI_DOSE_MAX 5
+#define DI_DOSE_STEP 2                /* 0.2 g per shot (about 0.8 s), at most +/- 0.4 g in all — then the dial takes over */
+#define DI_DOSE_MAX 4
 #define DI_YIELD_STEP 20              /* 2 g per taste answer, at most +/- 4 g, and never outside 1:1.5 .. 1:3 */
 #define DI_YIELD_MAX 40
 #define DI_TEMP_STEP 10               /* 1 °C per taste answer, at most +/- 2 °C */
@@ -3522,7 +3522,7 @@ static void di_key(char*o,size_t n){ snprintf(o,n,"%s",tagl.on&&tagl.card.lib[0]
 /* ---- the dial-in file. Text: mode=off|ask|auto, target=<s>, then per bean "[bean]", id=<key>,
  * p=<target 0.1 s>,<lock>,<dial hint>,<0.1 s per step>,<lever>,<dose trim>,<temp trim>,<weight trim>,<use counter> and up to DI_NS
  * s=<time 0.1 s>,<yield 0.1 g>,<dose 0.1 g>,<dial>,<taste>. A value outside its range is dropped (0 / the default). Atomic like tmd_save. */
-static int di_trim_ok(int k,int t){ return k==0?abs(t)<=DI_DOSE_MAX:(abs(t)<=(k==1?DI_TEMP_MAX:DI_YIELD_MAX)&&t%10==0); }
+static int di_trim_ok(int k,int t){ return k==0?abs(t)<=DI_DOSE_MAX&&t%DI_DOSE_STEP==0:(abs(t)<=(k==1?DI_TEMP_MAX:DI_YIELD_MAX)&&t%10==0); }
 static void di_load(void){
     di.mode=DIM_ASK; di.target=28; di.src=SCS_DEFAULT; di.n=0; di.seq=0; di.last.on=0; di.arm=0; di.pend=0; di.wait=0; di.tries=0;
     static char b[8192]; int fd=open(di_path,O_RDONLY); if(fd<0) return;
@@ -6948,7 +6948,7 @@ static void di_commit(DiBean*b,int trims){
 static void di_shot_done(ms_t now){
     di.pend=0; di.last.on=0; di.arm=0;
     if(di.mode==DIM_OFF||di.pwhy==DW_TIME) return;                    /* a brew by time stops at its time: nothing to judge */
-    di_layer();
+    if(!tagap.active&&!sav.active&&view!=V_DETAIL) di_layer();        /* not while SET[] is being replaced / saved / edited: the shot is the bean's it was pulled with */
     DiBean*b=di_get(di.cur); memset(&di.last,0,sizeof di.last);
     di.last.on=1; snprintf(di.last.id,sizeof di.last.id,"%s",di.cur); di.last.s=di.ps; di.last.pre=b->p; di_cfg(&di.last.c,now);
     if(b->n){ di.last.has_prev=1; di.last.prev=b->s[b->n-1]; }
@@ -7004,9 +7004,11 @@ static void di_taste(int t){
     if(!di.last.on||di.last.a.v==DV_SKIP) return;
     DiBean*b=di_find(di.last.id); if(!b) return;
     if(t==di.last.taste) t=DT_NONE;                                  /* the same answer again takes it back */
+    int was=di.last.applied; int old[NTF]; memcpy(old,di.last.a.np.trim,sizeof old);
     di.last.taste=t; di.last.a=di_eval(&di.last.pre,&di.last.s,di.last.has_prev?&di.last.prev:NULL,t,DW_NONE,&di.last.c);
     if(b->n) b->s[b->n-1].taste=t;
-    di_commit(b,di.mode==DIM_AUTO); di_save();
+    /* ASK FIRST: a change already APPLIED stays applied when the answer leaves it as it was (GET THE TIME RIGHT FIRST) */
+    di_commit(b,di.mode==DIM_AUTO||(was&&!memcmp(old,di.last.a.np.trim,sizeof old))); di_save();
 }
 static void di_apply(int on){                                        /* APPLY / UNDO: the recipe trims of the latest advice */
     DiBean*b=di_find(di.last.id); if(!b||!di_changes()||di.last.applied==on) return;
@@ -16191,7 +16193,7 @@ static void st_dial(const char*dir){
       s.t10=310; a=di_eval(&p,&s,&m2,DT_NONE,DW_NONE,&c); int d2=a.v==DV_SLOW&&a.mv==DM_DOSE&&a.np.trim[0]==-2;
       p.trim[0]=4; s.t10=250; a=di_eval(&p,&s,&m1,DT_NONE,DW_NONE,&c); int d3=a.mv==DM_DIAL&&a.fin==1&&a.np.rec==13&&a.np.trim[0]==0; p.trim[0]=0;
       c.under[0]=308; a=di_eval(&p,&s,&m1,DT_NONE,DW_NONE,&c); int d4=a.mv==DM_DIAL&&a.np.trim[0]==0; c.under[0]=185;
-      st_check("advice: the second miss the same way moves the DOSE (0.2 g a shot, more coffee = a longer shot); at +/- 0.5 g, or at the row's limit, the dial takes over by one step and the dose goes back to the recipe",d1&&d2&&d3&&d4);
+      st_check("advice: the second miss the same way moves the DOSE (0.2 g a shot, more coffee = a longer shot); at +/- 0.4 g, or at the row's limit, the dial takes over by one step and the dose goes back to the recipe",d1&&d2&&d3&&d4);
       DiShot pv={.t10=230,.y10=366,.d10=185,.g=15}; s.t10=250; a=di_eval(&p,&s,&pv,DT_NONE,DW_NONE,&c); int s1=a.first&&a.v==DV_SETTLE&&a.mv==DM_NONE&&a.np.rec==0;
       s.t10=220; a=di_eval(&p,&s,&pv,DT_NONE,DW_NONE,&c); int s2=a.first&&a.mv==DM_DIAL; s1=s1&&!a.why;
       s.t10=280; a=di_eval(&p,&s,&pv,DT_NONE,DW_NONE,&c); int s3=a.v==DV_ON&&a.np.gps10==40;       /* one step was worth 5 s here: (3 + 5) / 2 */
@@ -16254,7 +16256,7 @@ static void st_dial(const char*dir){
       int un=!di.last.applied&&di_pending()&&sv(S_GRINDW)==d0&&di.app[0]==0&&wq.n_ok==ok0+2&&!dc_undo();
       st_check("UNDO takes the change back (the row, the controller, the file) and APPLY is offered again; the state survives in the dial-in file",fl&&un);
       activate(T_BACK,sim_now); sim_run(400); st_check("the card closes back to HOME with its result (chevron)",view==V_MAIN&&page==PG_HOME&&sres.on); }
-    /* (4) AUTO: the trims are set at once; at +/- 0.5 g the dial takes over — a hint on HOME until the dial reads the number */
+    /* (4) AUTO: the trims are set at once; at +/- 0.4 g the dial takes over — a hint on HOME until the dial reads the number */
     { unlink(di_path); sim_reset(); sim_run(400); int sv1=st_own_save(S_DIALIN,DIM_AUTO,sim_now); sim_run(300); DI_RD(); int d0=sv(S_GRINDW);
       st_check("DIAL-IN MODE is a BREW row saved in the dial-in file only ('mode=auto'): no frame, no config.json",sv1&&di.mode==DIM_AUTO&&st_has(rb,"mode=auto\n")&&!strcmp(toast.msg,TR(TX_T_TMD_SAVED)));
       long np0=di.n_push; pv_dial_shot(25300); int a1=di.last.on&&!di_changes()&&sv(S_GRINDW)==d0&&di.n_push==np0;
@@ -16302,6 +16304,13 @@ static void st_dial(const char*dir){
       sim_run(LIB_DEL_MS+500); int dis=!di.arm; tap(CX,DC_FY+6); sim_run(200); tap(CX,DC_FY+6); sim_run(400); DI_RD();
       st_check("RESET (a new bag) takes two taps within 4 s; then the bean's state is gone from the card and the file",rh&&armed&&dis&&!di_find("-")&&!st_has(rb,"[bean]")&&!strcmp(toast.msg,TR(TX_DI_T_RESET))&&hit_test(CX,DC_FY+6,sim_now)==T_NONE);
       sys_close(sim_now); sim_run(300); }
+    /* (5b) ASK FIRST: SOUR / BITTER on a shot off its time leave an APPLIED change applied (the time advice stands, nothing is sent back) */
+    { unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); int d0=sv(S_GRINDW); pv_dial_shot(25300); pv_dial_shot(25300);
+      int adv=di.last.on&&di_changes()&&!di.last.applied&&sv(S_GRINDW)==d0; di_apply(1); sim_run(400); int ap=di.last.applied&&sv(S_GRINDW)==d0+2;
+      long np=di.n_push; di_taste(DT_SOUR); sim_run(400);
+      int kept=di.last.applied&&di.last.a.why==DW_TIMEFIRST&&sv(S_GRINDW)==d0+2&&di_find("-")->p.trim[0]==2&&di.n_push==np;
+      st_check("ASK FIRST: APPLY sets the dose advice; a SOUR answer on that off-target shot (GET THE TIME RIGHT FIRST) keeps it applied and sends nothing",adv&&ap&&kept);
+      if(view==V_SYS) sys_close(sim_now); sim_run(300); }
     /* (6) presets: the state belongs to the preset; its trims follow it on and off the machine; TO PRESET makes the dialled recipe the preset */
     { unlink(di_path); unlink(pre_path); unlink(lib_path); memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); sim_run(400); pv_dial_mode(DIM_AUTO);
       memset(&nfc,0,sizeof nfc); nfc.fd=-1; nfc.poll=-1; memset(&tagap,0,sizeof tagap); nfc.st=NST_READY; nfcc.mode=NFM_TAP;
