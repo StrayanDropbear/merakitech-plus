@@ -3,8 +3,10 @@
 All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
+
 ### On the machine
 - Screensaver: the machine naps (#53)
+
 ### Added
 - **Screensaver (issue #53).** After 10 min without a touch, a button press or any activity, the screen dims (backlight 2,
   or lower if BRIGHTNESS is lower) and shows the splash's machine asleep: its display dark with closed eyes, a few z's
@@ -16,6 +18,9 @@ All notable changes to Meraki+. All dates are 2026.
   the countdown, auto off's 30 s warning does not wake it: the machine powers off from the saver and the screen stays
   dim through *TURNING OFF…*. It only shows over a page at rest (never over an editor, a sheet or a SAVE), sends
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
+
+### Fixed
+- Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
