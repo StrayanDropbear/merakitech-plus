@@ -602,6 +602,19 @@ Background: [docs/ui-guide.md §25](../docs/ui-guide.md).
   view adds `changelog` (its notes) when the release has more than four lines.
 * **State JSON `upd.notes`:** 12 entries (was 4), as the updater's status file now has `notes1`..`notes12`.
 
+## ADDENDUM issue #53 — the screensaver (ctrl `idle`, state.saver, `save screensaver`)
+
+* **ctrl `idle`:** `{"cmd":"idle","age_s":N}` (0..86400) — as if nothing had been touched for N s: sets the idle clock
+  that auto off and the screensaver share. Reply `{ok, idle_s}`. Nothing else changes.
+* **ctrl `save`** accepts `screensaver` (0..4 = off / 2 / 5 / 10 / 15 min; the schedule file's `saver=`, no frame, no config write).
+* **State JSON `saver`:** `{on, look, mins, shown, woken, scale, dy, ao_left}` — `on` while it shows, `look` the picture's id
+  (`"night"`, the only one so far), `mins` the setting (0 = off, 10 by
+  default), `shown` / `woken` counters since start, `scale` / `dy` the breath's current scale (1.2 ± 7 %) and vertical offset in px (0 when not shown), `ao_left` the minutes in its
+  dream bubble (⏻ n MIN) (-1 = auto off is off, or the saver is not shown). `backlight_preview` is 2 while
+  it shows (or the user's level if lower) and the user's level again after a wake.
+* **`layout`** is unchanged while it shows (the page underneath's targets); a tap on any of them only wakes it.
+* **Scenario** `screensaver` (`ui_only`, 28 s, 25 checks).
+
 ## ADDENDUM v6.29 — PRESETS, the bean library and its editor (ctrl `lib` / `kbd`, pages `presets` `pcard` `pdet` `pick`, state.lib, `presets_*`)
 
 **Applies to:** the merakiplus SIM build and four scenarios. Everything is additive; `mcu_sim.py` and the runner are

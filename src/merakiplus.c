@@ -1806,11 +1806,17 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SN_PHAT, KNOTE, "LOCAL TIME", "LOKAL TID") \
  X(TX_SN_PHREP, KNOTE, "ONCE = SWITCHES ITSELF OFF AFTER USE", "EN GANG = SLÅR SIG SELV FRA BAGEFTER") \
  X(TX_SN_AUTOOFF, KNOTE, "NO TOUCH OR ACTIVITY · THEN OFF", "INGEN BERØRING ELLER AKTIVITET · SÅ SLUK") \
+ X(TX_SL_SAVER, K0, "SCREENSAVER", "PAUSESKÆRM") \
+ X(TX_SV_AOIN, K0, "%d MIN", "%d MIN") \
+ X(TX_SN_SAVER, KNOTE, "NO TOUCH OR ACTIVITY · THEN A DIM SCREEN", "IKKE RØRT ELLER BRUGT · SÅ DÆMPES SKÆRMEN") \
  X(TX_SN_TIMEFMT, KNOTE, "HOME CLOCK + STOCK UI CLOCK", "UR PÅ HJEM + STOCK-UI'ETS UR") \
  X(TX_E_ONCE, K0, "ONCE", "EN GANG") \
  X(TX_E_DAILY, K0, "EVERY DAY", "HVER DAG") \
  X(TX_E_WORKDAYS, K0, "MON-FRI", "MAN-FRE") \
  X(TX_E_WEEKEND, K0, "SAT-SUN", "LØR-SØN") \
+ X(TX_E_MIN2, K0, "2 MIN", "2 MIN") \
+ X(TX_E_MIN5, K0, "5 MIN", "5 MIN") \
+ X(TX_E_MIN10, K0, "10 MIN", "10 MIN") \
  X(TX_E_MIN15, K0, "15 MIN", "15 MIN") \
  X(TX_E_MIN20, K0, "20 MIN", "20 MIN") \
  X(TX_E_MIN30, K0, "30 MIN", "30 MIN") \
@@ -2683,6 +2689,7 @@ static const short OPT_PULL[]={TX_E_GENTLE,TX_E_MILD,TX_E_MEDIUM,TX_E_STRONG};  
 static const short OPT_TIME[]={TX_E_12H,TX_E_24H};                      /* 0 = 12-hour (A.M./P.M.), 1 = 24-hour */
 static const short OPT_REPEAT[]={TX_E_ONCE,TX_E_DAILY,TX_E_WORKDAYS,TX_E_WEEKEND};   /* stock repeat Never / Everyday / Workday / Weekend */
 static const short OPT_AUTOOFF[]={TX_E_OFF,TX_E_MIN15,TX_E_MIN20,TX_E_MIN30,TX_E_MIN60};   /* stock "%dmin" table 0x1A02D0 = 15/20/30/60 */
+static const short OPT_SAVER[]={TX_E_OFF,TX_E_MIN2,TX_E_MIN5,TX_E_MIN10,TX_E_MIN15};       /* issue #53; stock: a fixed ~600 s screensaver */
 static const short OPT_TUNIT[]={TX_U_F,TX_U_C};                         /* 0=°F, 1=°C           [PARITY #17] */
 static const short OPT_LANG[]={TX_LG_EN,TX_LG_DE,TX_LG_FR,TX_LG_IT,TX_LG_ES,TX_LG_PL,TX_LG_AR,TX_LG_ZHS,TX_LG_ZHT,TX_LG_KO,TX_LG_JA};   /* stock: index 0..10 [strings @0x166d84] */
 static const short OPT_UILANG[]={TX_UL_EN,TX_UL_DA};
@@ -2694,7 +2701,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA,"TX_UL_* must follow LANG_*");
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_SAVER, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -2750,6 +2757,8 @@ static Setting SET[NSET]={
  [S_GRINDTIME]={0,                    TX_SL_GRINDTIME, TX_U_S,   0,0,   20, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 100, 590,TX_SN_GRINDTIME,0,0,0,0,0},
  [S_BREWMODE] ={0,                    TX_SL_BREWMODE,  TX_NONE,  1,0,    1,   2,  1, 0,K_ENUM,OPT_GRINDM,M_NONE,SF_TMD,                   1,   2,TX_SN_BREWMODE,0,0,0,0,0},
  [S_BREWTIME] ={0,                    TX_SL_BREWTIME,  TX_U_S,   1,0,   50, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 280, 590,TX_SN_BREWTIME,0,0,0,0,0},
+ /* ---- issue #53: the screensaver — merakiplus's OWN schedule file (saver=, sched_save), a SCHEDULE row next to AUTO OFF ---- */
+ [S_SAVER]    ={0,                    TX_SL_SAVER,     TX_NONE,  4,0,    0,   4,  1, 0,K_ENUM,OPT_SAVER, M_NONE,SF_OWN,                   3,   4,TX_SN_SAVER,0,0,0,0,0},   /* def 3 = 10 min (SV_DEF) */
  /* ---- dial-in — merakiplus's OWN file (/new_customer/merakiplus/dialin, di_save), no config key, no controller word of their own ---- */
  [S_DIALIN]   ={0,                    TX_SL_DIALIN,    TX_NONE,  1,0,    0,   2,  1, 0,K_ENUM,OPT_DIAL,  M_NONE,SF_DIAL,                  1,   2,TX_SN_DIALIN,0,0,0,0,0},
  [S_DIALTIME] ={0,                    TX_SL_DIALTIME,  TX_U_S,   1,0,   20,  40,  1, 0,K_NUM, 0,         M_NONE,SF_DIAL,                 28,  40,TX_SN_DIALTIME,0,0,0,0,0},
@@ -2979,7 +2988,8 @@ static const short WD_TX[7]={TX_WD_SUN,TX_WD_MON,TX_WD_TUE,TX_WD_WED,TX_WD_THU,T
 
 /* ---- the schedule file: merakiplus's OWN settings (not config.json, not the stock UI's /customer/config.bin) ----
  * Text, one "key=value" per line: preheat=0|1, at=HH:MM, repeat=once|daily|mon-fri|sat-sun, autooff=0|15|20|30|60,
- * once_at=<UTC seconds of the one-shot occurrence, 0 = none>. Unknown lines are ignored, a bad value -> its default.
+ * once_at=<UTC seconds of the one-shot occurrence, 0 = none>, saver=0|2|5|10|15 (issue #53: the screensaver; unset -> 10, like
+ * autooff). Unknown lines are ignored, a bad value -> its default.
  * The auto off default is 30 min (AO_DEF, stock's fixed value). "Unset" = no file, no autooff line or a bad value -> 30;
  * an explicit autooff=0 is the user's choice and stays OFF. sched_save always writes the key, so a saved value never changes.
  * Written atomically like the language file (tmp + fsync + re-read/compare + rename + fsync of the directory). */
@@ -2988,8 +2998,10 @@ static const char*const REP_KEY[4]={"once","daily","mon-fri","sat-sun"};
 static const unsigned char REP_MASK[4]={0x00,0x7F,0x3E,0x41};   /* bit k = weekday k (0 = Sunday), stock's Sun..Sat flags; 0 = one-shot */
 static const int AO_MIN[5]={0,15,20,30,60};
 #define AO_DEF 3   /* index of 30 min — the default when the file has no (valid) autooff value, like stock's fixed 30 min */
+static const int SV_MIN[5]={0,2,5,10,15};   /* issue #53: the screensaver, minutes idle (0 = off) */
+#define SV_DEF 3   /* index of 10 min — the default when the file has no (valid) saver value, like stock's ~600 s */
 enum { SCS_DEFAULT=0, SCS_FILE, SCS_SESSION };
-static struct { int on,hm,rep,ao,src; int64_t once_at; } sch={0,390,1,AO_DEF,SCS_DEFAULT,0};
+static struct { int on,hm,rep,ao,src; int64_t once_at; int sv; } sch={0,390,1,AO_DEF,SCS_DEFAULT,0,SV_DEF};
 /* ---- issue #25: the cleaning record — merakiplus's OWN file (not config.json, no MCU word; the stock UI keeps no such record) ----
  * Text, one "key=value" per line: remind=0|1 (the monthly reminder; default 1), last=<the local day, in days since 1970-01-01,
  * on which a back-flush last ran to its end from Meraki+; 0 = none>, since=<the day the count started without one: the first
@@ -3027,9 +3039,9 @@ static void clr_step(ms_t now){
     int t=clr_today(), r=clr.last>clr.since?clr.last:clr.since; if(t<=0) return;
     if(r==0||r>t+1){ clr.last=0; clr.since=t; clr_save(); }
 }
-static int sched_val(int i){ return i==S_CLEANREM?clr.remind:(i==S_PREHEAT?sch.on:(i==S_PHAT?sch.hm:(i==S_PHREP?sch.rep:sch.ao))); }
+static int sched_val(int i){ return i==S_CLEANREM?clr.remind:(i==S_SAVER?sch.sv:(i==S_PREHEAT?sch.on:(i==S_PHAT?sch.hm:(i==S_PHREP?sch.rep:sch.ao)))); }
 static void sched_load(void){
-    sch.on=0; sch.hm=390; sch.rep=1; sch.ao=AO_DEF; sch.once_at=0; sch.src=SCS_DEFAULT;
+    sch.on=0; sch.hm=390; sch.rep=1; sch.ao=AO_DEF; sch.sv=SV_DEF; sch.once_at=0; sch.src=SCS_DEFAULT;
     char b[512]; int fd=open(sched_path,O_RDONLY); if(fd<0) return;
     int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; sch.src=SCS_FILE;
     for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
@@ -3038,13 +3050,14 @@ static void sched_load(void){
         else if(!strcmp(l,"at")){ int h,m; if(sscanf(e,"%d:%d",&h,&m)==2&&h>=0&&h<24&&m>=0&&m<60&&m%5==0) sch.hm=h*60+m; }
         else if(!strcmp(l,"repeat")){ for(int k=0;k<4;k++) if(!strcmp(e,REP_KEY[k])) sch.rep=k; }
         else if(!strcmp(l,"autooff")){ char*z; long v=strtol(e,&z,10); if(z!=e&&!*z) for(int k=0;k<5;k++) if(v==AO_MIN[k]) sch.ao=k; }   /* strict: "", "x" are NOT an explicit 0 */
+        else if(!strcmp(l,"saver")){ char*z; long v=strtol(e,&z,10); if(z!=e&&!*z) for(int k=0;k<5;k++) if(v==SV_MIN[k]) sch.sv=k; }   /* strict, like autooff */
         else if(!strcmp(l,"once_at")) sch.once_at=strtoll(e,NULL,10);
     }
     if(sch.once_at<0) sch.once_at=0;
 }
 static int sched_save(void){
-    char d[192],chk[192],tmp[280]; int n=snprintf(d,sizeof d,"preheat=%d\nat=%02d:%02d\nrepeat=%s\nautooff=%d\nonce_at=%lld\n",
-        sch.on,sch.hm/60,sch.hm%60,REP_KEY[sch.rep],AO_MIN[sch.ao],(long long)sch.once_at);
+    char d[192],chk[192],tmp[280]; int n=snprintf(d,sizeof d,"preheat=%d\nat=%02d:%02d\nrepeat=%s\nautooff=%d\nonce_at=%lld\nsaver=%d\n",
+        sch.on,sch.hm/60,sch.hm%60,REP_KEY[sch.rep],AO_MIN[sch.ao],(long long)sch.once_at,SV_MIN[sch.sv]);
     snprintf(tmp,sizeof tmp,"%s.tmp",sched_path);
     if(!write_all(tmp,d,n,0)){ unlink(tmp); sch.src=SCS_SESSION; return 0; }
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
@@ -4258,7 +4271,9 @@ static int bl_enabled=1;
 #ifdef SIM_RT
 static int sim_bl=-1;                                      /* latest brightness preview (for state JSON only; sysfs is NEVER written in SIM) */
 #endif
+static int bl_last=-1;                                     /* the latest level asked for (selftest + issue #53's saver checks) */
 static void bl_set(int v){
+    bl_last=v;
 #ifdef DEVICE_RT
     if(!bl_enabled) return;
     int duty=100-7*v; if(duty<1)duty=1; if(duty>99)duty=99;
@@ -5335,6 +5350,9 @@ static ms_t ui_start=-1, ui_last=0; static int ui_anim=1; static volatile int ru
 static int ui_kick=0; static float ft_last=0, ft_max=0;   /* frame time (ms) measured on device, shown on DIAGNOSE */
 static struct { int down,x0,y0,x,y,moved,target,scrolling,fired,rep_n,axis; ms_t t0,rep_next; float scroll0; } tch;
 static struct { char msg[96]; ms_t t0; int dur; uint32_t col; } toast;
+/* issue #53: the SCREENSAVER (saver_step). An overlay over the current V_MAIN page, not a view of its own: the page underneath keeps its
+ * state and comes back on wake. on = shown; swallow = the touch that woke it is eaten until its release. */
+static struct { int on, swallow, ao_left; ms_t t0; long n, n_wake; } svr={0,0,-1,0,0,0};   /* ao_left: the minutes shown until auto off, -1 = none */
 /* a list that was flicked keeps going and slows down (scroll units per ms; it decays with FL_TAU, stops at the ends, a touch catches it) */
 static struct { int pg; float v; ms_t t; ms_t ts[4]; float ps[4]; int ns; } fl;
 #define FL_TAU 325.f
@@ -5460,7 +5478,7 @@ static const signed char FEAT_ROWS[4][12]={
 static const signed char SEC_ROWS[NSEC][10]={
  [SEC_DISPLAY]={S_UILANG,S_BL,S_TUNIT,S_SOUND,S_SNDRDY,S_VOL,-1},          /* VOLUME also sets Meraki+'s sounds */
  [SEC_CLOCK]  ={S_TIMEMODE,S_DST,S_TZ,-1},
- [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_CLEANREM,-1},   /* issue #25: + the cleaning reminder */
+ [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_SAVER,S_CLEANREM,-1},   /* issue #25: + the cleaning reminder; issue #53: + the screensaver */
  [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,-1},
  [SEC_NFC]    ={S_NFC,RX(X_TAG),RX(X_PRESET),-1} };   /* what only matters to / leads to the stock UI */
 static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK,TX_SEC_NFC};
@@ -5659,7 +5677,7 @@ static void save_begin(ms_t now){
             clr.remind=edit_val; int ok=clr_save();
             toast_show(TR(ok?TX_T_OWN_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); detail_close(now); return;
         }
-        if(sel==S_PREHEAT) sch.on=edit_val; else if(sel==S_PHAT) sch.hm=edit_val; else if(sel==S_PHREP) sch.rep=edit_val; else sch.ao=edit_val;
+        if(sel==S_PREHEAT) sch.on=edit_val; else if(sel==S_PHAT) sch.hm=edit_val; else if(sel==S_PHREP) sch.rep=edit_val; else if(sel==S_SAVER) sch.sv=edit_val; else sch.ao=edit_val;
         sch.once_at=(sch.on&&!REP_MASK[sch.rep])?sched_once_target(clk_utc()):0;   /* a one-shot is for the next hh:mm after now */
         int ok=sched_save(); idle_kick(now);
         if(sch.on&&!clk_valid(clk_utc())) toast_show(TR(TX_T_NOCLOCK),C_WARN,now);
@@ -6304,7 +6322,7 @@ static int pcard_hit(int x,int y){
 #define WV_D 50   /* the write view (all but the replace question) sits this much lower than a standard sheet: room for the machine */
 static int kb_hit(int x,int y); static int wv_btns(const char**l,const char**r,int*rt); static int wv_by(void); static int wv_bw(void); static int wv_retry(void);
 static int hit_test(int x,int y,ms_t now){
-    if(view==V_SPLASH||view==V_BYE||view==V_OFF||ui_moving()) return T_NONE;
+    if(view==V_SPLASH||view==V_BYE||view==V_OFF||svr.on||ui_moving()) return T_NONE;
     if((view==V_SYS||view==V_DETAIL)&&in_r(x,y,BACK_X0,BACK_Y0,BACK_W,BACK_H)) return T_BACK;   /* close chevron at the top */
     if(view==V_SYS){
         if(xsel==X_UPD&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* v6.27: CHANGELOG (also when the updater is missing) */
@@ -6577,7 +6595,7 @@ static void pw_key(int code,int val,ms_t now){
         pw.key_down=1; pw.t_press=pw.t_down=now; pw.key_fired=0; pw.blk_shown=0; pw.n_press++;
         if(pw.state==PW_OFF){ pw.key_fired=1; pw_wake(now); }
     } else if(val==0&&pw.key_down){
-        pw.key_down=0; if(pw.state==PW_ON&&!pw.key_fired) pw.n_short++;    /* short press: stock only wakes its screensaver — merakiplus has none */
+        pw.key_down=0; if(pw.state==PW_ON&&!pw.key_fired) pw.n_short++;    /* short press: like stock, it only wakes the screensaver (idle_kick above -> saver_step) */
         pw.key_fired=0;
     }
 }
@@ -6635,8 +6653,8 @@ static void pw_step(ms_t now){
  * 30 min is also merakiplus's default (AO_DEF); OFF only when the user chose OFF. */
 #define ARM_GAP_MS   5000
 #define AO_WARN_MS  30000
-static ms_t idle_t0=0; static int ao_warned=0; static long ao_n=0;
-static void idle_kick(ms_t now){ idle_t0=now; if(ao_warned){ ao_warned=0; toast.dur=0; } }   /* a touch also dismisses the 30 s warning */
+static ms_t idle_t0=0; static int ao_warned=0, ao_shown=0; static long ao_n=0;   /* ao_shown: the warning toast went up (issue #53: not while the saver shows) */
+static void idle_kick(ms_t now){ idle_t0=now; ao_shown=0; if(ao_warned){ ao_warned=0; toast.dur=0; } }   /* a touch also dismisses the 30 s warning */
 static int sched_ok_to_send(ms_t now){
     return pw.state==PW_ON&&!ro_mode&&link_up(now)&&reg_seen[0]&&reg[0]==1&&(bp.state==BP_DONE||bp.state==BP_OFF)&&!wq_busy()&&view!=V_SPLASH&&view!=V_BYE;
 }
@@ -6658,7 +6676,7 @@ static void sched_step(ms_t now){
     int mins=AO_MIN[SET[S_AUTOOFF].val>=0&&SET[S_AUTOOFF].val<5?SET[S_AUTOOFF].val:AO_DEF];
     if(!mins||view==V_SPLASH||view==V_BYE||sav.active||ro_mode||!link_up(now)||!reg_seen[0]||reg[0]!=1){ if(!mins) ao_warned=0; return; }
     ms_t left=(ms_t)mins*60000-(now-idle_t0);
-    if(left<=AO_WARN_MS&&!ao_warned){ ao_warned=1; toast_show(TR(TX_T_AUTOOFF_SOON),C_WARN,now); toast.dur=AO_WARN_MS; ui_kick=1; }
+    if(left<=AO_WARN_MS&&!ao_warned){ ao_warned=1; if(!svr.on){ ao_shown=1; toast_show(TR(TX_T_AUTOOFF_SOON),C_WARN,now); toast.dur=AO_WARN_MS; ui_kick=1; } }   /* issue #53: the screensaver shows the countdown itself */
     if(left<=0){ ao_n++; idle_kick(now); pw_off_begin(now); }
 }
 /* ================= SOUND — start jingle + one ready tone PER BOILER (docs/audio.md) =================
@@ -8007,10 +8025,66 @@ static void fl_step(ms_t now){                           /* exact for v(t) = v0 
     if(fabsf(fl.v)<0.02f) fl.v=0;
     scroll[page]=s_;
 }
+/* ================= SCREENSAVER (issue #53) =================
+ * Stock: a screensaver after ~600 s idle (hard-coded, SleepRefresh 0x149268), power-off at 1800 s; a short press of the button only wakes
+ * the screensaver. merakiplus: SYSTEM › SCHEDULE › SCREENSAVER = off / 2 / 5 / 10 / 15 min (default 10, the schedule file's saver=).
+ * The idle clock is auto off's (idle_t0: every touch, button press, SAVE, tag and any activity restarts it), so whatever restarts auto off
+ * also wakes the saver. Shown only over a V_MAIN page at rest (no editor, sheet, dialog, SAVE, gesture or toast) while ON and not in
+ * an error; a toast, an error or another view wakes it. With AUTO OFF on it dreams of n MIN (a bubble by its display), so auto off's
+ * 30 s warning toast is skipped while it shows (the saver stays until the power-off, which stays dim — svr_dim). The touch that wakes it is swallowed (down to
+ * up) and never reaches the page. The backlight drops to SV_BL (or the user's level, if lower) and comes back on wake.
+ * The picture: the splash's machine (machine.ill) asleep — its screen dark with closed eyes, three z's rising — breathing: it slowly
+ * grows and shrinks and bobs a little up and down (saver_pose), so its edges never sit still. Display only: no frame, no config write. */
+#define SV_BL       2        /* backlight while shown (1..10 scale, bl_set) */
+static int saver_mins(void){ int v=SET[S_SAVER].val; return SV_MIN[v>=0&&v<5?v:SV_DEF]; }
+/* whole minutes (rounded up) until auto off powers the machine down, -1 = auto off is OFF (nothing to show) */
+static int saver_ao_left(ms_t now){
+    int a=SET[S_AUTOOFF].val, mins=AO_MIN[a>=0&&a<5?a:AO_DEF]; if(!mins) return -1;
+    if(ro_mode||!link_up(now)||!reg_seen[0]||reg[0]!=1) return -1;   /* sched_step's gates: no countdown to a power-off that will not happen */
+    ms_t left=(ms_t)mins*60000-(now-idle_t0); if(left<0) left=0;
+    return (int)((left+59999)/60000);
+}
+/* the light is at the saver's level (svr_dim) until the machine is ON again: a power-off from the saver (auto off) stays dim through
+ * TURNING OFF… instead of flashing to full brightness; pw_on / pw_fail bring it back (saver_step), the exit paths at once (saver_undim) */
+static int svr_dim=0;
+static void saver_undim(void){ if(svr_dim){ svr_dim=0; bl_set(SET[S_BL].val); } }
+static void saver_wake(void){
+    if(!svr.on) return;
+    svr.on=0; svr.n_wake++; if(pw.state==PW_ON) saver_undim(); static_dirty=1; ui_kick=1;
+}
+static int saver_can(ms_t now){
+    return pw.state==PW_ON&&view==V_MAIN&&sel<0&&!ui_moving()&&!tch.down&&!sav.active&&!tagap.active
+         &&act.ph!=PH_ERROR&&!(toast.dur>0&&now-toast.t0<toast.dur);
+}
+static void saver_step(ms_t now){
+    int mins=saver_mins(); int idle=idle_t0&&mins&&now-idle_t0>=(ms_t)mins*60000;
+    if(!svr.on&&svr_dim&&pw.state==PW_ON) saver_undim();
+    if(!svr.on&&ao_warned&&!ao_shown&&pw.state==PW_ON&&!(toast.dur>0&&now-toast.t0<toast.dur)){   /* woken in the last 30 s, not by a touch: the warning after all */
+        int a=SET[S_AUTOOFF].val; ms_t left=(ms_t)AO_MIN[a>=0&&a<5?a:AO_DEF]*60000-(now-idle_t0);
+        ao_shown=1; if(left>0){ toast_show(TR(TX_T_AUTOOFF_SOON),C_WARN,now); toast.dur=(int)left; ui_kick=1; }
+    }
+    if(svr.on){
+        if(!idle||!saver_can(now)){ saver_wake(); return; }
+        int al=saver_ao_left(now); if(al!=svr.ao_left){ svr.ao_left=al; ui_kick=1; }   /* the dream bubble's minutes: once a minute */
+        return;
+    }
+    if(idle&&saver_can(now)){
+        svr.on=1; svr.t0=now; svr.n++; svr.ao_left=saver_ao_left(now);
+        bl_set(SET[S_BL].val<SV_BL?SET[S_BL].val:SV_BL); svr_dim=1; static_dirty=1; ui_kick=1;
+    }
+}
+/* a touch while the saver shows: wakes it; the whole gesture (down .. up) is swallowed. 1 = eaten */
+static int saver_touch(int ev){
+    if(ev==TE_DOWN) svr.swallow=svr.on;
+    if(!svr.swallow) return 0;
+    saver_wake(); if(ev==TE_UP) svr.swallow=0;
+    return 1;
+}
 static void ui_touch(int ev,int x,int y,ms_t now){
     ui_kick=1;
     idle_kick(now);                                                  /* v6.16: every touch restarts the auto-off timer (stock touch_feedback_cb) */
     if(pw_touch(ev,now)) return;                                     /* v6.14: off — the screen shows only the OFF page */
+    if(saver_touch(ev)) return;                                      /* issue #53: the touch that wakes the screensaver goes nowhere */
     if(dl.kind&&!dl.drag){ if(ev==TE_DOWN) memset(&tch,0,sizeof tch); return; }   /* a layer is settling (~0.3 s): touches wait for it */
     if(ev==TE_DOWN){
         if(dl.drag){ dl_release(now); memset(&tch,0,sizeof tch); return; }   /* a lost release: let the layer go */
@@ -8393,6 +8467,7 @@ static void arc_targets(ms_t now){
         else { garc.c_hi=hm.hi; garc.c_lo=hm.lo; }
         parc.vis=hm.pvis; parc.c_hi=C_TXT; parc.c_lo=rgb(160,167,180); parc.f_t=hm.pf; parc.mark=-1;
     } else { garc.vis=0; parc.vis=0; }
+    if(svr.on){ garc.vis=0; parc.vis=0; }                 /* issue #53: the screensaver covers the page (its model still runs) */
 }
 /* The scale-fault fallback (stock hotWaterUpdate 0x115B40..0x115BD8): on the rising edge of word 35 & 0x1400 a pending water start
  * is dropped (hotWaterCancelStartWait) and, on a > 5.1.2 controller whose word 16 is still set, word 16 = 0 is sent ONCE (usart_send(6,16,1)).
@@ -8670,7 +8745,7 @@ static void overlays_draw(ms_t now){
 }
 
 /* ================= page: HOME ================= */
-enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2, W_DRST };   /* W_DRST: the dial-in card's RESET */   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
+enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2, W_SVZ, W_DRST };   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
 /* latest chart scale (state JSON "chart" + selftest) */
 static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop,pre_x; } cst;   /* wmax/wtop: weight line, mode 0; pre_x: the pre-infusion tick (-1 = none) */
 static int cmp_int(const void*a,const void*b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
@@ -10375,6 +10450,86 @@ static void draw_off(ms_t now){
     }
 }
 
+/* ================= the SCREENSAVER's picture (issue #53; the logic is at saver_step) =================
+ * The looks are in SV_LOOKS (below). Look 0, NIGHT SHIFT: the machine (the splash's machine.ill) with its screen dark and closed eyes BREATHES: over SV_PER it grows to SV_S·(1+SV_PULSE) while it
+ * rises SV_BOB px, and sinks back (saver_pose; scaled about the machine's centre). Three z's rise from its display to the right; with
+ * AUTO OFF on it dreams of the time left: a bubble up-left of its display (two trail dots from it) says ⏻ n MIN (the bubble moves with
+ * the machine; its size and text do not scale). All of it is one widget (W_SVZ, SV_RECT), redrawn ~10 times a second over the plain
+ * background; no element keeps its edges in one place. */
+#define SV_S     1.2f                     /* the mean scale: 240 x 190 units -> 288 x 228 px */
+#define SV_PULSE 0.07f                    /* ± 7 % */
+#define SV_BOB   6.f                      /* ± 6 px up / down, in step with the breath */
+#define SV_PER   8000                     /* one breath: 8 s */
+#define SV_CY    (CY+14)                  /* the machine's centre at rest (the z's and the bubble sit above it) */
+#define SV_RECT  R(CX-160,CY-184,320,352) /* everything the saver draws, at every pose */
+#define SV_ZPER 6000                      /* one z rises for 6 s; three of them, 2 s apart */
+#define SV_BU    36.f                     /* the dream bubble's centre, machine.ill units (up-left of the display at E120,20.25) */
+#define SV_BV    2.f
+#define SV_BH    26                       /* its height (px; a pill), and its width is the text's + SV_BPAD */
+#define SV_BPAD  20
+#define SV_BI    11                       /* the power symbol in it (px wide), and the gap to the text */
+#define SV_BGAP  5
+static void saver_pose(ms_t e,float*s,float*dy){ float w=sinf(2*(float)M_PI*(float)(e%SV_PER)/SV_PER); *s=SV_S*(1+SV_PULSE*w); *dy=-SV_BOB*w; }
+/* Night shift's dream bubble at scale sc with the machine's centre at my: its text b, centre (bx,by), width w, text width tw */
+static void nap_bubble(float sc,float my,int ao,char*b,int bn,float*bx,float*by,int*w,int*tw){
+    snprintf(b,bn,TR(TX_SV_AOIN),ao); *tw=text_w(b,F_XS); *w=SV_BI+SV_BGAP+*tw+SV_BPAD;
+    *bx=CX-120*sc+SV_BU*sc; *by=my-95*sc+SV_BV*sc;
+}
+static void nap_draw(ms_t e,int ao){                                              /* look 0, Night shift: the sleeping machine */
+    float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy;
+    const char*src=ill_src(ILL_MACHINE);
+    IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; }
+    g[1].a=0;                                                                     /* the lit screen: off */
+    ill_draw(src,CX-120*sc,my-95*sc,sc,g,190);
+    float ex=CX, ey=my+(20.25f-95)*sc, k1=sc/SV_S;                                /* its display's centre (machine.ill: E120,20.25) */
+    for(int k=-1;k<=1;k+=2){
+        arc_aa(ex+k*7.5f*k1,ey-2.5f*k1,4.2f*k1,0.9f,25,155,C_TXT2,230);           /* closed eyes: two small arcs, bowed down */
+        disc(ex+k*12.5f*k1,ey+4.5f*k1,1.7f*k1,C_ACC,80);                          /* a little blush */
+    }
+    float x0=ex+8, y0=ey-92;                                                      /* the z's rise up and right from the display */
+    for(int i=0;i<3;i++){
+        float p=(float)((e+(ms_t)i*SV_ZPER/3)%SV_ZPER)/SV_ZPER;                   /* 0 -> 1 along its way up */
+        float zx=x0+10+56*p+3*sinf(p*6.f+i), zy=y0+84-74*p, h=2.5f+3.5f*p, hw=0.6f+0.5f*p;
+        int a=(int)(200*sinf((float)M_PI*p)); if(a<=0) continue;
+        capsule(zx-h,zy-h,zx+h,zy-h,hw,C_ACC,a); capsule(zx+h,zy-h,zx-h,zy+h,hw,C_ACC,a); capsule(zx-h,zy+h,zx+h,zy+h,hw,C_ACC,a);
+    }
+    if(ao>0){                                                                     /* it dreams of the time until auto off */
+        float ox=CX-120*sc, oy=my-95*sc, bx,by; char b[48]; int w,tw; nap_bubble(sc,my,ao,b,sizeof b,&bx,&by,&w,&tw);
+        int x=(int)lroundf(bx-w/2.f), y=(int)lroundf(by-SV_BH/2.f);
+        disc(ox+90*sc,oy+16*sc,2.3f*sc,C_TXT3,170); disc(ox+82*sc,oy+9.5f*sc,3.2f*sc,C_TXT3,170);   /* the trail: small by the display, bigger out */
+        rrect(x,y,w,SV_BH,SV_BH/2.f,C_TXT3,60); rrect(x+2,y+2,w-4,SV_BH-4,SV_BH/2.f-2,rgb(31,34,43),255);   /* a pill, thin rim */
+        float ix=x+SV_BPAD/2.f+SV_BI/2.f, iy=by+0.5f;                             /* the power symbol, then n MIN */
+        arc_aa(ix,iy,4.6f,0.85f,-50,230,C_TXT2,220); capsule(ix,iy-6.6f,ix,iy-1.2f,0.85f,C_TXT2,220);
+        text_c((int)lroundf(ix+SV_BI/2.f+SV_BGAP+tw/2.f),(int)lroundf(by)-6,b,F_XS,C_ACC,220);
+    }
+}
+static int nap_pts(ms_t e,int ao,float(*p)[2]){                                   /* the corners of the machine's box, the z's and the bubble */
+    float sc,dy; saver_pose(e,&sc,&dy); float my=SV_CY+dy, mx=CX-120*sc, mt=my-95*sc, ey=my+(20.25f-95)*sc; int n=0;
+#define SVP(X,Y) (p[n][0]=(X),p[n][1]=(Y),n++)
+    SVP(mx,mt); SVP(mx+240*sc,mt); SVP(mx,mt+190*sc); SVP(mx+240*sc,mt+190*sc);  /* machine.ill's whole 240 x 190 box */
+    SVP(CX+8,ey-92); SVP(CX+92,ey-92); SVP(CX+92,ey+4);                           /* the z's: everywhere they go */
+    if(ao>0){ float bx,by; char b[48]; int w,tw; nap_bubble(sc,my,ao,b,sizeof b,&bx,&by,&w,&tw);
+        float l=bx-w/2.f-1, r=bx+w/2.f+1, t=by-SV_BH/2.f-1, d=by+SV_BH/2.f+1; SVP(l,t); SVP(r,t); SVP(l,d); SVP(r,d); }
+#undef SVP
+    return n;
+}
+/* The screensaver's LOOKS. A look draws the whole picture, e ms after the saver showed, inside SV_RECT over the plain background (one
+ * widget, redrawn ~10 times a second), and shows the minutes to auto off its own way (ao; -1 = auto off is off). pts gives the points its
+ * drawing reaches at e (at most SV_NPT; corners of what it draws) — the selftest sweeps one cycle (per) of every look, both languages,
+ * with and without the countdown, and checks them against SV_RECT and the round screen. sv_look picks one; there is no setting yet
+ * (a STYLE row would set it, saved in the schedule file). To add a look: a draw + pts pair, a row here, and the preview dumps show it. */
+#define SV_NPT 16
+typedef struct { const char*id; void(*draw)(ms_t e,int ao); int(*pts)(ms_t e,int ao,float(*p)[2]); ms_t per; } SvLook;
+static const SvLook SV_LOOKS[]={ {"night",nap_draw,nap_pts,SV_PER} };
+#define SV_NLOOK ((int)(sizeof SV_LOOKS/sizeof SV_LOOKS[0]))
+static int sv_look=0;
+static const SvLook*saver_look(void){ return &SV_LOOKS[sv_look>=0&&sv_look<SV_NLOOK?sv_look:0]; }
+static void static_saver(void){ }                                                 /* the plain background: everything is in draw_saver */
+static void draw_saver(ms_t now){
+    ms_t e=now-svr.t0; if(e<0) e=0;
+    if(W_begin(W_SVZ,SV_RECT,hi(hi(hi(hi(H0,(int)(e/100)),svr.ao_left),ui_lang),sv_look))){ saver_look()->draw(e,svr.ao_left); W_end(); }
+}
+
 /* ================= page: DIAGNOSE ================= */
 static void static_diag(void){ static_page_title(); }
 #define DG_N 16
@@ -10866,6 +11021,7 @@ static void static_build(void){
     memcpy(bgbase,bgpure,(size_t)W*H*4);
     cv=bgbase; set_clip(FULL);
     if(view==V_OFF) memset(bgbase,0,(size_t)W*H*4);                   /* the OFF page is black (the backlight is off anyway) */
+    else if(svr.on) static_saver();                                   /* issue #53: the screensaver (drawn whole in draw_saver) */
     else if(view==V_DETAIL) static_detail();
     else if(view==V_SYS){ if(xsel==X_TAG&&tcv.mode!=CV_NONE) bean_bg_paint(tcv.c.t[CT_BGN],1); tx_halo=bean_bg_on(); static_sys(); tx_halo=0; }
     else if(view==V_MAIN){
@@ -10887,7 +11043,8 @@ static void compose(ms_t now){
     if(force_all){ dmg.n=0; rl_add(&dmg,FULL); }
     for(int i=0;i<dmg.n;i++){ blit_rect(canvas,slay,dmg.r[i]); rl_add(&pres,dmg.r[i]); }
     cv=canvas; set_clip(FULL); tx_halo=bean_bg_on();
-    if(view==V_SPLASH) draw_splash(now);
+    if(svr.on) draw_saver(now);
+    else if(view==V_SPLASH) draw_splash(now);
     else if(view==V_DETAIL) draw_detail(now);
     else if(view==V_SYS) draw_sys(now);
     else if(view==V_BYE) draw_bye();
@@ -11105,6 +11262,7 @@ static void ota_reload_step(ms_t now){
     boot_log("RELOAD: exec %s (%s, machine idle) — same PID %d",SLOT_B_EXE,upd.reload?"INSTALL NOW":"installer request",(int)getpid());
     upd.reload=0;
     ota_mark_write(1);
+    saver_wake(); saver_undim();           /* issue #53: the reloaded UI starts at the user's brightness, not the saver's */
     if(bl_is_off) bl_power(1);
     fflush(stdout); fflush(stderr);
     for(int fd=3;fd<1024;fd++){ int fl=fcntl(fd,F_GETFD); if(fl>=0) fcntl(fd,F_SETFD,fl|FD_CLOEXEC); }
@@ -11369,7 +11527,7 @@ static const struct { const char*id; int idx; } SIM_PARAM[]={
  {"sound",S_SOUND},{"ready_tone",S_SNDRDY},                                                          /* merakiplus's own (sound file) */
  {"nfc_tags",S_NFC},
  {"dial_in",S_DIALIN},{"dial_target",S_DIALTIME},                                                      /* merakiplus's own (dialin file) */
- {"clean_reminder",S_CLEANREM}};                                                                    /* merakiplus's own (presets file, clean file) */
+ {"clean_reminder",S_CLEANREM},{"screensaver",S_SAVER}};                                                                    /* merakiplus's own (presets file, clean file) */
 #define SIM_NPARAM ((int)(sizeof SIM_PARAM/sizeof SIM_PARAM[0]))
 static int sim_param_idx(const char*id){
     for(int k=0;k<SIM_NPARAM;k++) if(!strcmp(SIM_PARAM[k].id,id)) return SIM_PARAM[k].idx;
@@ -11566,6 +11724,8 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     jb(&j,",\"repush\":{\"count\":%d,\"ver\":%d,\"defaults\":%d,\"last\":\"%s\",\"armed\":%s,\"ver_reqs\":%u,\"defaults_sig\":%s}",repush_count(),rps.n_ver,rps.n_def,
        rps.last==RPC_VER?"ver":(rps.last==RPC_DEF?"defaults":"none"),rps.armed?"true":"false",ver_n,mcu_defaults_sig()?"true":"false");
     jb(&j,",\"ka_hold\":%s,\"backlight_preview\":%d",sim_ka_hold?"true":"false",sim_bl);
+    float sv_sc=0,sv_dy=0; if(svr.on) saver_pose(now-svr.t0,&sv_sc,&sv_dy);
+    jb(&j,",\"saver\":{\"on\":%s,\"look\":\"%s\",\"mins\":%d,\"shown\":%ld,\"woken\":%ld,\"scale\":%.3f,\"dy\":%.1f,\"ao_left\":%d}",svr.on?"true":"false",saver_look()->id,saver_mins(),svr.n,svr.n_wake,sv_sc,sv_dy,svr.on?svr.ao_left:-1);   /* issue #53 */
     { struct tm lt; int64_t u=clk_utc(); int ok=clk_now(&lt), d=ok&&SET[S_DST].val&&dst_on(tz_idx(),u); char c[24]="", st[72]="";   /* clock + schedule */
       if(ok) fmt_hm(c,sizeof c,lt.tm_hour,lt.tm_min,1);
       jb(&j,",\"clock\":{\"utc\":%lld,\"valid\":%s,\"local\":\"%04d-%02d-%02dT%02d:%02d:%02d\",\"wday\":%d,\"timemode\":%d,\"tz\":%d,\"dst\":%s,\"shown\":",
@@ -11812,6 +11972,10 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             if(js_get(kv,n,"done")&&js_int(kv,n,"done",0)) kb_done(now); }
         ui_kick=1; jb(&j,"{\"ok\":%s,\"text\":",ok?"true":"false"); jb_s(&j,kb.t);
     }
+    else if(!strcmp(cmd,"idle")){   /* issue #53: {"cmd":"idle","age_s":N} — as if nothing had been touched for N s (the auto off / screensaver clock) */
+        int a=js_int(kv,n,"age_s",-1);
+        if(a<0||a>24*3600) jb(&j,"{\"ok\":false,\"error\":\"age_s must be 0..86400\"");
+        else { idle_t0=now-(ms_t)a*1000; if(!idle_t0) idle_t0=1; jb(&j,"{\"ok\":true,\"idle_s\":%d",a); } }
     else if(!strcmp(cmd,"touch")){ sim_touch_inject(js_int(kv,n,"x",CX),js_int(kv,n,"y",CY),js_int(kv,n,"ms",80),now); jb(&j,"{\"ok\":true"); }
     else if(!strcmp(cmd,"boot_flag")){                      /* SYSTEM -> BOOT UI -> choose -> SAVE (sys_confirm -> boot_flag_set w/ guard) */
         int want=js_int(kv,n,"value",0)!=0; struct stat st;
@@ -12023,6 +12187,7 @@ static void dev_release_impl(void){
     if(ufd>=0){ tcdrain(ufd); close(ufd); ufd=-1; }
     if(ifd>=0){ ioctl(ifd,EVIOCGRAB,0); close(ifd); ifd=-1; }
     if(kfd>=0){ close(kfd); kfd=-1; }
+    saver_wake(); saver_undim();                                            /* issue #53: nor dimmed by the screensaver */
     if(bl_is_off) bl_power(1);                                              /* the stock UI must not start in the dark */
     if(fbmem){ munmap(fbmem,fblen); fbmem=NULL; }
     if(ffd>=0){ close(ffd); ffd=-1; }
@@ -12099,6 +12264,7 @@ int main(int argc,char**argv){
     uart_open(); fb_open(); inp_open();
 #ifdef DEVICE_RT
     kbd_open();                            /* the power button (k62091) */
+    bl_power(1);                           /* the light at BRIGHTNESS, as stock at start: a Meraki+ that died while the screensaver dimmed it comes back lit */
 #endif
     SIM_START
     ms_t t0=now_ms();
@@ -12125,6 +12291,7 @@ int main(int argc,char**argv){
 #endif
         pw_step(now);                      /* hold -> off frames / OFF / TURNING ON… */
         sched_step(now);                   /* pre-arm the pre-heat alarm, one-shot use, auto off */
+        saver_step(now);                   /* issue #53: the screensaver (after auto off; its 30 s warning does not wake it) */
         snd_tick(now);                     /* start jingle + per-boiler ready tones (display/audio only, no frames) */
         ota_step(now);                     /* healthy marker + one-time notices */
         upd_step(now);                     /* OTA: poll the updater the user started (status file + waitpid) */
@@ -12168,6 +12335,7 @@ int main(int argc,char**argv){
 #ifdef DEVICE_RT
     if(kfd>=0) close(kfd);
 #endif
+    saver_wake(); saver_undim();           /* issue #53: nor dimmed by the screensaver */
     if(bl_is_off) bl_power(1);             /* never leave the screen dark (run.sh -> the stock UI continues) */
 #ifdef DEVICE_RT
     if(!ota.marked) ota_mark_write(1);     /* an orderly exit is not a failed start (the launcher's crash count) */
@@ -12210,7 +12378,7 @@ static void sim_run(ms_t ms){
         if(sim_now-lg>=100){ lg=sim_now; graph_push(sim_now,reg[51],wsrc_tick(sim_now)); }
         wq_step(sim_now);
         pw_step(sim_now);
-        if(pv_sched) sched_step(sim_now);  /* only where a scenario/selftest switches it on */
+        if(pv_sched){ sched_step(sim_now); saver_step(sim_now); }   /* only where a scenario/selftest switches it on */
         snd_tick(sim_now);                 /* the sound engine (the preview build only logs) */
         upd_step(sim_now);                 /* OTA phase 3 (the selftest's fake updater) */
         nfc_step(sim_now);                 /* CoffeeSense NFC (events injected by the selftest) */
@@ -12221,7 +12389,7 @@ static void sim_run(ms_t ms){
 #define PV_CLK (days_civil(2026,11,18)*86400+15*3600+35*60+28)   /* preview clock = 2026-11-18 15:35:28 UTC (16:35:28 in zone #48) */
 static void sim_reset(void){
     bp_t0=-1;
-    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
+    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&svr,0,sizeof svr); svr.ao_left=-1; svr_dim=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
     xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang); memset(&cln,0,sizeof cln); clean_rx_ms=-100000; clr.remind=1; clr.last=clr.since=0; clr.t_chk=-100000;
@@ -14069,6 +14237,102 @@ static int st_cmd8_frames(char fr[][96],int max,char only[][96]){   /* only the 
 }
 static int st_own_save(int i,int val,ms_t t){ detail_open(i,t); edit_val=val; save_begin(t); return view==V_MAIN&&SET[i].val==val; }
 static int64_t st_utc(int y,int mo,int d,int h,int mi,int s){ return days_civil(y,mo,d)*86400+h*3600LL+mi*60LL+s; }
+/* ================= SCREENSAVER selftest (issue #53) ================= */
+static ms_t st_sv_loop(ms_t t,ms_t dur){
+    ms_t end=t+dur; int k=0;
+    for(;t<end;t+=10){
+        last_rx_ms=t; wq_step(t);
+        if(wq.n&&wq.state==WQ_WAIT&&t-wq.sent_ms>=20) st_ack_last(t);
+        pw_step(t); sched_step(t); saver_step(t); proto_keepawake(t,0);
+        if(++k%50==0) ui_frame(t);                                    /* a frame every 0.5 s: transitions finish, the phase is tracked */
+    }
+    ui_frame(t); return t;
+}
+static int st_sv_in(float x,float y){ return hypotf(x-CX,y-CY)<=RSAFE; }
+static int st_sv_ka_only(void){                     /* every frame in the TX queue is keep-awake's (sub1 = [0]): nothing else was sent */
+    static char fr[64][96]; int n=st_txq_frames(fr,64);
+    for(int i=0;i<n;i++) if(strcmp(fr[i],"aa 55 06 01 01 00 00 c5 33")) return 0;
+    return 1;
+}
+static void st_saver(const char*dir){
+    printf("== selftest: issue #53 the screensaver (stock: ~600 s idle, hard-coded; SleepRefresh 0x149268 — a short press of the button wakes it) ==\n");
+    char keep_sp[256]; snprintf(keep_sp,sizeof keep_sp,"%s",sched_path); snprintf(sched_path,sizeof sched_path,"%s/schedule",dir); unlink(sched_path);
+    settings_load(); ms_t t;
+    st_check("no schedule file: SCREENSAVER = 10 MIN (SV_DEF, stock's ~600 s); an own row in SYSTEM > SCHEDULE, no config key, no MCU word",
+             SET[S_SAVER].val==SV_DEF&&saver_mins()==10&&sec_of_set(S_SAVER)==SEC_SCHED&&!SET[S_SAVER].key&&SET[S_SAVER].mcu==M_NONE&&(SET[S_SAVER].flags&SF_OWN));
+    /* (1) idle on HOME: nothing before 10:00, the saver at 10:00 — dim, nothing on HOME is tappable, no frame */
+    { t=st_pw_home(); st_own_save(S_AUTOOFF,0,t); svr.on=0; t=st_sv_loop(t,1000);                  /* the SAVE's transition settles */
+      int hx=-1,hy=-1; for(int y=40;y<440&&hx<0;y+=8) for(int x=40;x<440;x+=8) if(hit_test(x,y,t)!=T_NONE){ hx=x; hy=y; break; }   /* something tappable on HOME */
+      int home_tap=hx>=0; toast.dur=0; idle_kick(t); bl_last=-1; long n0=svr.n;
+      t=st_sv_loop(t,9*60000+59000); int quiet=!svr.on&&bl_last==-1;
+      txq_len=0; t=st_sv_loop(t,2000);
+      st_check("idle on HOME: no saver until 9:59; at 10:00 the saver shows and the backlight drops to SV_BL (2)",quiet&&svr.on&&svr.n==n0+1&&bl_last==SV_BL);
+      st_check("... while shown: nothing underneath is tappable (hit_test = none), no gauge ring, and it sends no frame",home_tap&&hit_test(hx,hy,t)==T_NONE&&!garc.vis&&!parc.vis&&st_sv_ka_only());
+      { float s0,y0,s1,y1,s2,y2; saver_pose(0,&s0,&y0); saver_pose(SV_PER/4,&s1,&y1); saver_pose(3*SV_PER/4,&s2,&y2);
+        st_check("... it breathes: from the mean size to +7 % and 6 px up a quarter breath (2 s) later, to -7 % and 6 px down at three quarters",
+                 fabsf(s0-SV_S)<1e-4f&&fabsf(s1-SV_S*1.07f)<1e-3f&&fabsf(y1+6)<0.01f&&fabsf(s2-SV_S*0.93f)<1e-3f&&fabsf(y2-6)<0.01f); }
+      int in=1, npt=0; Rect rr=SV_RECT; float pt[SV_NPT][2];
+      for(int lk=0;lk<SV_NLOOK;lk++) for(int l=0;l<2;l++) for(int ao=-1;ao<=60;ao+=61) for(ms_t e=0;e<SV_LOOKS[lk].per;e+=50){   /* every look, EN + DA, ±countdown */
+          int keep=ui_lang; lang_set(l); int n=SV_LOOKS[lk].pts(e,ao,pt); lang_set(keep); npt+=n; in&=n>0&&n<=SV_NPT;
+          for(int k=0;k<n&&k<SV_NPT;k++) in&=pt[k][0]>=rr.x0&&pt[k][0]<=rr.x1&&pt[k][1]>=rr.y0&&pt[k][1]<=rr.y1&&st_sv_in(pt[k][0],pt[k][1]); }
+      st_check("... every look (SV_LOOKS), over its whole cycle, EN + DA, with the widest countdown (60 MIN) and without: all it draws stays in SV_RECT, inside the round screen (r 234)",in&&npt>0);
+      int clear=1; char b[48];
+      for(int l=0;l<2;l++) for(ms_t e=0;e<SV_PER;e+=50){ float sc,dy,bx,by; int w,tw; saver_pose(e,&sc,&dy); float my=SV_CY+dy, mx=CX-120*sc, mt=my-95*sc;
+          int keep=ui_lang; lang_set(l); nap_bubble(sc,my,60,b,sizeof b,&bx,&by,&w,&tw); lang_set(keep);
+          clear&=bx+w/2.f+1<mx+78*sc&&by+SV_BH/2.f+1<mt+46*sc; }                 /* clear of the trail and the display, above the hopper */
+      st_check("... Night shift: the dream bubble (⏻ 60 MIN, EN + DA) stays clear of its trail and the display and above the hopper, at every pose",clear);
+      st_check("... AUTO OFF = OFF: no dream bubble (no countdown)",svr.ao_left==-1);
+      /* (2) a touch wakes it and goes nowhere */
+      int bl=SET[S_BL].val; ui_touch(TE_DOWN,hx,hy,t); int woke=!svr.on&&bl_last==bl;
+      ui_touch(TE_MOVE,hx+180,hy,t+30); ui_touch(TE_UP,hx+180,hy,t+60); t=st_sv_loop(t,1000);
+      st_check("a touch wakes it: the user's brightness is back, and the touch (down, a swipe, up) reaches nothing — HOME, no page, no transition, no frame",
+               woke&&!svr.on&&view==V_MAIN&&page==PG_HOME&&sel<0&&!tr.type&&st_sv_ka_only());
+      t=st_sv_loop(t,9*60000); st_check("... the touch restarted the idle time: no saver 9 min later",!svr.on);
+      /* (3) a short press of the power button wakes it (stock: that is all a short press does) */
+      t=st_sv_loop(t,62000); int on=svr.on; pw_key(116,1,t); t=st_sv_loop(t,200); pw_key(116,0,t); t=st_sv_loop(t,200);
+      st_check("a short press of the power button wakes it (stock parity); the machine stays ON",on&&!svr.on&&pw.state==PW_ON&&bl_last==bl);
+      /* (4) an activity wakes it (the lever: no touch at all) */
+      t=st_sv_loop(t,10*60000+500); on=svr.on; reg[33]=0x0101|0x1000; reg[22]=1; t=st_sv_loop(t,500); int act_w=!svr.on;
+      t=st_sv_loop(t,11*60000); int act_stay=!svr.on; reg[33]=0x0101; reg[22]=0; t=st_sv_loop(t,2000);
+      st_check("a brew started at the machine wakes it, and it stays away while the brew runs",on&&act_w&&act_stay);
+      /* (5) a toast wakes it; once the toast is gone the saver comes back (nobody touched) */
+      t=st_sv_loop(t,10*60000+500); on=svr.on; toast_show("TEST",C_OK,t); t=st_sv_loop(t,100); int tw=!svr.on; t=st_sv_loop(t,3000);
+      st_check("a toast wakes it (a message is never shown dimmed or hidden); 3 s later, still untouched, the saver is back",on&&tw&&svr.on);
+      /* (6) never over an editor */
+      t=st_sv_loop(t,1000); ui_touch(TE_DOWN,240,240,t); ui_touch(TE_UP,240,240,t+50); detail_open(S_BREWT,t); t=st_sv_loop(t,11*60000);
+      st_check("never over an open editor (11 min idle in BREW TEMP: no saver)",view==V_DETAIL&&!svr.on);
+      detail_close(t); t=st_sv_loop(t,1000); }
+    /* (7) with AUTO OFF: the saver first, the 30 s warning does not wake it, then the power-off */
+    { t=st_pw_home(); st_own_save(S_AUTOOFF,1,t); toast.dur=0; idle_kick(t); svr.on=0;
+      t=st_sv_loop(t,10*60000+500); int s=svr.on, l5=svr.ao_left; t=st_sv_loop(t,4*60000); int s2=svr.on, l1=svr.ao_left;
+      st_check("AUTO OFF 15 MIN: the saver shows how long until the power-off — 5 MIN at 10:00, 1 MIN at 14:00 (whole minutes, rounded up)",s&&l5==5&&s2&&l1==1);
+      t=st_sv_loop(t,30000); int warn=svr.on&&ao_warned&&!toast.dur&&svr.ao_left==1; t=st_sv_loop(t,30000); int off_dim=pw.state!=PW_ON&&view==V_OFF&&!svr.on&&bl_last==SV_BL;
+      st_check("AUTO OFF 15 MIN + SCREENSAVER 10 MIN: the saver from 10:00; at 14:30 no warning toast and no wake (its bubble says 1 MIN); the power-off at 15:00 stays dim",
+               s&&s2&&warn&&off_dim);
+      t=st_pw_loop(t,3000,1,1); reg[0]=1; t=st_sv_loop(t,2000);
+      st_check("... TURNING ON… / ON again: the user's brightness is back",pw.state==PW_ON&&bl_last==SET[S_BL].val&&!svr_dim);
+      { int ro0=ro_mode; ro_mode=1; int r=saver_ao_left(t); ro_mode=ro0; int on=saver_ao_left(t);
+        st_check("READ-ONLY: no auto-off minutes in the bubble (auto off never powers off there); with the controller in charge again they are back",r==-1&&on>=0); }
+      st_own_save(S_AUTOOFF,0,st_pw_home()); }
+    /* (7b) woken in the last 30 s by something that is not a touch (an error): the auto off warning is shown after all */
+    { t=st_pw_home(); st_own_save(S_AUTOOFF,1,t); toast.dur=0; t=st_sv_loop(t,1000); idle_kick(t); svr.on=0;
+      t=st_sv_loop(t,14*60000+40000); int s=svr.on&&ao_warned&&!toast.dur;
+      toast_show("TEST",C_OK,t); t=st_sv_loop(t,100); int w0=!svr.on&&!strcmp(toast.msg,"TEST"); t=st_sv_loop(t,2600);
+      int w=!svr.on&&!strcmp(toast.msg,TR(TX_T_AUTOOFF_SOON))&&toast.dur>0&&toast.dur<=18000;
+      st_check("woken in the last 30 s without a touch (here: another toast): that toast first, then auto off's warning for the time left (not a fresh 30 s), not the saver again",s&&w0&&w);
+      st_own_save(S_AUTOOFF,0,st_pw_home()); }
+    /* (8) OFF, and the file */
+    { t=st_pw_home(); int ok=st_own_save(S_SAVER,0,t); toast.dur=0; idle_kick(t); svr.on=0; t=st_sv_loop(t,61*60000);
+      st_check("SCREENSAVER = OFF: no saver after 61 min idle",ok&&saver_mins()==0&&!svr.on);
+      ok=st_own_save(S_SAVER,1,t); char rb[256]; int fd=open(sched_path,O_RDONLY); int rn=fd>=0?(int)read(fd,rb,sizeof rb-1):-1; if(fd>=0) close(fd); if(rn<0) rn=0; rb[rn]=0;
+      sch.sv=SV_DEF; settings_load();
+      st_check("SAVE 2 MIN -> the schedule file says saver=2; a reload gives 2 MIN back",ok&&strstr(rb,"saver=2\n")&&sch.sv==1&&SET[S_SAVER].val==1&&saver_mins()==2);
+      put_bytes(sched_path,"preheat=0\nsaver=7\n",18); settings_load(); int bad=SET[S_SAVER].val==SV_DEF;
+      put_bytes(sched_path,"preheat=0\nsaver=\n",17); settings_load(); bad&=SET[S_SAVER].val==SV_DEF;
+      put_bytes(sched_path,"preheat=0\nsaver=0\n",18); settings_load();
+      st_check("a bad or empty saver= -> 10 MIN (never read as OFF); an explicit saver=0 stays OFF",bad&&SET[S_SAVER].val==0); }
+    unlink(sched_path); snprintf(sched_path,sizeof sched_path,"%s",keep_sp); settings_load(); svr.on=0; svr.swallow=0; idle_kick(sim_now);
+}
 static void st_time(const char*dir){
     printf("== selftest: v6.16 time & scheduling (stock update_time 0xD5944, _refresh_systime 0x135548, performSleepActions 0x148324, powerOffSend 0x14700C; MCU 0x9C88 + sleep task 0x2F52) ==\n");
     char b[64], fr[16][96]; int n; ms_t t;
@@ -14122,8 +14386,8 @@ static void st_time(const char*dir){
       int a=st_own_save(S_PREHEAT,1,t)&&st_own_save(S_PHAT,395,t)&&st_own_save(S_PHREP,2,t)&&st_own_save(S_AUTOOFF,3,t);
       char rb[256]; int fd=open(sched_path,O_RDONLY); int rn=fd>=0?(int)read(fd,rb,sizeof rb-1):-1; if(fd>=0) close(fd); if(rn<0) rn=0; rb[rn]=0;
       cfg_read(); char tp[300]; snprintf(tp,sizeof tp,"%s.tmp",sched_path);
-      st_check("SAVE of the 4 time rows -> " LC "merakiplus/schedule" UC " = preheat=1, at=06:35, repeat=mon-fri, autooff=30; atomic (no tmp left); toast SAVED · MERAKI+ SCHEDULE",
-               a&&!strcmp(rb,"preheat=1\nat=06:35\nrepeat=mon-fri\nautooff=30\nonce_at=0\n")&&access(tp,F_OK)!=0&&!strcmp(toast.msg,TR(TX_T_OWN_SAVED)));
+      st_check("SAVE of the 4 time rows -> " LC "merakiplus/schedule" UC " = preheat=1, at=06:35, repeat=mon-fri, autooff=30, saver=10 (the default, issue #53); atomic (no tmp left); toast SAVED · MERAKI+ SCHEDULE",
+               a&&!strcmp(rb,"preheat=1\nat=06:35\nrepeat=mon-fri\nautooff=30\nonce_at=0\nsaver=10\n")&&access(tp,F_OK)!=0&&!strcmp(toast.msg,TR(TX_T_OWN_SAVED)));
       st_check("... and config.json is NOT written (md5 unchanged, 0 config writes) and no cmd6 frame was queued for it",!strcmp(cfg_md5,m0)&&cfg_writes==w0&&wq.n==0);
       sch.on=0; sch.hm=0; sch.rep=0; sch.ao=0; settings_load();
       st_check("reload: the file gives the rows back (PRE-HEAT ON, 06:35, MON-FRI, 30 MIN)",sch.on==1&&sch.hm==395&&sch.rep==2&&sch.ao==3&&SET[S_PHAT].val==395&&SET[S_AUTOOFF].val==3&&sch.src==SCS_FILE);
@@ -17084,6 +17348,7 @@ static int selftest(const char*cfgsrc){
     st_stop();
     st_power();
     st_time(dir);
+    st_saver(dir);
     st_wrap();
     st_repush(cfgsrc);
     lang_set(base_lang);
@@ -17146,6 +17411,9 @@ static void bench(void){
     t0=msnow(); for(int i=0;i<200;i++){ force_all=1; static_dirty=1; compose(sim_now); } printf("bench full rebuild (static+all):       %.3f ms/frame (host)\n",(msnow()-t0)/200);
     sim_reset(); sim_run(500); t0=msnow(); n=0; go_page(PG_BREW,1,sim_now); while(ui_moving()){ sim_run(33); n++; } printf("bench layer transition:               %.3f ms/frame over %d frames (host)\n",(msnow()-t0)/(n?n:1),n);
     sim_reset(); sim_run(3000); t0=msnow(); for(int i=0;i<300;i++) sim_run(33); printf("bench idle (no change):               %.3f ms/frame (host)\n",(msnow()-t0)/300);
+    sim_reset(); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(500); t0=msnow(); mx=0; n=0;   /* issue #53: the breathing screensaver (redrawn every 100 ms) */
+    for(int i=0;i<300;i++){ double a=msnow(); sim_run(100); double d=msnow()-a; if(d>mx)mx=d; n++; }
+    printf("bench screensaver (machine + z's, 10/s): avg %.3f ms/frame, max %.3f ms (host)%s\n",(msnow()-t0)/n,mx,svr.on?"":" — NOT SHOWN"); pv_sched=0; svr.on=0;
 }
 int main(int argc,char**argv){
     if(getenv("MERAKIPLUS_MOCK_STOCK")) return mock_stock_main(argv[0]);
@@ -17345,6 +17613,12 @@ int main(int argc,char**argv){
     sim_reset(); PV_SEC(SEC_CLOCK); sim_run(300); detail_open(S_TZ,sim_now); sim_run(400); dump(out,"87_detail_timezone");
     sim_reset(); PV_SCHED(1,390,2,3); arm.n_sent=2; arm.n_ack=2; arm.ad=19; arm.ah=6; arm.am=30; idle_t0=sim_now-754000; page=PG_DIAG; scroll[PG_DIAG]=DG_TIME-LIST_VY0-12; sim_run(600); dump(out,"88_diag_time");
     sim_reset(); PV_SCHED(0,390,1,1); pv_sched=1; idle_t0=sim_now-(15*60000-20000); sim_run(1200); dump(out,"89_home_autooff_warn"); pv_sched=0;
+    /* issue #53: the screensaver after 10 min idle, per look (SV_LOOKS); half a cycle later, the other end of its motion */
+    for(int lk=0;lk<SV_NLOOK;lk++){ char nm[64], sx[24]=""; if(lk) snprintf(sx,sizeof sx,"_%s",SV_LOOKS[lk].id);   /* every look (look 0 keeps the plain names) */
+        sv_look=lk; sim_reset(); PV_SCHED(0,390,1,3); pv_sched=1; idle_t0=sim_now-10*60000; sim_run(2600);   /* auto off 30 min: 20 MIN to go */
+        snprintf(nm,sizeof nm,"89s_home_screensaver%s",sx); dump(out,nm);
+        sim_run(SV_LOOKS[lk].per/2); snprintf(nm,sizeof nm,"89t_home_screensaver_breath%s",sx); dump(out,nm); pv_sched=0; svr.on=0; }   /* half a cycle later */
+    sv_look=0;
     /* the per-feature pages and the consolidated SYSTEM (docs/ui-guide.md §3) */
     sim_reset(); page=PG_BREW; sim_run(600); ui_touch(TE_DOWN,CX,START_Y+START_H/2,sim_now); sim_run(400); dump(out,"90_page_brew_start_pressed"); memset(&tch,0,sizeof tch);
     sim_reset(); page=PG_WATER; sim_run(600); dump(out,"91_page_water");

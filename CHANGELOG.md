@@ -3,12 +3,7 @@
 All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
-**Dial-in: Meraki+ judges every shot against a target time, says what to change — grinder steps, dose, brew weight,
-temperature — and asks how it tasted. The grinder is a hint (the dial is mechanical); the rest it can set itself.**
-**Hardware status:** not yet run on a machine. The rules are covered by the selftest (`st_dial`, 33 checks) and four
-simulator scenarios (`dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`). Seconds per dial step
-(3 s, then learned per bean), the 0.2 g dose step and the windows are rules of thumb, not measurements; hardware
-checks in [docs/dial-in.md](docs/dial-in.md) §9, how other machines do it in §10.
+
 ### On the machine
 - Dial-in: every shot gets advice
 - Result says FAST, SLOW, ON TARGET
@@ -18,6 +13,8 @@ checks in [docs/dial-in.md](docs/dial-in.md) §9, how other machines do it in §
 - GOOD keeps that shot as target
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
+- Screensaver: the machine naps (#53)
+
 ### Added
 - **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §31). After a brew by weight the
   result's TIME label becomes the verdict and the one thing to change (*FAST · 2 FINER*, *SLOW · DOSE −0.2 G*,
@@ -43,8 +40,20 @@ checks in [docs/dial-in.md](docs/dial-in.md) §9, how other machines do it in §
     policy. The grinder dial (word 37) is never written.
 - Simulator: opt-in `grind_model` event (the shot time follows the dial and the dose), ctrl `dial`, state `dial`
   ([sim/CONTRACT.md](sim/CONTRACT.md)).
+- **Screensaver (issue #53).** After 10 min without a touch, a button press or any activity, the screen dims (backlight 2,
+  or lower if BRIGHTNESS is lower) and shows the splash's machine asleep: its display dark with closed eyes, a few z's
+  rising, and — with AUTO OFF on — it dreams of the time left: a thought bubble by its display says *⏻ 18 MIN*. The machine breathes — it slowly grows and shrinks
+  (±7 % over 8 s) and bobs a few pixels up and down — so no edge stays lit in one place. The stock UI has the same (~600 s, fixed);
+  Meraki+ makes it a row: *SYSTEM › SCHEDULE › SCREENSAVER* = off / 2 / 5 / 10 / 15 min (default 10), saved as `saver=`
+  in Meraki+'s own schedule file. A touch wakes it without reaching the page underneath; a short press of the power
+  button (as in the stock UI), a brew, steam or grind at the machine, an error or a toast wake it too. Since it shows
+  the countdown, auto off's 30 s warning does not wake it: the machine powers off from the saver and the screen stays
+  dim through *TURNING OFF…*. It only shows over a page at rest (never over an editor, a sheet or a SAVE), sends
+  nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
+
 ### Fixed
 - Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
+- Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen
