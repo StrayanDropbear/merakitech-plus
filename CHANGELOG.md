@@ -5,6 +5,8 @@ All notable changes to Meraki+. All dates are 2026.
 ## [Unreleased]
 
 ### On the machine
+- Pick a Wi-Fi network on the screen
+- Screensaver: the machine naps (#53)
 - Dial-in: every shot gets advice
 - Result says FAST, SLOW, ON TARGET
 - Grinder hint: 2 FINER, SET TO 13
@@ -13,10 +15,9 @@ All notable changes to Meraki+. All dates are 2026.
 - GOOD keeps that shot as target
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
-- Screensaver: the machine naps (#53)
 
 ### Added
-- **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §31). After a brew by weight the
+- **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §32). After a brew by weight the
   result's TIME label becomes the verdict and the one thing to change (*FAST · 2 FINER*, *SLOW · DOSE −0.2 G*,
   *ON TARGET · TASTE?*). A tap opens the dial-in card: the shot on a time ruler around the target with the bean's earlier
   shots, SOUR · GOOD · BITTER, what changes (from > to), APPLY / UNDO, RESET DIAL-IN.
@@ -54,6 +55,19 @@ All notable changes to Meraki+. All dates are 2026.
 ### Fixed
 - Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
+
+### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))
+#### Added
+- **SYSTEM › WI-FI** shows the saved network, whether the machine is connected (and its address), and why not: the
+  password was refused, the network was not found, or there is no Wi-Fi module (`wlan0`). **CHANGE** lists the networks
+  in range (signal, padlock, the saved one ticked; WEP / WPA3-only / 802.1X greyed); a tap asks for the password (shown
+  as `*`, an eye shows it) on the PRESETS keyboard, now with capitals, digits and every printable sign. With no network saved or Wi-Fi
+  off, the list starts Wi-Fi just to scan (no network joined until CONNECT). **CONNECT** saves them to
+  `config.json` the way the stock UI does (one write, backups, the log has lengths only) and tells the running
+  `wpa_supplicant` to RECONFIGURE over its control socket — no restart, no kill.
+- **DIAGNOSTICS:** the NET line says *NO WLAN0* when the interface never appeared.
+#### Documentation
+- [docs/ui-guide.md](docs/ui-guide.md) §31.
 
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen

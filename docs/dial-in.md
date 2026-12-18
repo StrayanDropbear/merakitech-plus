@@ -2,9 +2,9 @@
 
 Status: **implemented, not yet checked on hardware (§9).** The rules are covered by the selftest (`st_dial`) and four
 simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from, not measurements of this
-machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in pull request #29
-(`docs/coffeesense-dial-in-plan.md`, by matzex); this builds on it. How it looks is in
-[ui-guide.md](ui-guide.md) §31.
+machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in
+[pull request #29](https://github.com/thomasgrastein/merakitech-plus/pull/29) (a design proposal by matzex); this builds on it. How it looks is in
+[ui-guide.md](ui-guide.md) §32.
 
 **Dial-in looks at every shot, says what to change for the next one, and changes what the machine can change by
 itself.** The taste sets the target; the numbers steer towards it.

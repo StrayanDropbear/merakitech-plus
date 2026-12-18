@@ -181,7 +181,7 @@ When your build lands, the same scenarios must run green **without changes** to 
 
 * No contact with the physical device (no network, no telnet, no `/dev/ttyS1` on the device).
 * No change to the device build when `MERAKIPLUS_SIM` is not set (guarantee: byte-identical behavior).
-* No new config fields, no writes to wifi/ssid/password, no OTA, no word26/27/30≠0 (the frame policy in v6 is already correct — the sim rejects and logs).
+* No new config fields, no writes to wifi/ssid/password (since issue #52 only SYSTEM › WI-FI's CONNECT writes them — see the addendum at the end), no OTA, no word26/27/30≠0 (the frame policy in v6 is already correct — the sim rejects and logs).
 
 ---
 
@@ -657,6 +657,20 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   (30 s, 29 checks: the real helper's fake-reader TEST build behind `sim/fixtures/nfc/nfc_sim.py` writes, reads back and
   undoes). Each checks the controller words on the `mcu_sim` side and that `config.json` is unchanged (`config_writes`
   0).
+
+## ADDENDUM issue #52 — SYSTEM › WI-FI (page `wifi_list`, ctrl `net bad_password|good_password`, state `wifi`)
+
+* **The one config write outside the settings rows:** CONNECT on SYSTEM › WI-FI writes `ssid`, `password` and
+  `wifionoff`=1 to `config.json` in one save (same backups, tmp → verify → rename and log as `cfg_set_int`; the log has
+  lengths only). Every other path still leaves these keys alone.
+* **State JSON `shown`** (view `sys`): `x` adds `wifi` (the view) and `wifi_connect` (CONNECT TO). `shown.kbd` gains
+  `caps` (bool) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
+  (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password and `text` is one `*`
+  per character, never the password.
+* **State JSON `wifi`, the `net` ctrl and the model's scan neighbourhood:** documented in `docs/dev/UI_v6.md` (ctrl
+  table, `net`). The state never holds the saved name or any password; `wizard.ssid` is the name picked from the list
+  until CONNECT, then empty.
+* **Scenarios:** `wifi_setup` and `wifi_first_setup`.
 
 ## Dial-in (docs/dial-in.md)
 
