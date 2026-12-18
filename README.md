@@ -47,6 +47,9 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
   recipe; on-screen keyboard), write a preset to a tag in the stock format, update a tag's recipe or roast date — never
   over another recipe by accident (hold REPLACE, then UNDO if you change your mind). Stock only reads tags.
 - **Brew by time:** the shot stops at a set time instead of a weight. Stock has no brew by time.
+- **Dial-in** *(unreleased, not yet verified on a machine)*: every shot is judged against a target time. The result says
+  what to change — *2 FINER* on the grinder, or a dose trim it makes itself — and asks SOUR · GOOD · BITTER; GOOD keeps
+  that shot as the bean's target. Kept per preset ([how it decides](docs/dial-in.md)). Stock has nothing like it.
 - Starts wait for a cold boiler; stock starts anyway.
 - One ready tone per boiler; stock plays one sound once both are hot.
 - A low or missing water tank is spelled out and blocks starts; stock shows an icon.
@@ -62,7 +65,7 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
 **Still needs the stock UI:** more than one pre-heat time, Wi-Fi and time zone setup, languages other than English and
 Danish, and service functions (calibration, draining, firmware updates — left out on purpose).
 
-**Coming soon:** shot history, MQTT / Home Assistant ([design](docs/integrations.md)) and a shot calibrator.
+**Coming soon:** shot history and MQTT / Home Assistant ([design](docs/integrations.md)).
 
 ## Requirements
 

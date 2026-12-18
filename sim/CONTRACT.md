@@ -671,3 +671,34 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   table, `net`). The state never holds the saved name or any password; `wizard.ssid` is the name picked from the list
   until CONNECT, then empty.
 * **Scenarios:** `wifi_setup` and `wifi_first_setup`.
+
+## Dial-in (docs/dial-in.md)
+
+* **Environment:** `MERAKIPLUS_DIALFILE` overrides the dial-in file (default `<sandbox>/new_customer/merakiplus/dialin`).
+* **ctrl `save`:** `dial_in` (0 off, 1 ask first, 2 auto) and `dial_target` (s, 20..40) — Meraki+'s own file, no frame.
+* **ctrl `dial`:** `{"cmd":"dial","op":"open|taste|apply|undo|reset|preset","taste":"sour|good|bitter"}` — the card's
+  own code paths (`reset` is both taps at once). Reply: `ok`.
+* **State JSON `dial`:** `mode` (`off|ask|auto`), `target` (s), `bean` (the active bean's key: a library id or `-`),
+  `beans`, `shots` (the active bean's counted shots), `ref` (its target, 0.1 s), `lock` (dialled in), `rec` (the
+  grinder hint, 0 = none), `hint` (`rec` while the dial is elsewhere, else 0), `step` (0.1 s per dial step), `trim`
+  and `layer` (`[dose, temp, weight]` in row units: what the bean wants / what lies in the rows now), `pushes`
+  (frames dial-in has sent), `evals` (shots judged), `src` (`default|file|session`) and `last`: `on`, `shown` (the
+  verdict is on HOME's result), `verdict` (`none|on|fast|slow|settle|skip`), `move` (`none|dial|dose|yield|temp|hold|
+  limit`), `error` (target − time, 0.1 s), `finer` (dial steps, < 0 coarser), `time` (0.1 s), `grind` (the dial the
+  dose was ground at), `first` (first shot after a dial change), `taste`, `changes` (dose / weight / temperature would
+  change), `applied`, `why` (0; 1–3 not counted: brew by time, stopped early, too short; 4–7 a note: time first, dial
+  at its end, limits reached, a first miss that waits for a second), `text` (the pill's text).
+* **State JSON `shown.x`** = `dial` on the dial-in card.
+* **`layout`:** HOME `dial` (the verdict and the shot time on a judged result), `dial_hint` (*SET GRINDER TO n*); the
+  card `sour`, `good`, `bitter`, `undo`, `apply` | `to_preset` | `done` (the one primary button, named by what it
+  does), `reset`.
+* **`mcu_sim` event `grind_model`** (opt-in): `{"type":"grind_model","dial":14,"dose":185,"s_per_step":3.0,
+  "s_per_g":4.0}` (or `"off":true`). From then on a brew's ramp time is the stock one plus `(dial − word 37) ×
+  s_per_step + (word 4 − dose) / 10 × s_per_g` (at least 4 s). It is dial-in's own rule of thumb, not a measurement:
+  the scenarios prove the bookkeeping and the frames, not the coffee.
+* **Scenarios** (all `ui_only`): `dial_in_hint` (108 s: FAST · 2 FINER, the HOME hint until the dial is there, then on
+  target; nothing pushed), `dial_in_auto_dose` (146 s: the first 3 s miss changes nothing, the second makes AUTO send
+  word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste` (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it
+  back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
+  `pw` 190 into the library without a frame). Each checks that word 37 is
+  never written and that `config.json` is unchanged.

@@ -921,3 +921,53 @@ name, hidden and unsupported networks, rescans, BACK; the password keyboard: eve
 CONNECT from the list with an open and a UTF-8 network, the limit, no supplicant, read-only), the scan-only start (no
 network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup` and `wifi_first_setup` (a cold boot after a
 factory reset). **Not yet verified on a machine.**
+
+## 32. Dial-in (unreleased)
+
+The rules are in [dial-in.md](dial-in.md); this is where they show. Dial-in never gets a screen of its own in the way
+of a shot: it speaks on the result that is already there, and everything else is one tap further.
+
+**The journey.**
+
+1. **Pull a shot.** Nothing to set up; DIAL-IN MODE is ASK FIRST out of the box.
+2. **The result says it** (§24). The small TIME label over the shot time becomes a pill with the verdict and the one
+   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *PULL ONE MORE ›* (a first, middling miss: nothing changes
+   yet), *ON TARGET · TASTE? ›*. Amber when something should change,
+   green when on target. The sub-line (*DOSE 18.5 G · 1:2.0*) and everything else stay as they are. A shot that does
+   not count says *NOT COUNTED* on the pill (the card says why); a brew by time shows the plain result.
+3. **A tap on the pill or the time opens the dial-in card** (below). Tapping nothing is fine too: the advice is
+   remembered.
+4. **Turn the grinder.** While the dial is not where the hint says, HOME at rest shows *SET GRINDER TO 13 ›* (in the
+   bean pill's place without a bean, as a line under it with one), the GRIND page's ruler carries the tab *DIAL-IN 13*
+   instead of the tag's *TRY 10–14*, and the bean card says how many steps. All of them follow the dial live and go
+   away when it is there.
+5. **Next shot** — and so on, until GOOD.
+
+**The card** (SYSTEM view `dial`; back chevron on top, also BREW › DIAL-IN):
+
+| y | What |
+|---|---|
+| 72 | *DIAL-IN · <bean>* (*NO PRESET* without one) |
+| 92 | the advice, big: *1 FINER →*, *DOSE +0.2 G*, *WEIGHT +2 G*, *TEMP +1°*, *ON TARGET*, *DIALLED IN*, *PULL ONE MORE*, *NOT COUNTED*. The arrow points the way the ruler's marker has to move (FINE is right, as on the hopper) |
+| 124 | *23.9 S · TARGET 28.0 S* |
+| 150–215 | **the time ruler**: target ± 10 s, a tick per second, the green band = on target, the green line = the target, dots = the bean's earlier shots (green = tasted GOOD), the tab = this shot (amber outside the band) |
+| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT* |
+| 249 | **SOUR · GOOD · BITTER**. One can be lit; tapping it again takes it back. Dim on a shot that does not count |
+| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
+| 317 | **APPLY** (amber, only when something waits), then **UNDO · DONE**; **TO PRESET** when the bean is dialled in and its preset differs (dial-in.md §6); otherwise **DONE** |
+| 377 | *RESET DIAL-IN* — two taps (*TAP AGAIN TO RESET*): the bean's trims, target and shots are forgotten |
+
+**ASK FIRST and AUTO** differ in one thing: in AUTO a dose, weight or temperature change is already applied when the
+card opens (UNDO · DONE), and the pill on the result says what was done. The grinder is a hint in both.
+
+**Rows.** BREW gets three rows after HEAD TEMP: DIAL-IN (opens the card; second line: the bean's state — *NO SHOTS
+YET*, *LAST SHOT 23.9 S*, *SET GRINDER TO 13*, *DIALLED IN*), DIAL-IN MODE and TARGET TIME.
+
+**Why it is laid out this way.** The verdict belongs next to the number it judges, so it sits on the shot time
+instead of in a new place. The card answers three questions top to bottom: what happened (ruler), what did you think
+(taste), what now (change + button). The ruler is the same idiom as the grind size ruler (§26), so *finer* points the
+same way everywhere.
+
+Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
+vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
+rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
