@@ -4,8 +4,22 @@ All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
 
-### Fixed
+### On the machine
+- Screensaver: the machine naps (#53)
 
+### Added
+- **Screensaver (issue #53).** After 10 min without a touch, a button press or any activity, the screen dims (backlight 2,
+  or lower if BRIGHTNESS is lower) and shows the splash's machine asleep: its display dark with closed eyes, a few z's
+  rising, and — with AUTO OFF on — it dreams of the time left: a thought bubble by its display says *⏻ 18 MIN*. The machine breathes — it slowly grows and shrinks
+  (±7 % over 8 s) and bobs a few pixels up and down — so no edge stays lit in one place. The stock UI has the same (~600 s, fixed);
+  Meraki+ makes it a row: *SYSTEM › SCHEDULE › SCREENSAVER* = off / 2 / 5 / 10 / 15 min (default 10), saved as `saver=`
+  in Meraki+'s own schedule file. A touch wakes it without reaching the page underneath; a short press of the power
+  button (as in the stock UI), a brew, steam or grind at the machine, an error or a toast wake it too. Since it shows
+  the countdown, auto off's 30 s warning does not wake it: the machine powers off from the saver and the screen stays
+  dim through *TURNING OFF…*. It only shows over a page at rest (never over an editor, a sheet or a SAVE), sends
+  nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
+
+### Fixed
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
 ## [6.29] — 2026-12-16
