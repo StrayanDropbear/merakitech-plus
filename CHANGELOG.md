@@ -5,6 +5,7 @@ All notable changes to Meraki+. All dates are 2026.
 ## [Unreleased]
 
 ### On the machine
+- Pick a Wi-Fi network on the screen
 - Screensaver: the machine naps (#53)
 
 ### Added
@@ -21,6 +22,19 @@ All notable changes to Meraki+. All dates are 2026.
 
 ### Fixed
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
+
+### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))
+#### Added
+- **SYSTEM › WI-FI** shows the saved network, whether the machine is connected (and its address), and why not: the
+  password was refused, the network was not found, or there is no Wi-Fi module (`wlan0`). **CHANGE** lists the networks
+  in range (signal, padlock, the saved one ticked; WEP / WPA3-only / 802.1X greyed); a tap asks for the password (shown
+  as `*`, an eye shows it) on the PRESETS keyboard, now with capitals, digits and every printable sign. With no network saved or Wi-Fi
+  off, the list starts Wi-Fi just to scan (no network joined until CONNECT). **CONNECT** saves them to
+  `config.json` the way the stock UI does (one write, backups, the log has lengths only) and tells the running
+  `wpa_supplicant` to RECONFIGURE over its control socket — no restart, no kill.
+- **DIAGNOSTICS:** the NET line says *NO WLAN0* when the interface never appeared.
+#### Documentation
+- [docs/ui-guide.md](docs/ui-guide.md) §31.
 
 ## [6.29] — 2026-12-16
 **PRESETS: every CoffeeSense tag you tap is kept in a library of bean recipes; make your own, edit them on the screen

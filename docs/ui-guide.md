@@ -208,7 +208,8 @@ in the stock UI, and correct `max` in the two SF_EST rows.
 | `sleepMode`, `sleepModeSetting` | **removed** | no editor in the stock UI (the setters have 0 callers); sleep timing is hard-coded (~600 s screensaver / ~1800 s power-off). merakiplus keeps the machine awake itself (§7.1); its own AUTO OFF and SCREENSAVER rows are under SCHEDULE |
 | `theme` | not exposed | the field does not exist in `config.json`, and `getTheme` has **0 callers** in `demo_v9` (only its definition) — a saved value would never be read. In addition, merakiplus never adds keys |
 | `presetStore` / NFC | deferred | §9 |
-| Wi-Fi (`ssid`, `password`, `wifionoff`), `init`, `patch`, version fields | not exposed | must not be touched / not user settings |
+| Wi-Fi (`ssid`, `password`, `wifionoff`) | *SYSTEM › WI-FI* (§31), not a settings row | a network is set in one step, not field by field; the same keys the stock UI writes |
+| `init`, `patch`, version fields | not exposed | must not be touched / not user settings |
 | calibration (words 26/27), reboot (word 30), drain (28/29), self-test (8) | not exposed **and** impossible to send | §7a |
 | back-flush (word 20) | *SYSTEM › CLEANING*: the arm word only, with its own intent, only from that view | §28 |
 
@@ -785,7 +786,7 @@ preview build reads the files from `$MERAKIPLUS_ILL_DIR` instead, to iterate on 
 
 ## 29. Remote access (v6.28)
 
-*SYSTEM › REMOTE ACCESS* (the last row of SYSTEM, below CLEANING) controls the display's root telnet server on port 23.
+*SYSTEM › REMOTE ACCESS* (below CLEANING, above WI-FI) controls the display's root telnet server on port 23.
 While Meraki+ runs, the server is **closed**: Meraki+ stops the vendor's telnetd, though never while a session is
 connected. OPEN starts it for 15 minutes. Why, how, and what it does not cover: [remote-access.md](remote-access.md).
 **Not yet verified on a machine.**
@@ -850,3 +851,73 @@ word 23 to BREW WEIGHT, so a grind or brew started on the machine or by the stoc
 Self-test section *stop by time*: the start frames, the policy, a brew and a grind stopped by time (10.0..10.1 s and
 8.5..8.6 s after the bits), the words put back, WEIGHT mode and read-only sending nothing, the rows, and the timing file.
 
+## 31. Wi-Fi (issue #52)
+
+*SYSTEM › WI-FI* (the last row of SYSTEM, below REMOTE ACCESS) sets the network the machine joins, so a machine whose
+network changed can be put back online without the stock UI — the installer, updates and REMOTE ACCESS need it. The
+row's value is the network's name, *NOT SET*, *OFF*, *CONNECTING* or *OFFLINE* (amber).
+
+| Screen | What it says | Buttons |
+|---|---|---|
+| **WI-FI** | the saved name; the state (*CONNECTED · 192.168.1.100* in green, *CONNECTING …*, *STARTING WI-FI …*, *NOT CONNECTED*, *WI-FI IS OFF*, *NO NETWORK SAVED*) and the reason under it; footer *WI-FI MODULE · WLAN0 OK* (or *NO WLAN0*) · *PASSWORD SAVED* / *OPEN NETWORK · NO PASSWORD* | BACK · **CHANGE** (*SET UP* when no network is saved) |
+| **NETWORKS** (a page) | the networks in range, strongest first: the name (green with ✓: the saved one), a padlock when it has a password, four signal bars; WEP, WPA3-only and 802.1X networks greyed with *NOT SUPPORTED*. Under the title: *STARTING WI-FI …* (no supplicant yet, see below), *SEARCHING …*, *7 NETWORKS FOUND* (amber while a scan runs), *NO NETWORKS FOUND*; in amber *NO WI-FI MODULE · NO WLAN0*, *WI-FI DID NOT START · TRYING AGAIN*, or *WI-FI CANNOT BE STARTED* (the network guard is off) | a row: a secured network → PASSWORD, an open one → CONNECT TO, a greyed one → toast *ONLY WPA/WPA2 OR OPEN NETWORKS*; the chevron → WI-FI |
+| **Keyboard: PASSWORD** | a password field: one `*` per character typed, until the eye at the field's right end is tapped (struck through: hidden; open: shown, lower case as typed; a second tap hides it; hidden again each time the keyboard opens; the SIM's state always shows `*`, plus `reveal`); always empty at first — the saved password is never shown; 8–63 characters, or none for an open network (*8 TO 63 CHARACTERS · OR NONE* otherwise) | ⇧ capitals · *123* digits and signs · *#+=* more signs · SPACE · **DONE** |
+| **CONNECT TO** | the name and *PASSWORD · 11 CHARACTERS* / *OPEN NETWORK · NO PASSWORD* · *REPLACES THE NETWORK SAVED NOW*; footer *SAVED ON THE MACHINE* · *THE STOCK UI USES IT TOO* | BACK · **CONNECT** |
+
+BACK on the keyboard or on CONNECT TO returns to the list. After CONNECT the view is over SYSTEM again (its BACK goes to
+SYSTEM, not to the list).
+
+**The name is never typed:** it comes from the list, so a hidden network (one that does not broadcast its name) cannot
+be set here. The keyboard's Wi-Fi layout types all 95 printable ASCII characters and keeps spaces as typed (no
+trimming). Names keep lower case, with a dotted zero so `0` and `O` differ; a character the font lacks shows as one `?`
+(the name keeps its bytes, e.g. UTF-8: *Café* is shown as *Caf?* and saved as `Café`).
+
+**The reasons** under the state line: *THE NETWORK REFUSED THE PASSWORD* (the supplicant's handshake starts and never
+completes), *NETWORK NOT FOUND · CHECK THE NAME* (only scanning for 15 s), *NO WI-FI MODULE · WLAN0 DID NOT APPEAR*
+(the vendor's init script ran and made no `wlan0`; DIAGNOSTICS' NET line says *NO WLAN0* too), *WI-FI DID NOT START ·
+TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *THE SAVED PASSWORD IS NOT VALID* /
+*THE SETTINGS FILE CANNOT BE READ*. While connected: *THE STOCK UI USES THE SAME NETWORK*.
+
+**Rules.**
+
+- **CONNECT** writes `ssid`, `password` and `wifionoff` = 1 to `config.json` in **one** write through the settings save
+  path (backups, tmp → verify → rename, `config_writes.log`, RESTART_NEEDED). Every other byte is kept; the strings are
+  escaped as cJSON escapes them. A config without the keys (rebuilt after the stock UI's factory reset) gets them as the
+  last top-level keys, in cJSON's layout. A config with the key twice is refused and left untouched.
+- **The config write log never holds the password or the name** — only their lengths (`wifi ssid(9 bytes) password(11 bytes)
+  wifionoff 1->1`). The network guard's own log in `/tmp` (RAM, lost at power-off) names the network it joins, as it
+  did before, never the password. The typed copy of the password is wiped from memory once it is saved or abandoned.
+- **Then the network guard applies it at once:** `wpa_supplicant.conf` is written from the new values and the running
+  `wpa_supplicant` is told to `RECONFIGURE` over its control socket (`/tmp/wifi/run/wpa_supplicant/wlan0`) — never
+  killed, never signalled. The old address is replaced by `udhcpc` once the new network is joined. With Wi-Fi off or no
+  supplicant running, the bring-up starts at once instead of at the 30 s recheck. RECONFIGURE waits up to 1 s for its
+  answer; a supplicant that does not answer is left alone (logged) and asked again every 3 s, five times in all; after
+  that the new network applies at the next start. Every command is sent without blocking from its own client socket, so a
+  hung supplicant can never stall the screen or the controller link.
+- **No frame goes to the controller.** Read-only mode shows the view with BACK only and *READ-ONLY MODE*.
+- **The list** asks the same control socket: `SCAN_RESULTS` at once (the supplicant's cache), `SCAN`, then
+  `SCAN_RESULTS` once a second until the scan has reported (6 s), and a new `SCAN` every 15 s — only while the list is
+  on screen. One row per name (the strongest access point); hidden networks are left out; the SSID column's escapes
+  (`\xNN`, `\"`, `\\`) are undone. Rows keep their place once shown (a network seen later is added at the end), so
+  the list never moves under a finger. A scan while connected interrupts the connection for a moment; that is the
+  supplicant's own scan.
+- **No supplicant, no list:** on a Meraki+ boot the network guard starts `wpa_supplicant` only for a valid saved network
+  with Wi-Fi on. When none is running, opening the list asks for one at once: with a saved network the normal bring-up
+  (its retry wait skipped); with none saved (after the stock UI's factory reset), Wi-Fi off or an unusable password, a
+  **scan-only start** — the same steps as stock's `MI_WLAN_Init` / `MI_WLAN_Open` (the init script if `wlan0` is
+  missing, `ifconfig wlan0 up`, `wpa_supplicant`) with a `wpa_supplicant.conf` that has the global lines and **no
+  network**, and no `udhcpc`. Nothing is joined and `config.json` is not touched; the supplicant is left running when
+  the list is closed (it is idle without a network). CONNECT then writes the network into the conf and `RECONFIGURE`s
+  that same supplicant. Nothing is started while the list is not open.
+- **Only WPA/WPA2-PSK and open networks can be saved:** the conf file holds `key_mgmt=WPA-PSK` or `NONE`, as stock's.
+  A WPA2/WPA3 transition network is WPA2-PSK and is offered.
+- A name with bytes outside printable ASCII goes into `wpa_supplicant.conf` in hex (`ssid=436166c3a9…`), as
+  `wpa_config_write_string` writes it.
+- The view polls the supplicant's `STATUS` once a second while it is open, and only then.
+
+Self-test sections *SYSTEM > WI-FI* (the writer, the log, the rules, RECONFIGURE on a healthy stack, the bring-up with
+Wi-Fi off, each reason) and *SYSTEM > WI-FI on screen* (the row, the view, the list: cache, scan, order, one row per
+name, hidden and unsupported networks, rescans, BACK; the password keyboard: every printable character, the `*` field;
+CONNECT from the list with an open and a UTF-8 network, the limit, no supplicant, read-only), the scan-only start (no
+network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup` and `wifi_first_setup` (a cold boot after a
+factory reset). **Not yet verified on a machine.**
