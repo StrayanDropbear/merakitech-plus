@@ -11,7 +11,7 @@
  *                  merakiplus_preview [--lang en|da|de] --selftest (frame vectors, config save, i18n)
  *                  merakiplus_preview --bench         (ms/frame)
  *                  merakiplus_preview --dump-table    (SET[] as TSV)
- *                  merakiplus_preview --dump-strings  (the string table as TSV: id, class, EN, DA)
+ *                  merakiplus_preview --dump-strings  (the string table as TSV: id, class, EN, DA, DE)
  * Env (device):    MERAKIPLUS_CONFIG, MERAKIPLUS_BAKDIR, MERAKIPLUS_NOGRAB=1, MERAKIPLUS_NOBL=1, MERAKIPLUS_READONLY=1,
  *                  MERAKIPLUS_NOBOOTPUSH=1 (no boot push at startup),
  *                  MERAKIPLUS_LANGFILE=<file> (the language file; default /new_customer/merakiplus/lang),
@@ -3416,7 +3416,9 @@ end:
     if(!any) out[0]=0;                  /* nothing drawable left (e.g. a CJK-only line): the line is omitted */
 }
 static void tag_fold(const char*in,char*out,size_t on){ tag_fold_impl(in,out,on,0); }
-static void tag_display(const char*in,char*out,size_t on){ tag_fold_impl(in,out,on,ui_lang==LANG_DE); }
+/* what a tag text looks like on the screen and in the keyboard (and so what is written back): ÄÖÜ kept in every UI language, like ÆØÅ.
+ * tag_fold (ÄÖÜ -> AOU) is only for comparing names: the catalogue and the library's duplicates */
+static void tag_display(const char*in,char*out,size_t on){ tag_fold_impl(in,out,on,1); }
 /* stock performSleepActions 0x148324 for ONE entry (hm = minutes after midnight, mask = REP_MASK): the next occurrence strictly after
  * `now` (minute resolution). Returns the days ahead (0..7); *ad = the day of month (wrapped like stock w. the month's length). */
 static int sched_next(const struct tm*now,int hm,int mask,int*ad){
@@ -9166,8 +9168,8 @@ static void draw_pwrite(ms_t now){
     int rt_=wv_retry(), ph=(int)((now/40)%40), anim=wv.st==WV_WAIT||wv.st==WV_WRITING||wv.st==WV_MOVED||wv.st==WV_UNDOING||rt_;
     char why_[200]=""; if(rt_&&nt[0]){ snprintf(why_,sizeof why_,"%s",st); fit_text(why_,F_XS,300); snprintf(st,sizeof st-4,"%s",nt); stc=ntc; nt[0]=0; }   /* refused / failed: the body says what to do; why (or "nothing was written") goes to the footer */
     if(wv.st==WV_VERIFY){                                           /* ON THE TAG NOW: its recipe · REPLACED BY: this preset */
-        Bean*b=pe_b(); char a[NFC_TXT*2+8], ar[80], bn[NFC_TXT*2+8]="", br[80]=""; tag_fold(wv.tc.t[CT_N1],a,sizeof a-4); tag_recipe_g(ar,sizeof ar,&wv.tc);
-        if(b){ tag_fold(b->c.t[CT_N1],bn,sizeof bn-4); tag_recipe_g(br,sizeof br,&b->c); }
+        Bean*b=pe_b(); char a[NFC_TXT*2+8], ar[80], bn[NFC_TXT*2+8]="", br[80]=""; tag_display(wv.tc.t[CT_N1],a,sizeof a-4); tag_recipe_g(ar,sizeof ar,&wv.tc);
+        if(b){ tag_display(b->c.t[CT_N1],bn,sizeof bn-4); tag_recipe_g(br,sizeof br,&b->c); }
         if(W_begin(W_DHERO,R(48,120,384,138),hi(hs(hs(hs(hs(H0,a),bn),ar),br),ui_lang))){
             text_c(CX,124,TR(TX_PW_NOWTAG),F_XS,C_TXT3,255);
             rrect_g(80,141,320,46,14,C_SURF3,C_SURF2,255); fit_text(a,F_S,296); fit_text(ar,F_XS,296); text_c(CX,146,a,F_S,C_TXT,255); text_c(CX,168,ar,F_XS,C_TXT2,255);
@@ -9555,7 +9557,7 @@ static void sys_text(SysT*t){
             t->l1=TR(TX_RA_F1_OPEN); t->l2=TR(TX_RA_F2_OPEN);
         }
     } else if(xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE||xsel==X_KBD){   /* the preset editor's views: the preset's name under the title */
-        Bean*b=pe_b(); tag_fold(b?b->c.t[CT_N1]:"",sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; t->cancel=TR(TX_B_CANCEL); t->ok=TR(TX_B_SAVE); t->note=""; t->l1=""; t->l2="";
+        Bean*b=pe_b(); tag_display(b?b->c.t[CT_N1]:"",sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; t->cancel=TR(TX_B_CANCEL); t->ok=TR(TX_B_SAVE); t->note=""; t->l1=""; t->l2="";
         if(xsel==X_PNUM){ static char hv[32], was[48], rg[64]; char a[24],c2[24];
             t->title=TR(PNR[pn.f].tx); pn_fmt(pn.f,pn.v,hv,sizeof hv); t->hero=hv;
             if(pn.v!=pn.v0){ pn_fmt(pn.f,pn.v0,a,sizeof a); snprintf(was,sizeof was,TR(TX_Y_CHANGED),a); t->status=was; t->c_status=C_ACC; }
@@ -9564,7 +9566,7 @@ static void sys_text(SysT*t){
         else if(xsel==X_PMORE) t->title=TR(TX_PR_MORE);
         else if(xsel==X_KBD) t->title=TR(kb.f==CT_N1?TX_PF_N1:TX_PF_N2);
         else { static char st2[200], nt2[160]; uint32_t hc,stc,ntc; t->title=TR(wv.rd?TX_PW_RD_TITLE:TX_PW_TITLE);
-            if(wv.rd){ tag_fold(tagl.card.t[CT_N1],sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; } wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
+            if(wv.rd){ tag_display(tagl.card.t[CT_N1],sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; } wv_texts(&t->hero,&hc,st2,sizeof st2,&stc,nt2,sizeof nt2,&ntc); t->status=st2; t->note=nt2; t->c_status=stc; t->c_note=ntc;
             const char*l,*r; int rt; wv_btns(&l,&r,&rt); t->ok=r; t->cancel=l?l:r;
             if(wv.st==WV_VERIFY){ t->title=TR(TX_PW_ASK); t->sub=""; } }              /* the question is the title (amber); the boxes name both recipes */
     } else {   /* X_EXIT */
@@ -9592,7 +9594,7 @@ static void static_sys(void){
 /* the bean card of an active bean: the coffee · the recipe · what to do with the dial + the ruler with the bean's range · the roast date · CLEAR | DONE */
 static void draw_bean(ms_t now){
     SysT t; sys_text(&t); GSize g=gsize(now); int lo,hi_,off=card_off(now); bean_range(tagl.card.gs,bean_age(tagl.card.rd),&lo,&hi_);
-    uint32_t c=!g.ok?C_TXT3:(off?C_ACC:C_OK); char ln[3][NFC_TXT*4]; tag_fold(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4);
+    uint32_t c=!g.ok?C_TXT3:(off?C_ACC:C_OK); char ln[3][NFC_TXT*4]; tag_display(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4);
     { char o[NFC_TXT*3]; tag_join(o,sizeof o-4,&tcv.c,CT_O1,CT_O3); snprintf(ln[1],sizeof ln[1]-4,"%s%s%s",t.sub,t.sub[0]&&o[0]?" \xC2\xB7 ":"",o); } tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3);
     uint32_t h=hs(hs(hs(H0,ln[0]),ln[1]),ln[2]); h=hi(hs(hs(h,t.note),t.status),(int)t.c_note);
     if(W_begin(W_DHERO,R(60,72,360,82),h)){
@@ -9732,7 +9734,7 @@ static void draw_sys(ms_t now){
         }
     } else if(xsel==X_CLEAN){ draw_clean(now,&t);  /* the picture + what to do (it also draws the status + note) */
     } else if(xsel==X_TAG&&tcv.mode!=CV_NONE){       /* CoffeeSense NFC: name, origin, flavours, elevation · process · type · roast */
-        char ln[4][NFC_TXT*4]; tag_fold(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4); tag_join(ln[1],sizeof ln[1]-4,&tcv.c,CT_O1,CT_O3); tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3); tag_meta(ln[3],sizeof ln[3]-4,&tcv.c);
+        char ln[4][NFC_TXT*4]; tag_display(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4); tag_join(ln[1],sizeof ln[1]-4,&tcv.c,CT_O1,CT_O3); tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3); tag_meta(ln[3],sizeof ln[3]-4,&tcv.c);
         uint32_t h=hi(hi(H0,xsel),tcv.mode); for(int k=0;k<4;k++) h=hs(h,ln[k]);
         if(W_begin(W_DHERO,R(60,124,360,98),h)){
             int nf=text_w(ln[0],F_M)<=320?F_M:F_S; fit_text(ln[0],nf,320);
@@ -11055,7 +11057,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
           for(int k=0;k<NTF;k++){ jb(&j,",\"%s\":",TAG_FK[k]); if(tagl.has[k]) jb(&j,"%d",tagl.val[k]); else jb(&j,"null"); jb(&j,",\"%s_base\":%d",TAG_FK[k],tagl.base[k]); }
           jb(&j,"}"); }
       else jb(&j,",\"layer\":null");
-      if(view==V_SYS&&xsel==X_TAG){ tag_fold(tcv.c.t[CT_N1],nm,sizeof nm); jb(&j,",\"card\":{\"mode\":\"%s\",\"pid\":\"%s\",\"lib\":\"%s\",\"name\":",CV_KEY[tcv.mode],tcv.c.pid,tcv.c.lib); jb_s(&j,nm); jb(&j,"}"); }
+      if(view==V_SYS&&xsel==X_TAG){ tag_display(tcv.c.t[CT_N1],nm,sizeof nm); jb(&j,",\"card\":{\"mode\":\"%s\",\"pid\":\"%s\",\"lib\":\"%s\",\"name\":",CV_KEY[tcv.mode],tcv.c.pid,tcv.c.lib); jb_s(&j,nm); jb(&j,"}"); }
       else jb(&j,",\"card\":null");
       { Rect b; GSize g=gsize(now); int lo=0,hi_=0,a=tagl.on?bean_age(tagl.card.rd):-1, gk=tagl.on&&bean_gs_ok(&tagl.card); if(gk) bean_range(tagl.card.gs,a,&lo,&hi_);
         jb(&j,",\"bean\":{\"pill\":%s,\"bg\":\"%s\",\"age\":%d,\"range\":[%d,%d],\"off\":%d,\"roast_day\":%d,\"tag_write\":%s,\"edit_day\":%d}",
@@ -11066,7 +11068,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb(&j,",\"lib\":{\"n\":%d,\"on_tags\":%d,\"file\":\"%s\",\"pill\":%s,\"active\":",lib.n,lib_ontags(),lib.src==SCS_FILE?"file":(lib.src==SCS_SESSION?"session":"default"),presets_pill(&b)||presets_btn(&b)?"true":"false");
       if(ai>=0) jb(&j,"\"%s\"",lib.b[ai].id); else jb(&j,"null");
       jb(&j,",\"list\":[");
-      for(int k=0,c=0;k<nr;k++){ if(r[k].kind!=RK_BEAN) continue; const Bean*e=&lib.b[(int)r[k].a]; tag_fold(e->c.t[CT_N1],nm,sizeof nm);
+      for(int k=0,c=0;k<nr;k++){ if(r[k].kind!=RK_BEAN) continue; const Bean*e=&lib.b[(int)r[k].a]; tag_display(e->c.t[CT_N1],nm,sizeof nm);
           jb(&j,"%s{\"id\":\"%s\",\"src\":\"%s\",\"keep\":%d,\"tags\":%d,\"name\":",c++?",":"",e->id,LS_KEY[e->src],e->keep,e->nt); jb_s(&j,nm);
           jb(&j,",\"pw\":%d,\"bw\":%d,\"bt\":%d,\"gs\":%d,\"lines\":[",e->c.pw,e->c.bw,e->c.bt,e->c.gs);
           for(int t=0;t<e->nt;t++) jb(&j,"%s\"%s %s %c\"",t?",":"",e->tg[t].uid,e->tg[t].pid,e->tg[t].f);
@@ -13021,7 +13023,7 @@ static void st_v611(void){
     /* ---- (7) plain language: no word numbers / raw codes in user-facing strings (only DIAGNOSE and console) ---- */
     ok=1; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KDL||k==KDV||k==KDF||k==KCON||!strncmp(STR_ID[i],"TX_DL_",6)||!strncmp(STR_ID[i],"TX_DV_",6)||!strncmp(STR_ID[i],"TX_DG_",6)) continue;
         for(int lg=0;lg<NLANG;lg++){ const char*s=STR[lg][i]; if(!s) continue;
-            for(const char*p=s;(p=strstr(p,lg==LANG_DA?"ORD ":"WORD "));p++){ const char*q=p+(lg==LANG_DA?4:5); if(isdigit((unsigned char)*q)&&(p==s||!isalpha((unsigned char)p[-1]))){ ok=0; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],s); break; } }
+            for(const char*p=s;(p=strstr(p,lg==LANG_DA?"ORD ":(lg==LANG_DE?"WORT ":"WORD ")));p++){ const char*q=p+(lg==LANG_DA?4:5); if(isdigit((unsigned char)*q)&&(p==s||!isalpha((unsigned char)p[-1]))){ ok=0; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],s); break; } }
             if(strstr(s," ACK")||strstr(s,"FRAME-POLI")||strstr(s,"FRAME POLI")||strstr(s,"WRITE-K")||strstr(s,"WRITE QUEUE")){ ok=0; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],s); } } }
     st_check("plain language: no user-facing string (HOME, toasts, notes, footers) mentions word numbers, ACK, frame policy or write queue — they appear only on DIAGNOSE",ok);
     /* ---- (8) DIAGNOSE groups ---- */
@@ -15082,11 +15084,12 @@ static void st_nfc(const char*dir){
       int ok=1; char o[NFC_TXT*2],bad[16]; for(unsigned i=0;i<sizeof I/sizeof I[0];i++){ tag_fold(I[i][0],o,sizeof o); if(strcmp(o,I[i][1])||!glyphs_ok(o,bad,sizeof bad)){ ok=0; printf("     fold '%s' -> '%s' (want '%s')\n",I[i][0],o,I[i][1]); } }
       st_check("NFC: tag text is folded to what the stroke font can draw (upper case, diacritics -> base letter, ÆØÅ kept, other scripts and emoji dropped, spaces collapsed)",ok); }
     { int old=ui_lang; char displayed[NFC_TXT],folded[NFC_TXT];
+      char shown_en[NFC_TXT]; lang_set(LANG_EN); tag_display("Öl Äpfel Über",shown_en,sizeof shown_en);
       lang_set(LANG_DE); tag_display("Öl Äpfel Über",displayed,sizeof displayed); tag_fold("Öl Äpfel Über",folded,sizeof folded);
       lang_set(old);
       int flavour=flv_by_text("süß");
-      st_check("German tag text keeps umlauts in the UI and matches catalogue names across languages",
-               !strcmp(displayed,"ÖL ÄPFEL ÜBER")&&!strcmp(folded,"OL APFEL UBER")&&
+      st_check("tag text keeps umlauts on the screen in every UI language (what is shown is what is written back) and matches catalogue names across languages",
+               !strcmp(displayed,"ÖL ÄPFEL ÜBER")&&!strcmp(shown_en,displayed)&&!strcmp(folded,"OL APFEL UBER")&&
                flavour>=0&&!strcmp(FLV[flavour].code,"9.4")&&ori_by_text("Äthiopien")==ori_by_text("Ethiopia")); }
     /* (17) the card and DIAGNOSTICS texts fit in every language and state */
     { int ok=1, kl=ui_lang; NfcCard c; card_clear(&c); c.valid=1; snprintf(c.pid,sizeof c.pid,"12345678");
