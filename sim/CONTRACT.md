@@ -181,7 +181,7 @@ When your build lands, the same scenarios must run green **without changes** to 
 
 * No contact with the physical device (no network, no telnet, no `/dev/ttyS1` on the device).
 * No change to the device build when `MERAKIPLUS_SIM` is not set (guarantee: byte-identical behavior).
-* No new config fields, no writes to wifi/ssid/password, no OTA, no word26/27/30≠0 (the frame policy in v6 is already correct — the sim rejects and logs).
+* No new config fields, no writes to wifi/ssid/password (since issue #52 only SYSTEM › WI-FI's CONNECT writes them — see the addendum at the end), no OTA, no word26/27/30≠0 (the frame policy in v6 is already correct — the sim rejects and logs).
 
 ---
 
@@ -602,6 +602,19 @@ Background: [docs/ui-guide.md §25](../docs/ui-guide.md).
   view adds `changelog` (its notes) when the release has more than four lines.
 * **State JSON `upd.notes`:** 12 entries (was 4), as the updater's status file now has `notes1`..`notes12`.
 
+## ADDENDUM issue #53 — the screensaver (ctrl `idle`, state.saver, `save screensaver`)
+
+* **ctrl `idle`:** `{"cmd":"idle","age_s":N}` (0..86400) — as if nothing had been touched for N s: sets the idle clock
+  that auto off and the screensaver share. Reply `{ok, idle_s}`. Nothing else changes.
+* **ctrl `save`** accepts `screensaver` (0..4 = off / 2 / 5 / 10 / 15 min; the schedule file's `saver=`, no frame, no config write).
+* **State JSON `saver`:** `{on, look, mins, shown, woken, scale, dy, ao_left}` — `on` while it shows, `look` the picture's id
+  (`"night"`, the only one so far), `mins` the setting (0 = off, 10 by
+  default), `shown` / `woken` counters since start, `scale` / `dy` the breath's current scale (1.2 ± 7 %) and vertical offset in px (0 when not shown), `ao_left` the minutes in its
+  dream bubble (⏻ n MIN) (-1 = auto off is off, or the saver is not shown). `backlight_preview` is 2 while
+  it shows (or the user's level if lower) and the user's level again after a wake.
+* **`layout`** is unchanged while it shows (the page underneath's targets); a tap on any of them only wakes it.
+* **Scenario** `screensaver` (`ui_only`, 28 s, 25 checks).
+
 ## ADDENDUM v6.29 — PRESETS, the bean library and its editor (ctrl `lib` / `kbd`, pages `presets` `pcard` `pdet` `pick`, state.lib, `presets_*`)
 
 **Applies to:** the merakiplus SIM build and four scenarios. Everything is additive; `mcu_sim.py` and the runner are
@@ -644,3 +657,48 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   (30 s, 29 checks: the real helper's fake-reader TEST build behind `sim/fixtures/nfc/nfc_sim.py` writes, reads back and
   undoes). Each checks the controller words on the `mcu_sim` side and that `config.json` is unchanged (`config_writes`
   0).
+
+## ADDENDUM issue #52 — SYSTEM › WI-FI (page `wifi_list`, ctrl `net bad_password|good_password`, state `wifi`)
+
+* **The one config write outside the settings rows:** CONNECT on SYSTEM › WI-FI writes `ssid`, `password` and
+  `wifionoff`=1 to `config.json` in one save (same backups, tmp → verify → rename and log as `cfg_set_int`; the log has
+  lengths only). Every other path still leaves these keys alone.
+* **State JSON `shown`** (view `sys`): `x` adds `wifi` (the view) and `wifi_connect` (CONNECT TO). `shown.kbd` gains
+  `caps` (bool) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
+  (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password and `text` is one `*`
+  per character, never the password.
+* **State JSON `wifi`, the `net` ctrl and the model's scan neighbourhood:** documented in `docs/dev/UI_v6.md` (ctrl
+  table, `net`). The state never holds the saved name or any password; `wizard.ssid` is the name picked from the list
+  until CONNECT, then empty.
+* **Scenarios:** `wifi_setup` and `wifi_first_setup`.
+
+## Dial-in (docs/dial-in.md)
+
+* **Environment:** `MERAKIPLUS_DIALFILE` overrides the dial-in file (default `<sandbox>/new_customer/merakiplus/dialin`).
+* **ctrl `save`:** `dial_in` (0 off, 1 ask first, 2 auto) and `dial_target` (s, 20..40) — Meraki+'s own file, no frame.
+* **ctrl `dial`:** `{"cmd":"dial","op":"open|taste|apply|undo|reset|preset","taste":"sour|good|bitter"}` — the card's
+  own code paths (`reset` is both taps at once). Reply: `ok`.
+* **State JSON `dial`:** `mode` (`off|ask|auto`), `target` (s), `bean` (the active bean's key: a library id or `-`),
+  `beans`, `shots` (the active bean's counted shots), `ref` (its target, 0.1 s), `lock` (dialled in), `rec` (the
+  grinder hint, 0 = none), `hint` (`rec` while the dial is elsewhere, else 0), `step` (0.1 s per dial step), `trim`
+  and `layer` (`[dose, temp, weight]` in row units: what the bean wants / what lies in the rows now), `pushes`
+  (frames dial-in has sent), `evals` (shots judged), `src` (`default|file|session`) and `last`: `on`, `shown` (the
+  verdict is on HOME's result), `verdict` (`none|on|fast|slow|settle|skip`), `move` (`none|dial|dose|yield|temp|hold|
+  limit`), `error` (target − time, 0.1 s), `finer` (dial steps, < 0 coarser), `time` (0.1 s), `grind` (the dial the
+  dose was ground at), `first` (first shot after a dial change), `taste`, `changes` (dose / weight / temperature would
+  change), `applied`, `why` (0; 1–3 not counted: brew by time, stopped early, too short; 4–7 a note: time first, dial
+  at its end, limits reached, a first miss that waits for a second), `text` (the pill's text).
+* **State JSON `shown.x`** = `dial` on the dial-in card.
+* **`layout`:** HOME `dial` (the verdict and the shot time on a judged result), `dial_hint` (*SET GRINDER TO n*); the
+  card `sour`, `good`, `bitter`, `undo`, `apply` | `to_preset` | `done` (the one primary button, named by what it
+  does), `reset`.
+* **`mcu_sim` event `grind_model`** (opt-in): `{"type":"grind_model","dial":14,"dose":185,"s_per_step":3.0,
+  "s_per_g":4.0}` (or `"off":true`). From then on a brew's ramp time is the stock one plus `(dial − word 37) ×
+  s_per_step + (word 4 − dose) / 10 × s_per_g` (at least 4 s). It is dial-in's own rule of thumb, not a measurement:
+  the scenarios prove the bookkeeping and the frames, not the coffee.
+* **Scenarios** (all `ui_only`): `dial_in_hint` (108 s: FAST · 2 FINER, the HOME hint until the dial is there, then on
+  target; nothing pushed), `dial_in_auto_dose` (146 s: the first 3 s miss changes nothing, the second makes AUTO send
+  word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste` (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it
+  back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
+  `pw` 190 into the library without a frame). Each checks that word 37 is
+  never written and that `config.json` is unchanged.
