@@ -15,8 +15,11 @@ All notable changes to Meraki+. All dates are 2026.
 - GOOD keeps that shot as target
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
+- German display language
 
 ### Added
+- **German** display language (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*: Deutsch): umlauts, a QWERTZ keyboard with Ä Ö Ü, the simulator
+  (`--lang de`). Tag text shows the same in every language.
 - **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §32). After a brew by weight the
   result's TIME label becomes the verdict and the one thing to change (*FAST · 2 FINER*, *SLOW · DOSE −0.2 G*,
   *ON TARGET · TASTE?*). A tap opens the dial-in card: the shot on a time ruler around the target with the bean's earlier

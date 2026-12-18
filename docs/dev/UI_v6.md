@@ -325,7 +325,7 @@ For **every** SAVE:
 - [ ] **O2 · Live switch:** SYSTEM → UI LANGUAGE (top row) → **+**: the whole screen switches to Danish immediately (title UI-SPROG, buttons ANNULLER / GEM) → GEM → toast *"SPROG GEMT · DANSK"*. No restart. `cat /new_customer/merakiplus/lang` = `da`, `wc -c` = 2. Go through all 5 pages in Danish; fb captures of them + `check_circle.py` = 0 violations.
 - [ ] **O3 · Independent of the stock UI:** after O2 `md5sum /customer/config.json` is unchanged, `grep language /customer/config.json` unchanged, `cfgbak/config_writes.log` has no new line, there is no new `RESTART_NEEDED`, and the DIAGNOSTICS CMD6 counters are the same (no frame sent).
 - [ ] **O4 · Remembered:** exit (*SWITCH TO ORIGINAL NOW*) and start again (or restart in a slot B boot): Danish from the first frame (splash: *"AVANCERET BRYGGE-INTERFACE"*); DIAGNOSTICS / ABOUT (OM): *"DANSK · FRA FIL"*.
-- [ ] **O5 · Fallback:** `echo de > /new_customer/merakiplus/lang` → start: English, ABOUT shows *"ENGLISH · UNKNOWN FILE VALUE"* in amber. `rm` the file → *"DEFAULT (NO FILE)"*. `echo da > …` (with a newline) → Danish.
+- [ ] **O5 · Fallback:** `echo sv > /new_customer/merakiplus/lang` → start: English, ABOUT shows *"ENGLISH · UNKNOWN FILE VALUE"* in amber. `rm` the file → *"DEFAULT (NO FILE)"*. `echo da > …` (with a newline) → Danish.
 - [ ] **O6 · CANCEL:** UI LANGUAGE → change → CANCEL: the language goes back, the file is unchanged.
 - [ ] **O7 · STOCK LANG. is something else:** STOCK LANG. → GERMAN → SAVE only changes `language` in the config (as in E); Meraki+ stays in its own language. Set it back.
 - [ ] **O8 · Product name:** go through fb captures of all pages in both languages: the name is Meraki+ everywhere, and there is no generation designation anywhere.
