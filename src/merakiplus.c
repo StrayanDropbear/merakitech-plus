@@ -728,6 +728,10 @@ static int cfg_set_wifi(const char*ssid,const char*psk){
 enum { NS_OFF=0, NS_DOWN, NS_STARTING, NS_CONNECTING, NS_UP };
 enum { NB_NONE=0, NB_INIT, NB_WPA };
 enum { NC_OK=0, NC_NOCFG, NC_WIFIOFF, NC_NOSSID, NC_BADPSK };
+#define NET_WPA_MS 200          /* a control-socket command's answer (STATUS, SCAN, SCAN_RESULTS) */
+#define NET_RECFG_MS 1000       /* RECONFIGURE re-reads the conf file: a one-off user action may wait longer */
+#define NET_RECFG_TRIES 5
+#define NET_RECFG_RETRY_MS 3000
 /* ip: a.b.c.d = a<<24|b<<16|c<<8|d; 0 = none. ifup = IFF_UP ("ifconfig wlan0 up"). gw = default route via wlan0 */
 typedef struct { int iface, ifup, wpa_pid, dhcp_pid, carrier, gw; uint32_t ip; } NetProbe;
 static struct {
@@ -736,6 +740,7 @@ static struct {
     NetProbe p;
     ms_t t_probe, t_dead, t_noip, t_step, t_retry, t_down, t_cfg, t_ifdown, heal_ms, t_apply, t_wst, t_scan;
     int n_heal, n_boot, n_init, n_wpa, n_dhcp, n_conf, n_fail, n_ifup, n_recfg;
+    int recfg_try; ms_t t_recfg;   /* issue #52: an unanswered RECONFIGURE is sent again at t_recfg (NET_RECFG_TRIES in all) */
     char ssid[100], psk[80], conf_md5[33], evt[200]; int ssid_n;
 } net;
 static ms_t net_now=0; static int net_echo=0;
@@ -987,14 +992,16 @@ static int nh_dhcp_start(void){
 }
 /* issue #52: one command over wpa_supplicant's own control socket (what wpa_cli does: a datagram from a bound client socket; the reply
  * comes back to it). No process, no signal, and the password never appears on a command line. Returns the reply's length, -1 = no answer. */
-static int nh_wpa_cmd(const char*cmd,char*reply,int rn){
-    int s=socket(AF_UNIX,SOCK_DGRAM|SOCK_CLOEXEC,0); if(s<0) return -1;
+static int nh_wpa_cmd(const char*cmd,char*reply,int rn,int wait_ms){
+    /* non-blocking: a supplicant that hangs without reading its queue would otherwise block send() (and the UI loop) for good */
+    int s=socket(AF_UNIX,SOCK_DGRAM|SOCK_CLOEXEC|SOCK_NONBLOCK,0); if(s<0) return -1;
+    static unsigned n_call;                                       /* a fresh client path per call: a late reply never lands on the next command */
     struct sockaddr_un me,to; memset(&me,0,sizeof me); memset(&to,0,sizeof to); me.sun_family=to.sun_family=AF_UNIX;
-    snprintf(me.sun_path,sizeof me.sun_path,"/tmp/merakiplus_wpa_%d",(int)getpid()); unlink(me.sun_path);
+    snprintf(me.sun_path,sizeof me.sun_path,"/tmp/merakiplus_wpa_%d-%u",(int)getpid(),++n_call); unlink(me.sun_path);
     snprintf(to.sun_path,sizeof to.sun_path,"%s/%s",NET_CTRL,NET_IF);
     int r=-1; size_t cl=strlen(cmd);
-    if(bind(s,(struct sockaddr*)&me,sizeof me)==0&&connect(s,(struct sockaddr*)&to,sizeof to)==0&&send(s,cmd,cl,0)==(ssize_t)cl){
-        ms_t end=now_ms()+200;                                    /* the UI loop waits at most 200 ms in all (a hung supplicant) */
+    if(bind(s,(struct sockaddr*)&me,sizeof me)==0&&connect(s,(struct sockaddr*)&to,sizeof to)==0&&send(s,cmd,cl,MSG_DONTWAIT)==(ssize_t)cl){
+        ms_t end=now_ms()+wait_ms;                                /* the UI loop waits at most wait_ms in all (a hung supplicant) */
         for(int k=0;k<4;k++){                                     /* not ATTACHed: no events arrive, but skip one should it */
             ms_t left=end-now_ms(); if(left<=0) break;
             fd_set rf; FD_ZERO(&rf); FD_SET(s,&rf); struct timeval tv={0,(suseconds_t)(left*1000)};
@@ -1042,8 +1049,8 @@ static const struct { short dbm; const char*flags,*ssid; } NM_BSS[]={
     {-48,"[WPA2-PSK-CCMP][ESS]","ExampleAP"},{-71,"[WPA2-PSK-CCMP][ESS]","ExampleAP"},{-62,"[ESS]","TestNet"},
     {-58,"[WPA2-PSK-CCMP][ESS]","Caf\\xc3\\xa9 \\\"Corner\\\""},{-55,"[WPA2-PSK-CCMP][ESS]",""},{-80,"[WEP][ESS]","OldRouter"},
     {-70,"[RSN-SAE-CCMP][ESS]","Office6E"},{-75,"[WPA2-EAP-CCMP][ESS]","Campus"},{-84,"[WPA-PSK-TKIP+CCMP][WPS][ESS]","Neighbour 2.4"}};
-static int nh_wpa_cmd(const char*cmd,char*reply,int rn){
-    if(!nm.wpa_pid||nm.ctrl_dead) return -1;
+static int nh_wpa_cmd(const char*cmd,char*reply,int rn,int wait_ms){
+    (void)wait_ms; if(!nm.wpa_pid||nm.ctrl_dead) return -1;
     if(!strcmp(cmd,"SCAN")){ nm.n_scan++; if(nm.scan_at>net_now) return snprintf(reply,(size_t)rn,"FAIL-BUSY\n"); nm.scan_at=net_now+NM_SCAN_MS; return snprintf(reply,(size_t)rn,"OK\n"); }
     if(!strcmp(cmd,"SCAN_RESULTS")){                        /* before the first scan: only the AP it is associated with (the cache) */
         if(nm.scan_at&&net_now>=nm.scan_at) nm.scanned=1;
@@ -1141,7 +1148,7 @@ static void net_eval(ms_t now){
     }
     if(net.renew&&wpa&&p->carrier){                           /* issue #52: a network saved on SYSTEM › WI-FI: the IP on wlan0 is the old network's */
         char r[256];                                          /* RECONFIGURE deauthenticates before it answers OK, so COMPLETED now = the new association */
-        if(nh_wpa_cmd("STATUS",r,sizeof r)>0&&net_wst_parse(r)==NW_COMPLETED){ net.renew=0; net.acted=1; net.state=NS_CONNECTING; net_dhcp(now,"joined the network saved on SYSTEM > WI-FI"); return; }
+        if(nh_wpa_cmd("STATUS",r,sizeof r,NET_WPA_MS)>0&&net_wst_parse(r)==NW_COMPLETED){ net.renew=0; net.acted=1; net.state=NS_CONNECTING; net_dhcp(now,"joined the network saved on SYSTEM > WI-FI"); return; }
     }
     if(wpa&&p->ifup&&p->carrier&&net_ipok(p)&&!net.renew){   /* healthy: not touched */
         if(net.state!=NS_UP){
@@ -1198,15 +1205,19 @@ static void net_reconf(ms_t now){
     char r[64]; int c=net_conf_sync();
     if(c<0){ net_log("WI-FI: cannot write " NET_CONF " - the new network applies at the next start"); return; }
     if(c>0) net.n_conf++;
-    if(nh_wpa_cmd("RECONFIGURE",r,sizeof r)>0&&!strncmp(r,"OK",2)){
+    if(nh_wpa_cmd("RECONFIGURE",r,sizeof r,NET_RECFG_MS)>0&&!strncmp(r,"OK",2)){
         net.n_recfg++; net.renew=1; net.t_apply=now; net.state=NS_CONNECTING; net.t_noip=now; net.dhcp_wait=0;
+        net.recfg_try=0; net.t_recfg=0;
         net_log("WI-FI: " NET_CONF " %s (md5 %.8s); wpa_supplicant pid %d told to RECONFIGURE (control socket, no signal)",c>0?"written":"unchanged",net.conf_md5,net.p.wpa_pid);
-    } else net_log("WI-FI: wpa_supplicant pid %d did not answer RECONFIGURE - the new network applies at the next start",net.p.wpa_pid);
+    } else if(++net.recfg_try<NET_RECFG_TRIES){
+        net.t_recfg=now+NET_RECFG_RETRY_MS;
+        net_log("WI-FI: wpa_supplicant pid %d did not answer RECONFIGURE - asking again in %d s (%d of %d)",net.p.wpa_pid,NET_RECFG_RETRY_MS/1000,net.recfg_try+1,NET_RECFG_TRIES);
+    } else { net.t_recfg=0; net_log("WI-FI: wpa_supplicant pid %d did not answer RECONFIGURE %d times - the new network applies at the next start",net.p.wpa_pid,NET_RECFG_TRIES); }
 }
 /* a network was saved to config.json: apply it now, whatever the watchdog was doing */
 static void net_apply(ms_t now){
     net_now=now; net_cfg_load(); net.scan_only=0;
-    net.applied=1; net.t_apply=now; net.t_scan=now; net.hs_seen=0; net.wst=NW_NONE; net.t_wst=0; net.renew=0; net.reapply=0;
+    net.applied=1; net.t_apply=now; net.t_scan=now; net.hs_seen=0; net.wst=NW_NONE; net.t_wst=0; net.renew=0; net.reapply=0; net.recfg_try=0; net.t_recfg=0;
     if(!net.on) return;
     if(net.cfg!=NC_OK){ net_off(now); return; }
     net.backoff=0; net.t_retry=0; net.t_cfg=0; net.t_probe=0;
@@ -1231,7 +1242,7 @@ static int net_wst_parse(const char*r){
  * NET_NOTFOUND_MS = the network is not in range (or its name is wrong). */
 static void net_wpa_poll(ms_t now){
     char r[512]; int w=NW_NONE;
-    if(net.p.wpa_pid>0&&nh_wpa_cmd("STATUS",r,sizeof r)>0) w=net_wst_parse(r);
+    if(net.p.wpa_pid>0&&nh_wpa_cmd("STATUS",r,sizeof r,NET_WPA_MS)>0) w=net_wst_parse(r);
     if(w==NW_HANDSHAKE) net.hs_seen++;
     if(w==NW_COMPLETED){ net.hs_seen=0; net.t_scan=now; }
     if(w!=NW_SCANNING&&w!=NW_DISCONNECTED&&w!=NW_INACTIVE) net.t_scan=now;
@@ -1284,13 +1295,13 @@ static void wl_parse(const char*r){
         if(j>=0){ wl.b[j].dbm=nw[i].dbm; wl.b[j].sec=nw[i].sec; } else if(wl.n<WL_MAX) wl.b[wl.n++]=nw[i]; }
 }
 static void wl_read(void){
-    static char r[4097]; int k=nh_wpa_cmd("SCAN_RESULTS",r,sizeof r);
+    static char r[4097]; int k=nh_wpa_cmd("SCAN_RESULTS",r,sizeof r,NET_WPA_MS);
     if(k<0){ wl.nowpa=1; wl.scanning=0; return; }
     wl.nowpa=0; wl.n_read++; wl_parse(r);
 }
 static void wl_scan(ms_t now){
     char r[64]; wl.t_scan=now; wl.t_read=now;
-    int k=nh_wpa_cmd("SCAN",r,sizeof r);                                                 /* FAIL-BUSY: a scan is running already — its results count */
+    int k=nh_wpa_cmd("SCAN",r,sizeof r,NET_WPA_MS);                                                 /* FAIL-BUSY: a scan is running already — its results count */
     if(k<0){ wl.nowpa=1; wl.scanning=0; return; }
     wl.nowpa=0; wl.scanning=1;
 }
@@ -1311,6 +1322,7 @@ static void wl_step(ms_t now){
 }
 static void net_step(ms_t now){
     if(net.on&&net_watch&&now>=net.t_wst){ net.t_wst=now+NET_WST_MS; net_wpa_poll(now); }
+    if(net.on&&net.t_recfg&&now>=net.t_recfg){ net_now=now; net.t_recfg=0; if(net.p.wpa_pid>0) net_reconf(now); }   /* issue #52: RECONFIGURE was not answered: once more (not tied to the probe interval) */
     if(!net.on||now<net.t_probe) return;
     net_now=now;
     if(net.orphan){ int rc=0; if(nh_job_done(net.orphan,&rc)){ net_log("the orphaned init script (pid %d) ended (rc=%d)",net.orphan,rc); net.orphan=0; } }
@@ -7707,7 +7719,7 @@ static void wf_connect(ms_t now){
     if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
     if(net_wifi_check((int)strlen(wz.ssid),wz.psk)!=NC_OK){ x_back=-1; wz.list=0; wl.on=0; page=PG_SYS; sys_open(X_WIFI,now); return; }
     if(!cfg_set_wifi(wz.ssid,wz.psk)){ toast_show(TR(TX_T_WF_ERR),C_ERR,now); fprintf(stderr,"merakiplus: WI-FI: %s\n",cfg_err); return; }
-    wf_scrub(); wz.list=0; wl.on=0; net_apply(now);
+    wf_scrub(); memset(wz.ssid,0,sizeof wz.ssid); wz.list=0; wl.on=0; net_apply(now);   /* the name lives on in config.json, not in the wizard */
     x_back=-1; page=PG_SYS; sys_open(X_WIFI,now); toast_show(TR(TX_T_WF_SAVED),C_OK,now);   /* the view over SYSTEM again (not over the list) */
 }
 /* a network's name as text: lower case kept (a code span); a character the font lacks shows as one '?' (a UTF-8 sequence is one) */
@@ -13266,11 +13278,14 @@ static void st_wifi(const char*root,const char*cf,const char*conf,const char*lg)
       nm_reset(1); nm.init_fail=1; t=T; net_start(t,1); st_net_run(&t,3000); sc=wf_status(&st,&nt,&nc,t); char d[64]; uint32_t dc; diag_net_text(d,sizeof d,&dc);
       int r3=nt==TR(TX_WF_N_NOMOD)&&sc==C_WARN&&st_has(d,TR(TX_DG_NOWLAN));
       nm_reset(0); nm.ctrl_dead=1; t=T; net_start(t,1); st_net_run(&t,2000); unlink(lg); net_apply(t); int r4=file_has(lg,"did not answer RECONFIGURE")&&!net.renew&&nm.wpa_pid==841;
+      int rc0=nm.n_recfg; nm.ctrl_dead=0; st_net_run(&t,NET_RECFG_RETRY_MS+200); int r4b=nm.n_recfg==rc0+1&&net.n_recfg>=1&&nm.wpa_pid==841;
+      nm_reset(0); nm.ctrl_dead=1; t=T; net_start(t,1); st_net_run(&t,2000); unlink(lg); net_apply(t); st_net_run(&t,NET_RECFG_TRIES*NET_RECFG_RETRY_MS+1000);
+      int r4c=file_has(lg,"did not answer RECONFIGURE 5 times")&&!net.t_recfg&&!net.renew&&nm.wpa_pid==841;
       net_watch=0;
       st_check("WI-FI reasons: a password the AP refuses (handshake, never COMPLETED) -> THE NETWORK REFUSED THE PASSWORD; fixed -> CONNECTED",r1&&r1b);
       st_check("WI-FI reasons: only scanning for 15 s -> NETWORK NOT FOUND (CONNECTING before that)",r2);
       st_check("WI-FI reasons: the init script never makes wlan0 -> NO WI-FI MODULE; DIAGNOSTICS' NET line says NO WLAN0",r3);
-      st_check("WI-FI: a supplicant that does not answer the control socket is left alone (logged; the new network applies at the next start)",r4); }
+      st_check("WI-FI: a supplicant that does not answer RECONFIGURE is left alone and asked again every 3 s: it answers -> told once; never -> 5 tries, then the next start (never killed)",r4&&r4b&&r4c); }
     /* --- the network list with no supplicant: a scan-only start (no network saved), then CONNECT turns it into the real one --- */
     { char lt[96]; uint32_t lc;
       st_net_cfg(cf,1,"",""); unlink(conf); unlink(lg); nm_reset(1); t=T; net_start(t,1); st_net_run(&t,3000);

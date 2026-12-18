@@ -883,13 +883,16 @@ TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *T
   path (backups, tmp → verify → rename, `config_writes.log`, RESTART_NEEDED). Every other byte is kept; the strings are
   escaped as cJSON escapes them. A config without the keys (rebuilt after the stock UI's factory reset) gets them as the
   last top-level keys, in cJSON's layout. A config with the key twice is refused and left untouched.
-- **The log never holds the password or the name** — only their lengths (`wifi ssid(9 bytes) password(11 bytes)
-  wifionoff 1->1`). The typed password is wiped from memory once it is saved or abandoned.
+- **The config write log never holds the password or the name** — only their lengths (`wifi ssid(9 bytes) password(11 bytes)
+  wifionoff 1->1`). The network guard's own log in `/tmp` (RAM, lost at power-off) names the network it joins, as it
+  did before, never the password. The typed copy of the password is wiped from memory once it is saved or abandoned.
 - **Then the network guard applies it at once:** `wpa_supplicant.conf` is written from the new values and the running
   `wpa_supplicant` is told to `RECONFIGURE` over its control socket (`/tmp/wifi/run/wpa_supplicant/wlan0`) — never
   killed, never signalled. The old address is replaced by `udhcpc` once the new network is joined. With Wi-Fi off or no
-  supplicant running, the bring-up starts at once instead of at the 30 s recheck. A supplicant that does not answer is
-  left alone (logged); the new network applies at the next start.
+  supplicant running, the bring-up starts at once instead of at the 30 s recheck. RECONFIGURE waits up to 1 s for its
+  answer; a supplicant that does not answer is left alone (logged) and asked again every 3 s, five times in all; after
+  that the new network applies at the next start. Every command is sent without blocking from its own client socket, so a
+  hung supplicant can never stall the screen or the controller link.
 - **No frame goes to the controller.** Read-only mode shows the view with BACK only and *READ-ONLY MODE*.
 - **The list** asks the same control socket: `SCAN_RESULTS` at once (the supplicant's cache), `SCAN`, then
   `SCAN_RESULTS` once a second until the scan has reported (6 s), and a new `SCAN` every 15 s — only while the list is
