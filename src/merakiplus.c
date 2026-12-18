@@ -5119,7 +5119,7 @@ static int ui_kick=0; static float ft_last=0, ft_max=0;   /* frame time (ms) mea
 static struct { int down,x0,y0,x,y,moved,target,scrolling,fired,rep_n,axis; ms_t t0,rep_next; float scroll0; } tch;
 static struct { char msg[96]; ms_t t0; int dur; uint32_t col; } toast;
 /* issue #53: the SCREENSAVER (saver_step). An overlay over the current V_MAIN page, not a view of its own: the page underneath keeps its
- * state and comes back on wake. on = shown; swallow = the touch that woke it is eaten until its release; step/dx/dy = the drift. */
+ * state and comes back on wake. on = shown; swallow = the touch that woke it is eaten until its release. */
 static struct { int on, swallow, ao_left; ms_t t0; long n, n_wake; } svr={0,0,-1,0,0,0};   /* ao_left: the minutes shown until auto off, -1 = none */
 /* a list that was flicked keeps going and slows down (scroll units per ms; it decays with FL_TAU, stops at the ends, a touch catches it) */
 static struct { int pg; float v; ms_t t; ms_t ts[4]; float ps[4]; int ns; } fl;
@@ -7603,6 +7603,7 @@ static int saver_mins(void){ int v=SET[S_SAVER].val; return SV_MIN[v>=0&&v<5?v:S
 /* whole minutes (rounded up) until auto off powers the machine down, -1 = auto off is OFF (nothing to show) */
 static int saver_ao_left(ms_t now){
     int a=SET[S_AUTOOFF].val, mins=AO_MIN[a>=0&&a<5?a:AO_DEF]; if(!mins) return -1;
+    if(ro_mode||!link_up(now)||!reg_seen[0]||reg[0]!=1) return -1;   /* sched_step's gates: no countdown to a power-off that will not happen */
     ms_t left=(ms_t)mins*60000-(now-idle_t0); if(left<0) left=0;
     return (int)((left+59999)/60000);
 }
@@ -7627,7 +7628,7 @@ static void saver_step(ms_t now){
     }
     if(svr.on){
         if(!idle||!saver_can(now)){ saver_wake(); return; }
-        int al=saver_ao_left(now); if(al!=svr.ao_left){ svr.ao_left=al; ui_kick=1; }   /* the countdown line: once a minute */
+        int al=saver_ao_left(now); if(al!=svr.ao_left){ svr.ao_left=al; ui_kick=1; }   /* the dream bubble's minutes: once a minute */
         return;
     }
     if(idle&&saver_can(now)){
@@ -11672,6 +11673,7 @@ int main(int argc,char**argv){
     uart_open(); fb_open(); inp_open();
 #ifdef DEVICE_RT
     kbd_open();                            /* the power button (k62091) */
+    bl_power(1);                           /* the light at BRIGHTNESS, as stock at start: a Meraki+ that died while the screensaver dimmed it comes back lit */
 #endif
     SIM_START
     ms_t t0=now_ms();
@@ -11698,7 +11700,7 @@ int main(int argc,char**argv){
 #endif
         pw_step(now);                      /* hold -> off frames / OFF / TURNING ON… */
         sched_step(now);                   /* pre-arm the pre-heat alarm, one-shot use, auto off */
-        saver_step(now);                   /* issue #53: the screensaver (after auto off: its warning wakes it) */
+        saver_step(now);                   /* issue #53: the screensaver (after auto off; its 30 s warning does not wake it) */
         snd_tick(now);                     /* start jingle + per-boiler ready tones (display/audio only, no frames) */
         ota_step(now);                     /* healthy marker + one-time notices */
         upd_step(now);                     /* OTA: poll the updater the user started (status file + waitpid) */
@@ -13677,7 +13679,7 @@ static void st_saver(const char*dir){
       t=st_sv_loop(t,1000); ui_touch(TE_DOWN,240,240,t); ui_touch(TE_UP,240,240,t+50); detail_open(S_BREWT,t); t=st_sv_loop(t,11*60000);
       st_check("never over an open editor (11 min idle in BREW TEMP: no saver)",view==V_DETAIL&&!svr.on);
       detail_close(t); t=st_sv_loop(t,1000); }
-    /* (7) with AUTO OFF: the saver first, the 30 s warning wakes it, then the power-off */
+    /* (7) with AUTO OFF: the saver first, the 30 s warning does not wake it, then the power-off */
     { t=st_pw_home(); st_own_save(S_AUTOOFF,1,t); toast.dur=0; idle_kick(t); svr.on=0;
       t=st_sv_loop(t,10*60000+500); int s=svr.on, l5=svr.ao_left; t=st_sv_loop(t,4*60000); int s2=svr.on, l1=svr.ao_left;
       st_check("AUTO OFF 15 MIN: the saver shows how long until the power-off — 5 MIN at 10:00, 1 MIN at 14:00 (whole minutes, rounded up)",s&&l5==5&&s2&&l1==1);
@@ -13686,6 +13688,8 @@ static void st_saver(const char*dir){
                s&&s2&&warn&&off_dim);
       t=st_pw_loop(t,3000,1,1); reg[0]=1; t=st_sv_loop(t,2000);
       st_check("... TURNING ON… / ON again: the user's brightness is back",pw.state==PW_ON&&bl_last==SET[S_BL].val&&!svr_dim);
+      { int ro0=ro_mode; ro_mode=1; int r=saver_ao_left(t); ro_mode=ro0; int on=saver_ao_left(t);
+        st_check("READ-ONLY: no auto-off minutes in the bubble (auto off never powers off there); with the controller in charge again they are back",r==-1&&on>=0); }
       st_own_save(S_AUTOOFF,0,st_pw_home()); }
     /* (7b) woken in the last 30 s by something that is not a touch (an error): the auto off warning is shown after all */
     { t=st_pw_home(); st_own_save(S_AUTOOFF,1,t); toast.dur=0; t=st_sv_loop(t,1000); idle_kick(t); svr.on=0;

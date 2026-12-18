@@ -211,7 +211,7 @@ is not exactly one of those values → 10 min; an explicit `saver=0` stays off. 
   and comes back on wake (after a power-off from the saver: on the next power-on). The picture is the splash's machine (`machine.ill`), asleep: its display dark with two closed
   eyes, three z's rising. It **breathes**: over 8 s it grows to +7 % while rising 6 px, then
   shrinks to −7 % while sinking 6 px (scaled about its centre; always inside the round screen), so no edge sits in one
-  place. The machine, the z's and the line are one 320 × 352 px widget redrawn ~10 times a second (`--bench`:
+  place. The machine, the z's and the dream bubble are one 320 × 352 px widget redrawn ~10 times a second (`--bench`:
   ~1 ms a frame on a laptop; the display's frame time is on DIAGNOSTICS).
 * No UART frame, no config write — display only.
 
@@ -231,8 +231,8 @@ is not exactly one of those values → 10 min; an explicit `saver=0` stays off. 
   The auto off default / migration matrix (13 file contents, see §5.1), the SYSTEM row showing 30 MIN
   with no file, an explicit OFF surviving a save of another row, the default being written as `autooff=30` on the
   first save, explicit OFF staying on through 61 min idle and the default powering off at 30:00 (warning at 29:30).
-* Selftest section *issue #53 the screensaver* (19 checks): the default, the idle threshold and the dim backlight,
-  nothing tappable and no frame while shown, the breath (+7 % / 6 px up, −7 % / 6 px down) and every pose (with the countdown line, EN + DA) staying inside the
+* Selftest section *issue #53 the screensaver* (21 checks): the default, the idle threshold and the dim backlight,
+  nothing tappable and no frame while shown, the breath (+7 % / 6 px up, −7 % / 6 px down) and every pose (with the dream bubble, EN + DA) staying inside the
   screen, a
   touch waking it without reaching HOME, the power button, an activity, a toast, never over an editor, the countdown,
   auto off from the saver (no warning toast, no wake, dim through the power-off, brightness back on power-on), the
