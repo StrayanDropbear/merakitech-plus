@@ -352,6 +352,21 @@ SCENARIOS.append(base(
     sim={"profile": "no_ack"},
     universal={"no_cmd6_fail": False}))
 
+# Drop write echoes after boot. The MCU applies PowerOff and reports word 0 = 0 before sleeping.
+SCENARIOS.append(base(
+    "autooff_missing_echo", "Auto off when the MCU applies PowerOff but drops the write echo", 14,
+    [ui(3, "idle", age_s=1797), ev(4, "sim", cmd="ack_profile", profile="no_ack")],
+    [{"kind": "power", "t": 4, "window": 0.5, "value": "on"},
+     {"kind": "state", "path": "sched.auto_off", "t": 4, "window": 0.5, "equals": 30},
+     {"kind": "sim_log", "assert": "write_words", "sub": 0, "words": [0, 0], "t0": 5.8, "t1": 7.5},
+     {"kind": "sim_log", "assert": "dvale_seen", "t0": 5.8, "t1": 7.5},
+     *[{"kind": "state", "path": path, "t0": 8, "t1": 13, "mode": "all", "equals": value}
+       for path, value in [("power.state", "off"), ("power.fails", 0), ("power.offs", 1),
+                           ("power.presses", 0), ("sched.auto_offs", 1), ("power.backlight_off", True)]],
+     {"kind": "sim_log", "assert": "acks_dropped_min", "value": 1},
+     {"kind": "sim_log", "assert": "no_acks_between", "t0": 5, "t1": 13}],
+    ui_only=True))
+
 # ---------------------------------------------------------------- offline
 SCENARIOS.append(base(
     "offline", "Offline (link silent for 5 s): UI shows OFFLINE → recovery on link up", 14,

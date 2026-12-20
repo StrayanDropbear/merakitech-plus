@@ -16,6 +16,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
 - German display language
+- More reliable auto off
 
 ### Added
 - **German** display language (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*: Deutsch): umlauts, a QWERTZ keyboard with Ä Ö Ü, the simulator
@@ -56,6 +57,9 @@ All notable changes to Meraki+. All dates are 2026.
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
 
 ### Fixed
+- **Auto off and the power button.** A failed keep-awake write could discard the power-off command.
+  PowerOff now waits for its own turn and can also confirm shutdown from a fresh OFF status if the
+  write echo is lost. An unconfirmed attempt returns to HOME without playing the start jingle.
 - Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
