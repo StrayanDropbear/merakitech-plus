@@ -1566,7 +1566,7 @@ static void ra_init(ms_t now,int enable){
  *   the same numbers/punctuation for numbers and units; only characters the stroke font has; no
  *   generation name; the identifier "merakiplus" only inside code spans (LC … UC) or on the console. */
 enum { LANG_EN=0, LANG_DA, LANG_DE, NLANG };
-enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, KDF, KNOTE, KF1, KF2, KXSUB, KST, KCON, KBTNW, KSYST, NKLASS };   /* KSYST: a system view's title (F_S, under the chevron) */   /* KBTNW: a wide button (the UPDATES install view) */
+enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, KDVXS, KDF, KNOTE, KF1, KF2, KXSUB, KST, KCON, KBTNW, KSYST, NKLASS };   /* KSYST: a system view's title (F_S, under the chevron) */   /* KBTNW: a wide button (the UPDATES install view) */
 #define STR_TABLE(X) \
  X(TX_NONE, K0, "", "") \
  X(TX_U_G, K0, "G", "G") \
@@ -2140,7 +2140,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DV_PW_WAKING, KDV, "TURNING ON", "TÆNDER") \
  X(TX_DV_PW_NOREPLY, KDV, "NO REPLY", "INTET SVAR") \
  X(TX_DV_PW_KEY, K0, "%d = %d · %ld S", "%d = %d · %ld S") \
- X(TX_DV_PW_NOKEY, KDV, "NO PRESS YET", "INGEN TRYK") \
+ X(TX_DV_PW_NOKEY, KDVXS, "NO PRESS YET", "INGEN TRYK") \
  X(TX_DV_PW_NONODE, KDF, "NO BUTTON NODE FOUND", "INGEN KNAP-NODE FUNDET") \
  X(TX_SL_PREHEAT, K0, "PRE-HEAT", "FORVARMNING") \
  X(TX_SL_PHAT, K0, "PRE-HEAT AT", "FORVARM KL.") \
@@ -2380,7 +2380,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DT_YEST, K0, "YESTERDAY · %s", "I GÅR · %s") \
  X(TX_DT_AGO, K0, "%d DAYS AGO · %s", "%d DAGE SIDEN · %s") \
  X(TX_GR_NOCLK, K0, "CLOCK NOT SET", "UR IKKE SAT") \
- X(TX_GR_SKIP, KBTNS, "CLOSE", "LUK") \
+ X(TX_GR_SKIP, KBTN, "CLOSE", "LUK") \
  X(TX_GR_DONE, KBTNS, "DONE", "FÆRDIG") \
  X(TX_GR_FOOT, KF1, "A GUIDE · ADJUST BY TASTE", "VEJLEDENDE · SMAG TIL") \
  X(TX_GR_HOLD, KF1, "PLACE THE TAG ON THE MARK", "LÆG TAGGET PÅ MÆRKET") \
@@ -7500,7 +7500,8 @@ static uint32_t di_note(char*o,size_t n,ms_t now){
         if(di_changes()){ size_t l=0;
             for(int k=0;k<NTF&&l<n;k++){ if(a->np.trim[k]==di.last.pre.trim[k]) continue; char c[48]; int u=di.last.c.under[k];
                 di_chg(c,sizeof c,k,u+di.last.pre.trim[k],u+a->np.trim[k]); l+=(size_t)snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",c); }
-            if(l<n) snprintf(o+l,n-l," \xC2\xB7 %s",TR(di.last.applied?TX_DI_APPLIED:TX_DI_PENDING));
+            /* The German APPLY button directly below already gives the instruction. */
+            if(l<n&&(di.last.applied||ui_lang!=LANG_DE)) snprintf(o+l,n-l," \xC2\xB7 %s",TR(di.last.applied?TX_DI_APPLIED:TX_DI_PENDING));
             return di.last.applied?C_OK:C_ACC; }
         if(a->why==DW_TIMEFIRST){ snprintf(o,n,"%s",TR(TX_DI_N_TIMEFIRST)); return C_WARN; }
         if(a->mv==DM_DIAL){ if(di.last.s.g>0&&a->np.rec>0) snprintf(o,n,TR(TX_DI_C_GRIND),di.last.s.g,a->np.rec); else snprintf(o,n,"%s",TR(TX_DI_N_TURN)); return C_ACC; }
@@ -9870,7 +9871,7 @@ static void draw_dial(ms_t now){
       if(W_begin(W_XFOOT,R(56,291,368,22),hi(hs(sg,nt),(int)nc))){ text_c(CX,297,nt,F_XS,nc,255); W_end(); } }
     { int un=dc_undo(), pa=pressed(T_ALT), ps=pressed(T_SAVE), pri=di_pending()||di_preset_can(now); const char*ok=dc_ok_text(now);
       if(W_begin(W_SAVE,R(CX-130,DC_BY-2,260,50),hi(hi(hi(hi(hs(sg,ok),un),pa*2+ps),pri),ui_lang))){
-        if(un) draw_pill_btn(dc_btn(0),TR(TX_DI_B_UNDO),F_S,C_SURF2,C_SURF,C_TXT,pa);
+        if(un){ const char*undo=TR(TX_DI_B_UNDO); draw_pill_btn(dc_btn(0),undo,text_w(undo,F_S)>96?F_XS:F_S,C_SURF2,C_SURF,C_TXT,pa); }
         draw_pill_btn(dc_btn(1),ok,un&&text_w(ok,F_S)>96?F_XS:F_S,pri?rgb(250,204,140):C_SURF3,pri?rgb(232,174,100):C_SURF2,pri?C_ACCD:C_TXT,ps);
         W_end(); } }
     { int has=b!=NULL, pr=pressed(T_DRESET);
@@ -13275,11 +13276,11 @@ static const char* stl(const char*name){ static char b[4][420]; static int k; ch
 static const struct { int font,maxw; const char*what; } KB[NKLASS]={
  [KT]={F_XS,TOAST_TW,"toast"},[KSUB]={F_XS,SUB_W-8,"HOME subline"},[KLAB]={F_XS,254,"HOME label (field 260)"},[KCHIP]={F_S,150,"phase chip"},
  [KBTN]={F_XS,104,"button"},[KBTNS]={F_S,104,"button"},[KTITLE]={F_M,224,"page title"},[KPSUB]={F_XS,298,"page subtitle"},[KSPL]={F_XS,SPLASH_W-8,"tagline"},
- [KDL]={F_XS,170,"diagnose label"},[KDV]={F_S,168,"diagnose value"},[KDF]={F_XS,DG_FULL_W,"full-width line"},[KNOTE]={F_XS,392,"note (field 400)"},
+ [KDL]={F_XS,170,"diagnose label"},[KDV]={F_S,168,"diagnose value"},[KDVXS]={F_XS,168,"diagnose value"},[KDF]={F_XS,DG_FULL_W,"full-width line"},[KNOTE]={F_XS,392,"note (field 400)"},
  [KF1]={F_XS,264,"footer 1 (clear of the gauge ends)"},[KF2]={F_XS,269,"footer 2"},[KXSUB]={F_XS,300,"row subline"},[KST]={F_XS,348,"status (field 360)"},
  [KBTNW]={F_XS,UPD_BTN_W-20,"wide button"},[KSYST]={F_S,270,"view title (inside the rim)"},
 };
-static const char*const KNAME[NKLASS]={"-","toast","home-sub","home-label","phase-chip","button","button","page-title","page-sub","tagline","diag-label","diag-value","full-line","note","foot-1","foot-2","row-sub","status","console","wide-button"};
+static const char*const KNAME[NKLASS]={"-","toast","home-sub","home-label","phase-chip","button","button","page-title","page-sub","tagline","diag-label","diag-value","diag-value","full-line","note","foot-1","foot-2","row-sub","status","console","wide-button"};
 /* the printf conversions in a string, in order ("%s|%.34s|%ld|") */
 static void fmt_sig(const char*s,char*o,size_t n){
     size_t k=0; o[0]=0;
@@ -14453,7 +14454,7 @@ static void st_v611(void){
     { sim_reset(); reg[33]=0x1307; sim_run(1500); home_model(sim_now); int a=cst.active;
       st_check("the hint is shown only in the empty chart (during a brew the curve is drawn as before)",a&&act.ph==PH_EXT); }
     /* ---- (7) plain language: no word numbers / raw codes in user-facing strings (only DIAGNOSE and console) ---- */
-    ok=1; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KDL||k==KDV||k==KDF||k==KCON||!strncmp(STR_ID[i],"TX_DL_",6)||!strncmp(STR_ID[i],"TX_DV_",6)||!strncmp(STR_ID[i],"TX_DG_",6)) continue;
+    ok=1; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KDL||k==KDV||k==KDVXS||k==KDF||k==KCON||!strncmp(STR_ID[i],"TX_DL_",6)||!strncmp(STR_ID[i],"TX_DV_",6)||!strncmp(STR_ID[i],"TX_DG_",6)) continue;
         for(int lg=0;lg<NLANG;lg++){ const char*s=STR[lg][i]; if(!s) continue;
             for(const char*p=s;(p=strstr(p,lg==LANG_DA?"ORD ":(lg==LANG_DE?"WORT ":"WORD ")));p++){ const char*q=p+(lg==LANG_DA?4:5); if(isdigit((unsigned char)*q)&&(p==s||!isalpha((unsigned char)p[-1]))){ ok=0; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],s); break; } }
             if(strstr(s," ACK")||strstr(s,"FRAME-POLI")||strstr(s,"FRAME POLI")||strstr(s,"WRITE-K")||strstr(s,"WRITE QUEUE")){ ok=0; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],s); } } }
@@ -14844,7 +14845,7 @@ static void st_v617(void){
       detail_open(S_HOTW,sim_now); sim_run(400); uint32_t c=detail_status(a,sizeof a); int s1=!strcmp(a,TR(TX_D_HOLDFAST))&&c==C_TXT3; tap(396,184); sim_run(50); detail_status(a,sizeof a); int s2=strstr(a,TR(TX_D_HOLDFAST))==NULL&&a[0]; detail_close(sim_now); sim_run(400);
       detail_open(S_PISW,sim_now); sim_run(400); detail_status(a,sizeof a); int s3=!a[0]&&!detail_holdable(&SET[S_PISW])&&!detail_holdable(&SET[S_BREWT])&&!detail_holdable(&SET[S_TZ])&&detail_holdable(&SET[S_VOL])&&detail_holdable(&SET[S_PHAT]); detail_close(sim_now); sim_run(400);
       st_check("editor status line: untouched + a long range -> 'HOLD - OR + TO GO FAST' (the stepper's hidden ability, said where it applies); changed -> 'CHANGED · WAS …'; an ON/OFF or short range -> empty ('SAVED VALUE' is gone)",s1&&s2&&s3);
-      int bad=0; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KCON||k==KDL||k==KDV||k==KDF) continue; for(int lg=0;lg<NLANG;lg++){ const char*t=STR[lg][i];
+      int bad=0; for(int i=0;i<NSTR;i++){ int k=STR_K[i]; if(k==KCON||k==KDL||k==KDV||k==KDVXS||k==KDF) continue; for(int lg=0;lg<NLANG;lg++){ const char*t=STR[lg][i];
             if(strstr(t,"CONFIG ONLY")||strstr(t,"KUN CONFIG")||strstr(t,"CMD8")||strstr(t,"CONFIG.JSON")||strstr(t,"OR STOP")||strstr(t,"ELLER STOP")||strstr(t,"EST.")){ bad++; printf("     [%s] %s: '%s'\n",LANG_CODE[lg],STR_ID[i],t); } } }
       printf("       string table: %d ids (v6.16: 449)\n",NSTR);
       st_check("text: no user-facing string says CONFIG ONLY / CONFIG.JSON / CMD8 / '· OR STOP' / 'EST.' any more; the string table is smaller than v6.16's 449 ids although v6.17 adds pages (v6.18's sound block aside)",bad==0&&NSTR-(TX_DV_SO_DROP-TX_SL_SOUND+1)-(TX_DV_WD_FAULT-TX_ER_E2_SCALE+1)-(TX_ER_E2_NOFLOW-TX_ER_E3_TANK+1)-(TX_PH_BEAN-TX_PH_BEAN+1)-(TX_H_BEAN-TX_G_BEAN+1)-(TX_T_UPD_NEXT-TX_UPD_ROW+1)-(TX_DV_NFC_NOREC-TX_SL_NFC+1)-(TX_H_SCALE-TX_MO_JAN+1)-(TX_CL_T_STOP-TX_CL_ROW+1)-(TX_OTA_B-TX_X_OTA+1)-(TX_WF_C_F2-TX_WF_ROW+1)<449);   /* not counted: the sound, water gate, water tank, bean container (chip + the G/H pair), cleaning cycle (#25), SYSTEM › UPDATES, SWITCH › UPDATING STOCK? (#43), the ready face's date (months + format) and SYSTEM › WI-FI (#52) */
@@ -17295,7 +17296,7 @@ static void st_dial(const char*dir){
       st_check("shot: judged once, when the yield has stopped rising (not at the stop) — 25.0 s against 28 s a second time = FAST, the dose is the lever; the dial it was ground at (16) is kept with it",early&&j);
       st_check("HOME: the verdict takes the TIME label's place over the shot time ('FAST · DOSE +0.2 G'), dose and ratio stay under it; the pill and the time are one tap target, the ✕ keeps its own",pill);
       tap(240,150); sim_run(500); int opn=view==V_SYS&&xsel==X_DIAL; Rect ob=dc_btn(1); char nt[160]; uint32_t nc=di_note(nt,sizeof nt,sim_now);
-      int card=opn&&!dc_undo()&&!strcmp(dc_ok_text(sim_now),TR(TX_TAG_B_APPLY))&&st_has(nt,"18.5 > 18.7")&&st_has(nt,TR(TX_DI_PENDING))&&nc==C_ACC&&hit_test((ob.x0+ob.x1)/2,(ob.y0+ob.y1)/2,sim_now)==T_SAVE;
+      int card=opn&&!dc_undo()&&!strcmp(dc_ok_text(sim_now),TR(TX_TAG_B_APPLY))&&st_has(nt,"18.5 > 18.7")&&(ui_lang==LANG_DE?!strcmp(nt,"DOSIS 18.5 > 18.7 G"):st_has(nt,TR(TX_DI_PENDING)))&&nc==C_ACC&&hit_test((ob.x0+ob.x1)/2,(ob.y0+ob.y1)/2,sim_now)==T_SAVE;
       st_check("ASK FIRST: nothing on the machine has changed — the card says what would ('DOSE 18.5 > 18.7 G · TAP APPLY') and offers APPLY",ask&&card);
       tap((ob.x0+ob.x1)/2,(ob.y0+ob.y1)/2); sim_run(600); nc=di_note(nt,sizeof nt,sim_now); st_file_md5(cfg_path,m1);
       int ap=view==V_SYS&&xsel==X_DIAL&&di.last.applied&&sv(S_GRINDW)==d0+2&&di.app[0]==2&&di_find("-")->p.trim[0]==2&&di.n_push>=1&&wq.n_ok==ok0+1&&last_tx_len>0&&st_has(nt,TR(TX_DI_APPLIED))&&nc==C_OK&&dc_undo();
@@ -17395,7 +17396,7 @@ static void st_dial(const char*dir){
           snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_ON),TR(TX_DI_R_TASTE)); if(text_w(t,F_XS)>212) ok=0;
           static const short HD[]={TX_DI_ON,TX_DI_LOCKED,TX_DI_SETTLE,TX_DI_LIMIT,TX_DI_SKIP,TX_DI_NOSHOT}; for(unsigned k=0;k<sizeof HD/sizeof HD[0];k++) if(text_w(TR(HD[k]),F_M)>310){ ok=0; printf("     [%s] headline '%s'\n",LANG_CODE[lg],TR(HD[k])); }
           snprintf(t,sizeof t,TR(TX_DI_H_SET),40); if(text_w(t,F_M)>310||text_w(t,F_XS)+72>HINT_W+40) ok=0;
-          { char a[48],b[48],c[48]; di_chg(a,sizeof a,0,185,187); di_chg(b,sizeof b,2,360,380); snprintf(c,sizeof c,TR(TX_DI_C_GRIND),30,29); snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356||text_w(c,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
+          { char a[48],b[48],c[48]; di_chg(a,sizeof a,0,185,187); di_chg(b,sizeof b,2,360,380); snprintf(c,sizeof c,TR(TX_DI_C_GRIND),30,29); if(lg==LANG_DE) snprintf(t,sizeof t,"%s",a); else snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356||text_w(c,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,TR(TX_DI_REC),40); if(text_w(t,F_S)+22>130) ok=0; }
       lang_set(kl);
       st_check("texts: the verdict fits its pill (212 px), a headline the card (310 px), a change line the note (356 px), the ruler's tab — in both languages",ok); }
