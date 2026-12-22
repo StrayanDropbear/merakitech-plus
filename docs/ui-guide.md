@@ -676,18 +676,17 @@ brew boiler to word 11 + 12.5 °C (the offset it picks for the build string Mera
 readiness and the sub-line says where the brew boiler heats to, so a *READY* / *HEATING UP* chip repeated them. The face keeps its
 layout when the boiler gets ready. (A CRC warning still shows its chip line.) Asleep, error, missing bean container and offline keep the boiler temperature.
 
-**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): ≥ 2.0 g for 0.4 s → the hero
-is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen; < 1.0 g for 1.5 s → back to the clock. A
+**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): 2.0 g or more from its zero, up or
+down, for 0.4 s → the hero is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen, for as long as the weight is
+there; about 0 g (< 1.0 g) for 5 s → back to the clock. A
 short bump does not switch. A shot's result still has priority; dismissing it with the cup on the scale shows the cup's weight.
 
-**Tare (issue #65).** The scale never tares by itself at rest. A tap on the weight (label, number and sub-line are one target;
-the sub-line says *TAP TO TARE* in place of the brew temperature) makes it 0.0 and the label becomes *NET · TARE 250.4 G*.
-Adding beans counts up; scooping them out of a jar counts down (*−18.0*). Lifting the jar brings the clock back but keeps the tare:
-filled and put back, it shows the beans only. A tap at any other weight tares again; a tap at 0.0 (*TAP TO CLEAR TARE*) clears
-it; a second tap within 0.6 s is ignored. A brew or water start drops the tare, however it was started; so does a restart of
-Meraki+. There is no timeout: another cup under an old tare shows its difference, and the label says so.
-The tare is on the display only. Nothing is sent to the controller: the brew tare trigger (word 9) is also its start word, and brews
-and dosed water zero the scale themselves. The grinder's scale has no tare; the controller zeroes it at every grind start.
+**Tare (issue #65).** The scale never tares by itself at rest. A tap on the weight (label, number and sub-line are one target; the
+sub-line says *TAP TO TARE* in place of the brew temperature) makes the reading the zero. The zero is kept while the clock shows. So: jar
+on, tap (0.0), lift the jar (*−250.4*, it stays), fill it and put it back (*18.0*, it stays), lift it (*−250.4*); to get the clock back,
+tap and wait 5 s, and the next cup shows its whole weight. The controller zeroes its scale with the cup on when a brew or water starts, so
+that drops the tare, and the cup lifted afterwards reads negative until the next tare. A restart of Meraki+ also drops the tare.
+The tare is on the display only. Nothing is sent to the controller: the brew tare trigger (word 9) is also its start word. The grinder's scale has no tare; the controller zeroes it at every grind start.
 
 The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM. WEIGHT is not shown at rest
 (it is the hero during a grind and hot water, and the first stat field during a brew).

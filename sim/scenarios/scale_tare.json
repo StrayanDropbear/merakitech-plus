@@ -1,7 +1,7 @@
 {
   "name": "scale_tare",
-  "description": "issue #65: a tap on the weight on the scale tares it, on the display only — it survives lifting the jar, reads negative when beans are scooped out, clears with a tap at 0.0, and a brew start drops it; no start or tare word is written before the brew",
-  "duration_s": 44,
+  "description": "issue #65: a tap on the weight on the scale makes it the zero, on the display only. Any weight away from that zero stays on screen (the jar lifted reads negative, back with beans it reads the beans); ~0 g for 5 s brings the clock back and keeps the zero; a brew start drops it; nothing is written before the brew",
+  "duration_s": 62,
   "ui_only": true,
   "events": [
     {
@@ -21,16 +21,7 @@
       "ms": 90
     },
     {
-      "t": 8,
-      "target": "sim",
-      "event": {
-        "type": "set_reg",
-        "word": 39,
-        "value": 2684
-      }
-    },
-    {
-      "t": 11,
+      "t": 14,
       "target": "sim",
       "event": {
         "type": "set_reg",
@@ -39,37 +30,41 @@
       }
     },
     {
-      "t": 15,
+      "t": 24,
       "target": "sim",
       "event": {
         "type": "set_reg",
         "word": 39,
-        "value": 2324
+        "value": 2684
       }
     },
     {
-      "t": 18,
+      "t": 32,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 0
+      }
+    },
+    {
+      "t": 36,
       "target": "ui",
       "cmd": "touch",
       "layout": "scale",
       "ms": 90
     },
     {
-      "t": 21,
-      "target": "ui",
-      "cmd": "touch",
-      "layout": "scale",
-      "ms": 90
+      "t": 45,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 1000
+      }
     },
     {
-      "t": 24,
-      "target": "ui",
-      "cmd": "touch",
-      "layout": "scale",
-      "ms": 90
-    },
-    {
-      "t": 28,
+      "t": 48,
       "target": "ui",
       "cmd": "action",
       "name": "brew"
@@ -85,107 +80,107 @@
     },
     {
       "kind": "state",
-      "path": "scale.tared",
+      "path": "scale.zero",
       "t": 4.5,
-      "window": 1.0,
-      "equals": false
-    },
-    {
-      "kind": "state",
-      "path": "scale.net",
-      "t": 6.8,
       "window": 1.0,
       "equals": 0
     },
     {
       "kind": "state",
-      "path": "scale.tare",
-      "t": 6.8,
+      "path": "scale.net",
+      "t": 7.5,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "scale.shown",
+      "t": 7.5,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 7.5,
+      "window": 1.0,
+      "equals": "0.0"
+    },
+    {
+      "kind": "state",
+      "path": "scale.shown",
+      "t": 12.8,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "scale.zero",
+      "t": 12.8,
       "window": 1.0,
       "equals": 2504
     },
     {
       "kind": "state",
-      "path": "scale.net",
-      "t": 9.8,
+      "path": "shown.hero",
+      "t": 16,
       "window": 1.0,
-      "equals": 180
-    },
-    {
-      "kind": "state",
-      "path": "scale.shown",
-      "t": 13.5,
-      "window": 1.0,
-      "equals": false
-    },
-    {
-      "kind": "state",
-      "path": "scale.tared",
-      "t": 13.5,
-      "window": 1.0,
-      "equals": true
-    },
-    {
-      "kind": "state",
-      "path": "scale.net",
-      "t": 16.8,
-      "window": 1.0,
-      "equals": -180
+      "equals": "-250.4"
     },
     {
       "kind": "state",
       "path": "shown.hero",
-      "t": 16.8,
+      "t": 22.5,
       "window": 1.0,
-      "equals": "-18.0"
+      "equals": "-250.4"
     },
     {
       "kind": "state",
-      "path": "scale.net",
-      "t": 19.2,
+      "path": "shown.hero",
+      "t": 26,
       "window": 1.0,
-      "equals": 0
+      "equals": "18.0"
     },
     {
       "kind": "state",
-      "path": "scale.tare",
-      "t": 19.2,
+      "path": "shown.hero",
+      "t": 31,
       "window": 1.0,
-      "equals": 2324
+      "equals": "18.0"
     },
     {
       "kind": "state",
-      "path": "scale.tared",
-      "t": 22.2,
+      "path": "shown.hero",
+      "t": 34,
+      "window": 1.0,
+      "equals": "-250.4"
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 38,
+      "window": 1.0,
+      "equals": "0.0"
+    },
+    {
+      "kind": "state",
+      "path": "scale.shown",
+      "t": 43.5,
       "window": 1.0,
       "equals": false
     },
     {
       "kind": "state",
-      "path": "scale.net",
-      "t": 22.2,
+      "path": "shown.hero",
+      "t": 46.8,
       "window": 1.0,
-      "equals": 2324
-    },
-    {
-      "kind": "state",
-      "path": "scale.tared",
-      "t": 25.2,
-      "window": 1.0,
-      "equals": true
-    },
-    {
-      "kind": "state",
-      "path": "scale.tared",
-      "t": 33,
-      "window": 1.0,
-      "equals": false
+      "equals": "100.0"
     },
     {
       "kind": "sim_log",
       "assert": "no_writes_between",
       "t0": 2,
-      "t1": 27,
+      "t1": 47,
       "except_subs": [
         0,
         1,
