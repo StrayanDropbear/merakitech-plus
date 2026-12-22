@@ -133,7 +133,9 @@ Settings you saved stay in effect in the stock UI; how to undo them: [docs/insta
 - **Releases are signed** offline by the maintainer (Ed25519, key `26f673cde8584ba0`), and the
   installer and the on-display updater refuse anything unsigned, modified or older
   ([docs/signing.md](docs/signing.md)).
-- **Meraki+ opens no new ports** (REMOTE ACCESS starts the display's own telnet) and contacts no servers except GitHub when you tap CHECK NOW.
+- **Meraki+ opens no new ports** (REMOTE ACCESS starts the display's own telnet) and contacts no servers except GitHub when you tap CHECK NOW
+  (if the display's DNS servers do not answer, it asks your router for GitHub's address, and
+  1.1.1.1 or 8.8.8.8 if the router has no DNS service).
 - **The CoffeeSense key is not in this repository.** The NFC helper finds it in the stock program on
   your machine at run time and keeps it in memory only ([why](docs/nfc-plan.md#64-why-this-design-legal-and-hygiene-rationale)).
 - Security bugs in Meraki+: [SECURITY.md](SECURITY.md), not a public issue.
