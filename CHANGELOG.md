@@ -14,7 +14,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Tell it SOUR, GOOD or BITTER
 - GOOD keeps that shot as target
 - Kept per preset; TO PRESET saves
-- BREW: DIAL-IN MODE, TARGET TIME
+- Remove Meraki+ from the screen
 - German display language
 - More reliable auto off
 - CHECK NOW: backup DNS servers
@@ -56,6 +56,12 @@ All notable changes to Meraki+. All dates are 2026.
   the countdown, auto off's 30 s warning does not wake it: the machine powers off from the saver and the screen stays
   dim through *TURNING OFF…*. It only shows over a page at rest (never over an editor, a sheet or a SAVE), sends
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
+
+- **REMOVE MERAKI+ on the display (issue #52).** *SYSTEM › STOCK UI › REMOVE MERAKI+*, asked twice, does what `./revert.sh
+  --purge` does, without a computer: `demo.sh` and slot B's program as before the install, the boot flag back, the gesture
+  switcher stopped, `/new_customer/merakiplus` deleted, the stock UI started without a restart. Settings saved to the machine
+  and Wi-Fi stay. Everything is checked and copied before the first change; when a backup is missing or damaged it refuses
+  and says why. Not yet tested on a machine ([docs/ui-guide.md](docs/ui-guide.md) §33, [docs/boot.md](docs/boot.md) §5.4).
 
 ### Fixed
 - **Auto off and the power button.** A failed keep-awake write could discard the power-off command.

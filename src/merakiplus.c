@@ -1915,6 +1915,31 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_OTA_F1, KF1, "WE SUGGEST WAITING UNTIL", "VI ANBEFALER AT VENTE TIL") \
  X(TX_OTA_F2, KF2, "IT IS CONFIRMED ON GITHUB", "DEN ER BEKRÆFTET PÅ GITHUB") \
  X(TX_OTA_B, KBTN, "SET BOOT UI", "TIL BOOT-UI") \
+ X(TX_X_REMOVE, KSYST, "REMOVE " PRODUCT, "FJERN " PRODUCT) \
+ X(TX_X_REMOVE_SUB, KXSUB, "BACK TO THE ORIGINAL FOR GOOD", "TILBAGE TIL ORIGINAL FOR ALTID") \
+ X(TX_RM_SUB, KXSUB, "THE MACHINE GOES BACK TO", "MASKINEN GÅR TILBAGE TIL") \
+ X(TX_RM_ST, KST, "THE ORIGINAL UI STARTS AT ONCE", "ORIGINAL-UI STARTER MED DET SAMME") \
+ X(TX_RM_NOTE, KNOTE, "PRESETS, SCHEDULE, BACKUPS: DELETED", "PRESETS, TIDSPLAN, BACKUPS: SLETTES") \
+ X(TX_RM_F1, KF1, "THE MACHINE'S SETTINGS", "MASKINENS INDSTILLINGER") \
+ X(TX_RM_F2, KF2, "AND WI-FI ARE KEPT", "OG WI-FI BEVARES") \
+ X(TX_RM_B, KBTN, "CONTINUE", "FORTSÆT") \
+ X(TX_RM2_TITLE, KSYST, "REMOVE " PRODUCT "?", "FJERN " PRODUCT "?") \
+ X(TX_RM2_SUB, KXSUB, "THIS DELETES ALL OF", "DETTE SLETTER HELE") \
+ X(TX_RM2_ST, KST, "KEEP THE MACHINE SWITCHED ON", "SLUK IKKE FOR MASKINEN") \
+ X(TX_RM2_NOTE, KNOTE, "ONLY A COMPUTER CAN PUT IT BACK", "KUN EN COMPUTER KAN LÆGGE DET TILBAGE") \
+ X(TX_RM2_F1, KF1, "TAKES A FEW SECONDS", "TAGER ET PAR SEKUNDER") \
+ X(TX_RM2_B, KBTN, "REMOVE NOW", "FJERN NU") \
+ X(TX_RM_AGAIN, KNOTE, "RESTORED, BUT NOT STARTED · TRY AGAIN", "GENDANNET, IKKE STARTET · PRØV IGEN") \
+ X(TX_RW_RUNSH, KNOTE, "TEST RUN · NOT INSTALLED AS THE UI", "TESTKØRSEL · IKKE INSTALLERET SOM UI") \
+ X(TX_RW_SH, KNOTE, LC "/customer/demo.sh" UC " IS NOT READABLE", LC "/customer/demo.sh" UC " KAN IKKE LÆSES") \
+ X(TX_RW_BAKSH, KNOTE, "NO GOOD BACKUP OF " LC "demo.sh", "INGEN BRUGBAR BACKUP AF " LC "demo.sh") \
+ X(TX_RW_BAKB, KNOTE, "NO GOOD BACKUP OF SLOT B", "INGEN BRUGBAR BACKUP AF SLOT B") \
+ X(TX_RW_COPY, KNOTE, "A COPY FAILED ITS CHECK", "EN KOPI BESTOD IKKE KONTROLLEN") \
+ X(TX_RW_WRITE, KNOTE, "A FILE COULD NOT BE REPLACED", "EN FIL KUNNE IKKE UDSKIFTES") \
+ X(TX_RW_F1, KF1, "NOTHING HAS BEEN CHANGED", "INTET ER ÆNDRET") \
+ X(TX_RW_F1P, KF1, "REMOVED ONLY IN PART", "KUN DELVIST FJERNET") \
+ X(TX_RW_F2, KF2, "FROM A COMPUTER: " LC "revert.sh", "FRA EN COMPUTER: " LC "revert.sh") \
+ X(TX_RM_BYE_T, K0, "REMOVING " PRODUCT, "FJERNER " PRODUCT) \
  X(TX_Y_BACK_GESTURE1, KF1, "BACK HERE: HOLD THE CENTER", "TILBAGE HERTIL: HOLD MIDTEN") \
  X(TX_Y_BACK_GESTURE2, KF2, "ONE FINGER · 5 S", "EN FINGER · 5 S") \
  X(TX_Y_NOSWITCHER, KF1, "SWITCHER DAEMON NOT RUNNING", "SWITCHER-DAEMON KØRER IKKE") \
@@ -2739,7 +2764,8 @@ static int lang_save(int l){
  *                           the flag belongs to the vendor's OTA mechanism, and we do not touch it.
  *   SWITCH TO ORIGINAL NOW = runtime, without reboot: merakiplus closes UART/fb/touch,
  *                           starts /customer/demo_v9 directly and exits 400 ms later.
- * merakiplus NEVER sends a signal to any process — neither kill, SIGSTOP nor SIGCONT. */
+ * Neither sends a signal to any process — no kill, SIGSTOP or SIGCONT. (Two other places do, each to one named process:
+ * REMOTE ACCESS to a telnetd, and REMOVE MERAKI+ a SIGTERM to its own gesture switcher.) */
 /* (BOOT_FLAG, SLOT_*_EXE, SLOT_B_MNT and SW_LOG are defined at the string table above) */
 /* what(1) marker: this is how the BOOT UI guard recognises a Meraki+ binary in slot B (the "@(#)merakiplus "
  * prefix is the needle). Builds without the marker are recognised by the exit-message string MERAKIPLUS_MARK_V61. */
@@ -3008,6 +3034,157 @@ static const char* boot_next_name(void){ return TR(TX_BN_ORIGINAL+boot_next_kind
 /* issue #43: a stock update goes where the boot flag points (docs/boot.md §7). With Meraki+ in slot B and no flag, an update
  * applied in the stock UI is unpacked into slot B and replaces Meraki+; with the flag set it goes into slot A. */
 static int stock_upd_hits_b(void){ return bs.lock==BL_OK&&!bs.flag; }
+/* ================= REMOVE MERAKI+ (issue #52, docs/boot.md §5.4): what ./revert.sh --purge does, without a computer =================
+ * Slot A is never written, except that our one line leaves /customer/demo.sh. In this order, so that a power cut at any point
+ * leaves a machine that starts the stock UI or Meraki+ as before, never something half written:
+ *   check    read-only: is everything there that is needed to undo the install? If not: refuse, nothing is touched.
+ *   stage    demo.sh without our line and slot B's original program as tmp files next to their targets, fsync, compared byte by byte.
+ *            A failure here removes the tmp files again: still nothing changed.
+ *   commit   the boot flag off (unless it was set before Meraki+), rename demo.sh, rename (or remove) slot B's program.
+ *   switch   the stock UI is started exactly as SWITCH TO ORIGINAL NOW does, but without our touch shim.
+ *   finish   only once it runs: SIGTERM to the gesture switcher (its clean exit, docs/boot.md §3.1) and /new_customer/merakiplus is
+ *            deleted, this program's own files included (an unlinked file stays usable until the process ends).
+ * Every step may be repeated: after a failure the same button continues where it stopped. Log: /tmp/merakiplus_remove.log. */
+#define RM_SH      "/customer/demo.sh"
+#define RM_SH_TMP  "/customer/.demo.sh.tmp"          /* the installer's names: status / install clean them up after a power cut */
+#define RM_B_TMP   SLOT_B_MNT "/.demo_v9.tmp"
+#define RM_BAK_SH  OTA_DIR "/boot/demo.sh.bak"
+#define RM_BAK_B   OTA_DIR "/boot/demo_v9.vendor"
+#define RM_BAK_B0  OTA_DIR "/boot/demo_v9.vendor.absent"   /* slot B had no program */
+#define RM_STATE   OTA_DIR "/boot/merakiplus.state"
+#define RM_SHIM    OTA_DIR "/boot/grab_shim.so"
+#define RM_LOG     "/tmp/merakiplus_remove.log"
+#define RM_SH_MAX  65536
+#define RM_ASK_MS  1000
+enum { RW_OK=0, RW_RO, RW_STOCK, RW_RUNSH, RW_MOUNT, RW_SH, RW_BAKSH, RW_BAKB, RW_COPY, RW_WRITE };   /* why not */
+enum { RB_KEEP=0, RB_RESTORE, RB_EMPTY };                  /* slot B's program: not ours, left alone / from the backup / there was none */
+static struct { int why, partial, on, guard, b_act, orig_flag, n_term; ms_t t_open; } rmv;   /* on: the goodbye screen is REMOVE's */
+static char rm_sh[RM_SH_MAX]; static int rm_shn;           /* demo.sh as it will be */
+
+static void rm_log(const char*fmt,...){
+    FILE*f=fopen(rp(RM_LOG),"a"); if(!f) return;
+    time_t t=time(NULL); struct tm tmv; gmtime_r(&t,&tmv); char ts[32]; strftime(ts,sizeof ts,"%Y-%m-%dT%H:%M:%SZ",&tmv);
+    fprintf(f,"%s ",ts); va_list ap; va_start(ap,fmt); vfprintf(f,fmt,ap); va_end(ap); fputc('\n',f); fclose(f);
+}
+static int rm_slurp(const char*path,char*b,int cap){       /* the whole file; -1 = missing, unreadable or larger than cap-1 */
+    int fd=open(path,O_RDONLY); if(fd<0) return -1;
+    int n=0,k; while(n<cap&&(k=(int)read(fd,b+n,(size_t)(cap-n)))>0) n+=k;
+    close(fd); if(n>=cap) return -1; b[n]=0; return n;
+}
+/* the lines with our key out of b (n bytes); returns the new length. Any line with the key is ours (tools/merakiplus.py GUARD_KEY). */
+static int rm_strip(char*b,int n){
+    int o=0; for(int i=0;i<n;){ char*e=memchr(b+i,'\n',(size_t)(n-i)); int l=e?(int)(e-(b+i))+1:n-i;
+        if(!memmem(b+i,(size_t)l,OTA_GUARD_KEY,strlen(OTA_GUARD_KEY))){ memmove(b+o,b+i,(size_t)l); o+=l; }
+        i+=l; }
+    return o;
+}
+static int rm_is_elf(const char*path){ char m[4]={0}; int fd=open(path,O_RDONLY); if(fd<0) return 0; int n=(int)read(fd,m,4); close(fd); return n==4&&!memcmp(m,"\x7f" "ELF",4); }
+/* read-only. 1 = it can be removed (what to do is in rmv / rm_sh); 0 = rmv.why says why not */
+static int rm_check(void){
+    static char bk[RM_SH_MAX]; char st[2048];
+    boot_refresh(); rmv.why=RW_OK; rmv.b_act=RB_KEEP; rmv.orig_flag=0;
+    if(ro_mode) return !(rmv.why=RW_RO);
+    if(bs.n_stock>0) return !(rmv.why=RW_RUNSH);           /* a stock UI is waiting for this process: nothing is installed as the boot UI */
+    if(!bs.a_bin) return !(rmv.why=RW_STOCK);
+    if(!bs.b_mnt) return !(rmv.why=RW_MOUNT);
+    int n=rm_slurp(rp(RM_SH),rm_sh,sizeof rm_sh); if(n<=0) return !(rmv.why=RW_SH);
+    rm_shn=rm_strip(rm_sh,n); rmv.guard=rm_shn!=n;
+    if(rmv.guard){                                         /* a backup that differs from the rest of demo.sh is fine (a stock update brought a new one): only our line goes */
+        int bn=rm_slurp(rp(RM_BAK_SH),bk,sizeof bk);
+        if(rm_shn<=0||bn<=0||!strstr(bk,SLOT_B_MNT)||strstr(bk,OTA_GUARD_KEY)) return !(rmv.why=RW_BAKSH);
+    }
+    if(rm_slurp(rp(RM_STATE),st,sizeof st)<0) st[0]=0;
+    rmv.orig_flag=strstr(st,"orig_flag=1")!=NULL;
+    if(bs.b_ours){
+        if(access(rp(RM_BAK_B),F_OK)==0){
+            if(!rm_is_elf(rp(RM_BAK_B))||bin_is_merakiplus(rp(RM_BAK_B))) return !(rmv.why=RW_BAKB);
+            rmv.b_act=RB_RESTORE;
+        } else if(access(rp(RM_BAK_B0),F_OK)==0||strstr(st,"orig_b=absent")||strstr(st,"orig_b=ours")) rmv.b_act=RB_EMPTY;   /* there was nothing to back up */
+        else return !(rmv.why=RW_BAKB);
+    }
+    return 1;
+}
+/* src -> dst (truncated), fsync, then both read again and compared */
+static int rm_copy(const char*src,const char*dst){
+    static char a[32768],b[32768]; int n=0,ok=1, s=open(src,O_RDONLY); if(s<0) return 0;
+    int d=open(dst,O_RDWR|O_CREAT|O_TRUNC,0755); if(d<0){ close(s); return 0; }
+    long tot=0;
+    while(ok&&(n=(int)read(s,a,sizeof a))>0){ for(int o=0;ok&&o<n;){ int k=(int)write(d,a+o,(size_t)(n-o)); if(k<=0) ok=0; else o+=k; } tot+=n; }
+    ok=ok&&n==0&&tot>0&&fchmod(d,0755)==0&&fsync(d)==0&&lseek(s,0,SEEK_SET)==0&&lseek(d,0,SEEK_SET)==0;
+    while(ok){ n=(int)read(s,a,sizeof a); if(n<0) ok=0; if(n<=0) break;
+        for(int o=0;ok&&o<n;){ int k=(int)read(d,b+o,(size_t)(n-o)); if(k<=0) ok=0; else o+=k; }
+        if(ok&&memcmp(a,b,(size_t)n)) ok=0; tot-=n; }
+    if(ok&&(tot!=0||read(d,b,1)!=0)) ok=0;
+    close(s); close(d); return ok;
+}
+static int rm_same(const char*path,const char*want,int wn){ static char c[RM_SH_MAX]; return rm_slurp(path,c,sizeof c)==wn&&!memcmp(c,want,(size_t)wn); }
+static int rm_apply(void){                                 /* after rm_check(): stage + commit */
+    char sh[420],sht[420],b[420],bt[420],fl[420]; struct stat st;
+    snprintf(sh,sizeof sh,"%s",rp(RM_SH)); snprintf(sht,sizeof sht,"%s",rp(RM_SH_TMP)); snprintf(b,sizeof b,"%s",rp(SLOT_B_EXE));
+    snprintf(bt,sizeof bt,"%s",rp(RM_B_TMP)); snprintf(fl,sizeof fl,"%s",rp(BOOT_FLAG));
+    int ok=1, ch=0;                                        /* ch: something has changed */
+    if(rmv.guard) ok=write_all(sht,rm_sh,rm_shn,0)&&chmod(sht,0755)==0&&rm_same(sht,rm_sh,rm_shn);
+    if(ok&&rmv.b_act==RB_RESTORE) ok=rm_copy(rp(RM_BAK_B),bt);
+    if(!ok){ rm_log("a copy failed its check (%s): nothing changed",strerror(errno)); unlink(sht); unlink(bt); rmv.why=RW_COPY; return 0; }
+    /* from here on the machine changes; each step is one atomic rename / unlink */
+    int want=rmv.orig_flag&&(rmv.b_act==RB_RESTORE||(rmv.b_act==RB_KEEP&&bs.b_bin));      /* a stock UI that ran from slot B before Meraki+ */
+    if(!want&&unlink(fl)!=0&&errno!=ENOENT) ok=0;
+    if(ok){ ch=bs.flag&&!want; fsync_dir(fl); rm_log("boot flag %s",want?"kept (set before Meraki+)":"off"); }
+    if(ok&&rmv.guard){ ok=rename(sht,sh)==0; if(ok){ ch=1; fsync_dir(sh); ok=rm_same(sh,rm_sh,rm_shn); } if(ok) rm_log("demo.sh: our line removed (%d bytes)",rm_shn); }
+    if(ok&&rmv.b_act==RB_RESTORE) ok=rename(bt,b)==0;
+    if(ok&&rmv.b_act==RB_EMPTY) ok=unlink(b)==0;
+    if(ok){ fsync_dir(b); rm_log("slot B: %s",rmv.b_act==RB_RESTORE?"original program restored":rmv.b_act==RB_EMPTY?"empty, as before Meraki+":"not ours, left alone"); }
+    if(ok&&want&&stat(fl,&st)!=0){ int fd=open(fl,O_WRONLY|O_CREAT,0644); if(fd<0) ok=0; else { fsync(fd); close(fd); fsync_dir(fl); } }
+    SYS_SYNC
+    if(!ok){ rm_log("a file could not be replaced: %s",strerror(errno)); unlink(sht); unlink(bt); rmv.why=RW_WRITE; rmv.partial|=ch; }
+    return ok;
+}
+/* a directory tree, by file descriptor: never through a symlink, never onto another file system */
+static int rm_tree(int dfd,const char*name,dev_t dev,int depth){
+    struct stat st; if(fstatat(dfd,name,&st,AT_SYMLINK_NOFOLLOW)!=0) return errno==ENOENT;
+    if(!S_ISDIR(st.st_mode)) return unlinkat(dfd,name,0)==0;
+    if(st.st_dev!=dev||depth>12) return 0;
+    for(int pass=0;pass<8;pass++){                         /* entries may be skipped while others are deleted: read again until it is empty */
+        int fd=openat(dfd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW); if(fd<0) return 0;
+        DIR*d=fdopendir(fd); if(!d){ close(fd); return 0; }
+        struct dirent*de; while((de=readdir(d))) if(strcmp(de->d_name,".")&&strcmp(de->d_name,"..")) rm_tree(fd,de->d_name,dev,depth+1);
+        closedir(d);
+        if(unlinkat(dfd,name,AT_REMOVEDIR)==0) return 1;
+    }
+    return 0;
+}
+/* the gesture switcher and nothing else: the process must run OUR switcher file */
+static void rm_term_switcher(void){
+    DIR*d=opendir(rp("/proc")); if(!d) return; struct dirent*de; size_t kl=strlen(OTA_GUARD_KEY);
+    while((de=readdir(d))){
+        if(de->d_name[0]<'1'||de->d_name[0]>'9') continue;
+        int pid=atoi(de->d_name); char p[420],l[200]; if(pid<=1||pid==(int)getpid()) continue;
+        snprintf(p,sizeof p,"%s/proc/%d/exe",sysroot,pid); ssize_t r=readlink(p,l,sizeof l-1); if(r<=0) continue; l[r]=0;
+        if(strncmp(l,OTA_GUARD_KEY,kl)||(l[kl]&&strcmp(l+kl," (deleted)"))) continue;
+        rmv.n_term++; rm_log("gesture switcher pid %d: SIGTERM",pid);
+#ifdef DEVICE_RT
+        if(!sysroot[0]) kill(pid,SIGTERM);                 /* under a test root the pids are made up */
+#endif
+    }
+    closedir(d);
+}
+static void rm_finish(void){                               /* the stock UI runs (or is about to): what is left of us goes */
+    static const char*const F[]={SLOT_B_MNT "/.demo_v9.launcher","/customer/.merakiplus_cfg.tmp",OTA_HMARK,OTA_RELOAD,"/tmp/merakiplus_launch"};
+    rm_term_switcher();
+    int fd=open(rp(SLOT_B_MNT),O_RDONLY|O_DIRECTORY), ok=0; struct stat st;
+    if(fd>=0){ if(fstat(fd,&st)==0) ok=rm_tree(fd,&OTA_DIR[sizeof SLOT_B_MNT],st.st_dev,0); fsync(fd); close(fd); }
+    for(unsigned i=0;i<sizeof F/sizeof F[0];i++) unlink(rp(F[i]));
+    SYS_SYNC
+    ota.marked=1;                                          /* no healthy / exit marker on the way out: there is no launcher to read it */
+    rm_log("%s %s",OTA_DIR,ok?"deleted":"could not be deleted completely");
+}
+/* the stock UI without our touch shim: our entry out of LD_PRELOAD, anything else kept */
+static void rm_unshim(void){
+    const char*e=getenv("LD_PRELOAD"); if(!e) return; char o[512]; size_t k=0; o[0]=0;
+    for(const char*p=e;*p;){ size_t l=strcspn(p,": "); if(l&&!(l==strlen(RM_SHIM)&&!strncmp(p,RM_SHIM,l))&&k+l+2<sizeof o){ if(k) o[k++]=':'; memcpy(o+k,p,l); k+=l; o[k]=0; } p+=l; if(*p) p++; }
+    if(o[0]) setenv("LD_PRELOAD",o,1); else unsetenv("LD_PRELOAD");
+}
+
 enum { SWF_NONE=0, SWF_NOBIN, SWF_FORK, SWF_DIED };
 static int sw_fail=SWF_NONE;                               /* why the latest launch failed (-> localised toast; err goes to the log) */
 static int switch_launch(char*err,size_t en){
@@ -3019,7 +3196,7 @@ static int switch_launch(char*err,size_t en){
     if(c==0){
         setsid();
         if(chdir(dir)!=0) _exit(126);
-        setenv("LD_LIBRARY_PATH",sw_ldp,1);
+        setenv("LD_LIBRARY_PATH",sw_ldp,1); if(rmv.on) rm_unshim();
         int nul=open("/dev/null",O_RDWR); if(nul>=0){ dup2(nul,0); dup2(nul,1); dup2(nul,2); }
         for(int fd=3;fd<1024;fd++) close(fd);
         execl(exe,"./demo_v9",(char*)NULL);
@@ -5867,7 +6044,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL };   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC };   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
             x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
@@ -5903,7 +6080,7 @@ static const signed char SEC_ROWS[NSEC][10]={
  [SEC_DISPLAY]={S_UILANG,S_BL,S_TUNIT,S_SOUND,S_SNDRDY,S_VOL,-1},          /* VOLUME also sets Meraki+'s sounds */
  [SEC_CLOCK]  ={S_TIMEMODE,S_DST,S_TZ,-1},
  [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_SAVER,S_CLEANREM,-1},   /* issue #25: + the cleaning reminder; issue #53: + the screensaver */
- [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,-1},
+ [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,RX(X_REMOVE),-1},   /* REMOVE last: the row furthest from a stray tap */
  [SEC_NFC]    ={S_NFC,RX(X_TAG),RX(X_PRESET),-1} };   /* what only matters to / leads to the stock UI */
 static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK,TX_SEC_NFC};
 static int sec_open=-1;                           /* SYSTEM: the open section (-1 = all closed: five rows, no scrolling) */
@@ -6227,19 +6404,20 @@ static void detail_close(ms_t now){
 }
 /* ---- system actions (BOOT UI, SWITCH TO ORIGINAL NOW, exit reminder) ---- */
 static int upd_lock_tx(int install);
-static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);
+static int tag_applying(void); static int tag_locked(void); static void tag_confirm(ms_t now); static void tag_view_stored(ms_t now);
 static int dial_pill(Rect*r); static int dial_hint_now(void); static int dial_hit(int x,int y); static int dial_res_shown(void);
 static int di_pending(void); static void di_apply(int on); static int di_preset_can(ms_t now); static void di_preset_save(ms_t now); static void di_taste(int t); static void di_reset(ms_t now);
 static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r); static int presets_pill(Rect*r); static int presets_btn(Rect*r);
 static struct { char ssid[40], psk[68]; int list; } wz;   /* issue #52: SYSTEM › WI-FI's wizard (list = it started on the network list) */
 static void wf_scrub(void);
-static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : 0))))); }
+static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : (xsel==X_REMOVE||xsel==X_REMOVEC? rmv.why!=RW_OK : 0)))))); }
 static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static int sw_ota_pill(void);
 static void wf_enter(void);
 static void sys_open(int x,ms_t now){
     boot_poll(now);
+    if(x==X_REMOVE||x==X_REMOVEC){ rm_check(); rmv.t_open=now; }   /* issue #52: read-only; a missing backup shows here, before anything is asked */
     if(x==X_WIFI) wf_enter();                     /* issue #52: a fresh read of the saved network; a half-typed password is wiped */
     memcpy(snapA,canvas,(size_t)W*H*4);
     view=V_SYS; xsel=x; x_edit=x_orig=bs.flag; static_dirty=1; garc.f_d=0; arc_targets(now); compose(now);
@@ -6529,8 +6707,35 @@ static void bye(int mode){ bye_mode=mode; view=V_BYE; xsel=-1; tr.type=TR_NONE; 
  * If the stock UI cannot be started, merakiplus takes UART/fb/touch back and keeps running.
  * run.sh mode (stock exists, paused): nothing is started — merakiplus exits, run.sh SIGCONTs. */
 static const uint32_t* ui_frame(ms_t now);
+/* (1)-(3): 1 = the stock UI runs (sw_child); 0 = it does not: the devices are ours again and view v0/x0 is back, with a toast */
+static int switch_go(int v0,int x0,ms_t now){
+    char err[72]="";
+    if(dev_release) dev_release();         sw_seq_release=++sw_seq;        /* (1) */
+    int hp=switch_launch(err,sizeof err);  sw_seq_launch=++sw_seq;         /* (2)+(3) */
+    if(hp>0){ sw_child=hp; return 1; }
+    if(dev_reacquire) dev_reacquire();
+    run=1; view=v0; xsel=x0; static_dirty=1; force_all=1;
+    toast_show(TR(sw_fail==SWF_NOBIN?TX_T_SW_FAIL_NOBIN:(sw_fail==SWF_FORK?TX_T_SW_FAIL_FORK:TX_T_SW_FAIL_DIED)),C_ERR,now);   /* the detail (err) is in the log */
+    boot_log("RUNTIME SWITCH FAILED: %s — merakiplus continues",err);
+    return 0;
+}
+/* issue #52: REMOVE NOW. The steps and their order are explained at rm_check(); a refusal ends on X_REMOVE with the reason. */
+static void do_remove(ms_t now){
+    if(sw_sim){ rmv.on=1; bye(SWM_LAUNCH); return; }
+    if(!rm_check()){ rm_log("refused (reason %d): nothing changed",rmv.why); xsel=X_REMOVE; static_dirty=1; return; }
+#ifndef SIM_RT
+    if(sw_dry){ rm_log("DRY-RUN: would restore demo.sh (our line: %d) and slot B (%d), start %s, stop the switcher and delete %s",rmv.guard,rmv.b_act,SLOT_A_EXE,OTA_DIR); toast_show(TR(TX_T_DRYRUN),C_WARN,now); return; }
+#endif
+    rm_log("REMOVE: reason=user-button");
+    rmv.on=1; bye(SWM_LAUNCH); force_all=1; ui_frame(now); sw_seq_frame=++sw_seq;
+    if(!rm_apply()){ rmv.on=0; run=1; view=V_SYS; xsel=X_REMOVE; static_dirty=1; force_all=1; return; }
+    if(sw_dry){ rm_finish(); run=1; SIM_DRY_BYE(SWM_LAUNCH,now) }          /* SIM only: the files are the sandbox's, no process is started */
+    if(!switch_go(V_SYS,X_REMOVE,now)){ rmv.on=0; rmv.partial=1; rm_log("the stock UI did not start: %s keeps running and nothing is deleted; the next start is the original UI",PRODUCT); return; }
+    rm_log("stock UI pid %d",sw_child);
+    rm_finish();
+}
 static void do_switch(ms_t now){
-    char err[72]="", rn[340]; int mode=switch_mode();
+    char rn[340]; int mode=switch_mode(); rmv.on=0;
     if(sw_sim){ bye(mode); return; }
     if(mode==SWM_CONT){
         boot_log("RUNTIME SWITCH to original: reason=user-button, run.sh mode (stock UI pid %d is paused): merakiplus exits, nothing is started",bs.stock[0]);
@@ -6544,18 +6749,9 @@ static void do_switch(ms_t now){
     }
     int v0=view, x0=xsel;
     bye(mode); force_all=1; ui_frame(now); sw_seq_frame=++sw_seq;        /* (0) */
-    if(dev_release) dev_release();         sw_seq_release=++sw_seq;        /* (1) */
-    int hp=switch_launch(err,sizeof err);  sw_seq_launch=++sw_seq;         /* (2)+(3) */
-    if(hp<=0){
-        if(dev_reacquire) dev_reacquire();
-        run=1; view=v0; xsel=x0; static_dirty=1; force_all=1;
-        toast_show(TR(sw_fail==SWF_NOBIN?TX_T_SW_FAIL_NOBIN:(sw_fail==SWF_FORK?TX_T_SW_FAIL_FORK:TX_T_SW_FAIL_DIED)),C_ERR,now);   /* the detail (err) is in the log */
-        boot_log("RUNTIME SWITCH FAILED: %s — merakiplus continues",err);
-        return;
-    }
-    sw_child=hp;
+    if(!switch_go(v0,x0,now)) return;                                      /* (1)-(3) */
     snprintf(rn,sizeof rn,"%s/RESTART_NEEDED",cfg_bakdir); int had=unlink(rn)==0;    /* stock has started fresh and reads config itself */
-    boot_log("RUNTIME SWITCH B->A: reason=user-button, stock UI pid %d (%s, argv0 ./demo_v9), LD_LIBRARY_PATH=%s%s",hp,SLOT_A_EXE,sw_ldp,had?", RESTART_NEEDED removed":"");
+    boot_log("RUNTIME SWITCH B->A: reason=user-button, stock UI pid %d (%s, argv0 ./demo_v9), LD_LIBRARY_PATH=%s%s",sw_child,SLOT_A_EXE,sw_ldp,had?", RESTART_NEEDED removed":"");
 }
 static Bean* pe_b(void); static void wv_open(ms_t now); static void wf_change(ms_t now); static void wf_connect(ms_t now);
 static void sys_confirm(ms_t now){
@@ -6570,6 +6766,11 @@ static void sys_confirm(ms_t now){
         if(switch_locked()){ static_dirty=1; return; }
         if(bs.n_stock>0&&x_pending){ x_from_switch=1; sys_open(X_EXIT,now); return; }   /* paused stock UI w. stale mirror: say so first */
         do_switch(now);
+    } else if(xsel==X_REMOVE||xsel==X_REMOVEC){      /* issue #52: asked twice */
+        const char*g=switch_guard(now); if(!g&&(upd_busy()||tag_applying())) g=TR(TX_G_WAIT);
+        if(g){ toast_show(g,C_WARN,now); return; }
+        if(xsel==X_REMOVE) sys_open(X_REMOVEC,now);
+        else if(now-rmv.t_open>=RM_ASK_MS) do_remove(now);   /* the two buttons are in the same place: a double tap answers only the first question */
     } else if(xsel==X_OTA){                          /* SET BOOT UI: BOOT UI with MERAKI+ picked; SAVE / BACK there return to SWITCH */
         sys_open(X_BOOTUI,now); x_edit=1; static_dirty=1;
     } else if(xsel==X_EXIT){
@@ -7376,6 +7577,7 @@ __attribute__((unused)) static const char*const CV_KEY[]={"none","ask","applied"
 static struct { int mode; NfcCard c; ms_t t0; } tcv;
 typedef struct { int ok, g, lo, hi; float t; } GSize;       /* the grinder's measured grind size (gsize, below) */
 static struct { int active, clear, n, i, stage, j; long seq; int k[NTF], nv[NTF], ov[NTF], pushed[NTF]; NfcCard card; } tagap;
+static int tag_applying(void){ return tagap.active; }
 static const char* nfc_helper(void){
     static char b[360]; b[0]=0;
 #ifndef DEVICE_RT
@@ -7845,7 +8047,7 @@ static void nfc_line(const char*l,ms_t now){
     else nfc.n_bad++;
 }
 static int nfc_want_poll(ms_t now){
-    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_WIFIC));   /* a tag must not replace the cleaning view (nor a Wi-Fi name / password being typed) */
+    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_WIFIC||xsel==X_REMOVE||xsel==X_REMOVEC));   /* a tag must not replace the cleaning view (nor a Wi-Fi name / password being typed) */
 }
 static void nfc_step(ms_t now){
     if(nfc.pid>0){                                                 /* reap (the helper ends itself) */
@@ -9715,6 +9917,8 @@ static void xrow_text(int x,const char**label,const char**sub,const char**val,in
     } else if(x==X_PRESET){              /* SYSTEM › COFFEESENSE › PRESETS: the bean library */
         static char cn[48]; *label=TR(TX_PR_TITLE); *lock=0; *val=NULL;
         if(lib.n){ int t=lib_ontags(); snprintf(cn,sizeof cn,TR(t?TX_PR_COUNT:TX_PR_COUNT0),lib.n,t); *sub=cn; } else *sub=TR(TX_PR_NONE);
+    } else if(x==X_REMOVE){              /* issue #52; whether it can be done is checked when the view opens */
+        *label=TR(TX_X_REMOVE); *lock=0; *val=NULL; *sub=TR(TX_X_REMOVE_SUB);
     } else {
         *label=TR(TX_X_SWITCH); *lock=switch_locked(); *val=NULL;
         *sub=TR(*lock?TX_SW_LOCK:TX_X_SWITCH_SUB);
@@ -10711,6 +10915,14 @@ static void sys_text(SysT*t){
             if(bs.sw_pid){ t->l1=TR(TX_Y_BACK_GESTURE1); t->l2=TR(TX_Y_BACK_GESTURE2); }
             else { t->l1=TR(TX_Y_NOSWITCHER); t->c_l1=C_WARN; t->l2=TR(bs.flag?TX_Y_BACK_RESTART:TX_Y_BACK_TELNET); }
         }
+    } else if(xsel==X_REMOVE||xsel==X_REMOVEC){     /* issue #52 */
+        static const int WHY[]={TX_NONE,TX_WF_S_RO,TX_SW_LOCK_L,TX_RW_RUNSH,TX_BL_NOMOUNT_L,TX_RW_SH,TX_RW_BAKSH,TX_RW_BAKB,TX_RW_COPY,TX_RW_WRITE};
+        _Static_assert(sizeof WHY/sizeof WHY[0]==RW_WRITE+1,"WHY: one text per RW_*");
+        t->title=TR(TX_X_REMOVE); t->sub=TR(TX_RM_SUB); t->hero=TR(TX_BN_ORIGINAL); t->ok=TR(TX_RM_B);
+        if(lock){ t->status=TR(TX_D_LOCKED); t->note=TR(WHY[clampi(rmv.why,0,RW_WRITE)]); t->c_note=C_WARN; t->l1=TR(rmv.partial?TX_RW_F1P:TX_RW_F1); if(rmv.partial) t->c_l1=C_WARN; t->l2=TR(TX_RW_F2); return; }
+        t->c_status=C_TXT2; t->c_note=C_WARN;
+        if(xsel==X_REMOVEC){ t->title=TR(TX_RM2_TITLE); t->sub=TR(TX_RM2_SUB); t->hero=TR(TX_BN_OURS); t->ok=TR(TX_RM2_B); t->status=TR(TX_RM2_ST); t->note=TR(TX_RM2_NOTE); t->l1=TR(TX_RM2_F1); t->l2=""; }
+        else { t->status=TR(TX_RM_ST); t->note=TR(rmv.partial?TX_RM_AGAIN:TX_RM_NOTE); t->l1=TR(TX_RM_F1); t->l2=TR(TX_RM_F2); }
     } else if(xsel==X_NFCB){                        /* once, before the first write to a tag: the stock UI only reads; writing is ours, and new */
         t->title=TR(TX_NB_TITLE); t->sub=""; t->hero=TR(TX_NB_HERO); t->ok=TR(TX_NB_B); t->cancel=TR(TX_B_BACK);
         t->status=TR(TX_NB_ST); t->c_status=C_TXT2; t->note=TR(TX_NB_NOTE); t->c_note=C_WARN;
@@ -11064,7 +11276,7 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
         else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
@@ -11078,11 +11290,11 @@ static void draw_sys(ms_t now){
 /* last frame before the runtime switch: stays on screen until the stock UI draws */
 static const char* bye_sub(void){ return TR(bye_mode==SWM_CONT?TX_Y_BYE_CONT:TX_Y_BYE_START); }
 static void draw_bye(void){
-    if(W_begin(W_BYE,R(60,150,360,180),hi(hi(H0,bye_mode),ui_lang))){
+    if(W_begin(W_BYE,R(60,150,360,180),hi(hi(H0,bye_mode+4*rmv.on),ui_lang))){
         float iw=text_wf(IC_CUP,F_ICL); text_at(CX-iw/2,152,IC_CUP,F_ICL,C_ACC,255);
-        text_c(CX,206,TR(TX_Y_BYE_T),F_M,C_TXT,255);
+        text_c(CX,206,TR(rmv.on?TX_RM_BYE_T:TX_Y_BYE_T),F_M,C_TXT,255);
         text_c(CX,240,bye_sub(),F_XS,C_TXT2,255);
-        text_c(CX,262,TR(TX_Y_BYE_CLOSED),F_XS,C_TXT3,255);
+        text_c(CX,262,TR(rmv.on?TX_RM2_ST:TX_Y_BYE_CLOSED),F_XS,C_TXT3,255);
         W_end();
     }
 }
@@ -12338,14 +12550,14 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_DIAL+1,"XK: one key per X_*");
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_DIAL)],x_edit,sys_locked()?"true":"false");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_REMOVEC+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_REMOVEC)],x_edit,sys_locked()?"true":"false");
         if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"text\":",kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false"); jb_s(&j,kb_shown()); if(kb.w) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_WIFI||xsel==X_WIFIC){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -12592,6 +12804,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         else if(!strcmp(name,"presets")){ if(page!=PG_PRESETS) nav_open(PG_PRESETS,now); }   /* SYSTEM › COFFEESENSE › PRESETS (back = HOME) */
         else if(!strcmp(name,"detail")){ int idx=param[0]?sim_param_idx(param):S_GRINDW; if(idx<0) ok=0; else { sim_set_row(idx); detail_open(idx,now); } }
         else if(!strcmp(name,"sys")){ sim_set_stock(); sys_open(js_int(kv,n,"x",X_BOOTUI)==X_SWITCH?X_SWITCH:X_BOOTUI,now); }
+        else if(!strcmp(name,"remove")){ sim_set_stock(); sys_open(X_REMOVE,now); }   /* issue #52: SYSTEM › STOCK UI › REMOVE MERAKI+ */
         else if(!strcmp(name,"updates")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_UPD,now); }
         else if(!strcmp(name,"log")){ log_enter(X_UPD,0,now); }   /* SYSTEM › UPDATES › CHANGELOG */
         else if(!strcmp(name,"clean")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); clean_open(now); }          /* issue #25: SYSTEM > CLEANING */
@@ -12755,7 +12968,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 static char NET_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(NET_LT[k],sizeof NET_LT[k],"net_%d",k);   /* issue #52: the network list, net_0 = the first row */   /* pick list rows: opt_0 = own text, opt_1 = none, opt_2.. the options in table order */
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":"switch_now")))))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":"switch_now"))))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -13176,6 +13389,19 @@ static void pv_dial_scenes(const char*out){
     page=PG_BREW; scroll[PG_BREW]=(float)scroll_max(PG_BREW); static_dirty=1; sim_run(600); dump(out,"225_page_brew_dial_rows");
     page=PG_HOME; sys_open(X_DIAL,sim_now); sim_run(600); activate(T_DRESET,sim_now); sim_run(300); dump(out,"226_dial_card_reset_armed");
     unlink(di_path); sim_reset();
+}
+static void mock_boot_b(const char*root); static void rt_install(int b,int orig_flag); static char rt_root[360];
+static void pv_remove_scenes(const char*out){               /* issue #52: SYSTEM › STOCK UI › REMOVE MERAKI+ */
+    snprintf(rt_root,sizeof rt_root,"%s",sysroot);
+#define RMV_OPEN() do{ sim_reset(); page=PG_SYS; sec_open=SEC_STOCK; sim_run(300); }while(0)
+    rt_install(0,0); RMV_OPEN(); int k=row_find(PG_SYS,RK_X,X_REMOVE); scroll[PG_SYS]=clampf((float)(k*ROW_P-3*ROW_P),0,scroll_max(PG_SYS)); sim_run(600); dump(out,"235_remove_row");
+    tap(240,(int)(row_y0(PG_SYS,k)-scroll[PG_SYS])+25); sim_run(900); dump(out,"236_remove_ask");
+    tap(310,316); sim_run(1300); dump(out,"237_remove_ask_again");
+    tap(310,316); sim_run(400); dump(out,"238_remove_goodbye"); rmv.on=0; run=1;
+    RMV_OPEN(); unlink(rp(RM_BAK_SH)); sys_open(X_REMOVE,sim_now); sim_run(900); dump(out,"239_remove_refused");
+    rmv.why=RW_WRITE; rmv.partial=1; static_dirty=1; sim_run(300); dump(out,"240_remove_partial");
+    rmv.why=RW_OK; static_dirty=1; sim_run(300); dump(out,"241_remove_try_again");
+    memset(&rmv,0,sizeof rmv); mock_boot_b(sysroot); sim_reset();
 }
 static void pv_result_scenes(const char*out){
     pv_shot(); sim_run(60000); dump(out,"119_home_result_shot");
@@ -14028,7 +14254,7 @@ static int st_file_md5(const char*path,char out[33]){
     static char b[8192]; int fd=open(path,O_RDONLY); if(fd<0){ strcpy(out,"-"); return -1; } int n=(int)read(fd,b,sizeof b); close(fd); if(n<0) n=0;
     md5_hex((const uint8_t*)b,(size_t)n,out); return n;
 }
-static void st_wifi(const char*root,const char*cf,const char*conf,const char*lg); static void st_wifi_ui(const char*dir);
+static void st_wifi(const char*root,const char*cf,const char*conf,const char*lg); static void st_wifi_ui(const char*dir); static void mk_p(const char*root,const char*rel);
 static void st_net(const char*dir){
     printf("== selftest: v6.7 the net guard (wifi at startup + self-heal; model of wlan0/wpa_supplicant/udhcpc) ==\n");
     char ksr[sizeof sysroot],kcfg[sizeof cfg_path],root[360],p[460],cf[460],conf[460],lg[460],m[33]; char t1[64]; uint32_t col;
@@ -14796,7 +15022,7 @@ static void st_v617(void){
       printf("       %d settings: GRIND %d · BREW %d · WATER %d · STEAM %d · SYSTEM %d in %d sections + %d actions (v6.16: BREW 9 · STEAM·WATER 5 · SYSTEM 15 + 2 actions, three flat lists)\n",NSET,
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
-               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==4&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
+               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==5&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
       { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==10&&scroll_max(PG_BREW)<=6*ROW_P;
         SET[S_GRINDMODE].val=kg; SET[S_BREWMODE].val=kb;
       st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 10 (7 + dial-in's card, mode and target, last; in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 6 rows away from fitting without scrolling (4 rows are in view above START)",
@@ -15929,6 +16155,125 @@ static void st_clean(void){
 }
 
 /* issue #25: the cleaning reminder — the record file, the due rule and where it shows */
+/* ---- issue #52: REMOVE MERAKI+ (mock root; "stock" is a copy of this test binary) ---- */
+static const char RT_SH0[]="#!/bin/sh\nMOUNT_SUCCESS=1\n", RT_SH1[]="if [ \"$MOUNT_SUCCESS\" -eq 1 ] && [ -f /customer/new ]; then\n    cd /new_customer && ./demo_v9 &\nelse\n    cd /customer && ./demo_v9 &\nfi\n",
+    RT_GUARD[]="[ -x " OTA_GUARD_KEY " ] && { [ -f " RM_SHIM " ] && export LD_PRELOAD=" RM_SHIM "${LD_PRELOAD:+:$LD_PRELOAD}; " OTA_GUARD_KEY " & }\n",
+    RT_VENDOR[]="\x7f" "ELF mock: the program slot B had before Meraki+\n";
+static char rt_sh[2048];                     /* rt_sh = demo.sh as it must be afterwards */
+enum { RTB_VENDOR=0, RTB_ABSENT };
+static void rt_put(const char*rel,const char*d){ mock_put(rt_root,rel,d,(int)strlen(d),0644); }
+static int rt_is(const char*rel,const char*want){ char p[520],b[4096]; snprintf(p,sizeof p,"%s%s",rt_root,rel); int n=rm_slurp(p,b,sizeof b); return n==(int)strlen(want)&&!memcmp(b,want,(size_t)n); }
+static void rt_install(int b,int orig_flag){               /* what the installer leaves behind (tools/merakiplus.py), with a running switcher */
+    char t[4096], p[520], q[520];
+    mock_boot_b(rt_root); memset(&rmv,0,sizeof rmv);
+    snprintf(rt_sh,sizeof rt_sh,"%s%s",RT_SH0,RT_SH1);
+    snprintf(t,sizeof t,"%s%s%s",RT_SH0,RT_GUARD,RT_SH1); mock_put(rt_root,RM_SH,t,(int)strlen(t),0755);
+    mk_p(rt_root,OTA_DIR "/boot"); mk_p(rt_root,OTA_DIR "/cfgbak"); mk_p(rt_root,OTA_DIR "/rel/6.30-abc/audio/x"); mk_p(rt_root,"/outside");
+    rt_put(RM_BAK_SH,rt_sh); rt_put(OTA_GUARD_KEY,"switcher"); rt_put(RM_SHIM,"shim"); rt_put(OTA_DIR "/library","beans"); rt_put(OTA_DIR "/rel/6.30-abc/demo_v9","ui"); rt_put(OTA_DIR "/rel/6.30-abc/audio/x/a.wav","wav");
+    if(b==RTB_VENDOR) mock_put(rt_root,RM_BAK_B,RT_VENDOR,(int)sizeof RT_VENDOR-1,0755); else rt_put(RM_BAK_B0,"");
+    snprintf(t,sizeof t,"format=1\norig_flag=%d\norig_b=%s\n",orig_flag,b==RTB_VENDOR?"vendor":"absent"); rt_put(RM_STATE,t);
+    rt_put("/outside/keep","keep"); snprintf(p,sizeof p,"%s/outside",rt_root); snprintf(q,sizeof q,"%s%s/link",rt_root,OTA_DIR); if(symlink(p,q)!=0){}   /* a link out of our directory: never followed */
+    rt_put("/customer/config.json","{}"); rt_put(OTA_HMARK,"x"); rt_put(OTA_RELOAD,"x"); rt_put(SLOT_B_MNT "/.demo_v9.launcher","x");
+    mock_proc(rt_root,555,"/usr/bin/switcher","switcher",'S',9);          /* the same name, not ours: gets no signal */
+    snprintf(p,sizeof p,"%s%s",rt_root,SLOT_A_EXE); copy_big(self_bin,p,0755); bs.m_valid=0;
+}
+static void rt_ui(ms_t now){ sim_ready(now); memset(&wq,0,sizeof wq); memset(&sav,0,sizeof sav); act.pending=ACT_NONE; view=V_MAIN; page=PG_SYS; sec_open=SEC_STOCK; sel=-1; xsel=-1; tr.type=0; dl.kind=0; run=1; toast.dur=0; sw_child=0; st_rel=st_reacq=0; }
+static int rt_clean(void){ return !mock_exists(rt_root,RM_SH_TMP)&&!mock_exists(rt_root,RM_B_TMP); }
+static int rt_unchanged(void){                             /* everything as installed: nothing written, nothing left over */
+    char t[4096]; snprintf(t,sizeof t,"%s%s%s",RT_SH0,RT_GUARD,RT_SH1); char p[520]; snprintf(p,sizeof p,"%s%s",rt_root,SLOT_B_EXE);
+    return rt_is(RM_SH,t)&&mock_exists(rt_root,BOOT_FLAG)&&file_has(p,MERAKIPLUS_MARK)&&rt_is(OTA_DIR "/library","beans")&&rt_clean();
+}
+static int rt_gone(void){ return !mock_exists(rt_root,OTA_DIR)&&!mock_exists(rt_root,OTA_HMARK)&&!mock_exists(rt_root,OTA_RELOAD)&&!mock_exists(rt_root,SLOT_B_MNT "/.demo_v9.launcher")&&rt_clean()&&rt_is("/outside/keep","keep")&&rt_is("/customer/config.json","{}"); }
+/* SYSTEM › STOCK UI › REMOVE MERAKI+ › CONTINUE › REMOVE NOW; returns 1 when the second question was reached */
+static int rt_tap(ms_t now){
+    rt_ui(now); int k=row_find(PG_SYS,RK_X,X_REMOVE); if(k<0) return 0; activate(T_ROW0+k,now); tr.type=0;
+    if(view!=V_SYS||xsel!=X_REMOVE||sys_locked()) return 0;
+    activate(T_SAVE,now); tr.type=0; if(xsel!=X_REMOVEC) return 0;
+    activate(T_SAVE,now+RM_ASK_MS+100); return 1;
+}
+static void rt_reap(void){ if(sw_child>0) waitpid(sw_child,NULL,0); sw_child=0; }
+static void st_remove(const char*dir){
+    char ksr[sizeof sysroot],kbk[sizeof cfg_bakdir],ss[460],p[520]; strcpy(ksr,sysroot); strcpy(kbk,cfg_bakdir); int kpid=bs.self_pid, kl=ui_lang, ksim=sw_sim, kdry=sw_dry; ms_t tn=20000;
+    const char*k0=getenv("LD_LIBRARY_PATH"); char kld[512]; snprintf(kld,sizeof kld,"%s",k0?k0:"");
+    printf("== selftest: REMOVE MERAKI+ (issue #52; mock root) ==\n");
+    snprintf(rt_root,sizeof rt_root,"%s/rmroot",dir); snprintf(sysroot,sizeof sysroot,"%s",rt_root); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s%s/cfgbak",rt_root,OTA_DIR);
+    if(!self_bin||!strchr(self_bin,'/')||access(self_bin,X_OK)!=0){ st_check("REMOVE: the launch test could run",0); strcpy(sysroot,ksr); strcpy(cfg_bakdir,kbk); return; }
+    snprintf(ss,sizeof ss,"%s/tmp/stock_started",rt_root); setenv("MERAKIPLUS_MOCK_STOCK",ss,1); sw_sim=0; sw_dry=0; st_relfile=NULL; st_relfd=-1; dev_release=st_release_hook; dev_reacquire=st_reacq_hook;
+
+    rt_install(RTB_VENDOR,0); rt_ui(tn); int k=row_find(PG_SYS,RK_X,X_REMOVE);
+    st_check("the row is the last one of STOCK UI and never locked",k==row_find(PG_SYS,RK_SET,S_BREAK)+1);
+    activate(T_ROW0+k,tn); tr.type=0; int v1=view==V_SYS&&xsel==X_REMOVE&&!sys_locked()&&hit_test(310,316,tn)==T_SAVE&&hit_test(168,316,tn)==T_CANCEL&&rt_unchanged();
+    activate(T_CANCEL,tn); tr.type=0; v1&=view==V_MAIN&&rt_unchanged();
+    activate(T_ROW0+k,tn); tr.type=0; activate(T_SAVE,tn); tr.type=0; int v2=xsel==X_REMOVEC&&run==1&&rt_unchanged();
+    activate(T_SAVE,tn+150); v2&=xsel==X_REMOVEC&&run==1&&rt_unchanged();
+    activate(T_CANCEL,tn+2000); tr.type=0; v2&=view==V_MAIN&&run==1&&rt_unchanged();
+    st_check("asked twice: opening, CONTINUE, a double tap and CANCEL (in both views) change nothing",v1&&v2);
+
+    int t=rt_tap(tn); struct stat st; snprintf(p,sizeof p,"%s%s",rt_root,RM_SH); int md=stat(p,&st)==0&&(st.st_mode&0777)==0755;
+    st_check("REMOVE NOW: the last frame, the devices released, the stock UI started (it runs), this program ends",t&&run==0&&view==V_BYE&&rmv.on&&st_rel==1&&st_reacq==0&&sw_child>0&&access(ss,F_OK)==0);
+    st_check("  demo.sh is byte for byte the original (0755), slot B has its program back, the boot flag is off",rt_is(RM_SH,rt_sh)&&md&&rt_is(SLOT_B_EXE,RT_VENDOR)&&!mock_exists(rt_root,BOOT_FLAG));
+    st_check("  /new_customer/merakiplus and the temp files are gone; a link out of it was not followed; config.json is untouched",rt_gone());
+    st_check("  SIGTERM to our switcher and to no other process; no exit marker is written on the way out",rmv.n_term==1&&ota.marked==1);
+    file_print(rp(RM_LOG),"     remove.log: "); rt_reap(); ota.marked=0;
+
+    rt_install(RTB_ABSENT,0); t=rt_tap(tn);
+    st_check("slot B was empty before Meraki+: it is empty again",t&&run==0&&!mock_exists(rt_root,SLOT_B_EXE)&&!mock_exists(rt_root,BOOT_FLAG)&&rt_is(RM_SH,rt_sh)&&rt_gone()); rt_reap();
+    rt_install(RTB_VENDOR,1); t=rt_tap(tn);
+    st_check("the boot flag was set before Meraki+ (the stock UI ran from slot B): it stays set, with the original program behind it",t&&run==0&&mock_exists(rt_root,BOOT_FLAG)&&rt_is(SLOT_B_EXE,RT_VENDOR)&&rt_gone()); rt_reap();
+    rt_install(RTB_VENDOR,0); { char q[4096]; snprintf(q,sizeof q,"%s%s# a stock update added this\n%s",RT_SH0,RT_GUARD,RT_SH1); mock_put(rt_root,RM_SH,q,(int)strlen(q),0755);
+        snprintf(q,sizeof q,"%s# a stock update added this\n%s",RT_SH0,RT_SH1); t=rt_tap(tn);
+        st_check("demo.sh changed since the backup (a stock update): only our line goes, the new text stays",t&&run==0&&rt_is(RM_SH,q)&&rt_gone()); } rt_reap();
+    rt_install(RTB_VENDOR,0); mock_slot_b(rt_root,1,MB_VENDOR); t=rt_tap(tn); snprintf(p,sizeof p,"%s%s",rt_root,SLOT_B_EXE);
+    st_check("slot B holds a program that is not ours (a stock update put it there): left alone",t&&run==0&&file_has(p,"vendor demo_v9 in slot B (OTA)")&&rt_gone()); rt_reap();
+
+    { static const char*const N[]={"no demo.sh backup","an empty demo.sh backup","a demo.sh backup with our line in it","no slot B backup and no note that there was none","a slot B backup that is no program","a slot B backup that is Meraki+","slot B not mounted","no stock UI","read-only mode"};
+      static const int W_[]={RW_BAKSH,RW_BAKSH,RW_BAKSH,RW_BAKB,RW_BAKB,RW_BAKB,RW_MOUNT,RW_STOCK,RW_RO};
+      for(int c=0;c<9;c++){
+        rt_install(RTB_VENDOR,0); char q[4096],nm[200];
+        if(c==0) mock_rm(rt_root,RM_BAK_SH);
+        if(c==1) rt_put(RM_BAK_SH,"");
+        if(c==2){ snprintf(q,sizeof q,"%s%s%s",RT_SH0,RT_GUARD,RT_SH1); rt_put(RM_BAK_SH,q); }
+        if(c==3) { mock_rm(rt_root,RM_BAK_B); }
+        if(c==4) rt_put(RM_BAK_B,"not a program");
+        if(c==5){ int n=snprintf(q,sizeof q,"\x7f" "ELF %s",MERAKIPLUS_MARK); mock_put(rt_root,RM_BAK_B,q,n,0755); }
+        if(c==6) rt_put("/proc/mounts","rootfs / rootfs rw 0 0\n");
+        if(c==7) mock_rm(rt_root,SLOT_A_EXE);
+        rt_ui(tn); ro_mode=c==8; activate(T_ROW0+k,tn); tr.type=0; SysT x; sys_text(&x);
+        int ok=view==V_SYS&&xsel==X_REMOVE&&sys_locked()&&rmv.why==W_[c]&&hit_test(310,316,tn)==T_NONE&&hit_test(240,316,tn)==T_CANCEL&&x.note[0]&&x.l1==TR(TX_RW_F1);
+        xsel=X_REMOVEC; rmv.t_open=0; do_remove(tn+5000); ok&=run==1&&xsel==X_REMOVE&&sw_child==0&&rt_unchanged(); ro_mode=0;      /* it went missing between the two questions */
+        snprintf(nm,sizeof nm,"refused with the reason, nothing changed: %s",N[c]); st_check(nm,ok); } }
+    mock_runsh(rt_root,6000); memset(&rmv,0,sizeof rmv); rt_put(RM_SH,"x\n"); { char a[520]; snprintf(a,sizeof a,"%s%s",rt_root,SLOT_A_EXE); copy_big(self_bin,a,0755); } rt_ui(tn); sys_open(X_REMOVE,tn); tr.type=0;
+    st_check("run.sh mode (a paused stock UI waits for us): refused",sys_locked()&&rmv.why==RW_RUNSH);
+
+    rt_install(RTB_VENDOR,0); t=1; rt_ui(tn); sys_open(X_REMOVE,tn); tr.type=0; reg[33]=0x4121; activate(T_SAVE,tn); t&=xsel==X_REMOVE&&!strcmp(toast.msg,TR(TX_T_WAIT_ACT)); reg[33]=0x0101;
+    activate(T_SAVE,tn); tr.type=0; tagap.active=1; activate(T_SAVE,tn+3000); t&=xsel==X_REMOVEC&&!strcmp(toast.msg,TR(TX_G_WAIT)); tagap.active=0;
+    st_check("not while the machine works or a tag's recipe is being written",t&&run==1&&rt_unchanged());
+    if(geteuid()!=0){                                     /* slot B's copy cannot be written */
+        rt_install(RTB_VENDOR,0); snprintf(p,sizeof p,"%s%s",rt_root,SLOT_B_MNT); chmod(p,0555); t=rt_tap(tn); chmod(p,0755); SysT x; sys_text(&x);
+        st_check("a copy that fails: refused before anything has changed, no temp file left, Meraki+ goes on",t&&run==1&&view==V_SYS&&xsel==X_REMOVE&&rmv.why==RW_COPY&&!rmv.partial&&x.l1==TR(TX_RW_F1)&&st_rel==0&&sw_child==0&&rt_unchanged());
+    }
+    rt_install(RTB_VENDOR,0); setenv("MERAKIPLUS_MOCK_STOCK_FAIL","1",1); t=rt_tap(tn); unsetenv("MERAKIPLUS_MOCK_STOCK_FAIL"); { SysT x; sys_text(&x);
+        st_check("the stock UI does not start: the devices are taken back, nothing is deleted, the switcher keeps running, the next start is the original UI, and the view says so",
+                 t&&run==1&&view==V_SYS&&xsel==X_REMOVE&&!rmv.on&&st_rel==1&&st_reacq==1&&rmv.n_term==0&&rt_is(OTA_DIR "/library","beans")&&rt_is(RM_SH,rt_sh)&&rt_is(SLOT_B_EXE,RT_VENDOR)&&!mock_exists(rt_root,BOOT_FLAG)&&x.note==TR(TX_RM_AGAIN)&&!strcmp(toast.msg,TR(TX_T_SW_FAIL_DIED))); }
+    t=rt_tap(tn+9000); st_check("  the same button again finishes it",t&&run==0&&sw_child>0&&rmv.n_term==1&&rt_is(RM_SH,rt_sh)&&rt_is(SLOT_B_EXE,RT_VENDOR)&&!mock_exists(rt_root,BOOT_FLAG)&&rt_gone()); rt_reap();
+    rt_install(RTB_VENDOR,0); sw_dry=1; t=rt_tap(tn); sw_dry=0;
+    st_check("MERAKIPLUS_SWITCH_DRY=1: only the log",t&&run==1&&sw_child==0&&rmv.n_term==0&&rt_unchanged()&&file_has(rp(RM_LOG),"DRY-RUN"));
+    { static const char*const in[]={RM_SHIM,RM_SHIM ":/lib/a.so","/lib/a.so:" RM_SHIM " /lib/b.so","/lib/a.so"},*const out[]={NULL,"/lib/a.so","/lib/a.so:/lib/b.so","/lib/a.so"}; int ok=1;
+      const char*kp=getenv("LD_PRELOAD"); char kpv[512]; snprintf(kpv,sizeof kpv,"%s",kp?kp:"");
+      for(int i=0;i<4;i++){ setenv("LD_PRELOAD",in[i],1); rm_unshim(); const char*g=getenv("LD_PRELOAD"); ok&=out[i]?g&&!strcmp(g,out[i]):!g; }
+      if(kp) setenv("LD_PRELOAD",kpv,1); else unsetenv("LD_PRELOAD");
+      st_check("the stock UI starts without our touch shim in LD_PRELOAD; other entries stay",ok); }
+
+    for(int lg=0;lg<NLANG;lg++){ int ok=1; lang_set(lg); view=V_SYS;
+      for(int x=X_REMOVE;x<=X_REMOVEC;x++) for(int w=0;w<=RW_WRITE;w++) for(int pt=0;pt<2;pt++){ SysT q; xsel=x; rmv.why=w; rmv.partial=pt; sys_text(&q);
+          LAY(text_wf(q.title,F_S),2*ring_half(78,20),"title",q.title); LAY(text_wf(q.sub,F_XS),2*ring_half(106,11),"subline",q.sub); LAY(text_wf(q.hero,sys_hero_font(q.hero)),2*ring_half(151,44),"hero",q.hero);
+          LAY(text_wf(q.status,F_XS),KB[KST].maxw,"status",q.status); LAY(text_wf(q.note,F_XS),KB[KNOTE].maxw,"note",q.note); LAY(text_wf(q.l1,F_XS),KB[KF1].maxw,"footer 1",q.l1); LAY(text_wf(q.l2,F_XS),KB[KF2].maxw,"footer 2",q.l2);
+          LAY(text_wf(q.ok,F_XS),104,"button",q.ok); LAY(text_wf(q.cancel,F_XS),104,"button",q.cancel); }
+      LAY(94+text_wf(TR(TX_X_REMOVE),F_S)+12,388,"row label",TR(TX_X_REMOVE)); LAY(text_wf(TR(TX_RM_BYE_T),F_M),340,"goodbye title",TR(TX_RM_BYE_T));
+      st_check(stl("REMOVE MERAKI+: both questions, every reason, the row and the goodbye screen fit"),ok); }
+    lang_set(kl); memset(&rmv,0,sizeof rmv); unsetenv("MERAKIPLUS_MOCK_STOCK"); if(k0) setenv("LD_LIBRARY_PATH",kld,1);
+    dev_release=NULL; dev_reacquire=NULL; sw_sim=ksim; sw_dry=kdry; view=V_MAIN; page=PG_HOME; sec_open=-1; xsel=-1; run=1; sw_child=0; toast.dur=0; ota.marked=0; bs.self_pid=kpid; bs.m_valid=0; strcpy(sysroot,ksr); strcpy(cfg_bakdir,kbk); boot_refresh();
+}
 static void st_cleanrem(const char*dir){
     printf("== selftest: issue #25 — the cleaning reminder (own file 'clean': the day of the last finished cycle; due after 30 days; HOME line, row value, SCHEDULE row) ==\n");
     char keep[256],rb[96],want[96],cv[40],ag[40]; SysT x; int fd,rn;
@@ -18033,6 +18378,7 @@ static int selftest(const char*cfgsrc){
     st_clean();                        /* issue #25 */
     st_remote();
     st_wifi_ui(dir);                   /* issue #52 */
+    st_remove(dir);                    /* issue #52 */
     st_cleanrem(dir);                  /* issue #25 */
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
     for(int lg=0;lg<NLANG;lg++){ int ok=1; SysT t; view=V_SYS; lang_set(lg);
@@ -18348,6 +18694,9 @@ int main(int argc,char**argv){
     if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); snprintf(nb_path,sizeof nb_path,"%s/_preview_nfcbeta",out); }   /* the bean library (PRESETS) */
     if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(di_path,sizeof di_path,"/nonexistent/merakiplus_preview_dialin"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
+    if(!strcmp(out,"--remove-in")&&argv[argc-1]!=out){       /* tests/test_installer.py: REMOVE MERAKI+'s file work in a test root (no UI, no process) */
+        snprintf(sysroot,sizeof sysroot,"%s",argv[argc-1]); if(sysroot[0]!='/'||!sysroot[1]) return 2;
+        int ok=rm_check()&&rm_apply(); if(ok) rm_finish(); printf("why=%d switcher=%d\n",rmv.why,rmv.n_term); return ok?0:1; }
     if(!strcmp(out,"--dump-strings")){ dump_strings(); return 0; }
     if(!strcmp(out,"--textw")){ for(int i=ai+1;i<argc;i++) printf("%4d %4d %4d %4d %4d  %s\n",text_w(argv[i],F_XS),text_w(argv[i],F_S),text_w(argv[i],F_M),text_w(argv[i],F_L),text_w(argv[i],F_XL),argv[i]); return 0; }
     snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc);
@@ -18367,6 +18716,7 @@ int main(int argc,char**argv){
     PV_LANG_BASE();
     printf("preview language: %s (%s)\n",LANG_CODE[pv_lang],STR[pv_lang][TX_UL_EN+pv_lang]);
     if(getenv("MERAKIPLUS_PV_RESULT_ONLY")){ pv_result_scenes(out); return 0; }
+    if(getenv("MERAKIPLUS_PV_REMOVE_ONLY")){ pv_remove_scenes(out); return 0; }
     if(getenv("MERAKIPLUS_PV_DIAL_ONLY")){ pv_dial_scenes(out); return 0; }       /* dial-in: only its scenes (dev loop) */   /* issue #15: only the result scenes (dev loop) */
 
     sim_reset(); view=V_SPLASH; ui_start=sim_now; sim_run(1300); dump(out,"00_splash");
@@ -18572,6 +18922,7 @@ int main(int argc,char**argv){
     sim_reset(); PV_GRIND_CAL(-3); reg[75]=3640; page=PG_GRIND; sim_run(600); dump(out,"118_page_grind_size_scale40_negative");
     pv_result_scenes(out);
     pv_dial_scenes(out);                                             /* dial-in: the verdict, the card, the grinder hint */
+    pv_remove_scenes(out);
     /* OTA phase 3: SYSTEM › UPDATES (the helper's state set directly; t_poll in the future = no child is polled; any executable as "the helper") */
     setenv("MERAKIPLUS_UPD_BIN","/bin/sh",1);
 #define PV_UPD(res_,ver_) do{ memset(&upd,0,sizeof upd); ota.pend[0]=0; snprintf(upd.result,sizeof upd.result,"%s",res_); snprintf(upd.version,sizeof upd.version,"%s",ver_); \

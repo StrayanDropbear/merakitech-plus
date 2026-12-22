@@ -81,6 +81,6 @@ pressure in the machine is safe.
 2. If the display does not respond, **pull the mains plug**. After 10 seconds plug it back in; without
    `--persist` the machine starts the original UI.
 3. Go back to the original UI (*gear → STOCK UI → SWITCH TO ORIGINAL NOW*) or remove Meraki+
-   (`./revert.sh`), and please open an issue describing what happened.
+   (`./revert.sh`, or *STOCK UI → REMOVE MERAKI+* on the display), and please open an issue describing what happened.
 
 Never leave the machine unattended while an activity is running.

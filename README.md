@@ -118,6 +118,8 @@ cold boot ([why](docs/power.md)).
 ./revert.sh --ip 192.168.1.50            # add --dry-run to preview, --purge to delete backups too
 ```
 
+Or on the display, without a computer: *SYSTEM → STOCK UI → REMOVE MERAKI+*. It deletes its backups and presets too.
+
 Settings you saved stay in effect in the stock UI; how to undo them: [docs/install.md](docs/install.md#remove-meraki-revert).
 
 ## Security and OTA
