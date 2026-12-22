@@ -703,10 +703,12 @@ Deviations from the original plan, all deliberate:
 
 The vendor default DNS servers are 1.2.4.8 and 114.114.114.114 (probe P4). Both are in China, so a router that blocks
 that region leaves the display without DNS. When the display's servers do not answer (a timeout or a server failure; *no
-such name* is an answer and stands), the updater sends one A query, repeated once, to the default gateway
-(`/proc/net/route`, UDP port 53). Nothing on the display is changed, no public DNS server is contacted, and the pinned
-hosts, the certificate check and the signature apply as before, so a forged answer can at worst block an update. If the
-gateway does not answer either, `merakiplus_upd check` reports *dns*. Checked on a Gen 2 (2026-12-23, v6.29 installed,
+such name* is an answer and stands), the updater asks, in this order: the default gateway (`/proc/net/route`), 1.1.1.1,
+8.8.8.8 (UDP port 53, one A query each, repeated once). The gateway is what most home routers of any brand answer on; the
+public servers are asked only when it is silent, refuses or fails (e.g. DNS runs on another machine). The server that
+answered is kept for the rest of the run. Nothing on the display is changed, and the pinned hosts, the certificate check
+and the signature apply as before, so a forged answer can at worst block an update. If none answers,
+`merakiplus_upd check` reports *dns*. The gateway step was checked on a Gen 2 (2026-12-23, v6.29 installed,
 China blocked at the router): the shipped updater reported *dns*, this one *current*. An install has not been run there.
 
 #### Hardware results (2026-12-03, Gen 1, development build → v6.26)

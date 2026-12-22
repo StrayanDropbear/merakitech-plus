@@ -156,6 +156,28 @@ def dns_scenario(run):
     rc, s, names, dt = go(lambda q, k: [])
     check("router silent too -> dns after two queries, within 10 s", rc == EXIT["net"] and s.get("error") == "dns"
           and "router" in s.get("msg", "") and len(names) == 2 and dt < 10, f"{rc} {s} {names} {dt:.1f}")
+    print("== DNS fallback: the router does not serve DNS -> the next server ==")
+
+    def go2(reply):
+        a, b = Dns(reply), Dns(lambda q, k: [dns_answer(q, good)])
+        os.environ["MERAKIPLUS_UPD_TEST_DNS"] = a.addr + "," + b.addr
+        try:
+            rc, _, s = run(run.root(), "check")
+        finally:
+            del os.environ["MERAKIPLUS_UPD_TEST_DNS"]
+            a.close()
+            b.close()
+        return rc, s, a.names, b.names
+
+    for name, reply, asked in (("silent", lambda q, k: [], 2), ("refuses (REFUSED)", lambda q, k: [dns_answer(q, rcode=5)], 1),
+                               ("fails (SERVFAIL)", lambda q, k: [dns_answer(q, rcode=2)], 1)):
+        rc, s, a, b = go2(reply)
+        check(f"router {name} -> next server, router not asked again", rc == 0 and s.get("result") == "available"
+              and len(a) == asked and set(b) == {of.GH, of.ASSETS}, f"{rc} {s} {a} {b}")
+    rc, s, a, b = go2(lambda q, k: [dns_answer(q, rcode=3)])
+    check("router says no such name (a local block) -> respected, next server not asked", rc == EXIT["net"]
+          and s.get("error") == "dns" and not b, f"{rc} {s} {a} {b}")
+
     srv = run.rig.srv
     saved = srv.cfg.get("cert")
     srv.cfg["cert"] = "wrongname"
