@@ -706,7 +706,8 @@ that region leaves the display without DNS. When the display's servers do not an
 such name* is an answer and stands), the updater sends one A query, repeated once, to the default gateway
 (`/proc/net/route`, UDP port 53). Nothing on the display is changed, no public DNS server is contacted, and the pinned
 hosts, the certificate check and the signature apply as before, so a forged answer can at worst block an update. If the
-gateway does not answer either, `merakiplus_upd check` reports *dns*. Not yet run on a real machine.
+gateway does not answer either, `merakiplus_upd check` reports *dns*. Checked on a Gen 2 (2026-12-23, v6.29 installed,
+China blocked at the router): the shipped updater reported *dns*, this one *current*. An install has not been run there.
 
 #### Hardware results (2026-12-03, Gen 1, development build → v6.26)
 
