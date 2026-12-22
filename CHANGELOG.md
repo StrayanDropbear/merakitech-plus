@@ -57,6 +57,9 @@ All notable changes to Meraki+. All dates are 2026.
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
 
 ### Fixed
+- German UI wording. Clearing the active bean now says **ABWÄHLEN** because the recipe stays on the tag.
+  Dial-in labels undo as **RÜCKGÄNGIG** and shows the proposed change once above **ANWENDEN**.
+  Shorter NFC prompts and clearer power diagnostics and auto-off warnings fit the round display.
 - Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
 - **CHECK NOW with the display's DNS servers blocked.** The vendor's defaults are two public servers in China; behind a
   router that blocks that region every check ended in *NO CONNECTION TO GITHUB*. When they do not answer, the updater now
