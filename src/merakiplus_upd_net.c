@@ -276,8 +276,9 @@ static int dns_ask(mp_http *h, const struct sockaddr_in *sa, const char *host, s
         q[qn++] = (unsigned char)l; memcpy(q + qn, p, l); qn += l; p += l; if (*p) p++;
     }
     memcpy(q + qn, "\0\0\1\0\1", 5); qn += 5;                       /* root, A, IN */
-    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0), k = -1;
+    int fd = socket(AF_INET, SOCK_DGRAM, 0), k = -1;
     if (fd < 0) return -1;
+    fcntl(fd, F_SETFD, FD_CLOEXEC);
     if (connect(fd, (const struct sockaddr *)sa, sizeof *sa)) { close(fd); return -1; }   /* connected: answers from this server only */
     for (int t = 0; t < DNS_TRIES && k == -1; t++) {
         long long end = now_ms() + DNS_WAIT_MS, left;
