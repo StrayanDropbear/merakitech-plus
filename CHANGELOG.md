@@ -16,6 +16,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
 - German display language
+- More reliable auto off
 - CHECK NOW: backup DNS servers
 
 ### Added
@@ -57,6 +58,10 @@ All notable changes to Meraki+. All dates are 2026.
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
 
 ### Fixed
+- **Auto off and the power button.** A failed keep-awake write could discard the power-off command.
+  PowerOff now waits for its own turn and can also confirm shutdown from a fresh OFF status if the
+  write echo is lost. It retries for up to five seconds unless the machine becomes busy.
+  An unconfirmed attempt returns to HOME without playing the start jingle.
 - German UI wording. Clearing the active bean now says **ABWÄHLEN** because the recipe stays on the tag.
   Dial-in labels undo as **RÜCKGÄNGIG** and shows the proposed change once above **ANWENDEN**.
   Shorter NFC prompts and clearer power diagnostics and auto-off warnings fit the round display.
