@@ -16,6 +16,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
 - German display language
+- CHECK NOW: router as backup DNS
 
 ### Added
 - **German** display language (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*: Deutsch): umlauts, a QWERTZ keyboard with Ä Ö Ü, the simulator
@@ -57,6 +58,10 @@ All notable changes to Meraki+. All dates are 2026.
 
 ### Fixed
 - Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
+- **CHECK NOW with the display's DNS servers blocked.** The vendor's defaults are two public servers in China; behind a
+  router that blocks that region every check ended in *NO CONNECTION TO GITHUB*. When they do not answer, the updater now
+  asks the router (the default gateway). The display's own DNS settings are not changed
+  ([docs/ota-plan.md](docs/ota-plan.md)).
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
 ### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))

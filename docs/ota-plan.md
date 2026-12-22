@@ -701,8 +701,12 @@ Deviations from the original plan, all deliberate:
 - **The UPDATES row sits below DIAGNOSTICS** (one row of scrolling when SYSTEM is closed) instead of being a fifth
   section, so the layout of the other five rows is unchanged.
 
-The vendor default DNS servers are 1.2.4.8 and 114.114.114.114 (probe P4). If `github.com` does not resolve,
-`merakiplus_upd check` reports *dns*.
+The vendor default DNS servers are 1.2.4.8 and 114.114.114.114 (probe P4). Both are in China, so a router that blocks
+that region leaves the display without DNS. When the display's servers do not answer (a timeout or a server failure; *no
+such name* is an answer and stands), the updater sends one A query, repeated once, to the default gateway
+(`/proc/net/route`, UDP port 53). Nothing on the display is changed, no public DNS server is contacted, and the pinned
+hosts, the certificate check and the signature apply as before, so a forged answer can at worst block an update. If the
+gateway does not answer either, `merakiplus_upd check` reports *dns*. Not yet run on a real machine.
 
 #### Hardware results (2026-12-03, Gen 1, development build → v6.26)
 

@@ -6,6 +6,9 @@
  *   - hosts: only https://github.com/, https://release-assets.githubusercontent.com/ and
  *     https://objects.githubusercontent.com/ on port 443 — the first URL and every redirect target are checked BEFORE a
  *     connection is made; at most 5 redirects, HTTPS only;
+ *   - names: the display's own resolver; only when its DNS servers do not answer (the vendor's defaults are two public
+ *     servers in China, which many firewalls block) one A query to the default gateway. A forged answer gains nothing:
+ *     the certificate check below still decides who we talk to;
  *   - cipher suites: ECDHE + AEAD only (ChaCha20-Poly1305, AES-GCM), so no CBC, no static RSA, no 3DES;
  *   - limits: every body has a byte limit (the manifest ≤ 64 KiB, an asset exactly its signed size), a header limit,
  *     socket timeouts and an overall deadline. Bodies are streamed to the caller's sink — nothing large in RAM.
@@ -15,8 +18,10 @@
  * Test builds (-DMERAKIPLUS_UPD_TEST, tests/test_ota_fetch.py and the simulator only — never build.sh's device or bin/
  * output) additionally trust a CA from MERAKIPLUS_UPD_TEST_CA (PEM) and connect every pinned host to
  * MERAKIPLUS_UPD_TEST_CONNECT=<ip>:<port>; hostnames, SNI, redirects and certificate checks stay exactly as above
- * (MERAKIPLUS_UPD_TEST_IO_TIMEOUT=<s> shortens the socket timeout for the stalled-server test).
+ * (MERAKIPLUS_UPD_TEST_IO_TIMEOUT=<s> shortens the socket timeout for the stalled-server test;
+ * MERAKIPLUS_UPD_TEST_DNS=<ipv4>:<port> acts as if the display's DNS servers were silent and that server were the gateway).
  */
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netdb.h>
@@ -199,6 +204,90 @@ int mp_host_pinned(const char *host)
     return 0;
 }
 
+/* ------------------------------------------------------------ DNS fallback: ask the default gateway */
+#define DNS_MAX_A 8
+#define DNS_TRIES 2
+#define DNS_WAIT_MS 2500
+static int gateway_dns(struct sockaddr_in *sa)                      /* the default gateway from /proc/net/route, port 53 */
+{
+    memset(sa, 0, sizeof *sa); sa->sin_family = AF_INET; sa->sin_port = htons(53);
+#ifdef MERAKIPLUS_UPD_TEST
+    const char *t = getenv("MERAKIPLUS_UPD_TEST_DNS"), *c = t ? strrchr(t, ':') : 0;
+    if (c) {
+        char ip[64]; snprintf(ip, sizeof ip, "%.*s", (int)(c - t), t); sa->sin_port = htons((uint16_t)atoi(c + 1));
+        return inet_pton(AF_INET, ip, &sa->sin_addr) == 1 ? 0 : -1;
+    }
+#endif
+    FILE *f = fopen("/proc/net/route", "r"); if (!f) return -1;
+    char l[256]; int ok = -1;
+    while (ok && fgets(l, sizeof l, f)) {
+        unsigned dst, gw, fl;                                       /* gw: the network-order word, printed as a host integer */
+        if (sscanf(l, "%*s %x %x %x", &dst, &gw, &fl) == 3 && !dst && gw && (fl & 3) == 3) { sa->sin_addr.s_addr = gw; ok = 0; }
+    }
+    fclose(f); return ok;
+}
+static size_t dns_skip_name(const unsigned char *m, size_t n, size_t o)   /* offset after the name at o; 0 = malformed */
+{
+    while (o < n) {
+        if (!m[o]) return o + 1;
+        if ((m[o] & 0xc0) == 0xc0) return o + 2 <= n ? o + 2 : 0;
+        if (m[o] & 0xc0) return 0;
+        o += (size_t)m[o] + 1;
+    }
+    return 0;
+}
+/* the A records of an answer to query q (header + one question, qn bytes): the count, 0 = none, -1 = not our answer */
+static int dns_parse(const unsigned char *q, size_t qn, const unsigned char *m, size_t n, struct in_addr *out)
+{
+    if (n < qn || memcmp(m, q, 2) || !(m[2] & 0x80) || m[4] || m[5] != 1) return -1;
+    for (size_t i = 12; i < qn; i++)                                /* the same question (names compare case-insensitively) */
+        if (m[i] != q[i] && !(m[i] >= 'A' && m[i] <= 'Z' && m[i] + 32 == q[i])) return -1;
+    if (m[3] & 0x0f) return 0;
+    int k = 0; size_t o = qn;
+    for (unsigned a = (unsigned)m[6] << 8 | m[7]; a && k < DNS_MAX_A; a--) {
+        o = dns_skip_name(m, n, o);
+        if (!o || n - o < 10) break;
+        size_t rl = (size_t)m[o + 8] << 8 | m[o + 9];
+        if (n - o - 10 < rl) break;
+        if (!m[o] && m[o + 1] == 1 && !m[o + 2] && m[o + 3] == 1 && rl == 4) memcpy(&out[k++], m + o + 10, 4);   /* A, IN */
+        o += 10 + rl;
+    }
+    return k;
+}
+static int gateway_resolve(mp_http *h, const char *host, struct in_addr *out)   /* the number of addresses, 0 = none */
+{
+    struct sockaddr_in sa; unsigned char q[300], m[1500]; size_t qn = 12;
+    if (gateway_dns(&sa)) return 0;
+    memset(q, 0, 12); q[2] = 1; q[5] = 1;                           /* recursion desired, one question */
+    int rf = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+    ssize_t got = rf < 0 ? -1 : read(rf, q, 2);
+    if (rf >= 0) close(rf);
+    if (got != 2) return 0;
+    for (const char *p = host; *p; ) {
+        size_t l = strcspn(p, ".");
+        if (!l || l > 63 || qn + l + 6 > sizeof q) return 0;
+        q[qn++] = (unsigned char)l; memcpy(q + qn, p, l); qn += l; p += l; if (*p) p++;
+    }
+    memcpy(q + qn, "\0\0\1\0\1", 5); qn += 5;                       /* root, A, IN */
+    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0), k = -1;
+    if (fd < 0) return 0;
+    if (connect(fd, (struct sockaddr *)&sa, sizeof sa)) { close(fd); return 0; }   /* connected: answers from this server only */
+    for (int t = 0; t < DNS_TRIES && k < 0; t++) {
+        long long end = now_ms() + DNS_WAIT_MS, left;
+        if (end > h->deadline) end = h->deadline;
+        if (send(fd, q, qn, MSG_NOSIGNAL) != (ssize_t)qn) break;
+        while (k < 0 && (left = end - now_ms()) > 0) {
+            struct pollfd p = {fd, POLLIN, 0};
+            if (poll(&p, 1, (int)left) != 1) continue;
+            ssize_t n = recv(fd, m, sizeof m, 0);
+            if (n < 0) { if (errno == EINTR) continue; break; }     /* refused: no DNS server there */
+            k = dns_parse(q, qn, m, (size_t)n, out);
+        }
+    }
+    close(fd);
+    return k > 0 ? k : 0;
+}
+
 /* ------------------------------------------------------------ socket */
 static int tcp_connect(mp_http *h, const char *host)
 {
@@ -210,10 +299,25 @@ static int tcp_connect(mp_http *h, const char *host)
 #endif
     struct addrinfo hints, *res = 0, *a;
     memset(&hints, 0, sizeof hints); hints.ai_family = AF_UNSPEC; hints.ai_socktype = SOCK_STREAM;
-    int r = getaddrinfo(name, port, &hints, &res);
-    if (r) return nfail(h, NE_DNS, "cannot resolve %s (%s)", host, gai_strerror(r));
+    static int silent;                                              /* the display's DNS servers failed in this run: do not wait for them again */
+#ifdef MERAKIPLUS_UPD_TEST
+    if (getenv("MERAKIPLUS_UPD_TEST_DNS")) silent = 1;
+#endif
+    int r = silent ? EAI_AGAIN : getaddrinfo(name, port, &hints, &res);
+    struct addrinfo gai[DNS_MAX_A]; struct sockaddr_in gsa[DNS_MAX_A];
+    if (r == EAI_AGAIN || r == EAI_FAIL) {                          /* no usable answer; "no such name" is an answer and stands */
+        struct in_addr ip[DNS_MAX_A]; int n = gateway_resolve(h, host, ip);
+        if (!n) return nfail(h, NE_DNS, "cannot resolve %s (%s; nor via the router)", host, gai_strerror(r));
+        silent = 1;
+        memset(gai, 0, sizeof gai); memset(gsa, 0, sizeof gsa);
+        for (int i = 0; i < n; i++) {
+            gsa[i].sin_family = AF_INET; gsa[i].sin_port = htons((uint16_t)atoi(port)); gsa[i].sin_addr = ip[i];
+            gai[i].ai_family = AF_INET; gai[i].ai_socktype = SOCK_STREAM; gai[i].ai_addrlen = sizeof gsa[i];
+            gai[i].ai_addr = (struct sockaddr *)&gsa[i]; gai[i].ai_next = i + 1 < n ? &gai[i + 1] : 0;
+        }
+    } else if (r) return nfail(h, NE_DNS, "cannot resolve %s (%s)", host, gai_strerror(r));
     int fd = -1, err = 0;
-    for (a = res; a; a = a->ai_next) {
+    for (a = res ? res : gai; a; a = a->ai_next) {
         fd = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
         if (fd < 0) { err = errno; continue; }
         fcntl(fd, F_SETFD, FD_CLOEXEC);
@@ -227,7 +331,7 @@ static int tcp_connect(mp_http *h, const char *host)
         } else err = errno;
         close(fd); fd = -1;
     }
-    freeaddrinfo(res);
+    if (res) freeaddrinfo(res);
     if (fd < 0) return nfail(h, NE_CONNECT, "cannot connect to %s (%s)", host, strerror(err));
     struct timeval tv = {IO_TIMEOUT_S, 0};
 #ifdef MERAKIPLUS_UPD_TEST
