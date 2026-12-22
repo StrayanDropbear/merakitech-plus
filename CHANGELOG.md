@@ -7,8 +7,7 @@ All notable changes to Meraki+. All dates are 2026.
 ### On the machine
 - Pick a Wi-Fi network on the screen
 - Screensaver: the machine naps (#53)
-- Dial-in: every shot gets advice
-- Result says FAST, SLOW, ON TARGET
+- Dial-in says FAST, SLOW, ON TARGET
 - Grinder hint: 2 FINER, SET TO 13
 - Fine tunes the dose by itself
 - Tell it the taste; GOOD sets target
