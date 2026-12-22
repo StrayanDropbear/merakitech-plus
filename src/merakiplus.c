@@ -237,17 +237,20 @@ static void frame_version(void){
     uart_send(b,n);
 }
 
-/* ---- write queue: sequential cmd6 writes, each w. CRC + ACK wait + ONE retransmit ----
- * ACK = 0x86 w. the same sub/len and echo == payload. Timeout 150 ms -> retransmit,
+/* ---- write queue: sequential cmd6 writes, each w. CRC + ACK wait + ONE retransmit (except PowerOff) ----
+ * ACK = 0x86 w. the same sub/len and echo == payload (PowerOff also accepts fresh OFF readback). Timeout 150 ms -> retransmit,
  * then 300 ms -> FAIL (the rest of the queue is dropped; the UI shows the error). */
 #define WQ_MAX 8
 #define WQ_WMAX 30         /* the boot push block sub1 len30 */
 #define WQ_ACK1_MS 150
 #define WQ_ACK2_MS 300
+#define POWER_RETRY_MS 500     /* after the normal first retransmission */
+#define POWER_TIMEOUT_MS 5000  /* from first transmission, never extended */
 typedef struct { uint8_t sub,len; uint16_t w[WQ_WMAX]; } WFrame;
 enum { WQ_IDLE=0, WQ_WAIT };
 enum { WR_NONE=0, WR_OK, WR_FAIL };
-static struct { WFrame q[WQ_MAX]; int n; int state; ms_t sent_ms; int tries; int result; long seq; int sim_ack; long n_ok,n_fail,n_retx,n_block; } wq;
+static struct { WFrame q[WQ_MAX]; int n; int state; ms_t sent_ms; int tries; int result; long seq; int sim_ack; long n_ok,n_fail,n_retx,n_block;
+                ms_t power_deadline; int power_readback, power_on_reads, power_other_echoes; } wq;
 static uint8_t last_tx[80]; static int last_tx_len=0;   /* latest cmd6 frame (selftest/diag) */
 
 /* ---- FRAME POLICY (PARITY §1.5 + §6.1-6.4): last line of defence before the UART ----
@@ -298,7 +301,10 @@ static int wq_push_t(uint8_t sub,const uint16_t*w,int len,uint32_t intent){
     int pj=frame_policy(sub,w,len,intent);
     if(pj){ wq_rej=pj; wq.n_block++; return 0; }
     WFrame*f=&wq.q[wq.n++]; f->sub=sub; f->len=(uint8_t)len; memcpy(f->w,w,len*2);
-    if(wq.n==1){ wq.state=WQ_IDLE; wq.result=WR_NONE; }
+    if(wq.n==1){
+        wq.state=WQ_IDLE; wq.result=WR_NONE;
+        wq.power_readback=wq.power_on_reads=wq.power_other_echoes=0;
+    }
     return 1;
 }
 static int wq_push(uint8_t sub,const uint16_t*w,int len){ return wq_push_t(sub,w,len,I_NONE); }   /* without intent: no start words */
@@ -311,22 +317,56 @@ static void wq_pop(int ok){
     else { wq.n_fail++; wq.n=0; wq.result=WR_FAIL; wq.seq++; }
     wq.state=WQ_IDLE;
 }
+static int pw_busy(void);
+static int wq_power_frame(void){
+    const WFrame *f=&wq.q[0];
+    return wq.n==1&&f->sub==0&&f->len==2&&f->w[0]==0&&f->w[1]==0;
+}
+static int wq_power_pending(void){ return wq.state==WQ_WAIT&&wq_power_frame(); }
 static void wq_step(ms_t now){
     if(wq.n==0) return;
-    if(wq.state==WQ_IDLE){ wq.tries=1; wq.state=WQ_WAIT; wq_tx(now); return; }
+    /* RX runs first. Cancel on activity even between retries or just
+     * after queueing, before the first PowerOff reaches the UART. */
+    int power=wq_power_frame();
+    if(power&&pw_busy()){
+        if(wq.state==WQ_IDLE) wq.tries=0;
+        wq_pop(0); return;
+    }
+    if(wq.state==WQ_IDLE){
+        if(power) wq.power_deadline=now+POWER_TIMEOUT_MS;
+        wq.tries=1; wq.state=WQ_WAIT; wq_tx(now); return;
+    }
     if(wq.sim_ack && now-wq.sent_ms>=40){   /* preview only: simulated ACK */
         WFrame*f=&wq.q[0]; for(int k=0;k<f->len&&f->sub+k<REGN;k++) reg[f->sub+k]=f->w[k];
         wq_pop(1); return;
     }
+    if(power&&now>=wq.power_deadline){ wq_pop(0); return; }
     if(wq.tries==1 && now-wq.sent_ms>=WQ_ACK1_MS){ wq.tries=2; wq.n_retx++; wq_tx(now); }
+    else if(power){
+        if(now-wq.sent_ms>=POWER_RETRY_MS){ wq.tries++; wq.n_retx++; wq_tx(now); }
+    }
     else if(wq.tries>=2 && now-wq.sent_ms>=WQ_ACK2_MS){ wq_pop(0); }
 }
 static void wq_on_ack(uint8_t sub,uint8_t L,const uint8_t*payload){
     if(wq.n==0||wq.state!=WQ_WAIT) return;
     WFrame*f=&wq.q[0];
-    if(f->sub!=sub||f->len!=L) return;
-    for(int k=0;k<L;k++) if(f->w[k]!=(uint16_t)(payload[2*k]|(payload[2*k+1]<<8))) return;
-    wq_pop(1);
+    if(f->sub==sub&&f->len==L){
+        int k=0;
+        for(;k<L;k++) if(f->w[k]!=(uint16_t)(payload[2*k]|(payload[2*k+1]<<8))) break;
+        if(k==L){ wq_pop(1); return; }
+    }
+    if(sub==0&&wq_power_pending()) wq.power_other_echoes++;
+}
+/* The controller can apply PowerOff and stop replying before its write echo arrives.
+ * A fresh, CRC-checked status reply with word 0 = 0 independently confirms PowerOff.
+ * All other writes still require their exact echo. Silence alone proves nothing. */
+static void wq_on_power_status(uint16_t word0,ms_t now){
+    if(!wq_power_pending()||now<=wq.sent_ms) return;
+    if(word0==1) wq.power_on_reads++;
+    else if(word0==0){
+        wq.power_readback=1;
+        wq_pop(1);
+    }
 }
 
 /* ---- BOOT PUSH: state (the logic is at boot_push_step) ---- */
@@ -402,6 +442,7 @@ static void rx_feed(const uint8_t*d,int n,ms_t now){
                     if(idx==20&&reg[20]!=0) clean_rx_ms=now;
                 }
                 if(cmd==0x83&&sub<=112&&sub+L>113) rx_n112++;
+                if(cmd==0x83&&sub==0&&L>0) wq_on_power_status(reg[0],now);
                 if(cmd==0x86) wq_on_ack(sub,L,rxbuf+i+5);
             }
         }
@@ -6240,7 +6281,6 @@ static const char* switch_guard(ms_t now){
 #define CLEAN_MAX_MS   40000   /* still armed this long after the start: write word 20 = 0 (the controller should be done at 29 s) */
 #define CLEAN_FIX_MS    3000   /* a word 20 that should be 0: rewrite at most this often */
 #define CLEAN_REST_MS    600   /* bit 12 clear while word 20 still reads 1 for this long = the rest (word 20 is polled at 10 Hz, bit 12 at 20) */
-static int pw_busy(void);
 static int clean_lever(void){ return reg_seen[45]&&reg[45]!=0; }   /* word 45: the debounced extraction lever (MCU 0x1ECE) */
 static void clean_set(int st,ms_t now){ if(st==CL_DONE&&cln.st!=CL_DONE) clr_done(); cln.st=st; cln.t_st=now; static_dirty=1; ui_kick=1; }   /* DONE = the record (the reminder counts from it) */
 static void clean_disarm(ms_t now){ uint16_t z=0; if(wq_push(20,&z,1)) cln.n_disarm++; cln.t_fix=now; }   /* word 20 = 0: disarm / stop (never rejected: all zeros) */
@@ -6942,6 +6982,7 @@ enum { PW_ON=0, PW_OFFING, PW_OFF, PW_WAKING };
 static struct { int state, key_down, key_fired, blk_shown, kbd_ok, key_code, key_val, f8_ok, push_set;
                 ms_t t_press, t_down, t_req, t_state, t_peek, t_on1, t_key; long push_seq;
                 long n_ev, n_press, n_short, n_off, n_on, n_blk, n_fail, n_ack8, n_auto, n_wto;
+                long off_ack8_base; uint32_t off_bad_base, off_resync_base;
                 uint8_t f8[15]; char node[64]; } pw;
 static void proto_keepawake(ms_t now,int first);
 /* stock isExtractionOrSteamSwitchOn 0x1481E0: GetMaichinState(0x1000) | GetMaichinState(0x4000) | mirror word 22 | 24 | 6.
@@ -6981,10 +7022,27 @@ static void pw_off_begin(ms_t now){
     struct tm tm; int ad,ah,am; pw_now_tm(&tm); sched_alarm(clk_utc(),&ad,&ah,&am,NULL);
     pw_cmd8(pw.f8,&tm,ad,ah,am); pw.f8_ok=1; uart_send(pw.f8,15); arm.sent=0;   /* the off frame supersedes any pre-arm */
     pw.state=PW_OFFING; pw.t_req=pw.t_state=now; pw.push_set=0; pw.t_peek=0; pw.t_on1=0; pw.n_off++;
+    pw.off_ack8_base=pw.n_ack8; pw.off_bad_base=rx_bad; pw.off_resync_base=rx_resync;
     toast.dur=0; pw_view(V_OFF);
 }
-static void pw_fail(ms_t now){   /* PowerOff did not get through: back to ON (the light has not been turned off yet) */
-    pw.state=PW_ON; pw.t_state=now; pw.n_fail++; if(bl_is_off) bl_power(1); pw_view(V_MAIN); toast_show(TR(TX_T_PW_NOACK),C_ERR,now);
+static void pw_off_log(ms_t now,const char*result,int attempts){
+#ifdef DEVICE_RT
+    FILE *f=fopen("/tmp/merakiplus_power.log","a");
+    if(f){
+        fprintf(f,"%lld power_off result=%s attempts=%d alarm_ack=%ld on_reads=%d other_power_echoes=%d rx_crc_errors=%u rx_resync=%u\n",
+                (long long)now,result,attempts,pw.n_ack8-pw.off_ack8_base,
+                attempts?wq.power_on_reads:0,attempts?wq.power_other_echoes:0,
+                (unsigned)(rx_bad-pw.off_bad_base),(unsigned)(rx_resync-pw.off_resync_base));
+        fclose(f);
+    }
+#else
+    (void)now; (void)result; (void)attempts;
+#endif
+}
+static void pw_fail(ms_t now,int busy){
+    pw.state=PW_ON; pw.t_state=now; if(bl_is_off) bl_power(1); pw_view(V_MAIN);
+    if(busy){ pw.n_blk++; toast_show(TR(TX_T_PW_BUSY),C_WARN,now); }
+    else { pw.n_fail++; toast_show(TR(TX_T_PW_NOACK),C_ERR,now); }
 }
 static void pw_on(ms_t now){
     pw.state=PW_ON; pw.t_state=now; pw.t_on1=0; pw.t_peek=0; pw.n_on++;
@@ -7029,11 +7087,20 @@ static void pw_step(ms_t now){
     }
     switch(pw.state){
     case PW_OFFING:
-        if(!pw.push_set&&now-pw.t_req>=PW_GAP_MS){
+        /* An earlier keep-awake or config write can time out and drop its whole queue.
+         * Give PowerOff a separate transaction so that failure cannot discard it. */
+        if(!pw.push_set&&pw_busy()){ pw_off_log(now,"busy",0); pw_fail(now,1); }
+        else if(!pw.push_set&&now-pw.t_req>=PW_GAP_MS&&!wq_busy()){
             uint16_t w[2]={0,0}; pw.push_set=1; pw.push_seq=wq.seq;
-            if(!wq_push_t(0,w,2,I_POWEROFF)) pw_fail(now);
+            if(!wq_push_t(0,w,2,I_POWEROFF)){ pw_off_log(now,"queue_rejected",0); pw_fail(now,0); }
         } else if(pw.push_set&&wq.seq!=pw.push_seq&&!wq_busy()){
-            if(wq.result==WR_OK){ pw.state=PW_OFF; pw.t_state=now; pw.t_on1=0; static_dirty=1; ui_kick=1; } else pw_fail(now);
+            if(wq.result==WR_OK){
+                pw_off_log(now,wq.power_readback?"status_off":"write_ack",wq.tries);
+                pw.state=PW_OFF; pw.t_state=now; pw.t_on1=0; static_dirty=1; ui_kick=1;
+            } else {
+                int busy=pw_busy();
+                pw_off_log(now,busy?"busy":"unconfirmed",wq.tries); pw_fail(now,busy);
+            }
         }
         break;
     case PW_OFF: {
@@ -7162,6 +7229,7 @@ static int snd_cooled(int b){
 }
 /* 0 = no decision (no link while the UI thinks the machine is on), 1 = off / sleeping / turning on, 2 = on */
 static int snd_machine(ms_t now){
+    if(pw.state==PW_OFFING) return 0;    /* an attempted power-off is not a power cycle */
     if(pw.state!=PW_ON||view==V_OFF) return 1;
     if(!link_up(now)) return 0;
     if(phase_raw(now)==PH_SLEEP||(reg_seen[0]&&reg[0]!=1)) return 1;
@@ -11721,7 +11789,7 @@ static void boot_push_step(ms_t now){
         bp.guard=0;
         if(phase_active(phase_raw(now))){ bp.ra=bp.rb=BPR_SKIP; bp.state=BP_DONE; bp.runs++; BP_LEFT(now); return; }
     }
-    if(!link_up(now)||wq_busy()||sav.active||act.pending!=ACT_NONE||busy_raw(now)) return;   /* the block writes word 20 = 0: never across a cleaning cycle */
+    if(pw.state==PW_OFFING||!link_up(now)||wq_busy()||sav.active||act.pending!=ACT_NONE||busy_raw(now)) return;   /* never compete with PowerOff or write word 20 = 0 during cleaning */
     if(!boot_push_cfg_ok()){ bp.ra=bp.rb=BPR_NOCFG; bp.state=BP_DONE; bp.runs++; BP_LEFT(now); return; }   /* no config = nothing to push */
     uint16_t a[30],p[3]; boot_push_words(a,p); long seq=wq.seq;
     BP_LEFT(now);
@@ -15280,9 +15348,54 @@ static void st_power(void){
     t=st_pw_home(); ro_mode=1; pw_key(116,1,t); t=st_pw_loop(t,1600,1,1); pw_key(116,0,t); int ro=txq_len==0&&pw.state==PW_ON&&!strcmp(toast.msg,TR(TX_G_RO)); ro_mode=0;
     st_check("no connection -> toast, nothing is sent (the button may just be waking a sleeping controller); word 0 = 0 -> nothing (like stock); READ-ONLY -> nothing",nl&&z0&&ro);
     /* ---- (12) no ACK -> back to ON with an error toast ---- */
-    t=st_pw_home(); pw_key(116,1,t); t=st_pw_loop(t,1600,1,0); pw_key(116,0,t); t=st_pw_loop(t,600,1,0); nf=st_txq_frames(fr,16);
-    st_check("no ACK (not on the retransmit either): back to ON/HOME, light never turned off, toast 'POWER OFF: NO REPLY'",
-             pw.state==PW_ON&&pw.n_fail==1&&!bl_is_off&&view==V_MAIN&&!strcmp(toast.msg,TR(TX_T_PW_NOACK))&&toast.col==C_ERR&&nf==3&&!strcmp(fr[1],PW_V_OFF)&&!strcmp(fr[2],PW_V_OFF));
+    t=st_pw_home(); pw_key(116,1,t); t=st_pw_loop(t,1600,1,0); pw_key(116,0,t);
+    { ms_t first=wq.sent_ms;
+      t=st_pw_loop(t,first+5000-t,1,0); nf=st_txq_frames(fr,16);
+      int repeated=nf==12&&!strcmp(fr[0],PW_V_CMD8);
+      for(int i=1;i<nf;i++) if(strcmp(fr[i],PW_V_OFF)) repeated=0;
+      st_check("PowerOff retries only the same OFF frame for five seconds, with a single alarm frame",
+               repeated&&pw.state==PW_OFFING&&wq.tries==11&&wq.n_retx==10&&wq.n_fail==0);
+      t=st_pw_loop(t,1000,1,0);
+      st_check("no reply at five seconds: stop, report once and stay lit on HOME",
+               pw.t_state==first+5000&&pw.state==PW_ON&&pw.n_fail==1&&!bl_is_off&&view==V_MAIN&&
+               !strcmp(toast.msg,TR(TX_T_PW_NOACK))&&toast.col==C_ERR&&st_txq_frames(fr,16)==nf&&!wq_busy());
+    }
+    t=st_pw_home(); pw_off_begin(t); t=st_pw_loop(t,2600,1,0); nf=st_txq_frames(fr,16);
+    t=st_pw_loop(t,3000,1,1);
+    st_check("late PowerOff echo ends retries immediately",nf>3&&pw.state==PW_OFF&&!pw.n_fail&&st_txq_frames(fr,16)==nf&&!wq_busy());
+    /* Start activity during the gap, at the first send, at the first
+     * retransmission, and between two later retries. */
+    { static const int at_ms[]={40,90,240,900}; static const int expected[]={1,1,2,4};
+      for(int i=0;i<4;i++){
+        t=st_pw_home(); pw_off_begin(t); t=st_pw_loop(t,at_ms[i],1,0);
+        reg_seen[33]=1; reg[33]=0x1000; t=st_pw_loop(t,20,1,0);
+        int stopped=pw.state==PW_ON&&pw.n_blk==1&&!pw.n_fail&&!wq_busy()&&!strcmp(toast.msg,TR(TX_T_PW_BUSY));
+        reg[33]=0; t=st_pw_loop(t,5500,1,0);
+        st_check("activity cancels PowerOff and it stays cancelled after the activity ends",
+                 stopped&&st_txq_frames(fr,16)==expected[i]&&pw.state==PW_ON);
+      } }
+    /* A timeout of a preceding keep-awake must leave PowerOff in its own transaction. */
+    t=st_pw_home(); uint16_t awake_word=0; wq_push(1,&awake_word,1); pw_off_begin(t);
+    t=st_pw_loop(t,300,1,0); int serialized=wq.n==1&&wq.q[0].sub==1&&!pw.push_set;
+    t=st_pw_loop(t,220,1,0); nf=st_txq_frames(fr,16);
+    st_check("preexisting keep-awake times out, then PowerOff is transmitted on its own",
+             serialized&&wq.n_fail==1&&wq.n==1&&wq.q[0].sub==0&&wq.q[0].len==2&&nf==4&&!strcmp(fr[3],PW_V_OFF));
+    /* Only a later, CRC-checked status reply is an alternative to the exact echo. */
+    { uint8_t frame[16]; uint16_t off_word=0,on_word=1;
+      int n=mk_frame(frame,0x83,0,&off_word,1);
+      rx_feed(frame,n,wq.sent_ms); int stale=wq_busy();                  /* same tick as the send */
+      n=mk_frame(frame,0x86,0,&off_word,1);
+      rx_feed(frame,n,t); int wrong_echo=wq_busy()&&wq.power_other_echoes==1;
+      n=mk_frame(frame,0x83,0,&on_word,1);
+      rx_feed(frame,n,t); int on_readback=wq_busy()&&wq.power_on_reads==1;
+      n=mk_frame(frame,0x83,0,&off_word,1);
+      frame[n-1]^=1; rx_feed(frame,n,t); int bad=wq_busy(); frame[n-1]^=1;
+      rx_feed(frame,n,t+1); pw_step(t+1);
+      st_check("PowerOff accepts fresh OFF readback, ignores another echo and ON, same-tick or bad-CRC status",
+               wrong_echo&&on_readback&&stale&&bad&&pw.state==PW_OFF&&pw.n_fail==0&&wq.power_readback&&!wq_busy()); }
+    t=st_pw_home(); snd_tick(t); pw_off_begin(t+1); snd_tick(t+1);
+    t=st_pw_loop(t+1,5300,1,0); snd_tick(t);
+    st_check("unconfirmed PowerOff returns home without a false start jingle",pw.n_fail==1&&view==V_MAIN&&snd.n[SE_JINGLE]==0);
     /* ---- (13) open detail with brightness preview: reverted before powering off ---- */
     t=st_pw_home(); page=PG_SYS; sec_open=SEC_DISPLAY; static_dirty=1; view=V_DETAIL; sel=S_BL; edit_val=SET[S_BL].val+1; pw_key(116,1,t); t=st_pw_loop(t,1600,1,1); pw_key(116,0,t); t=st_pw_loop(t,300,1,1);
     st_check("power off in the middle of an open detail: the detail is closed without SAVE (sel -1), TURNING OFF…/OFF is shown",view==V_OFF&&sel<0&&pw.state==PW_OFF&&cfg_writes>=0);
