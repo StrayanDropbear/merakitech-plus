@@ -164,9 +164,15 @@ set to off / 15 / 20 / 30 / 60 min. When on, every touch, button event and any a
 timer; 30 s before the end a toast warns (a touch dismisses it); then the same power-off as the button. It only
 fires when the power-off itself is allowed (link, word 0 = 1, not read-only, no SAVE in flight).
 
-PowerOff waits for any earlier write to finish, then gets its own write transaction. An exact write echo
-or a fresh status frame reporting word 0 = 0 confirms it. If neither arrives, the UI returns home with an
-error. A failed attempt does not play the start jingle. The device records attempts and outcomes in
+Auto off and a long press of the power button use the same shutdown sequence. The UI sends the
+time/alarm frame once and waits at least 80 ms and for any earlier write to finish. Only the
+PowerOff command gets a five-second window starting at its first transmission. The UI retries
+after 150 ms and then every 500 ms until the deadline. The first matching write echo or fresh
+CRC-checked OFF status (word 0 = 0) ends retries immediately.
+
+If the UI detects activity before or between attempts, it cancels shutdown and shows the busy
+warning. If the deadline expires without confirmation, it returns to HOME with an error.
+Neither outcome plays the start jingle. The device records attempts and outcomes in
 `/tmp/merakiplus_power.log`, including whether the time/alarm frame was acknowledged.
 
 ### 5.1 Default and migration (v6.23)

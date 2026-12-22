@@ -367,6 +367,35 @@ SCENARIOS.append(base(
      {"kind": "sim_log", "assert": "no_acks_between", "t0": 5, "t1": 13}],
     ui_only=True))
 
+# The silent link drops the commands themselves. The idle timer expires at 6 s.
+# Restore communication either during the retry window or after it expires.
+for recovered, restore in [(True, 8.5), (False, 12.5)]:
+    expect = [
+        {"kind": "state", "path": "power.state", "t0": 7, "t1": 8, "mode": "all", "equals": "turning_off"},
+        {"kind": "cmd6", "field": "retx", "op": ">=", "value": 2},
+        *[{"kind": "state", "path": path, "t0": 13.5, "t1": 15.5, "mode": "all", "equals": value}
+          for path, value in [("power.state", "off" if recovered else "on"),
+                              ("power.fails", 0 if recovered else 1), ("power.offs", 1),
+                              ("power.backlight_off", recovered), ("sched.auto_offs", 1),
+                              ("audio.n_start_jingle", 0)]]]
+    if recovered:
+        expect += [
+            {"kind": "sim_log", "assert": "write_words", "sub": 0, "words": [0, 0], "t0": restore, "t1": 10},
+            {"kind": "sim_log", "assert": "dvale_seen", "t0": restore, "t1": 10}]
+    else:
+        expect += [
+            {"kind": "cmd6", "field": "fail", "op": "==", "value": 1},
+            {"kind": "page", "t": 12, "window": 0.4, "value": "home"},
+            {"kind": "link_up_at", "t": 14},
+            {"kind": "sim_log", "assert": "no_writes_between", "except_subs": [], "t0": restore, "t1": 15.5}]
+    SCENARIOS.append(base(
+        "autooff_retry" if recovered else "autooff_timeout",
+        "Auto off after lost commands: " + ("retry succeeds on link recovery" if recovered else
+                                            "give up after five seconds and stay on HOME"),
+        16, [ui(3, "idle", age_s=1797), sim_ev(5.7, {"type": "link", "state": "silent"}),
+             sim_ev(restore, {"type": "link", "state": "up"})],
+        expect, ui_only=True, universal={"no_cmd6_fail": recovered}))
+
 # ---------------------------------------------------------------- offline
 SCENARIOS.append(base(
     "offline", "Offline (link silent for 5 s): UI shows OFFLINE → recovery on link up", 14,
