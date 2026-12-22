@@ -125,6 +125,9 @@ The table lists the main scenarios; `python3 sim/run_e2e.py --list` shows all of
 | `concurrent_steam_blocked` | 30 s | UI steam refused during grind, hot water and an E2 during a brew — no word24 write |
 | `steam_manual_stop` | 12 s | display steam + wand switch → manual stop sub24 word24=0 before the setpoint |
 | `stop_water` | 14 s | WATER (auto) → manual stop sub16 word16=0 in the middle of dispensing → ACK, bits 1+3+9 cleared ≤ 0.5 s, weight held + post/drip −11 like the auto-stop, stop.ok=1 |
+| `manual_preinfusion` | 46 s | PRE-INFUSION = MANUAL: pre-infusion past PRE-INF. TIME, END PRE-INFUSION (sub113 len1) → extraction, stop by weight |
+| `manual_preinfusion_steam` | 40 s | steam started during a MANUAL pre-infusion; a tap on END PRE-INFUSION ends it, the steam runs on |
+| `manual_preinfusion_limit` | 42 s | nobody taps END: the controller goes on to extraction after 30 s; no word 113 write during the brew |
 | `stop_brew` | 20 s | BREW → manual stop sub22 word22=0 in the middle of the extraction → ACK, valve pulse 0x0105, after-drip +12 like the auto-stop, stop.ok=1 |
 | `stop_grind` | 14 s | GRIND → manual stop sub6 word6=0 in the middle of the ramp → ACK, bit6 cleared, the weight HOLDS (no ramp towards the target), cur2 decay, stop.ok=1 |
 | `stop_control_auto` | 15 s | WATER without a stop word → no stop writes, word16=1 during dispensing, MCU auto-stop at word39≥word17 (unchanged) |
