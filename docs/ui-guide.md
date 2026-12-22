@@ -876,7 +876,8 @@ trimming). Names keep lower case, with a dotted zero so `0` and `O` differ; a ch
 **The reasons** under the state line: *THE NETWORK REFUSED THE PASSWORD* (the supplicant's handshake starts and never
 completes), *NETWORK NOT FOUND · CHECK THE NAME* (only scanning for 15 s), *NO WI-FI MODULE · WLAN0 DID NOT APPEAR*
 (the vendor's init script ran and made no `wlan0`; DIAGNOSTICS' NET line says *NO WLAN0* too), *WI-FI DID NOT START ·
-TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *THE SAVED PASSWORD IS NOT VALID* /
+TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS* (only once the password was accepted: `wpa_state=COMPLETED`; the link
+is up before that), and from the config itself *THE SAVED PASSWORD IS NOT VALID* /
 *THE SETTINGS FILE CANNOT BE READ*. While connected: *THE STOCK UI USES THE SAME NETWORK*.
 
 **Rules.**
@@ -920,8 +921,9 @@ Self-test sections *SYSTEM > WI-FI* (the writer, the log, the rules, RECONFIGURE
 Wi-Fi off, each reason) and *SYSTEM > WI-FI on screen* (the row, the view, the list: cache, scan, order, one row per
 name, hidden and unsupported networks, rescans, BACK; the password keyboard: every printable character, the `*` field;
 CONNECT from the list with an open and a UTF-8 network, the limit, no supplicant, read-only), the scan-only start (no
-network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup` and `wifi_first_setup` (a cold boot after a
-factory reset). **Not yet verified on a machine.**
+network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup`, `wifi_first_setup` (a cold boot after a factory
+reset) and `wifi_wrong_password`. Tested on a Gen 2 (controller V5.1.4): the list, CONNECT with the right and with a wrong
+password. Not yet tested on a machine: the start with no network saved.
 
 ## 32. Dial-in (unreleased)
 

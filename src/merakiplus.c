@@ -1068,11 +1068,13 @@ static void nm_reset(int cold){
     memset(&nm,0,sizeof nm); nm.ap=1; nm.gw_offer=1; nm.pid_next=900; nm.lease=(192u<<24)|(168u<<16)|(1u<<8)|100u;
     if(!cold){ nm.iface=1; nm.ifup=1; nm.wpa_pid=841; nm.carrier=1; nm.ip=nm.lease; nm.gw=1; }
 }
+/* a refused password: 2 s in the handshake (associated, so the carrier is already up — seen on a Gen 2), 2 s scanning, over and over */
+static int nm_hs(void){ return nm.badpsk&&nm.now>=nm.assoc_at&&(nm.now/2000)%2; }
 static void nm_step(ms_t now){
     nm.now=now;
-    if(nm.wpa_pid&&nm.ap&&!nm.badpsk&&!nm.nonet&&nm.iface&&nm.ifup){ if(!nm.carrier&&now>=nm.assoc_at) nm.carrier=1; } else nm.carrier=0;
+    if(nm.wpa_pid&&nm.ap&&!nm.nonet&&nm.iface&&nm.ifup){ if(nm.badpsk) nm.carrier=nm_hs(); else if(!nm.carrier&&now>=nm.assoc_at) nm.carrier=1; } else nm.carrier=0;
     if(nm.dhcp_pid){
-        if(!nm.carrier) nm.lease_at=0;
+        if(!nm.carrier||nm.badpsk) nm.lease_at=0;
         else { if(!nm.lease_at) nm.lease_at=now+NM_LEASE_MS; if(now>=nm.lease_at){ nm.ip=nm.lease; nm.gw=nm.gw_offer; nm.dhcp_pid=0; nm.lease_at=0; } }
     }
 }
@@ -1101,7 +1103,7 @@ static int nh_wpa_cmd(const char*cmd,char*reply,int rn,int wait_ms){
             k+=snprintf(reply+k,(size_t)(rn-k),"bss-%d\t%d\t%d\t%s\t%s\n",i,i==5?2412:5180,NM_BSS[i].dbm,NM_BSS[i].flags,NM_BSS[i].ssid); }
         return k<rn?k:rn-1; }
     if(!strcmp(cmd,"RECONFIGURE")){ nm.n_recfg++; nm.nonet=nm_conf_nonet(); nm.carrier=0; nm.assoc_at=net_now+NM_ASSOC_MS; return snprintf(reply,(size_t)rn,"OK\n"); }   /* deauth first, like wpa_supplicant */
-    if(!strcmp(cmd,"STATUS")){ const char*w=nm.carrier?"COMPLETED":nm.nonet?"INACTIVE":(!nm.ap?"SCANNING":(nm.badpsk?((nm.now/2000)%2?"4WAY_HANDSHAKE":"SCANNING"):"ASSOCIATING"));
+    if(!strcmp(cmd,"STATUS")){ const char*w=nm.nonet?"INACTIVE":(!nm.ap?"SCANNING":(nm.badpsk?(nm_hs()?"4WAY_HANDSHAKE":"SCANNING"):(nm.carrier?"COMPLETED":"ASSOCIATING")));
         return snprintf(reply,(size_t)rn,"mode=station\nwpa_state=%s\n",w); }
     return snprintf(reply,(size_t)rn,"UNKNOWN COMMAND\n");
 }
@@ -8243,7 +8245,7 @@ static void kb_key(int k,ms_t now){
  * Wi-Fi page saves them (cfg_set_wifi: one atomic write) and hands it to the watchdog (net_apply: RECONFIGURE a live supplicant, or a
  * bring-up). The password is only on screen while it is typed; it is wiped from memory after CONNECT / BACK. ---- */
 static void wf_scrub(void){ volatile char*p=wz.psk; for(size_t i=0;i<sizeof wz.psk;i++) p[i]=0; if(kb.w==KW_PSK){ p=kb.t; for(size_t i=0;i<sizeof kb.t;i++) p[i]=0; } }
-static void wf_enter(void){ wf_scrub(); net_cfg_load(); }
+static void wf_enter(void){ wf_scrub(); net_cfg_load(); net.wst=NW_NONE; }   /* the state is only polled while the view is open: an old one says nothing */
 static void wf_kb(ms_t now){                          /* the password, typed fresh (never pre-filled) */
     memset(&kb,0,sizeof kb); kb.w=KW_PSK; kb.ret=-1;
     sys_open(X_KBD,now); x_back=X_WIFI;
@@ -8301,7 +8303,9 @@ static uint32_t wf_status(const char**st,const char**note,uint32_t*nc,ms_t now){
     if(net.cfg==NC_WIFIOFF){ *st=TR(TX_WF_S_OFF); return C_TXT2; }
     if(net.cfg==NC_BADPSK){ *st=TR(TX_WF_S_DOWN); *note=TR(TX_WF_N_BADCFG); *nc=C_WARN; return C_WARN; }
     if(!net.on){ *st=net.applied?TR(TX_WF_S_NOWD):""; *note=TR(TX_WF_N_NOWD); *nc=C_TXT3; return C_TXT2; }
-    if(wf_up()){ snprintf(ub,sizeof ub,TR(TX_WF_S_UP),net_ipstr(p->ip,ipb,sizeof ipb)); *st=ub; *note=TR(TX_WF_N_SHARED); *nc=C_TXT3; return C_OK; }
+    /* the carrier is up from the association on, also while the password is still being checked: only wpa_state says it was accepted
+     * (NW_NONE / NW_OTHER: no answer yet, or none at all — then the watchdog's word counts) */
+    if(wf_up()&&(net.wst==NW_COMPLETED||net.wst==NW_NONE||net.wst==NW_OTHER)){ snprintf(ub,sizeof ub,TR(TX_WF_S_UP),net_ipstr(p->ip,ipb,sizeof ipb)); *st=ub; *note=TR(TX_WF_N_SHARED); *nc=C_TXT3; return C_OK; }
     if(!p->iface){
         if(net.init_failed&&net.step!=NB_INIT){ *st=TR(TX_WF_S_DOWN); *note=TR(TX_WF_N_NOMOD); *nc=C_WARN; return C_WARN; }
         *st=TR(TX_WF_S_START); return C_ACC;
@@ -8310,7 +8314,7 @@ static uint32_t wf_status(const char**st,const char**note,uint32_t*nc,ms_t now){
         if(net.state==NS_DOWN&&net.n_fail>0&&net.step==NB_NONE){ *st=TR(TX_WF_S_DOWN); *note=TR(TX_WF_N_RETRY); *nc=C_WARN; return C_WARN; }
         *st=TR(TX_WF_S_START); return C_ACC;
     }
-    if(p->carrier){ *st=TR(TX_WF_S_CONN); *note=TR(TX_WF_N_DHCP); return C_ACC; }
+    if(p->carrier&&net.wst==NW_COMPLETED){ *st=TR(TX_WF_S_CONN); *note=TR(TX_WF_N_DHCP); return C_ACC; }
     if(net.hs_seen>=2&&net.wst!=NW_COMPLETED){ *st=TR(TX_WF_S_DOWN); *note=TR(TX_WF_N_PSK); *nc=C_WARN; return C_WARN; }
     if((net.wst==NW_SCANNING||net.wst==NW_DISCONNECTED||net.wst==NW_INACTIVE)&&now-net.t_scan>=NET_NOTFOUND_MS){ *st=TR(TX_WF_S_DOWN); *note=TR(TX_WF_N_NOTFOUND); *nc=C_WARN; return C_WARN; }
     *st=TR(TX_WF_S_CONN); return C_ACC;
@@ -14167,9 +14171,13 @@ static void st_wifi(const char*root,const char*cf,const char*conf,const char*lg)
              off0&&b1&&up_at&&up_at-(T+3000)<10000&&file_has(conf,"key_mgmt=NONE"));
     /* --- the reasons the page gives --- */
     { const char*st,*nt; uint32_t nc,sc;
-      st_net_cfg(cf,1,"Net","wrongpassword"); nm_reset(0); nm.badpsk=1; nm.carrier=0; t=T; net_start(t,1); net_apply(t); net_watch=1; st_net_run(&t,12000);
-      sc=wf_status(&st,&nt,&nc,t); int r1=nt==TR(TX_WF_N_PSK)&&sc==C_WARN&&net.hs_seen>=2;
-      nm.badpsk=0; nm.assoc_at=t; for(int k=0;k<600&&!wf_up();k++){ t+=20; net_step(t); } sc=wf_status(&st,&nt,&nc,t); st_net_run(&t,1500); sc=wf_status(&st,&nt,&nc,t); int r1b=wf_up()&&sc==C_OK&&nt==TR(TX_WF_N_SHARED)&&net.hs_seen==0;
+      st_net_cfg(cf,1,"Net","wrongpassword"); nm_reset(0); nm.badpsk=1; nm.carrier=0; t=T; net_start(t,1); net_apply(t); net_watch=1;
+      int car=0,early=0,joined=0;                             /* the carrier comes up during the handshake: never JOINED or CONNECTED meanwhile */
+      for(int k=0;k<600;k++){ t+=20; net_step(t); sc=wf_status(&st,&nt,&nc,t); car+=net.p.carrier; early+=nt==TR(TX_WF_N_DHCP)||sc==C_OK; }
+      int r1=nt==TR(TX_WF_N_PSK)&&sc==C_WARN&&net.hs_seen>=2&&car>0&&!early;
+      net.renew=0; nm.ip=nm.lease; nm.gw=1; for(int k=0;k<300;k++){ t+=20; net_step(t); sc=wf_status(&st,&nt,&nc,t); early+=sc==C_OK; } r1&=!early;   /* an old address still on wlan0 (the router's password was changed) */
+      nm.ip=0; nm.gw=0; net.renew=1;
+      nm.badpsk=0; nm.assoc_at=t; for(int k=0;k<600&&!wf_up();k++){ t+=20; net_step(t); wf_status(&st,&nt,&nc,t); joined+=nt==TR(TX_WF_N_DHCP); } st_net_run(&t,1500); sc=wf_status(&st,&nt,&nc,t); int r1b=joined>0&&wf_up()&&sc==C_OK&&nt==TR(TX_WF_N_SHARED)&&net.hs_seen==0;
       nm_reset(0); nm.ap=0; nm.carrier=0; t=T; net_start(t,1); net_apply(t); st_net_run(&t,8000); sc=wf_status(&st,&nt,&nc,t); int r2a=nt!=TR(TX_WF_N_NOTFOUND)&&sc==C_ACC;
       st_net_run(&t,9000); sc=wf_status(&st,&nt,&nc,t); int r2=r2a&&nt==TR(TX_WF_N_NOTFOUND)&&sc==C_WARN;
       nm_reset(1); nm.init_fail=1; t=T; net_start(t,1); st_net_run(&t,3000); sc=wf_status(&st,&nt,&nc,t); char d[64]; uint32_t dc; diag_net_text(d,sizeof d,&dc);
@@ -14179,7 +14187,7 @@ static void st_wifi(const char*root,const char*cf,const char*conf,const char*lg)
       nm_reset(0); nm.ctrl_dead=1; t=T; net_start(t,1); st_net_run(&t,2000); unlink(lg); net_apply(t); st_net_run(&t,NET_RECFG_TRIES*NET_RECFG_RETRY_MS+1000);
       int r4c=file_has(lg,"did not answer RECONFIGURE 5 times")&&!net.t_recfg&&!net.renew&&nm.wpa_pid==841;
       net_watch=0;
-      st_check("WI-FI reasons: a password the AP refuses (handshake, never COMPLETED) -> THE NETWORK REFUSED THE PASSWORD; fixed -> CONNECTED",r1&&r1b);
+      st_check("WI-FI reasons: a password the AP refuses (handshake with the carrier up, never COMPLETED) -> THE NETWORK REFUSED THE PASSWORD, never JOINED or CONNECTED on the way; fixed -> JOINED, then CONNECTED",r1&&r1b);
       st_check("WI-FI reasons: only scanning for 15 s -> NETWORK NOT FOUND (CONNECTING before that)",r2);
       st_check("WI-FI reasons: the init script never makes wlan0 -> NO WI-FI MODULE; DIAGNOSTICS' NET line says NO WLAN0",r3);
       st_check("WI-FI: a supplicant that does not answer RECONFIGURE is left alone and asked again every 3 s: it answers -> told once; never -> 5 tries, then the next start (never killed)",r4&&r4b&&r4c); }

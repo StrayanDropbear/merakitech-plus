@@ -73,6 +73,10 @@ All notable changes to Meraki+. All dates are 2026.
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
 ### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))
+#### Fixed
+- A wrong password no longer shows *JOINED · WAITING FOR AN ADDRESS* before *THE NETWORK REFUSED THE PASSWORD* (seen on a
+  Gen 2). The link is already up while the password is being checked; the page now says JOINED once `wpa_supplicant`
+  reports `COMPLETED`, and never CONNECTED during a handshake. The simulator's `net bad_password` raises the carrier too.
 #### Added
 - **SYSTEM › WI-FI** shows the saved network, whether the machine is connected (and its address), and why not: the
   password was refused, the network was not found, or there is no Wi-Fi module (`wlan0`). **CHANGE** lists the networks
