@@ -60,6 +60,9 @@ All notable changes to Meraki+. All dates are 2026.
 - **Auto off and the power button.** A failed keep-awake write could discard the power-off command.
   PowerOff now waits for its own turn and can also confirm shutdown from a fresh OFF status if the
   write echo is lost. An unconfirmed attempt returns to HOME without playing the start jingle.
+- German UI wording. Clearing the active bean now says **ABWÄHLEN** because the recipe stays on the tag.
+  Dial-in labels undo as **RÜCKGÄNGIG** and shows the proposed change once above **ANWENDEN**.
+  Shorter NFC prompts and clearer power diagnostics and auto-off warnings fit the round display.
 - Simulator state: `shown.x` said `ota` while NFC TAGS · BETA was shown (now `nfc_beta`, as the contract says).
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
