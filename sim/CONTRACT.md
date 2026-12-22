@@ -702,3 +702,15 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
   `pw` 190 into the library without a frame). Each checks that word 37 is
   never written and that `config.json` is unchanged.
+
+## REMOVE MERAKI+ (issue #52, docs/boot.md §5.4)
+
+* **ctrl `page`:** `remove` opens *SYSTEM › STOCK UI › REMOVE MERAKI+*. **State JSON `shown.x`:** `remove`, then
+  `remove_confirm`; `locked` is true when it is refused and `note` has the reason. **`layout`:** the row is `remove`, the
+  buttons `cancel` / `save`.
+* **`MERAKIPLUS_SWITCH_DRY=1`:** the SIM build does the file work in the sandbox (check, stage, commit, delete), starts no
+  process, shows the goodbye screen for 1 s and returns to the UI. The device build only logs. No signal is sent under a
+  sandbox root; the pids there are made up.
+* **Expect kind `file`** (`run_e2e.py`): `{"kind":"file","path":"customer/demo.sh","exists":true,"text":"…"}` — a sandbox
+  file at the end of the run; `exists` defaults to true, `text` (optional) is its exact content.
+* **Scenario** `remove_merakiplus` (17 s).
