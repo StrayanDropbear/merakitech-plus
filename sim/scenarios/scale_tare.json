@@ -1,0 +1,196 @@
+{
+  "name": "scale_tare",
+  "description": "issue #65: a tap on the weight on the scale tares it, on the display only — it survives lifting the jar, reads negative when beans are scooped out, clears with a tap at 0.0, and a brew start drops it; no start or tare word is written before the brew",
+  "duration_s": 44,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 2504
+      }
+    },
+    {
+      "t": 6,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "scale",
+      "ms": 90
+    },
+    {
+      "t": 8,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 2684
+      }
+    },
+    {
+      "t": 11,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 0
+      }
+    },
+    {
+      "t": 15,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 2324
+      }
+    },
+    {
+      "t": 18,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "scale",
+      "ms": 90
+    },
+    {
+      "t": 21,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "scale",
+      "ms": 90
+    },
+    {
+      "t": 24,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "scale",
+      "ms": 90
+    },
+    {
+      "t": 28,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 4.5,
+      "window": 1.0,
+      "equals": 2504
+    },
+    {
+      "kind": "state",
+      "path": "scale.tared",
+      "t": 4.5,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 6.8,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "scale.tare",
+      "t": 6.8,
+      "window": 1.0,
+      "equals": 2504
+    },
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 9.8,
+      "window": 1.0,
+      "equals": 180
+    },
+    {
+      "kind": "state",
+      "path": "scale.shown",
+      "t": 13.5,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "scale.tared",
+      "t": 13.5,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 16.8,
+      "window": 1.0,
+      "equals": -180
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 16.8,
+      "window": 1.0,
+      "equals": "-18.0"
+    },
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 19.2,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "scale.tare",
+      "t": 19.2,
+      "window": 1.0,
+      "equals": 2324
+    },
+    {
+      "kind": "state",
+      "path": "scale.tared",
+      "t": 22.2,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 22.2,
+      "window": 1.0,
+      "equals": 2324
+    },
+    {
+      "kind": "state",
+      "path": "scale.tared",
+      "t": 25.2,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "scale.tared",
+      "t": 33,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 2,
+      "t1": 27,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    }
+  ]
+}

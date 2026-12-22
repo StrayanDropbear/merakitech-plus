@@ -672,6 +672,13 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   until CONNECT, then empty.
 * **Scenarios:** `wifi_setup` and `wifi_first_setup`.
 
+## ADDENDUM issue #65 — tare on HOME (state.scale, layout `scale`)
+
+* **State JSON `scale`:** `{shown, net, tared, tare}` — `shown` while HOME's hero is the weight on the brew scale, `net` the
+  weight it shows (0.1 g, signed, less the tare), `tared` while a tare is set, `tare` its size (0.1 g, 0 = none). Word 39 stays raw.
+* **`layout`:** HOME `scale` (the weight), only while it is shown at rest. A tap tares; at `net` 0 it clears.
+* **Scenario:** `scale_tare` (`ui_only`, 44 s).
+
 ## Dial-in (docs/dial-in.md)
 
 * **Environment:** `MERAKIPLUS_DIALFILE` overrides the dial-in file (default `<sandbox>/new_customer/merakiplus/dialin`).

@@ -11,14 +11,18 @@ All notable changes to Meraki+. All dates are 2026.
 - Result says FAST, SLOW, ON TARGET
 - Grinder hint: 2 FINER, SET TO 13
 - Fine tunes the dose by itself
-- Tell it SOUR, GOOD or BITTER
-- GOOD keeps that shot as target
+- Tell it the taste; GOOD sets target
 - Kept per preset; TO PRESET saves
 - BREW: DIAL-IN MODE, TARGET TIME
 - German display language
 - CHECK NOW: backup DNS servers
+- Tap the weight to tare (#65)
 
 ### Added
+- **Tare** ([#65](https://github.com/thomasgrastein/merakitech-plus/issues/65), [ui-guide](docs/ui-guide.md) §27): with something on
+  the brew scale at rest, a tap on the weight sets it to 0.0 (*NET · TARE 250.4 G*). The tare survives lifting the container to fill it,
+  reads negative when beans are scooped out, clears with a tap at 0.0 and is dropped when a brew or water starts. It never tares by
+  itself. Display only: nothing is sent to the controller. Simulator: state `scale`, layout `scale`, scenario `scale_tare`.
 - **German** display language (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*: Deutsch): umlauts, a QWERTZ keyboard with Ä Ö Ü, the simulator
   (`--lang de`). Tag text shows the same in every language.
 - **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §32). After a brew by weight the
