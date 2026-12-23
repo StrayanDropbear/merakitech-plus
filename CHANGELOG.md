@@ -53,6 +53,7 @@ All notable changes to Meraki+. All dates are 2026.
     it stands into the library entry.
   - Frames: only the single-word writes a SAVE of GRIND DOSE, BREW WEIGHT or BREW TEMP sends, through the same frame
     policy. The grinder dial (word 37) is never written.
+  - Checked on one Gen 2, in ASK FIRST and AUTO; the docs say what is still open and what AUTO is for ([docs/dial-in.md](docs/dial-in.md) §8–9).
 - Simulator: opt-in `grind_model` event (the shot time follows the dial and the dose), ctrl `dial`, state `dial`
   ([sim/CONTRACT.md](sim/CONTRACT.md)).
 - **Screensaver (issue #53).** After 10 min without a touch, a button press or any activity, the screen dims (backlight 2,
