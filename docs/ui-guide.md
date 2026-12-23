@@ -22,6 +22,7 @@ readable from a metre away).
 ```
 HOME ─ icon, tap ─► GRIND / BREW / WATER / STEAM   (live line · that feature's settings · START, a tap)
      ─ icon, hold ► starts the activity (650 ms)
+     ─ weight on the scale, tap ► tare (§27)
      ─ pull down ─► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · STOCK UI (sections, one open at a time)
      │                     ├ DIAGNOSTICS ─► DIAGNOSTICS
      │                     ├ UPDATES ─► CHECK NOW ─► the install view (OTA, §25)
@@ -69,7 +70,7 @@ always the largest:
 
 | Phase | Hero | Gauge | Stats |
 |---|---|---|---|
-| READY / HEATING UP | **the clock** (12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 92.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 92.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) |
+| READY / HEATING UP | **the clock** (12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 92.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 92.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE*, sub-line *TAP TO TARE* (§27) | **none** (§27) | group (42), brew boiler (40), steam (47) |
 | ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
 | PRE-INFUSION / EXTRACTION | **the shot time** since the brew start (pre-infusion included), label *TIME* / *TID*, sub-line *STOPS AT 36.0 G · 1:1.9* (the target is stated once; + the recipe's ratio, target ÷ dose — the shot's own grind, else GRIND DOSE). The hero is the time because the weight stops the shot by itself, and the time is what tells you to grind finer or coarser (issue #37) | weight / target, marker = target | **weight** (39, conditioned + dead band), **DROPS** (the time from the brew start to the first 0.3 g that stays in the cup for 0.5 s; *--* until then), flow in **g/s** (the slope of the cup weight over the chart's last ≥ 1 s; before: the flow meter's raw count, word 52) |
@@ -102,6 +103,7 @@ The power is under DIAGNOSTICS → POWER · WORD 51 ([registermap.md](registerma
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
 | START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **tap** = start, on release (the UI returns to HOME). Opening the page was the deliberate step; HOME's icons and HOLD·STEAM keep the 650 ms hold. Before: HOLD TO START, a 650 ms hold (v6.17-v6.27). A drag that starts on it starts nothing · blocked = a toast with the reason · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
+| REMOVE MERAKI+ | the last row of SYSTEM › STOCK UI | tap opens the first of two questions (§33) |
 | *UPDATING STOCK? TAP HERE FIRST* (SWITCH TO ORIGINAL NOW, only while BOOT UI = ORIGINAL) | 60..419 × 244..281 (the amber pill under the status line) | tap opens *UPDATING STOCK?*: set BOOT UI to MERAKI+ before switching, or a stock update replaces Meraki+ (issue #43); the footer suggests waiting until the update is confirmed on GitHub. Its SET BOOT UI opens BOOT UI with MERAKI+ picked; BACK / SAVE there, and BACK on the sheet, return to SWITCH, where the pill is gone once the flag is set |
 | DIAGNOSTICS | the whole field y 86..394; the GRAPH pill 90..390 × 44 px high | vertical drag scrolls; tap on the pill = smooth / raw |
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
@@ -127,7 +129,8 @@ is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · 
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
 Meraki+'s sounds) · TIME FORMAT, DAYLIGHT SAVING, TIME ZONE → **SYSTEM › CLOCK** ·
 PRE-HEAT, PRE-HEAT AT, REPEAT, AUTO OFF, SCREENSAVER, CLEANING REMINDER → **SYSTEM › SCHEDULE** · BOOT UI, SWITCH TO ORIGINAL NOW, STOCK LANG.,
-WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK UI** (what only the stock UI reads).
+WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME, REMOVE MERAKI+ → **SYSTEM › STOCK UI** (what only the stock UI
+reads, and the ways back to it).
 
 ### 4.1 Espresso (spec tier 1) — the GRIND and BREW pages
 | Label | config field | Word | Write on SAVE | Min..max / step | Shown as | Status |
@@ -139,8 +142,8 @@ WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK U
 | BREW TEMP | `brewTemper` | 11 | sub11 len1 | 800..910 / 10 | 85.0–96.0 °C (**stored value + 5.0 °C**, see below) | **PROVEN** [0x12bcfc], [0x12c404] |
 | BREW MODE | — (own file `timing`) | 13 + 23 in the start (§30) | — | 1..2 | 1 WEIGHT / 2 TIME | Meraki+ (stock has no brew by time) |
 | BREW TIME | — (own file `timing`) | — | — | 50..590 / 1 | 5.0–59.0 s from the brew start, pre-infusion included; in TIME mode it takes BREW WEIGHT's row | Meraki+ |
-| PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 | OFF / ON | **PROVEN** [0x103858] |
-| PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s | **ESTIMATE** (max) |
+| PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 (+ MANUAL in the file `timing`) | OFF / TIMED / MANUAL (§33) | **PROVEN** [0x103858]; MANUAL: Meraki+ |
+| PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s; not a row in MANUAL (§33) | **ESTIMATE** (max) |
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
 | PAUSE TIME | `breakTime` | 113 low byte | — (no editor) | — | 5 s | **LOCKED** (no effect, §4.5) |
 | GROUP HEAD | `headTemper` | 114 | sub114 len1 | 30..80 / 10 (ceiling 100) | 30–80 °C | **ESTIMATE** (max) |
@@ -675,9 +678,18 @@ brew boiler to word 11 + 12.5 °C (the offset it picks for the build string Mera
 readiness and the sub-line says where the brew boiler heats to, so a *READY* / *HEATING UP* chip repeated them. The face keeps its
 layout when the boiler gets ready. (A CRC warning still shows its chip line.) Asleep, error, missing bean container and offline keep the boiler temperature.
 
-**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): ≥ 2.0 g for 0.4 s → the hero
-is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen; < 1.0 g for 1.5 s → back to the clock. A
+**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): 2.0 g or more from its zero, up or
+down, for 0.4 s → the hero is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen, for as long as the weight is
+there; about 0 g (< 1.0 g) for 5 s → back to the clock. A
 short bump does not switch. A shot's result still has priority; dismissing it with the cup on the scale shows the cup's weight.
+
+**Tare (issue #65).** The scale never tares by itself at rest. A tap on the weight (label, number and sub-line are one target; the
+sub-line says *TAP TO TARE* in place of the brew temperature) makes the reading the zero. The zero is kept while the clock shows. So: jar
+on, tap (0.0), lift the jar (*−250.4*, it stays), fill it and put it back (*18.0*, it stays), lift it (*−250.4*); to get the clock back,
+tap and wait 5 s, and the next cup shows its whole weight. The controller zeroes its scale with the cup on when a brew or water starts, so
+that drops the tare, and the cup lifted afterwards reads negative until the next tare. A restart of Meraki+ also drops the tare.
+The tare is on the display only. Nothing is sent to the controller: the brew tare trigger (word 9) is also its start word. The grinder's scale has no tare; the controller zeroes it at every grind start.
+
 The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM. WEIGHT is not shown at rest
 (it is the hero during a grind and hot water, and the first stat field during a brew).
 
@@ -876,7 +888,8 @@ trimming). Names keep lower case, with a dotted zero so `0` and `O` differ; a ch
 **The reasons** under the state line: *THE NETWORK REFUSED THE PASSWORD* (the supplicant's handshake starts and never
 completes), *NETWORK NOT FOUND · CHECK THE NAME* (only scanning for 15 s), *NO WI-FI MODULE · WLAN0 DID NOT APPEAR*
 (the vendor's init script ran and made no `wlan0`; DIAGNOSTICS' NET line says *NO WLAN0* too), *WI-FI DID NOT START ·
-TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS*, and from the config itself *THE SAVED PASSWORD IS NOT VALID* /
+TRYING AGAIN*, *JOINED · WAITING FOR AN ADDRESS* (only once the password was accepted: `wpa_state=COMPLETED`; the link
+is up before that), and from the config itself *THE SAVED PASSWORD IS NOT VALID* /
 *THE SETTINGS FILE CANNOT BE READ*. While connected: *THE STOCK UI USES THE SAME NETWORK*.
 
 **Rules.**
@@ -920,8 +933,9 @@ Self-test sections *SYSTEM > WI-FI* (the writer, the log, the rules, RECONFIGURE
 Wi-Fi off, each reason) and *SYSTEM > WI-FI on screen* (the row, the view, the list: cache, scan, order, one row per
 name, hidden and unsupported networks, rescans, BACK; the password keyboard: every printable character, the `*` field;
 CONNECT from the list with an open and a UTF-8 network, the limit, no supplicant, read-only), the scan-only start (no
-network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup` and `wifi_first_setup` (a cold boot after a
-factory reset). **Not yet verified on a machine.**
+network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup`, `wifi_first_setup` (a cold boot after a factory
+reset) and `wifi_wrong_password`. Tested on a Gen 2 (controller V5.1.4): the list, CONNECT with the right and with a wrong
+password. Not yet tested on a machine: the start with no network saved.
 
 ## 32. Dial-in (unreleased)
 
@@ -973,3 +987,62 @@ same way everywhere.
 Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
 rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
+
+## 33. Manual pre-infusion (PRE-INFUSION = MANUAL)
+
+**Verified on a Gen 2 machine (controller V5.1.4):** END PRE-INFUSION ends pre-infusion early, as
+[PARITY §4](dev/PARITY.md#4-mcu-side-interpretation-of-pre-infusion) predicts; without a tap, extraction starts after 30 s; with steam
+running, the shot stops by itself and the milk goes on to its temperature, where the steam turns off.
+
+PRE-INFUSION is OFF, TIMED (the stock UI's *on*: PRE-INF. TIME) or **MANUAL**: pre-infusion runs until you tap **END PRE-INFUSION**
+(in the chart's place, 248 × 40 px at y 230, touch area 248 × 52), then the same shot goes on to extraction. MANUAL hides PRE-INF. TIME, which it does not use. The stock
+UI's switch only knows 0/1, so MANUAL is saved as *on* plus the line `preinf=manual` in Meraki+'s file `timing` (§30);
+the stock UI then runs its own timed pre-infusion.
+
+| | Frame | Controller |
+|---|---|---|
+| SAVE, and before a brew if the mirror differs | word 113 high byte = **30** (sub112 len2 / len3) | the recipe setup copies it to the low byte at the start: pre-infusion lasts 30 s at most |
+| END PRE-INFUSION | sub113 len1, low byte = the whole seconds run so far − 1 (0..30) | brew-ctl compares its timer with the low byte on every pass (`0x2000`): the time is up, extraction starts |
+
+* **If nobody taps END,** or the display hangs or loses the link, the controller itself goes on to extraction after 30 s. The
+  weight stop and the brew time limit still apply.
+* **Confirmation:** the button goes away and the chip says EXTRACTION only when the controller reports it (work_sta bit 9). No
+  reply, or still in pre-infusion after 5 s: *PRE-INFUSION NOT ENDED · TRY AGAIN*.
+* **The brew time limit** is word 13 + word 113 low byte, so END lowers it too. That is why END sends the time run and not
+  0, and why BREW MODE = TIME does not subtract the pre-infusion from word 13 in MANUAL: its backstop can come up to 30 s
+  late, never early. BREW TIME still counts from the start of the brew, pre-infusion included.
+* **Steam:** STOP BREW and HOLD·STEAM / STOP STEAM stay where they are, so steam can be started, stopped or left running. The controller
+  does not heat the steam boiler during pre-infusion ([concurrent-brew-steam.md §3.4](concurrent-brew-steam.md)), so a long
+  one draws the steam from what the boiler holds.
+* **Controllers below 5.0** never report the end of pre-infusion, so MANUAL cannot be saved there (*MANUAL NEEDS CONTROLLER 5.0+*).
+* **Dial-in** does not judge a shot in MANUAL: the shot time includes a pre-infusion that differs every time.
+
+SIM: ctrl `action preinf_end`, state `stop.preinf_end` / `preinf_ok` / `preinf_fail`, layout name `preinf_end`; scenarios
+`manual_preinfusion`, `manual_preinfusion_limit` and `manual_preinfusion_steam`. Self-test section *PRE-INFUSION = MANUAL*.
+
+## 34. Remove Meraki+ (issue #52, unreleased)
+
+*SYSTEM › STOCK UI › REMOVE MERAKI+* does without a computer what `./revert.sh --purge` does with one: the machine gets its
+original files back and the stock UI starts. How it works underneath: [boot.md](boot.md) §5.4.
+
+| View | What it says | Buttons |
+|---|---|---|
+| **REMOVE MERAKI+** | the machine goes back to ORIGINAL; presets, schedule and backups are deleted; the machine's settings and Wi-Fi are kept | CANCEL · CONTINUE |
+| **REMOVE MERAKI+?** | keep the machine switched on; only a computer can put Meraki+ back | CANCEL · REMOVE NOW |
+| *REMOVING MERAKI+* | the last picture, until the stock UI draws (a few seconds) | – |
+| **LOCKED** | the reason, and *NOTHING HAS BEEN CHANGED* | BACK |
+
+- **Asked twice.** The two amber buttons are in the same place, so REMOVE NOW ignores a tap in its first second: a double
+  tap answers only the first question. CANCEL, the chevron and a swipe leave without a change.
+- **Kept:** everything in the stock UI's own files, so settings saved in Meraki+ stay in effect, and the Wi-Fi network.
+- **Deleted:** all of `/new_customer/merakiplus`: presets, schedule, dial-in, sounds, language, the settings backups.
+- **Refused, with the reason**, when something needed to undo the install is missing or damaged (the backup of
+  `demo.sh` or of slot B's program, the stock UI itself, slot B not mounted), when a copy does not pass its check, in
+  read-only mode and in run.sh mode. Nothing has been changed then; `./revert.sh` from a computer says more
+  (open *REMOTE ACCESS* first).
+- **Blocked with a toast** while the machine does anything, a SAVE or a tag's recipe is being written, or an update runs.
+- **If the stock UI does not start**, Meraki+ takes the screen back, says so and deletes nothing. The original files are
+  already in place: the same button tries again, and a restart starts the original UI.
+
+Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
+with those of `revert --purge` after a real install on the mock display. **Not yet tested on a machine.**
