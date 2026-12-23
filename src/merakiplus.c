@@ -1649,7 +1649,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SL_BREWT, K0, "BREW TEMP", "BRYG-TEMP") \
  X(TX_SN_BREWT, KNOTE, "TARGET FOR THE BREW BOILER", "MÅL FOR BRYGKEDLEN") \
  X(TX_SL_PISW, K0, "PRE-INFUSION", "PRE-INFUSION") \
- X(TX_SN_PISW, KNOTE, "SOAKS THE PUCK BEFORE FULL PRESSURE", "VÆDER KAFFEN FØR FULDT TRYK") \
+ X(TX_SN_PISW, KNOTE, "MANUAL: YOU TAP END · 30 S AT MOST", "MANUEL: TRYK SLUT · HØJST 30 S") \
  X(TX_SL_PITIME, K0, "PRE-INF. TIME", "PRE-INF. TID") \
  X(TX_SN_PITIME, KNOTE, "SOAK TIME BEFORE FULL PRESSURE", "VÆDE-TID FØR FULDT TRYK") \
  X(TX_SL_PIPRESS, K0, "PRE-INF. PRESSURE", "PRE-INF. TRYK") \
@@ -1696,6 +1696,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_E_TIME, K0, "TIME", "TID") \
  X(TX_E_AUTO, K0, "AUTO", "AUTO") \
  X(TX_E_MANUAL, K0, "MANUAL", "MANUEL") \
+ X(TX_E_TIMED, K0, "TIMED", "PÅ TID") \
  X(TX_E_GENTLE, K0, "GENTLE", "BLID") \
  X(TX_E_MILD, K0, "MILD", "MILD") \
  X(TX_E_MEDIUM, K0, "MEDIUM", "MEDIUM") \
@@ -1791,6 +1792,9 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_T_STOP_NOACK, KT, "STOP: NO REPLY · TRY AGAIN", "STOP: INTET SVAR · PRØV IGEN") \
  X(TX_T_STOP_UNCONF, KT, "STOP NOT CONFIRMED · TRY AGAIN", "STOP IKKE BEKRÆFTET · PRØV IGEN") \
  X(TX_T_STOP_FAIL, KT, "STOP NOT SENT · TRY AGAIN", "STOP IKKE SENDT · PRØV IGEN") \
+ X(TX_T_PI_END, KT, "ENDING PRE-INFUSION…", "AFSLUTTER PRE-INFUSION…") \
+ X(TX_T_PI_FAIL, KT, "PRE-INFUSION NOT ENDED · TRY AGAIN", "PRE-INF. IKKE SLUT · PRØV IGEN") \
+ X(TX_T_PI_OLD, KT, "MANUAL NEEDS CONTROLLER 5.0+", "MANUEL KRÆVER STYRING 5.0+") \
  X(TX_T_PW_BUSY, KT, "STOP THE ACTIVITY FIRST · THEN OFF", "STOP AKTIVITETEN FØRST · SÅ SLUK") \
  X(TX_T_PW_NOLINK, KT, "NO CONNECTION · CANNOT TURN OFF", "INGEN FORBINDELSE · SLUKKER IKKE") \
  X(TX_T_PW_NOACK, KT, "POWER OFF: NO REPLY · TRY AGAIN", "SLUK: INTET SVAR · PRØV IGEN") \
@@ -1857,6 +1861,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_B_START, K0, "START", "START") \
  X(TX_B_HEATING, K0, "HEATING · %d %%", "VARMER · %d %%") \
  X(TX_B_HOLD_STEAM, K0, "HOLD\xC2\xB7" "STEAM", "HOLD\xC2\xB7" "DAMP") \
+ X(TX_B_PI_END, K0, "END PRE-INFUSION", "AFSLUT PRE-INFUSION") \
  X(TX_B_BACK, KBTN, "BACK", "TILBAGE") \
  X(TX_B_CANCEL, KBTN, "CANCEL", "ANNULLER") \
  X(TX_B_SAVE, KBTNS, "SAVE", "GEM") \
@@ -3253,6 +3258,7 @@ typedef struct {
     int val, loaded, lo, hi;      /* runtime: value, loaded?, effective interval */
 } Setting;
 static const short OPT_OFFON[]={TX_E_OFF,TX_E_ON};
+static const short OPT_PREINF[]={TX_E_OFF,TX_E_TIMED,TX_E_MANUAL};      /* 0 off, 1 timed (config preInfusionSwitch 0/1), 2 manual (the switch + preinf=manual in the timing file) */
 static const short OPT_GRINDM[]={TX_E_WEIGHT,TX_E_TIME};                /* 1=weight auto, 2=time [PARITY #12] */
 static const short OPT_HOTM[]={TX_E_AUTO,TX_E_MANUAL};                  /* 1=auto, 2=manual     [PARITY #13] */
 static const short OPT_PULL[]={TX_E_GENTLE,TX_E_MILD,TX_E_MEDIUM,TX_E_STRONG};   /* Gentle/Mild/Medium/Strong = 1..4 [0xdd028] */
@@ -3288,7 +3294,7 @@ static Setting SET[NSET]={
   * range is 800..910 and the stock default 870 reads 92 °C. min/max/def are stored (word 11) units; BREW_SHOW_OFS10 is added
   * wherever the set temperature is SHOWN. Up to v6.27 this row was 850..960 shown without the offset. */
  [S_BREWT]    ={"brewTemper",         TX_SL_BREWT,     TX_U_C,   1,1,  800, 910, 10, 1,K_NUM, 0,         M_W11, SF_TEMP10,              870, 910,TX_SN_BREWT,0},
- [S_PISW]     ={"preInfusionSwitch",  TX_SL_PISW,      TX_NONE,  1,1,    0,   1,  1, 0,K_ENUM,OPT_OFFON, M_W112,0,                        0,   1,TX_SN_PISW,0},
+ [S_PISW]     ={"preInfusionSwitch",  TX_SL_PISW,      TX_NONE,  1,1,    0,   2,  1, 0,K_ENUM,OPT_PREINF,M_W112,0,                        0,   2,TX_SN_PISW,0},
  [S_PITIME]   ={"preInfusionTime",    TX_SL_PITIME,    TX_U_S,   1,1,    5,  15,  1, 0,K_NUM, 0,         M_W113,SF_EST,                  15,  60,TX_SN_PITIME,TX_SH_EST},
  [S_PIPRESS]  ={"preInfusionPressure",TX_SL_PIPRESS,   TX_U_BAR, 1,1,    3,   4,  1, 0,K_NUM, 0,         M_W112,0,                        4,   4,TX_SN_PIPRESS,0},
  [S_BREAK]    ={"breakTime",          TX_SL_BREAK,     TX_U_S,   4,1,    0, 255,  1, 0,K_NUM, 0,         M_W113,SF_LOCK,                  5, 255,TX_SN_BREAK,0},
@@ -3664,12 +3670,13 @@ static int snd_cfg_save(void){
 }
 /* ---- the timing file — stop by time, merakiplus's OWN settings (docs/ui-guide.md, "Stop by time") ----
  * Text, one "key=value" per line: grind_time=<0.1 s>, brew_mode=weight|time, brew_time=<0.1 s>. Missing file / a value outside the
- * row's range -> the default (10.0 s, weight, 28.0 s). Written atomically like the sound file. */
+ * row's range -> the default (10.0 s, weight, 28.0 s). Written atomically like the sound file.
+ * preinf=manual: PRE-INFUSION is MANUAL while config's preInfusionSwitch is on (the line is there only then). */
 static char tmd_path[256]="/new_customer/merakiplus/timing";
 static const char*const TMD_MODE_KEY[2]={"weight","time"};
-static struct { int grind10, brew_mode, brew10, src; } tmd={100,1,280,SCS_DEFAULT};
+static struct { int grind10, brew_mode, brew10, pi_man, src; } tmd={100,1,280,0,SCS_DEFAULT};
 static void tmd_load(void){
-    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.src=SCS_DEFAULT;
+    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.pi_man=0; tmd.src=SCS_DEFAULT;
     char b[256]; int fd=open(tmd_path,O_RDONLY); if(fd<0) return;
     int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; tmd.src=SCS_FILE;
     for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
@@ -3677,10 +3684,11 @@ static void tmd_load(void){
         if(!strcmp(l,"grind_time")&&q!=e&&!*q&&v>=20&&v<=590) tmd.grind10=(int)v;
         else if(!strcmp(l,"brew_time")&&q!=e&&!*q&&v>=50&&v<=590) tmd.brew10=(int)v;
         else if(!strcmp(l,"brew_mode")){ for(int k=0;k<2;k++) if(!strcmp(e,TMD_MODE_KEY[k])) tmd.brew_mode=k+1; }
+        else if(!strcmp(l,"preinf")) tmd.pi_man=!strcmp(e,"manual");
     }
 }
 static int tmd_save(void){
-    char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"grind_time=%d\nbrew_mode=%s\nbrew_time=%d\n",tmd.grind10,TMD_MODE_KEY[tmd.brew_mode==2],tmd.brew10);
+    char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"grind_time=%d\nbrew_mode=%s\nbrew_time=%d\n%s",tmd.grind10,TMD_MODE_KEY[tmd.brew_mode==2],tmd.brew10,tmd.pi_man?"preinf=manual\n":"");
     snprintf(tmp,sizeof tmp,"%s.tmp",tmd_path);
     if(!write_all(tmp,d,n,0)){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
@@ -4274,7 +4282,7 @@ static void settings_load(void){
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
         if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
         if(s->flags&SF_DIAL){ s->val=i==S_DIALIN?di.mode:di.target; s->loaded=1; continue; }                 /* dial-in: the dialin file (di_load) */
-        if(cfg_get_int(s->key,&v)){ s->val=v; s->loaded=1; }
+        if(cfg_get_int(s->key,&v)){ s->val=i==S_PISW&&v==1&&tmd.pi_man?2:v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
         if(s->flags&SF_LOCK){ s->lo=s->hi=s->val; continue; }
         if((s->flags&SF_EST)&&s->loaded&&s->val>s->hi&&s->val<=s->hard) s->hi=s->val;
@@ -4288,6 +4296,13 @@ static void settings_load(void){
  * The MCU recipe 0x1E10 reads word112 lo (only 3/4 are handled), copies word113 hi -> lo
  * (breakTime is overwritten); brew-ctl uses word113_lo as the pre-infusion length (s) and
  * word13 + word113_lo as the brew time limit (PARITY §4). */
+/* PRE-INFUSION = MANUAL: the brew starts with PI_MANUAL_S as its pre-infusion length, so the controller itself goes on to extraction if
+ * nobody taps END (or the display hangs); END shortens the length of the running brew (pi_end_request). Only on a controller that reports
+ * the end of pre-infusion (not < 5.0: there MANUAL runs as TIMED). */
+#define PI_MANUAL_S 30
+static int mcu_no_ext_bit(void);
+static int pi_manual(void){ return sv(S_PISW)==2&&!mcu_no_ext_bit(); }
+static int pi_secs(void){ return pi_manual()?PI_MANUAL_S:sv(S_PITIME); }
 static uint16_t pack112(int sw,int press){ return (uint16_t)((sw?0x0100:0)|(press&0xFF)); }
 static uint16_t pack113(int t,int brk){ return (uint16_t)(((t&0xFF)<<8)|(brk&0xFF)); }
 
@@ -4353,7 +4368,8 @@ static int grind_by_time(void){ return sv(S_GRINDMODE)==2; }
 static int brew_by_time(void){ return sv(S_BREWMODE)==2; }
 /* GRIND TIME / BREW TIME end at 59.0 s: ceil + 1 must fit the controller limit (<= 60), or the backstop could fire before the set time */
 static int tm_backstop(int t10,int minus){ return clampi((t10+9)/10+1-minus,TM_W_MIN,60); }
-static int tm_brew_w13(void){ return tm_backstop(sv(S_BREWTIME),sv(S_PISW)?sv(S_PITIME):0); }
+/* MANUAL: END also shortens word 113 lo, so nothing is subtracted — the backstop may then fire up to 30 s late, but never before the set time */
+static int tm_brew_w13(void){ return tm_backstop(sv(S_BREWTIME),sv(S_PISW)&&!pi_manual()?sv(S_PITIME):0); }
 static struct { ms_t t0; int sent, grind_dirty, brew_dirty; long n_stop, n_restore; } tm={-1,0,0,0,0,0};
 static int word_ok(int idx,uint16_t v){
     switch(idx){
@@ -4370,7 +4386,7 @@ static int word_ok(int idx,uint16_t v){
     case 23:  return word_in(S_BREWW,v);
     case 25:  return word_in(S_STEAMT,v);
     case 112: return (v>>8)<=1 && word_in(S_PIPRESS,v&0xFF);
-    case 113: return word_in(S_PITIME,v>>8);             /* lo byte = breakTime: arbitrary byte, no effect */
+    case 113: return word_in(S_PITIME,v>>8)||(v>>8)==PI_MANUAL_S;   /* lo byte = breakTime, overwritten at the brew start; during a brew: pi_end_request */
     case 114: return word_in(S_HEADT,v);
     default:  return v==0;                               /* 7,8,10,12,18,21,26..31: always 0 */
     }
@@ -4407,10 +4423,10 @@ static int setting_mcu_push(int i,int v){
     case M_W114: w[0]=(uint16_t)v; return wq_push(114,w,1)?1:-1;
     case M_W112: /* stock: usart_send(6,112,2) — word112+113 together [0xeb570/0x103bc8] */
         w[0]=pack112(i==S_PISW?v:sv(S_PISW), i==S_PIPRESS?v:sv(S_PIPRESS));
-        w[1]=pack113(sv(S_PITIME),sv(S_BREAK));
+        w[1]=pack113(i==S_PISW?(v==2?PI_MANUAL_S:sv(S_PITIME)):pi_secs(),sv(S_BREAK));
         return wq_push(112,w,2)?1:-1;
     case M_W113: /* stock: usart_send(6,113,1) [0xeb700/0xeb880] */
-        w[0]=pack113(i==S_PITIME?v:sv(S_PITIME), i==S_BREAK?v:sv(S_BREAK));
+        w[0]=pack113(i==S_PITIME?v:pi_secs(), i==S_BREAK?v:sv(S_BREAK));
         return wq_push(113,w,1)?1:-1;
     }
     return -1;
@@ -4437,7 +4453,7 @@ static int act_push(int kind){
         int bt=brew_by_time(); uint16_t w23=(uint16_t)(bt?SET[S_BREWW].hi:sv(S_BREWW));   /* BREW MODE = TIME: the highest weight, so the time decides */
         if(bt?(!reg_seen[23]||reg[23]!=w23):(reg_seen[23]&&reg[23]!=w23)){ w[0]=w23; if(!wq_push(23,w,1)) return 0; }
         if(reg_seen[112]&&reg_seen[113]&&reg_seen[114]){
-            uint16_t p[3]={pack112(sv(S_PISW),sv(S_PIPRESS)),pack113(sv(S_PITIME),sv(S_BREAK)),(uint16_t)sv(S_HEADT)};
+            uint16_t p[3]={pack112(sv(S_PISW),sv(S_PIPRESS)),pack113(pi_secs(),sv(S_BREAK)),(uint16_t)sv(S_HEADT)};
             if(p[0]!=reg[112]||(p[1]>>8)!=(reg[113]>>8)||p[2]!=reg[114]){ if(!wq_push(112,p,3)){ wq.n=0; return 0; } }
         }
         uint16_t b[18]={60,0,0,0,1,0,(uint16_t)sv(S_BREWT),0,(uint16_t)(bt?tm_brew_w13():60),(uint16_t)sv(S_STEAMG),60,0,(uint16_t)sv(S_HOTW),0,0,0,0,1};
@@ -4528,15 +4544,18 @@ static int clean_busy(ms_t now){ return clean_live()||(link_up(now)&&clean_mask(
  * V5.x and an unreadable version: bit 9 only — but V5.1.4 also pulses it DURING pre-infusion (UART recordings: 0.22 s, 1.14 s or 4.97 s
  * into a brew), which flashed EXTRACTION. Pre-infusion never ends before its time (PARITY §4), so until then bit 9 counts only once it
  * has stayed on for BP_HOLD_MS (the time is not the one the controller runs); from then on, or when the first sight of a brew has it
- * (Meraki+ started mid-brew), it counts at once. EXTRACTION stays until the brew ends. */
+ * (Meraki+ started mid-brew), it counts at once. EXTRACTION stays until the brew ends.
+ * After END PRE-INFUSION the extraction is expected: bit 9 shows as it comes until pi_end_step() has confirmed it. */
 #define BP_HOLD_MS 1000
 static ms_t bp_t0=-1, bp_t9=-1;                               /* when the brew bits / bit 9 came up (-1 = no brew / not set) */
 static int bp_ext;                                            /* this brew has reached EXTRACTION */
+static struct { int active; ms_t t_req, t_ext; long seq, n_req, n_ok, n_fail; } pie;   /* END PRE-INFUSION (pi_end_request) */
 static int mcu_no_ext_bit(void){ char b[20]; int v[3]; return mcu_ver_read(b,sizeof b,v)==MV_OK&&v[0]<5; }
 static int mcu_defaults_sig(void);
 static int brew_phase(uint16_t ws,ms_t now){
     if(bp_t0<0||now<bp_t0){ bp_t0=now; bp_t9=-1; bp_ext=(ws&0x0200)!=0; }
     if(!(ws&0x0200)) bp_t9=-1; else if(bp_t9<0) bp_t9=now;
+    if(pie.active) return ws&0x0200?PH_EXT:PH_PRE;
     int own=reg_seen[112]&&reg_seen[113]&&!mcu_defaults_sig();
     int on=own?(reg[112]>>8)&1:sv(S_PISW), secs=own?reg[113]>>8:sv(S_PITIME);
     int over=!on||now-bp_t0>=(ms_t)secs*1000;                 /* the pre-infusion time has passed */
@@ -4617,6 +4636,8 @@ static int stop_btns(ms_t now,int k[2]){
  * (hold HOLD_MS, same act_request() as everywhere). Once steam latches the slot is STOP STEAM (stop_btns). Shown even when the guard
  * says no (dimmed; a tap says why), so the layout does not jump. */
 static int steam_hold_shown(ms_t now){ return link_up(now)&&stop_main_kind(now)==ACT_BREW&&!steam_bits(); }
+/* END PRE-INFUSION — in MANUAL a button in the chart's field (nothing flows yet) until extraction starts; the dock keeps STOP BREW and the steam button */
+static int pi_end_shown(ms_t now){ return pi_manual()&&phase_main(now)==PH_PRE; }
 /* are the activity's work_sta bits still set? (same masks as phase_raw/phase_main) */
 static int stop_running(int kind){
     uint16_t ws=reg[33];
@@ -5948,7 +5969,7 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, PG_WLIST, NPAGE };   /* PG_WLIST: SYSTEM › WI-FI's network list (issue #52) */   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
 enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_DIAL, T_DIALH, T_DRESET, T_ROW0=32,
-       T_DT0=96, T_DT1, T_DT2, T_TARE, T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+       T_DT0=96, T_DT1, T_DT2, T_TARE, T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_PIEND, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 /* issue #65: tap the weight on the rest face = tare (tare_tap). The target is the label, the number and the sub-line. */
 #define TARE_X0 92
 #define TARE_Y0 106
@@ -6110,6 +6131,7 @@ static int rows_get(int pg,Row*r){
     if(pg_feat(pg)){ for(const signed char*p=FEAT_ROWS[pg-PG_GRIND];*p!=-1;p++){
         if(pg==PG_WATER&&!wd_dosing()) break;          /* no dosing -> the WATER page is manual-only (stock legacy page): no rows */
         if(*p==(grind_by_time()?S_GRINDW:S_GRINDTIME)||*p==(brew_by_time()?S_BREWW:S_BREWTIME)) continue;   /* TIME mode: the stop time takes the target's row (the GRIND page has room for two rows above its size ruler) */
+        if(*p==S_PITIME&&pi_manual()) continue;        /* MANUAL: you end it, the time is not used */
         if(*p<-1){ r[n].kind=RK_X; r[n++].a=(signed char)(-2-*p); continue; }   /* an action row (BREW: the dial-in card) */
         r[n].kind=RK_SET; r[n++].a=*p; } }
     else if(pg==PG_SYS){
@@ -6328,6 +6350,7 @@ static void save_begin(ms_t now){
         detail_close(now); return;
     }
     if(!cfg_ok||!s->loaded){ toast_show(TR(TX_T_CFG_UNAVAIL),C_ERR,now); return; }
+    if(sel==S_PISW&&edit_val==2&&mcu_no_ext_bit()){ toast_show(TR(TX_T_PI_OLD),C_WARN,now); return; }
     sav.idx=sel; sav.val=edit_val; sav.rollback=0;
     if(s->mcu!=M_NONE){
         if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
@@ -6348,12 +6371,13 @@ static void save_step(ms_t now){
         sav.stage=2;
     }
     if(sav.stage==2){
-        if(cfg_set_int(s->key,sav.val)){
-            s->val=sav.val; sav.active=0;
+        if(cfg_set_int(s->key,sav.idx==S_PISW?sav.val!=0:sav.val)){       /* PRE-INFUSION: the stock UI's key only knows 0/1 */
+            s->val=sav.val; sav.active=0; int own=1;
+            if(sav.idx==S_PISW&&tmd.pi_man!=(sav.val==2)){ tmd.pi_man=sav.val==2; own=tmd_save(); }
             tag_user_saved(sav.idx,sav.val);                          /* CoffeeSense NFC: a saved row leaves the tag recipe layer */
             di_user_saved(sav.idx);                                   /* dial-in: ... and its trim is spent */
             boot_push_resave();
-            toast_show(TR(s->mcu!=M_NONE?TX_T_SAVED_MCU:TX_T_SAVED_CFG),C_OK,now);
+            toast_show(TR(!own?TX_T_OWN_NOFILE:s->mcu!=M_NONE?TX_T_SAVED_MCU:TX_T_SAVED_CFG),own?C_OK:C_WARN,now);
             if(view==V_DETAIL) detail_close(now);
             if(sav.idx==S_VOL) snd_preview(now);                       /* hear the new volume */
         } else {
@@ -6901,6 +6925,10 @@ static const int WH_X[3]={134,240,344};
 #define STOP_GAP 10
 #define DOCK_TY (STOP_Y+STOP_H/2)   /* the dock's middle line (416): where a test taps a dock button */
 #define GAUGE_IN_R 188.5f  /* the gauge's inner edge less 8 px: the progress ring (r 198, 1.5 px half-width) — controls stay inside it */
+#define PI_W 248              /* END PRE-INFUSION: HOME's chart field during a brew (HG_CH_Y(1) .. + HG_CH_H(1)) */
+#define PI_H 40
+#define PI_X0 (CX-PI_W/2)
+#define PI_Y0 230
 static Rect stop_hit(int n,int i){ if(n<=1) return R(CX-116,STOP_Y,232,STOP_H); return i==0?R(80,STOP_Y,160,STOP_H):R(240,STOP_Y,160,STOP_H); }
 static Rect stop_pill(int n,int i){ if(n<=1) return R(CX-STOP_PILL1_W/2,STOP_PILL_Y,STOP_PILL1_W,STOP_PILL_H);
     return i==0?R(CX-STOP_GAP/2-STOP_PILL2_W,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H):R(CX+STOP_GAP/2,STOP_PILL_Y,STOP_PILL2_W,STOP_PILL_H); }
@@ -7012,6 +7040,7 @@ static int hit_test(int x,int y,ms_t now){
         if(dial_res_shown()&&in_r(x,y,110,104,260,100)) return T_DIAL;   /* dial-in's verdict and the shot time under it -> the card */
         if(tare_hit_on(now)&&in_r(x,y,TARE_X0,TARE_Y0,TARE_W,TARE_H)) return T_TARE;   /* issue #65: the weight on the scale -> tare */
         int p=phase_raw(now), sk[2], sn=stop_btns(now,sk);
+        if(pi_end_shown(now)&&in_r(x,y,PI_X0,PI_Y0-4,PI_W,PI_H+12)) return T_PIEND;
         if(sn==1&&steam_hold_shown(now)){ Rect r=stop_hit(2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_STOP; r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_STEAMH; }
         else if(sn){ for(int i=0;i<sn;i++){ Rect r=stop_hit(sn,i); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return i?T_STOPS:T_STOP; } }   /* STOP for grind/brew/water + latched steam */
         else if(!phase_active(p)) for(int i=0;i<4;i++) if(in_c(x,y,ACT_X[i],ACT_Y,30)) return T_ACT0+i;
@@ -7059,6 +7088,26 @@ static void stop_step(ms_t now){
     if(wq.seq!=stp.seq&&wq.result==WR_FAIL&&!wq_busy()){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_NOACK),C_ERR,now); return; }
     if(now-stp.t_req>=STOP_CONFIRM_MS){ stp.active=0; stp.n_fail++; toast_show(TR(TX_T_STOP_UNCONF),C_WARN,now); }
 }
+/* END PRE-INFUSION: shorten the running brew's pre-infusion. brew-ctl (0x2000) keeps it up while its 1 Hz brew timer <= word 113 lo, so the
+ * whole seconds run so far - 1 end it on the next pass; the brew time limit (word 13 + word 113 lo) then still leaves word 13 for the
+ * extraction. The frame is stock's own sub113 len1. Done only when the controller itself reports extraction — for PI_OK_MS, since bit 9 can
+ * blink (< 0.5 s) during pre-infusion. */
+#define PI_OK_MS 600
+static void pi_end_request(ms_t now){
+    if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
+    if(!pi_end_shown(now)||(pie.active&&wq_busy())) return;
+    uint16_t w=pack113(PI_MANUAL_S,clampi((int)((now-act.t_act0)/1000)-1,0,PI_MANUAL_S));
+    if(!wq_push(113,&w,1)){ pie.n_fail++; toast_show(TR(TX_T_PI_FAIL),C_ERR,now); return; }
+    pie.active=1; pie.t_req=now; pie.t_ext=-1; pie.seq=wq.seq; pie.n_req++;
+    toast_show(TR(TX_T_PI_END),C_TXT,now);
+}
+static void pi_end_step(ms_t now,int p){
+    if(!pie.active) return;
+    if(p!=PH_PRE&&p!=PH_EXT){ pie.active=0; return; }                                               /* the brew ended / OFFLINE */
+    if(p==PH_PRE) pie.t_ext=-1; else if(pie.t_ext<0) pie.t_ext=now;
+    if(pie.t_ext>=0&&now-pie.t_ext>=PI_OK_MS){ pie.active=0; pie.n_ok++; bp_ext=1; return; }         /* the chip says EXTRACTION */
+    if((wq.seq!=pie.seq&&wq.result==WR_FAIL&&!wq_busy())||now-pie.t_req>=STOP_CONFIRM_MS){ pie.active=0; pie.n_fail++; toast_show(TR(TX_T_PI_FAIL),C_ERR,now); }
+}
 /* stop by time: the STOP at the set time, and afterwards the controller words put back to what stock leaves there (word 5 / 13 = 60,
  * word 23 = BREW WEIGHT) — so a grind or brew started on the machine, or by the stock UI, never meets a short backstop or a 99 g target */
 static void tm_step(ms_t now,int p){
@@ -7086,6 +7135,7 @@ static void activate(int t,ms_t now){
     if(t==T_STOP||t==T_STOPS){ int sk[2]; stop_btns(now,sk); int k=sk[t==T_STOPS]; if(k!=ACT_NONE) stop_request(k,now); return; }   /* v6.13 */
     if(t>=T_ACT0&&t<=T_ACT3){ nav_open(PG_GRIND+(t-T_ACT0),now); return; }          /* v6.17: a TAP opens the feature's page (v6.6-v6.16: only a toast "HOLD THE BUTTON TO START"); the HOLD still starts */
     if(t==T_START){ int k=page-PG_GRIND; act_request(k,now); if(act.pending==k) go_page(PG_HOME,-1,now); return; }   /* a feature page's START (a tap): HOME takes over (the live view with STOP); blocked, the guard says why */
+    if(t==T_PIEND){ pi_end_request(now); return; }
     if(t==T_STEAMH){ const char*g=act_guard(ACT_STEAM,now); toast_show(g?g:TR(TX_T_HOLD_HINT),g?C_WARN:C_TXT,now); return; }   /* a tap on HOME's HOLD · STEAM (v6.20): say what is missing */
     if(t==T_PULL){ nav_open(PG_SYS,now); return; }                                   /* v6.11; v6.17: -> SYSTEM */
     if(t==T_BEAN){ tag_view_stored(now); return; }
@@ -7653,7 +7703,7 @@ static void di_commit(DiBean*b,int trims){
 /* a brew has ended and its weight has settled (di.ps): judge it, keep it, advise */
 static void di_shot_done(ms_t now){
     di.pend=0; di.last.on=0; di.arm=0;
-    if(di.mode==DIM_OFF||di.pwhy==DW_TIME) return;                    /* a brew by time stops at its time: nothing to judge */
+    if(di.mode==DIM_OFF||di.pwhy==DW_TIME) return;                    /* a brew by time stops at its time: nothing to judge; MANUAL pre-infusion: its length differs from shot to shot */
     if(!tagap.active&&!sav.active&&view!=V_DETAIL) di_layer();        /* not while SET[] is being replaced / saved / edited: the shot is the bean's it was pulled with */
     DiBean*b=di_get(di.cur); memset(&di.last,0,sizeof di.last);
     di.last.on=1; snprintf(di.last.id,sizeof di.last.id,"%s",di.cur); di.last.s=di.ps; di.last.pre=b->p; di_cfg(&di.last.c,now);
@@ -7671,7 +7721,7 @@ static void di_track(ms_t now){
         if(!di.pend){ di.pend=1; di.pn=sres.n_shot; di.pt=sres.t_end; memset(&di.ps,0,sizeof di.ps);
             di.ps.g=sres.dose_meas&&di.gg_shot==sres.n_shot-1&&di.gg>0?di.gg:(link_up(now)&&reg_seen[37]&&s16(37)>0?s16(37):0); }
         di.ps.t10=sres.dur_ms/100; di.ps.y10=sres.yield10; di.ps.d10=sres.dose10;
-        di.pwhy=sres.tm10>0?DW_TIME:(sres.dur_ms<10000?DW_SHORT:(sres.tgt10>0&&sres.yield10*100<sres.tgt10*85?DW_EARLY:DW_NONE));
+        di.pwhy=sres.tm10>0||pi_manual()?DW_TIME:(sres.dur_ms<10000?DW_SHORT:(sres.tgt10>0&&sres.yield10*100<sres.tgt10*85?DW_EARLY:DW_NONE));
         if(!sres.settle){ di.n_seen=di.pn; di.t_seen=di.pt; di_shot_done(now); }
     } else if(di.pend){ di.n_seen=di.pn; di.t_seen=di.pt; di_shot_done(now); }
 }
@@ -9420,6 +9470,7 @@ static void ui_update(ms_t now){
         else if(now-act.t_req>(act.pending==ACT_STEAM?15000:3500)){ act.pending=ACT_NONE; toast_show(TR(TX_T_NOSTART),C_WARN,now); }
     }
     stop_step(now);                                                  /* manual STOP: confirmation / failure */
+    pi_end_step(now,p);                                              /* MANUAL pre-infusion: END confirmed / failed */
     tm_step(now,p);                                                  /* stop by time: the STOP at the set time, then the words put back */
     clr_step(now); clean_step(now);                                  /* issue #25: the back-flush view's state + nothing stays armed */
     save_step(now);
@@ -9797,6 +9848,12 @@ static void draw_home(ms_t now){
         int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
     if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
+    else if(pi_end_shown(now)){                                       /* MANUAL pre-infusion: the button in the chart's place */
+        if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(H0,0x91E),pressed(T_PIEND)),ui_lang))){
+            uint32_t ac=ph_hi(PH_PRE); rrect(PI_X0,PI_Y0,PI_W,PI_H,PI_H/2.f,mix(C_SURF3,ac,150),255);
+            rrect(PI_X0+2,PI_Y0+2,PI_W-4,PI_H-4,PI_H/2.f-2,mix(C_SURF,ac,pressed(T_PIEND)?90:44),255);
+            text_c(CX,PI_Y0+(PI_H-(int)FS[F_S].cap)/2,TR(TX_B_PI_END),F_S,C_TXT,255); W_end(); }
+    }
     else if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hs(hs(hs(hs(hi(hi(hi(hi(hi(hi(H0,gc),g_head),g_n),(int)m->hi),m->sk*8+(m->eff==PH_STEAM)),cd.raw*16+cd.scale),m->hint1),m->hint2?m->hint2:""),m->hint3?m->hint3:""),tagl.on?tagl.src:""),pressed(T_BEAN)*2+pressed(T_BEANX)+pressed(T_CLEANH)*4+pressed(T_PRESETS)*8+pressed(T_DIALH)*16+dial_hint_now()*32))){ draw_chart(R(118,cy,244,ch),now,m); W_end(); }
     h=H0; for(int i=0;i<3;i++){ h=hs(h,m->sl[i]); h=hs(h,m->svv[i]); } h=hi(hi(h,(int)m->lcol),gc);
     if(W_begin(W_STATS,R(96,sty-2,288,40),h)){
@@ -11996,7 +12053,7 @@ static void boot_push_words(uint16_t a[30],uint16_t p[3]){   /* a[k] = word k+1 
     a[1-1]=0; a[2-1]=(uint16_t)sv(S_GRINDMODE); a[4-1]=(uint16_t)sv(S_GRINDW); a[5-1]=60;
     a[11-1]=(uint16_t)sv(S_BREWT); a[13-1]=60; a[14-1]=(uint16_t)sv(S_STEAMG); a[15-1]=60;
     a[17-1]=(uint16_t)sv(S_HOTW); a[23-1]=(uint16_t)sv(S_BREWW); a[25-1]=(uint16_t)sv(S_STEAMT);
-    p[0]=pack112(sv(S_PISW),sv(S_PIPRESS)); p[1]=pack113(sv(S_PITIME),0); p[2]=(uint16_t)sv(S_HEADT);   /* word 113 lo = 0, see above */
+    p[0]=pack112(sv(S_PISW),sv(S_PIPRESS)); p[1]=pack113(pi_secs(),0); p[2]=(uint16_t)sv(S_HEADT);   /* word 113 lo = 0, see above */
 }
 static int boot_push_cfg_ok(void){ for(int i=0;i<NSET;i++) if(SET[i].mcu!=M_NONE&&!SET[i].loaded) return 0; return 1; }
 static void boot_push_start(int guard){ bp.state=BP_WAIT_A; bp.ra=bp.rb=BPR_NONE; bp.guard=guard; bp.t0_set=0; }
@@ -12473,6 +12530,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     { int sk[2], sn=link_up(now)?stop_btns(now,sk):0;               /* the STOP buttons (left -> right) + latest stop request */
       jb(&j,",\"stop\":{\"btns\":["); for(int i=0;i<sn;i++) jb(&j,"%s\"%s\"",i?",":"",ACT_KEY[sk[i]]);
       jb(&j,"],\"steam_hold\":%s",(sn==1&&steam_hold_shown(now))?(act_guard(ACT_STEAM,now)?"\"dim\"":"\"on\""):"null");
+      jb(&j,",\"preinf_end\":%s,\"preinf_ok\":%ld,\"preinf_fail\":%ld",link_up(now)&&pi_end_shown(now)?"true":"false",pie.n_ok,pie.n_fail);
       jb(&j,",\"pending\":"); if(stp.active) jb(&j,"\"%s\"",ACT_KEY[stp.kind]); else jb(&j,"null");
       jb(&j,",\"last\":"); if(stp.n_req) jb(&j,"\"%s\"",ACT_KEY[stp.kind]); else jb(&j,"null");
       jb(&j,",\"req\":%ld,\"ok\":%ld,\"fail\":%ld}",stp.n_req,stp.n_ok,stp.n_fail); }
@@ -12786,7 +12844,8 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
     else if(!strcmp(cmd,"action")){
         int kind=-1; for(int k=0;k<4;k++) if(!strcmp(name,ACT_KEY[k])) kind=k;
         int stk=-1; for(int k=0;k<4;k++) if(!strcmp(name,STOP_KEY[k])) stk=k;     /* grind_stop / brew_stop / water_stop (+ steam_stop) */
-        if(stk>=0){ int n0=wq.n; stop_request(stk,now); ui_kick=1; jb(&j,"{\"ok\":%s",wq.n>n0?"true":"false"); }
+        if(!strcmp(name,"preinf_end")){ int n0=wq.n; pi_end_request(now); ui_kick=1; jb(&j,"{\"ok\":%s",wq.n>n0?"true":"false"); }   /* MANUAL pre-infusion: END */
+        else if(stk>=0){ int n0=wq.n; stop_request(stk,now); ui_kick=1; jb(&j,"{\"ok\":%s",wq.n>n0?"true":"false"); }
         else if(kind<0) jb(&j,"{\"ok\":false,\"error\":\"unknown activity\"");
         else if((wq_busy()||sav.active)&&act.pending==ACT_NONE){ sim_def_kind=2; sim_def_a=kind; sim_def_until=now+600; jb(&j,"{\"ok\":true,\"deferred\":true"); }
         else { int ok=sim_action_now(kind,now); jb(&j,"{\"ok\":%s",ok?"true":"false"); if(!ok&&sim_tst.id>=0) jb(&j,",\"guard\":\"%s\"",STR_ID[sim_tst.id]); }
@@ -12953,6 +13012,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             if(view==V_SYS&&xsel==X_UPDI&&upd_nnotes()>4) LT_R("changelog",60,124,360,100);
         } else if(view==V_MAIN&&page==PG_HOME){
             int sk[2], sn=stop_btns(now,sk);                                   /* STOP for grind/brew/water + latched steam */
+            if(pi_end_shown(now)) LT_R("preinf_end",PI_X0,PI_Y0-4,PI_W,PI_H+12);
             if(sn==1&&steam_hold_shown(now)){ Rect r=stop_hit(2,0); LT_R(STOP_KEY[sk[0]],r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); r=stop_hit(2,1); LT_R("steam_hold",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); }
             else if(sn){ for(int i=0;i<sn;i++){ Rect r=stop_hit(sn,i); LT_R(STOP_KEY[sk[i]],r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }
             else if(!phase_active(phase_raw(now))) for(int k=0;k<4;k++) LT_C(ACT_KEY[k],ACT_X[k],ACT_Y,30);   /* tap = the feature's page, hold = start */
@@ -16603,6 +16663,54 @@ static void st_preblip(void){
 }
 /* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
 static const WFrame* st_wq_sub(int sub){ for(int i=0;i<wq.n;i++) if(wq.q[i].sub==sub) return &wq.q[i]; return NULL; }
+/* ============================ PRE-INFUSION = MANUAL: END PRE-INFUSION ends it, 30 s at most ============================ */
+static void st_pi(const char*dir){
+    printf("== selftest: PRE-INFUSION = MANUAL — END PRE-INFUSION shortens word 113 lo of the running brew; the controller's 30 s is the limit ==\n");
+    char keep[256]; snprintf(keep,sizeof keep,"%s",tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s/timing_pi",dir); unlink(tmd_path);
+    int kpt=SET[S_PITIME].val; const WFrame*f; int sk[2];
+    /* (1) the frames of SAVE and of the start */
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=1; SET[S_PITIME].val=6; wq.n=0; setting_mcu_push(S_PISW,2); f=st_wq_sub(112);
+    int a1=f&&f->len==2&&f->w[0]==pack112(1,sv(S_PIPRESS))&&f->w[1]==pack113(30,sv(S_BREAK));
+    wq.n=0; SET[S_PISW].val=2; setting_mcu_push(S_PISW,1); f=st_wq_sub(112); int a2=f&&f->w[1]==pack113(6,sv(S_BREAK));
+    st_check("SAVE: MANUAL = sub112 len2 with the switch on and 30 s; back to TIMED = PRE-INF. TIME (6 s) again",a1&&a2);
+    wq.n=0; reg_seen[112]=reg_seen[113]=reg_seen[114]=1; reg[112]=pack112(1,sv(S_PIPRESS)); reg[113]=0x0606; reg[114]=(uint16_t)sv(S_HEADT); act_push(ACT_BREW);
+    f=st_wq_sub(112); int b1=f&&f->len==3&&(f->w[1]>>8)==30; wq.n=0; reg[113]=0x1E09; act_push(ACT_BREW); int b2=!st_wq_sub(112);
+    int kb=SET[S_BREWMODE].val, kt=SET[S_BREWTIME].val; SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=280; int b3=tm_brew_w13()==29; SET[S_BREWMODE].val=kb; SET[S_BREWTIME].val=kt; wq.n=0;
+    st_check("BREW start: the 30 s are synced when the mirror differs (not on the lo byte END left); BREW BY TIME 28.0 s: word 13 = 29, nothing subtracted (END also lowers the controller's limit)",b1&&b2&&b3);
+    st_check("frame policy: word 113 hi = 30 is allowed (MANUAL), 29 and 31 are not",word_ok(113,0x1E00)&&word_ok(113,0x1E1E)&&!word_ok(113,0x1D00)&&!word_ok(113,0x1F00));
+    /* (2) the button, by the phase */
+    ms_t t=st_home(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=2; reg[22]=1; st_s0(0x1107,0,0x000C,0,300,t+=100); ui_frame(t);
+    int py=PI_Y0+PI_H/2; int c1=stop_btns(t,sk)==1&&hit_test(CX,py,t)==T_PIEND&&hit_test(160,DOCK_TY,t)==T_STOP&&hit_test(320,DOCK_TY,t)==T_STEAMH;
+    SET[S_PISW].val=1; int c2=hit_test(CX,py,t)==T_NONE&&hit_test(320,DOCK_TY,t)==T_STEAMH; SET[S_PISW].val=2;
+    st_s0(0x5127,1,0x000C,0,300,t+=100); ui_frame(t); int c3=hit_test(CX,py,t)==T_PIEND&&hit_test(160,DOCK_TY,t)==T_STOP&&hit_test(320,DOCK_TY,t)==T_STOPS;
+    st_s0(0x1307,0,0x000C,0,300,t+=31000); ui_frame(t); int c4=hit_test(CX,py,t)==T_NONE&&hit_test(320,DOCK_TY,t)==T_STEAMH;
+    st_check("END PRE-INFUSION is in the chart's field only in MANUAL and only during pre-infusion, also over latched steam; STOP BREW and HOLD · STEAM / STOP STEAM stay in the dock",c1&&c2&&c3&&c4);
+    /* (3) a tap: one frame, done only when the controller reports extraction */
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=2; reg[113]=0x1E1E; reg[22]=1; cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(1000);
+    cs_ws=0x1107; sim_run(12500); long n0=pie.n_ok, q0=pie.n_req, x0=pie.n_fail; pi_end_request(sim_now); f=st_wq_sub(113);
+    int d1=f&&f->len==1&&f->w[0]==0x1E0B&&!strcmp(toast.msg,TR(TX_T_PI_END)); pi_end_request(sim_now); int d2=pie.n_req==q0+1&&wq.n==1;
+    sim_run(500); int d3=reg[113]==0x1E0B&&pie.active&&act.ph==PH_PRE; cs_ws=0x1307; sim_run(300); cs_ws=0x1107; sim_run(400); int d4=pie.active&&pie.n_ok==n0;
+    cs_ws=0x1307; sim_run(1000); int d5=!pie.active&&pie.n_ok==n0+1&&pie.n_fail==x0&&act.ph==PH_EXT;
+    st_check("END at 12.5 s: one frame (sub113 len1, 30 s | 11 = the whole seconds - 1), a second tap adds none; the ACK alone and a 0.3 s blink of bit 9 are not 'ended', extraction is",d1&&d2&&d3&&d4&&d5);
+    st_bl_start(0x0104,0x1E1E,0x1107,5000); SET[S_PISW].val=2; bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,5000); int p0=bl_n==0; pi_end_request(sim_now); st_bl_run(0x1107,500); ms_t te=sim_now; st_bl_run(0x1307,3000);
+    st_check("MANUAL: a pulse of bit 9 before END shows nothing; after END (10 s of the 30 s) EXTRACTION shows at once (<= 0.1 s) and stays",p0&&bl_n==1&&act.ph==PH_EXT&&bl_t-te<=100&&!pie.active);
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=2; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); cs_ws=0x1107; sim_run(400); x0=pie.n_fail; pi_end_request(sim_now); f=st_wq_sub(113); int e1=f&&f->w[0]==0x1E00;
+    sim_run(STOP_CONFIRM_MS+500); int e2=!pie.active&&pie.n_fail==x0+1&&!strcmp(toast.msg,TR(TX_T_PI_FAIL))&&pi_end_shown(sim_now);
+    st_check("END in the first second sends lo = 0; the controller stays in pre-infusion: after 5 s 'NOT ENDED · TRY AGAIN', and the button is still there",e1&&e2);
+    ro_mode=1; wq.n=0; q0=pie.n_req; pi_end_request(sim_now); ro_mode=0; st_check("read-only: END sends nothing and says why",wq.n==0&&pie.n_req==q0&&!strcmp(toast.msg,TR(TX_G_RO)));
+    /* (4) a controller < 5.0 never reports the end: no MANUAL */
+    sim_reset(); SET[S_PISW].val=2; pv_mcu_ver("V4.0.6",NULL); int g1=!pi_manual()&&pi_secs()==sv(S_PITIME); SET[S_PISW].val=1;
+    st_own_save(S_PISW,2,sim_now); int g2=SET[S_PISW].val==1&&!sav.active&&!strcmp(toast.msg,TR(TX_T_PI_OLD));
+    st_check("V4.0.6: MANUAL cannot be saved (the toast says why), and a stored MANUAL runs as TIMED",g1&&g2);
+    /* (5) the row and the files */
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=2; int r1=row_find(PG_BREW,RK_SET,S_PITIME)<0&&row_find(PG_BREW,RK_SET,S_PIPRESS)>=0; SET[S_PISW].val=1; int r2=row_find(PG_BREW,RK_SET,S_PITIME)>=0;
+    settings_load(); int v0=sv(S_PISW); tmd.pi_man=1; int s1=tmd_save(); settings_load(); int s2=v0==1&&sv(S_PISW)==2; tmd.pi_man=0; int s3=tmd_save(); settings_load(); int s4=sv(S_PISW)==1;
+    st_check("PRE-INF. TIME is a row only when it is used (not in MANUAL); preinf=manual in the timing file + the stock switch on = MANUAL, without it TIMED",r1&&r2&&s1&&s2&&s3&&s4);
+    int ok=1; for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); LAY(text_wf(TR(TX_B_PI_END),F_S),PI_W-28,"END PRE-INFUSION (pill 248, F_S)",TR(TX_B_PI_END)); lang_set(kl); }
+    ok&=PI_Y0>=HG_CH_Y(1)&&PI_Y0+PI_H<=HG_CH_Y(1)+HG_CH_H(1); st_check("END PRE-INFUSION fits its 248 px pill in every language, inside the chart's field",ok);
+    unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); settings_load(); SET[S_PITIME].val=kpt; sim_reset(); sim_tick=NULL;
+}
+/* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
 static int st_tm_until_stop(int max_ms){ long n0=tm.n_stop; for(int q=0;q*33<max_ms&&tm.n_stop==n0;q++) sim_run(33); return tm.n_stop!=n0?(int)(sim_now-act.t_act0):-1; }
 static void st_tm(const char*dir){
     printf("== selftest: stop by time — GRIND MODE / BREW MODE = TIME: Meraki+ sends the STOP at the set time, the controller's limit (word 5 / 13) is a backstop ==\n");
@@ -18686,6 +18794,7 @@ static int selftest(const char*cfgsrc){
     st_v620();
     st_v4pre(); st_preblip();
     st_tm(dir);
+    st_pi(dir);
     st_v622();
     st_v624();
     st_bean();                         /* bean container (work_sta bit 8) */

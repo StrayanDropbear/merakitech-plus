@@ -16,9 +16,14 @@ All notable changes to Meraki+. All dates are 2026.
 - German display language
 - More reliable auto off
 - CHECK NOW: backup DNS servers
+- PRE-INFUSION: MANUAL, tap END
 - Tap the weight to tare (#65)
 
 ### Added
+- **Manual pre-infusion** ([ui-guide](docs/ui-guide.md) §33): PRE-INFUSION is now OFF · TIMED · MANUAL.
+  In MANUAL a brew stays in pre-infusion until you tap **END PRE-INFUSION**, 30 s at most (the controller's own limit, so it
+  also holds if the display hangs). Needs controller firmware 5.0 or newer. Dial-in does not judge these shots.
+  Verified on a Gen 2 machine (controller V5.1.4): END PRE-INFUSION, the 30 s limit, and a shot with steam running.
 - **Tare** ([#65](https://github.com/thomasgrastein/merakitech-plus/issues/65), [ui-guide](docs/ui-guide.md) §27): with something on
   the brew scale at rest, a tap on the weight makes it the zero. A tared jar reads negative when lifted and shows only the beans when it is
   back. Any weight, also a negative one, now stays on screen; only about 0 g for 5 s (was: under 1 g for 1.5 s) brings the clock back. A cup

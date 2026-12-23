@@ -710,6 +710,13 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   `pw` 190 into the library without a frame). Each checks that word 37 is
   never written and that `config.json` is unchanged.
 
+## Manual pre-infusion (docs/ui-guide.md §33)
+
+* **merakiplus SIM build:** `save preinfusion_switch` takes 0..2 (2 = MANUAL); ctrl `action` `preinf_end` = a tap on END PRE-INFUSION (`ok:false` when
+  it is not shown). State `stop.preinf_end` (shown), `stop.preinf_ok` / `stop.preinf_fail` (counters); layout name `preinf_end`.
+* **`mcu_sim.py`:** a brew start copies word 113 high → low byte (0 with the switch off); during pre-infusion a changed low byte moves its end; the brew
+  stops at word 13 + word 113 low byte seconds. This models PARITY §4, which is static evidence: the scenarios do not prove the real controller.
+
 ## REMOVE MERAKI+ (issue #52, docs/boot.md §5.4)
 
 * **ctrl `page`:** `remove` opens *SYSTEM › STOCK UI › REMOVE MERAKI+*. **State JSON `shown.x`:** `remove`, then
