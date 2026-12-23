@@ -92,6 +92,11 @@ All notable changes to Meraki+. All dates are 2026.
   ([docs/ota-plan.md](docs/ota-plan.md)).
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
+### Documentation
+- [Integration design](docs/integrations.md#510-records-across-files-mqtt-and-https) proposes a shared JSON
+  format for shot and recipe records, recording quality, tasting and local history. Includes a
+  [shot schema and reference records](docs/schema/README.md).
+
 ### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))
 #### Fixed
 - A wrong password no longer shows *JOINED · WAITING FOR AN ADDRESS* before *THE NETWORK REFUSED THE PASSWORD* (seen on a
