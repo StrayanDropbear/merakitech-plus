@@ -2102,7 +2102,11 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_WF_C_NOTE, KNOTE, "REPLACES THE NETWORK SAVED NOW", "ERSTATTER DET GEMTE NETVÆRK") \
  X(TX_WF_C_F1, KF1, "SAVED ON THE MACHINE", "GEMMES PÅ MASKINEN") \
  X(TX_WF_C_F2, KF2, "THE STOCK UI USES IT TOO", "STOCK-UI'ET BRUGER DET OGSÅ") \
- X(TX_WF_C_F2T, KF2, "STOCK UI MAY NOT FIND IT", "STOCK FINDER DET MÅSKE IKKE") \
+ X(TX_WF_C_F2T, KF2, "STOCK UI DOES NOT USE IT", "STOCK-UI'ET BRUGER DET IKKE") \
+ X(TX_WH_TITLE, KSYST, "HIDDEN NETWORK", "SKJULT NETVÆRK") \
+ X(TX_WH_SUB, KXSUB, "WORKS ONLY WITH", "VIRKER KUN MED") \
+ X(TX_WH_ST, KST, "THE STOCK UI DOES NOT RECONNECT", "STOCK-UI'ET FORBINDER IKKE IGEN") \
+ X(TX_WH_NOTE, KNOTE, "USE A VISIBLE NETWORK IF YOU NEED BOTH", "BRUG ET SYNLIGT NETVÆRK TIL BEGGE") \
  X(TX_T_WF_SAVED, KT, "SAVED · CONNECTING", "GEMT · FORBINDER") \
  X(TX_T_WF_ERR, KT, "COULD NOT SAVE THE NETWORK", "NETVÆRKET KUNNE IKKE GEMMES") \
  X(TX_T_WF_PSKLEN, KT, "8 TO 63 CHARACTERS · OR NONE", "8 TIL 63 TEGN · ELLER INGEN") \
@@ -6091,7 +6095,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC };   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC, X_WIFIH };   /* X_WIFIH: OTHER NETWORK's notice, before the name */   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
             x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
@@ -6804,7 +6808,7 @@ static void do_switch(ms_t now){
     snprintf(rn,sizeof rn,"%s/RESTART_NEEDED",cfg_bakdir); int had=unlink(rn)==0;    /* stock has started fresh and reads config itself */
     boot_log("RUNTIME SWITCH B->A: reason=user-button, stock UI pid %d (%s, argv0 ./demo_v9), LD_LIBRARY_PATH=%s%s",sw_child,SLOT_A_EXE,sw_ldp,had?", RESTART_NEEDED removed":"");
 }
-static Bean* pe_b(void); static void wv_open(ms_t now); static void wf_change(ms_t now); static void wf_connect(ms_t now);
+static Bean* pe_b(void); static void wv_open(ms_t now); static void wf_change(ms_t now); static void wf_other(ms_t now); static void wf_connect(ms_t now);
 static void sys_confirm(ms_t now){
     if(xsel==X_BOOTUI){
         if(x_edit==x_orig){ sys_close(now); return; }
@@ -6851,6 +6855,8 @@ static void sys_confirm(ms_t now){
         static_dirty=1;
     } else if(xsel==X_WIFI){                         /* issue #52: SET UP / CHANGE -> the name, then the password */
         wf_change(now);
+    } else if(xsel==X_WIFIH){                        /* OTHER NETWORK: the notice is read -> the name */
+        wf_other(now);
     } else if(xsel==X_WIFIC){                        /* CONNECT: save + apply */
         wf_connect(now);
     }
@@ -8538,6 +8544,7 @@ static void wf_kb(int w,ms_t now){                    /* the password, typed fre
     memset(&kb,0,sizeof kb); kb.w=w; kb.ret=-1; if(w==KW_NAME) snprintf(kb.t,sizeof kb.t,"%s",wz.ssid);
     sys_open(X_KBD,now); x_back=X_WIFI;
 }
+static void wf_other(ms_t now){ wf_kb(KW_NAME,now); }   /* the notice's CONTINUE */
 /* CHANGE / SET UP: the networks in range */
 static void wf_change(ms_t now){
     if(ui_moving()) return;
@@ -8552,10 +8559,10 @@ static void wl_close(ms_t now){
     view=V_SYS; xsel=X_WIFI; x_back=-1; x_edit=x_orig=bs.flag; garc.f_d=0; go_page(PG_SYS,-1,now);
 }
 /* a network in range: secured -> its password, open -> CONNECT TO; WEP / WPA3-only / 802.1X cannot be saved (the conf file is WPA-PSK
- * or none, as stock's). OTHER NETWORK (a = -1): its name, then its password (empty = an open network) */
+ * or none, as stock's). OTHER NETWORK (a = -1): a notice (the stock UI does not reconnect to a hidden network), its name, then its password (empty = an open network) */
 static void wl_tap(int a,ms_t now){
     if(a>=wl.n) return;
-    if(a<0){ memset(wz.ssid,0,sizeof wz.ssid); wz.psk[0]=0; wz.typed=1; wf_kb(KW_NAME,now); return; }
+    if(a<0){ memset(wz.ssid,0,sizeof wz.ssid); wz.psk[0]=0; wz.typed=1; sys_open(X_WIFIH,now); return; }
     const WNet*w=&wl.b[a];
     if(w->sec==WS_UNSUP){ toast_show(TR(TX_T_WL_UNSUP),C_WARN,now); return; }
     memset(wz.ssid,0,sizeof wz.ssid); memcpy(wz.ssid,w->ssid,w->len); wz.psk[0]=0; wz.typed=0;
@@ -10950,6 +10957,11 @@ static float clean_cyc(ms_t now,int ms){ return (float)((now-cln.t_st)%ms)/(floa
 typedef struct { const char*title,*sub,*hero,*status,*note,*l1,*l2,*ok,*cancel; uint32_t c_status,c_note,c_l1; } SysT;
 static void wf_text(SysT*t){
     static char hv[64], cs[48];
+    if(xsel==X_WIFIH){
+        t->title=TR(TX_WH_TITLE); t->sub=TR(TX_WH_SUB); t->hero=TR(TX_BN_OURS); t->ok=TR(TX_RM_B); t->cancel=TR(TX_B_BACK);
+        t->status=TR(TX_WH_ST); t->c_status=C_TXT2; t->note=TR(TX_WH_NOTE); t->c_note=C_WARN; t->l1=""; t->l2="";
+        return;
+    }
     if(xsel==X_WIFIC){
         wf_vis(wz.ssid,(int)strlen(wz.ssid),hv,sizeof hv,F_M,296);
         t->title=TR(TX_WF_C_TITLE); t->sub=""; t->hero=hv; t->ok=TR(TX_WF_B_CONNECT); t->cancel=TR(TX_B_BACK);
@@ -11103,7 +11115,7 @@ static void sys_text(SysT*t){
             else { snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFT),left/60,left%60); t->status=sv_; }
             t->l1=TR(TX_RA_F1_OPEN); t->l2=TR(TX_RA_F2_OPEN);
         }
-    } else if(xsel==X_WIFI||xsel==X_WIFIC){         /* issue #52: SYSTEM › WI-FI */
+    } else if(xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){         /* issue #52: SYSTEM › WI-FI */
         wf_text(t);
     } else if(xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE||xsel==X_KBD){   /* the preset editor's views: the preset's name under the title */
         Bean*b=pe_b(); tag_display(b?b->c.t[CT_N1]:"",sb,sizeof sb-4); fit_text(sb,F_XS,300); t->sub=sb; t->cancel=TR(TX_B_CANCEL); t->ok=TR(TX_B_SAVE); t->note=""; t->l1=""; t->l2="";
@@ -11365,7 +11377,7 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
         else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
     }
@@ -12641,14 +12653,14 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_REMOVEC+1,"XK: one key per X_*");
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_REMOVEC)],x_edit,sys_locked()?"true":"false");
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm","wifi_hidden"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_WIFIH+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_WIFIH)],x_edit,sys_locked()?"true":"false");
         if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"caps_lock\":%s,\"text\":",kb.w==KW_NAME?"wifi_name":kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false",kb.caps==KC_LOCK?"true":"false"); jb_s(&j,kb_shown()); if(kb.w==KW_PSK) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -16186,6 +16198,7 @@ static void st_wifi_ui(const char*dir){
     st_check("WI-FI CONNECT (a UTF-8 name from the list): config.json holds the name's bytes, wpa_supplicant.conf the hex form (like wpa_config_write_string); shown as 'Caf? \"Corner\"' (one ? per character the font lacks)",u2);
     /* OTHER NETWORK: the last row, the name typed, then the password; BACK keeps the name */
     sys_close(sim_now); st_settle(); sys_open(X_WIFI,sim_now); st_settle(); tap(310,316); st_settle(); sim_run(3000); st_wl_tap(7);
+    sys_text(&x); int a0=view==V_SYS&&xsel==X_WIFIH&&page==PG_WLIST&&x.status==TR(TX_WH_ST)&&x.note==TR(TX_WH_NOTE); tap(168,316); st_settle(); a0&=view==V_MAIN&&page==PG_WLIST; st_wl_tap(7); a0&=xsel==X_WIFIH; tap(310,316); st_settle();
     { int a1=view==V_SYS&&xsel==X_KBD&&kb.w==KW_NAME&&!kb.t[0]&&page==PG_WLIST&&hit_test(385,KB_FY+22,sim_now)!=T_KREV; st_kb_tap(KB_DONE); st_settle(); a1&=kb.w==KW_NAME;   /* no eye; an empty name goes nowhere */
       st_kb_tap(KB_SHIFT); { const char*q="Back "; for(;*q;q++){ char g[2]={*q,0}; if(*q==' ') st_kb_tap(KB_SP); else st_kb_tap(st_kb_find(g)); } }
       st_kb_tap(KB_SHIFT); { const char*q="Room"; for(;*q;q++){ char g[2]={*q,0}; st_kb_tap(st_kb_find(g)); } }
@@ -16193,14 +16206,15 @@ static void st_wifi_ui(const char*dir){
       kb_type("a",sim_now); tap(CX,57); st_settle(); int a2=view==V_SYS&&xsel==X_KBD&&kb.w==KW_NAME&&!strcmp(kb.t,NM_HIDDEN)&&!wz.psk[0];
       for(int i=0;i<40;i++) kb_type("x",sim_now); a2&=strlen(kb.t)==32; while(strlen(kb.t)>strlen(NM_HIDDEN)) kb_bs();
       tap(CX,57); st_settle(); a2&=view==V_MAIN&&page==PG_WLIST;                                       /* BACK on the name: the list */
-      st_wl_tap(7); a2&=kb.w==KW_NAME&&!kb.t[0]; kb_type(NM_HIDDEN,sim_now); st_kb_tap(KB_DONE); st_settle();
+      st_wl_tap(7); tap(310,316); st_settle(); a2&=kb.w==KW_NAME&&!kb.t[0]; kb_type(NM_HIDDEN,sim_now); st_kb_tap(KB_DONE); st_settle();
       { const char*q="hidden-pw1"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } st_kb_tap(KB_DONE); st_settle(); sys_text(&x);
       int a3=xsel==X_WIFIC&&!strcmp(x.hero,LC NM_HIDDEN)&&x.l2==TR(TX_WF_C_F2T); tap(168,316); st_settle(); a3&=xsel==X_KBD&&kb.w==KW_NAME&&!strcmp(kb.t,NM_HIDDEN)&&!wz.psk[0]&&cfg_writes==w0+2;
       st_kb_tap(KB_DONE); st_settle(); { const char*q="hidden-pw1"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } st_kb_tap(KB_DONE); st_settle(); tap(310,316); st_settle(); net_cfg_load();
       a3&=view==V_SYS&&xsel==X_WIFI&&cfg_writes==w0+3&&!strcmp(net.ssid,NM_HIDDEN)&&!strcmp(net.psk,"hidden-pw1")&&file_has(cf,"ssid=\"" NM_HIDDEN "\"")&&file_has(cf,"scan_ssid=1");
-      st_check("WI-FI OTHER NETWORK (the last row): the name is typed in plain text (1..32 characters, no eye), then the password",a1);
+      st_check("WI-FI OTHER NETWORK (the last row): first the notice that the stock UI does not reconnect; BACK returns to the list, CONTINUE goes on",a0);
+      st_check("WI-FI OTHER NETWORK: the name is typed in plain text (1..32 characters, no eye), then the password",a1);
       st_check("WI-FI OTHER NETWORK: BACK on the password returns to the name, kept; BACK on the name to the list",a2);
-      st_check("WI-FI OTHER NETWORK: CONNECT TO shows the name and STOCK UI MAY NOT FIND IT; BACK keeps the name and wipes the password; CONNECT saves once, the conf has scan_ssid=1",a3); }
+      st_check("WI-FI OTHER NETWORK: CONNECT TO shows the name and STOCK UI DOES NOT USE IT; BACK keeps the name and wipes the password; CONNECT saves once, the conf has scan_ssid=1",a3); }
     { sys_open(X_WIFI,sim_now); st_settle(); tap(310,316); st_settle(); int n0=wl.n, s0=nm.n_scan; ui_touch(TE_DOWN,240,120,sim_now); sim_run(17000); int f1=wl.n==n0&&nm.n_scan==s0; tch.down=0; sim_run(3500);
       st_check("WI-FI list: no row moves while a finger is on the screen (no reading, no scan); it goes on afterwards",f1&&wl.n==7&&nm.n_scan>s0); tap(CX,24); st_settle(); }
     /* no supplicant: the list asks the watchdog for one (STARTING WI-FI …, OTHER NETWORK only); read-only mode */
@@ -19310,7 +19324,7 @@ int main(int argc,char**argv){
     sim_run(3000); dump(out,"229_wifi_list");
     scroll[PG_WLIST]=scroll_max(PG_WLIST); static_dirty=1; sim_run(400); dump(out,"230_wifi_list_bottom");
     wl_tap(3,sim_now); sim_run(300); dump(out,"231_wifi_list_unsupported");
-    toast.dur=0; wl_tap(-1,sim_now); sim_run(600); dump(out,"230b_wifi_other_name_empty"); kb_type("Back Room",sim_now); static_dirty=1; sim_run(300); dump(out,"230c_wifi_other_name"); kb_key(KB_DONE,sim_now); sim_run(600); dump(out,"230d_wifi_other_password");
+    toast.dur=0; wl_tap(-1,sim_now); sim_run(600); dump(out,"230a_wifi_other_notice"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"230b_wifi_other_name_empty"); kb_type("Back Room",sim_now); static_dirty=1; sim_run(300); dump(out,"230c_wifi_other_name"); kb_key(KB_DONE,sim_now); sim_run(600); dump(out,"230d_wifi_other_password");
     kb_type("hidden-pw1",sim_now); kb_key(KB_DONE,sim_now); sim_run(600); dump(out,"230e_wifi_other_connect_to"); wf_scrub(); sys_close(sim_now); sim_run(400);
     scroll[PG_WLIST]=0; static_dirty=1; sim_run(2500); wl_tap(1,sim_now); sim_run(600); { const char*q="corner-pw1"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } static_dirty=1; sim_run(300); dump(out,"232_wifi_list_password");
     kb_done(sim_now); sim_run(600); dump(out,"233_wifi_list_connect_to");

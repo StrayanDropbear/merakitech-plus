@@ -10,7 +10,7 @@ All notable changes to Meraki+. All dates are 2026.
 
 ### Added
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
-  network list, takes the network's name, then its password.
+  network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
   `wpa_supplicant.conf` now has `scan_ssid=1` (for every network), without which a hidden one is not found; the stock UI
   does not set it. If Meraki+ takes over a supplicant that has not joined 8 s after the start, it gives it its own conf once.
   Tried on a Gen 2 (controller V5.1.4), also after a power cut and after a switch from the stock UI.

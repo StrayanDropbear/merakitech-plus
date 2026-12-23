@@ -873,16 +873,17 @@ row's value is the network's name, *NOT SET*, *OFF*, *CONNECTING* or *OFFLINE* (
 | Screen | What it says | Buttons |
 |---|---|---|
 | **WI-FI** | the saved name; the state (*CONNECTED · 192.168.1.100* in green, *CONNECTING …*, *STARTING WI-FI …*, *NOT CONNECTED*, *WI-FI IS OFF*, *NO NETWORK SAVED*) and the reason under it; footer *WI-FI MODULE · WLAN0 OK* (or *NO WLAN0*) · *PASSWORD SAVED* / *OPEN NETWORK · NO PASSWORD* | BACK · **CHANGE** (*SET UP* when no network is saved) |
-| **NETWORKS** (a page) | the networks in range, strongest first: the name (green with ✓: the saved one), a padlock when it has a password, four signal bars; WEP, WPA3-only and 802.1X networks greyed with *NOT SUPPORTED*; last, **OTHER NETWORK** for a hidden network. Under the title: *STARTING WI-FI …* (no supplicant yet, see below), *SEARCHING …*, *7 NETWORKS FOUND* (amber while a scan runs), *NO NETWORKS FOUND*; in amber *NO WI-FI MODULE · NO WLAN0*, *WI-FI DID NOT START · TRYING AGAIN*, or *WI-FI CANNOT BE STARTED* (the network guard is off) | a row: a secured network → PASSWORD, an open one → CONNECT TO, a greyed one → toast *ONLY WPA/WPA2 OR OPEN NETWORKS*; OTHER NETWORK → NETWORK NAME; the chevron → WI-FI |
+| **NETWORKS** (a page) | the networks in range, strongest first: the name (green with ✓: the saved one), a padlock when it has a password, four signal bars; WEP, WPA3-only and 802.1X networks greyed with *NOT SUPPORTED*; last, **OTHER NETWORK** for a hidden network. Under the title: *STARTING WI-FI …* (no supplicant yet, see below), *SEARCHING …*, *7 NETWORKS FOUND* (amber while a scan runs), *NO NETWORKS FOUND*; in amber *NO WI-FI MODULE · NO WLAN0*, *WI-FI DID NOT START · TRYING AGAIN*, or *WI-FI CANNOT BE STARTED* (the network guard is off) | a row: a secured network → PASSWORD, an open one → CONNECT TO, a greyed one → toast *ONLY WPA/WPA2 OR OPEN NETWORKS*; OTHER NETWORK → HIDDEN NETWORK; the chevron → WI-FI |
+| **HIDDEN NETWORK** | only for OTHER NETWORK, each time: *WORKS ONLY WITH* MERAKI+ · *THE STOCK UI DOES NOT RECONNECT* · *USE A VISIBLE NETWORK IF YOU NEED BOTH* | BACK (→ NETWORKS) · **CONTINUE** → NETWORK NAME |
 | **Keyboard: NETWORK NAME** | only for OTHER NETWORK: the name in plain text, exactly as the router has it (upper and lower case count), 1–32 characters | as PASSWORD below, without the eye · **DONE** → PASSWORD |
 | **Keyboard: PASSWORD** | a password field: one `*` per character typed, until the eye at the field's right end is tapped (struck through: hidden; open: shown, lower case as typed; a second tap hides it; hidden again each time the keyboard opens; the SIM's state always shows `*`, plus `reveal`); always empty at first — the saved password is never shown; 8–63 characters, or none for an open network (*8 TO 63 CHARACTERS · OR NONE* otherwise) | ⇧ capitals (below) · *123* digits and signs · *#+=* more signs · SPACE · **DONE** |
-| **CONNECT TO** | the name and *PASSWORD · 11 CHARACTERS* / *OPEN NETWORK · NO PASSWORD* · *REPLACES THE NETWORK SAVED NOW*; footer *SAVED ON THE MACHINE* · *THE STOCK UI USES IT TOO* (a typed name: *STOCK UI MAY NOT FIND IT*) | BACK · **CONNECT** |
+| **CONNECT TO** | the name and *PASSWORD · 11 CHARACTERS* / *OPEN NETWORK · NO PASSWORD* · *REPLACES THE NETWORK SAVED NOW*; footer *SAVED ON THE MACHINE* · *THE STOCK UI USES IT TOO* (a typed name: *STOCK UI DOES NOT USE IT*) | BACK · **CONNECT** |
 
 BACK on the keyboard or on CONNECT TO returns to the list; with a typed name it returns to the name first, which is kept
 (the password is not). After CONNECT the view is over SYSTEM again (its BACK goes to
 SYSTEM, not to the list).
 
-**A hidden network** (one that does not broadcast its name) is not in the list; OTHER NETWORK takes its name. A hidden name
+**A hidden network** (one that does not broadcast its name) is not in the list; OTHER NETWORK says what to expect of the stock UI (below), then takes its name. A hidden name
 with characters outside printable ASCII cannot be typed. No password means an open network. `wpa_supplicant` only finds a
 hidden network when it asks for it by name, so Meraki+ writes `scan_ssid=1` into the conf, for every network: the machine
 only ever has one, and nothing has to remember which kind it is.
@@ -950,7 +951,7 @@ CONNECT from the list with an open and a UTF-8 network, the limit, no supplicant
 network saved; Wi-Fi off) and CONNECT on it; scenarios `wifi_setup`, `wifi_hidden`, `wifi_first_setup` (a cold boot after a
 factory reset) and `wifi_wrong_password`. Tested on a Gen 2 (controller V5.1.4): the list, CONNECT with the right and with a wrong
 password, joining a hidden network, rejoining it after a power cut (BOOT UI = MERAKI+) and after a switch from the stock UI,
-⇧. Not yet tested on a machine: the start with no network saved.
+⇧. Not yet confirmed on a machine: the start with no network saved, the HIDDEN NETWORK notice.
 
 ## 32. Dial-in (v6.30)
 
