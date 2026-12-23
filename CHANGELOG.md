@@ -2,22 +2,29 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
-## [Unreleased]
-
+## [6.30] — 2026-12-23
+**Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
+the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and
+Meraki+ can be removed without a computer. Auto off is more reliable, and EXTRACTION no longer flashes during
+pre-infusion.**
+**Hardware status:** a development build of this source (version string V6.29) ran healthy on the maintainer's machine on
+2026-12-23 (installer health check: no restart in 60 s, controller link live), and auto off switched it off. Checked by an
+owner on a Gen 2 (controller V5.1.4): dial-in in ASK FIRST and AUTO, manual pre-infusion, the EXTRACTION fix, REMOVE
+MERAKI+ and SYSTEM › WI-FI. Not yet verified on a machine: the tare, JOINED only after the password was accepted, Wi-Fi with
+no network saved, dial-in's dose and temperature trims, and a power cut during REMOVE MERAKI+ (simulated only).
 ### On the machine
-- Pick a Wi-Fi network on the screen
-- Screensaver: the machine naps (#53)
-- Dial-in says FAST, SLOW, ON TARGET
-- Grinder hint: 2 FINER, SET TO 13
-- Fine tunes the dose by itself
-- Tell it the taste; GOOD sets target
-- Kept per preset; TO PRESET saves
-- Remove Meraki+ from the screen
-- German display language
-- More reliable auto off
-- CHECK NOW: backup DNS servers
+- Dial-in: every shot gets advice
+- Wi-Fi setup on the screen
 - PRE-INFUSION: MANUAL, tap END
-- Tap the weight to tare (#65)
+- Tap the weight to tare
+- German display language
+- Screensaver: the machine naps
+- Remove Meraki+ from the screen
+- Grinder hint: 2 FINER, SET TO 13
+- Tell it the taste; GOOD sets target
+- Fix: auto off turns off reliably
+- Fix: EXTRACTION no longer flashes
+- CHECK NOW: backup DNS servers
 
 ### Added
 - **Manual pre-infusion** ([ui-guide](docs/ui-guide.md) §33): PRE-INFUSION is now OFF · TIMED · MANUAL.
@@ -66,12 +73,11 @@ All notable changes to Meraki+. All dates are 2026.
   the countdown, auto off's 30 s warning does not wake it: the machine powers off from the saver and the screen stays
   dim through *TURNING OFF…*. It only shows over a page at rest (never over an editor, a sheet or a SAVE), sends
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
-
 - **REMOVE MERAKI+ on the display (issue #52).** *SYSTEM › STOCK UI › REMOVE MERAKI+*, asked twice, does what `./revert.sh
   --purge` does, without a computer: `demo.sh` and slot B's program as before the install, the boot flag back, the gesture
   switcher stopped, `/new_customer/merakiplus` deleted, the stock UI started without a restart. Settings saved to the machine
   and Wi-Fi stay. Everything is checked and copied before the first change; when a backup is missing or damaged it refuses
-  and says why. Not yet tested on a machine ([docs/ui-guide.md](docs/ui-guide.md) §33, [docs/boot.md](docs/boot.md) §5.4).
+  and says why. Tested on a Gen 2; a power cut during the removal was only simulated ([docs/ui-guide.md](docs/ui-guide.md) §34, [docs/boot.md](docs/boot.md) §5.4).
 
 ### Fixed
 - **Auto off and the power button.** A failed keep-awake write could discard the power-off command.
