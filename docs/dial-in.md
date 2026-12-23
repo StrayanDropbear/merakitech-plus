@@ -1,6 +1,6 @@
 # Dial-in — the shot adjusts itself (specification)
 
-Status: **implemented; ASK FIRST checked on one Gen 2, AUTO not yet on a machine (§9).** The rules are covered by the
+Status: **implemented; ASK FIRST and AUTO checked on one Gen 2 (§9).** The rules are covered by the
 selftest (`st_dial`) and four simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from,
 not measurements of this machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in [pull
 request #29](https://github.com/thomasgrastein/merakitech-plus/pull/29) (a design proposal by matzex); this builds on
@@ -158,17 +158,18 @@ AUTO suits someone who accepts the advice anyway. ASK FIRST is the default so th
 
 ## 9. Hardware checks
 
-**Checked on one Gen 2** (controller `V5.1.4`, a development build, 2026-12-23, ASK FIRST, by an owner):
+**Checked on one Gen 2** (controller `V5.1.4`, a development build, 2026-12-23, by an owner), in ASK FIRST unless noted:
 
 * The grinder hint shows after a fast shot, follows the dial and goes away at the hinted number; the number on the screen
   matches the dial.
 * SOUR on a shot on target offers *WEIGHT +2 G*. After APPLY and switching the machine off and on, the next shot stopped
   about 2 g heavier.
 * RESET DIAL-IN brings the recipe's own values back.
+* AUTO works as described in §8 (which of the three values it changed was not reported).
 
 **Not verified:**
 
-* **On a machine:** AUTO; the dose and temperature trims; whether word 37 at the end of a grind is the position the dose was
+* **On a machine:** the dose and temperature trims; whether word 37 at the end of a grind is the position the dose was
   ground at; that SWITCH TO ORIGINAL shows the trimmed values in the stock UI and nothing else.
 * **3 s per dial step, and 0.2 g of coffee moving a shot by about 0.8 s, are starting points.** The first is
   learned per bean; the second is not, and is only used for errors of 2.5–4 s, where being wrong costs one more shot.
