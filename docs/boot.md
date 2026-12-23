@@ -228,8 +228,8 @@ program is never written. The order is chosen so that a power cut at any point l
 
 1. **Check** (read-only). `demo.sh` with our line needs a sane `demo.sh.bak`; Meraki+ in slot B needs `demo_v9.vendor` (an
    ELF file that is not Meraki+) or the installer's note that slot B was empty. Anything missing: refused, nothing changed.
-2. **Stage.** `demo.sh` without our line, and the copy of slot B's program, are written next to their targets, synced, read
-   again and compared byte by byte. A failure removes them: still nothing changed.
+2. **Stage.** `demo.sh` without our line, and the copy of slot B's program, are written next to their targets, made executable
+   (`/etc/profile` runs `demo.sh` directly), synced, read again and compared byte by byte. A failure removes them: still nothing changed.
 3. **Commit.** The flag is removed, `demo.sh` is renamed into place, slot B's program is renamed into place (or removed when
    slot B was empty). From the first step on, a restart starts the stock UI. The flag stays when it was set before Meraki+
    and slot B has its own program back. `demo.sh` is the file as it is now minus our line, so a change made by a stock
