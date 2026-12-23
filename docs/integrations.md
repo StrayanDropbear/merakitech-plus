@@ -80,9 +80,8 @@ What follows from the table:
 * All of these numbers are ecosystem sizes. The real audience is the overlap with people who run Meraki+
   (the repository had 5 stars and 4 forks on the research date). The order still holds, and it decides what is
   built first.
-* **One shot format reaches both journal targets.** Visualizer parses Beanconqueror's format [S14], and
-  Companion's own Visualizer export is built in that shape (§3.4). The shot record in §5.6 is therefore aligned
-  with Beanconqueror's fields and curve encoding.
+* **One shot format reaches both journal targets.** Visualizer parses Beanconqueror's format [S14], and §5.6 uses its
+  fields and curve encoding (§9).
 * **Companion has the smallest reach today but the highest leverage per line of code**: if Companion can read a
   Meraki+ shot record, Meraki+ users get its journal, replay and both exporters without Meraki+ writing any of
   them.
@@ -385,15 +384,12 @@ No serial number, no network name, no address, no host name (R6).
 | `e1`, `e2`, `e3` | words 34, 35, 36 | Always sent raw too, so a consumer can cope with a firmware the table does not know |
 | `mains_v`, `mains_hz` | words 49, 61 | |
 
-There is no "off" state. When the machine is switched off the display loses power
-([power.md](power.md)); the broker then publishes the last-will `offline` (§5.9).
-
 ### 5.4 `live` — fast values during an activity (2 per second; not retained)
 
 ```json
 {"schema": "merakiplus.live/1", "uptime_s": 530.5, "activity": "brew", "phase": "extraction",
  "t_s": 12.5, "brew_weight_g": 14.2, "cup_flow_gs": 1.6, "flow_raw": 212, "pump_raw": 1346,
- "pressure_est_bar": 9.1, "group_c": 90.2}
+ "power_w": 134.6, "group_c": 90.2}
 ```
 
 | Key | Source | Note |
@@ -402,8 +398,8 @@ There is no "off" state. When the machine is switched off the display loses powe
 | `brew_weight_g`, `grind_weight_g` | words 39, 38 | Signed, 0.1 g steps, accurate to roughly 0.4 g |
 | `cup_flow_gs` | derived | Slope of the weight over the trailing two seconds (the definition in §3.3) |
 | `flow_raw` | word 52 | Pump-side flow velocity, not calibrated |
-| `pump_raw` | word 51 | Raw pump value |
-| `pressure_est_bar` | derived from word 51 | **An estimate** scaled from one anchor point; pump side, not at the puck. Omitted when the estimate has no basis. |
+| `pump_raw` | word 51 | Raw value, kept for continuity |
+| `power_w` | word 51 ÷ 10 | The controller's metered electrical power for the **whole machine** (heaters, pump, grinder) in W. Not a pressure ([issue #22](https://github.com/thomasgrastein/merakitech-plus/issues/22)); no pressure figure is published. |
 
 Sent only while something runs, and only if `live = 1`.
 
@@ -437,7 +433,7 @@ codes. The key is named `event_type` because that is what Home Assistant's event
  "grind_workflow": {"duration_estimate_s": 9.8, "dose_setting_g": 18.0, "settled_dose_g": 18.1,
                     "grind_setting": 12, "grind_setting_source": "observed"},
  "temps": {"brew_boiler_start_c": 93.1, "group_start_c": 88.0, "group_avg_c": 90.4},
- "pump": {"preinfusion_raw": 358, "extraction_raw": 1346, "pressure_est_bar": 9.1},
+ "pump": {"preinfusion_raw": 358, "extraction_raw": 1346},
  "preset": null, "bean": null, "tasting": null,
  "goals": {"dose_g": 18.0, "yield_g": 36.0, "time_min_s": 25.0, "time_max_s": 30.0,
            "dose_fixed": true, "yield_fixed": true},
@@ -454,7 +450,7 @@ codes. The key is named `event_type` because that is what Home Assistant's event
 | `complete` | `true` when the recorder observed both brew start and stop and can account for the brew interval between them. `false` when capture started late, ended early, or a gap prevents determining that interval reliably. Omitted on older records means unknown. | UI phase model |
 | `completion_reason`, `completion_reason_source` | `target_weight`, `manual_stop`, `fault`, `timeout` or `unknown`. Add `confirmed` or `inferred` when the source is known. A final weight near the target only supports an inference. An older `target_weight` with no source has unverified provenance. | UI phase model |
 | `duration_estimate_s`, `timing_basis` | Monotonic elapsed time from the detected brew start through the detected brew stop, including pre-infusion and excluding the yield follow-up. New records label this `brew_start_to_stop`. A consumer needs a known timing basis to compare an imported duration with a goal. | word 33 transitions |
-| `preinfusion_s`, `first_drip_s` | Length of the pre-infusion plateau; first sustained 0.3 g rise | words 51, 39 |
+| `preinfusion_s`, `first_drip_s` | Length of the pre-infusion phase; brew start to the first 0.3 g that stays for 0.5 s (the UI's *DROPS*) | words 33, 39 |
 | `settled_yield_g`, `yield_at_stop_g` | Final valid cup reading from the yield follow-up and reading at brew stop. When the cup is lifted early, the follow-up value can be the peak before the lift. `yield_settled` describes its quality. | word 39 |
 | `yield_settled`, `yield_settle_ms`, `yield_settle_reason` | Whether the scale reached the stability rule, how long the follow-up lasted, and why it ended. Proposed reasons are `stable`, `window_elapsed`, `cup_removed`, `interrupted`, and `link_lost`. A missing flag means stability is unknown. | UI result capture |
 | `dose_g`, `dose_source` | Settled weight from the associated grind (`measured`), actual dose entered by the user (`user_confirmed`), or the configured target (`target`). A recent grind within 300 s is a candidate. Do not reuse a measured grind for a second shot. | word 38, user input or word 4 |
@@ -465,7 +461,7 @@ codes. The key is named `event_type` because that is what Home Assistant's event
 | `grind_workflow.grind_setting`, `grind_workflow.grind_setting_source` | Position used to grind the dose for this shot. Source is `observed` when the machine read the dial during the associated grind, or `user_confirmed` when the user confirmed the actual setting, including for an external grinder. Leave the source absent on older records or when unknown. A recipe's suggested position stays in `grind.grind_setting_target` in §5.7. | word 37 or user input |
 | `pre_infusion` | Switch, pressure choice (3 or 4) and time, Companion's key names | words 112, 113 |
 | `pump` | Mean raw pump value in each phase, and the labelled estimate | word 51 |
-| `preset` | `{id, name}` of the active preset once [presets](presets-spec.md) exist, else null | presets file |
+| `preset` | `{id, name}` of the active bean recipe once the [presets library](presets-spec.md) exists, else null | presets and library files |
 | `bean` | Optional snapshot of the coffee and batch at brew start. See the fields below. | User selection or associated coffee record |
 | `context` | Optional comparison context for the shot, including equipment and concurrent steam. See the fields below. | User selection and observed activities |
 | `tasting` | Optional user annotation. Absent or `null` means the shot has no rating. Individual scores and observations can also be absent or `null`. | User input |
@@ -568,7 +564,7 @@ JSON model at the boundary.
 ### 5.9 Availability
 
 `online` when the helper connects, `offline` as the broker's last-will message. Because the display loses power
-when the machine is switched off, `offline` is the normal resting state, and every retained record stays readable
+when the machine is switched off ([power.md](power.md)), `offline` is the normal resting state, and every retained record stays readable
 while the machine is off.
 
 ### 5.10 Records across files, MQTT and HTTPS
@@ -607,8 +603,8 @@ With `base = merakiplus` and `id = 3fa9c2d1`:
 | `merakiplus/3fa9c2d1/maintenance` | §5.8 | 1 | yes | after each activity |
 | `homeassistant/device/merakiplus_3fa9c2d1/config` | §7 | 1 | yes | connect, if `discovery = 1` |
 
-There are **no topics the machine reads**. Recommended broker setup: a dedicated user that may only *write* to
-`merakiplus/#` and to its one discovery topic, and may read nothing (§10).
+The machine reads no topic. Recommended broker setup: a dedicated user that may only *write* to `merakiplus/#` and to
+its one discovery topic (§10.2).
 
 ## 7. Home Assistant discovery
 
@@ -671,8 +667,7 @@ Rules for the discovery document, checked by a test:
 Two things that then work with no code on the machine:
 
 * **"Tell me when it is ready"** — an automation on *Brew ready* turning on.
-* **Maintenance reminders** — a helper counter that follows *Shots* and a notification at a chosen threshold, with
-  a "done" button that resets the helper inside Home Assistant.
+* **Maintenance reminders** — see §5.8: a Home Assistant automation over the counters.
 
 ## 8. Local shot history and journal
 
@@ -768,7 +763,7 @@ of what the installer pushes.
 
 | Risk | Detail | Mitigation |
 |---|---|---|
-| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
+| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. Meraki+ closes telnet while it runs ([remote-access.md](remote-access.md)), but the stock UI opens it again, and anyone who got in once may have read the file. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
 | **Plain MQTT** | In phase 1 the password and data cross your network unencrypted, because the device has no TLS a helper can rely on. | Same as above; do not reuse a password. Phase 3 adds TLS with a pinned broker certificate, using the TLS client planned for the updater ([ota-plan.md](ota-plan.md)), with no dependence on the clock. |
 | **Setup channel** | The configuration is pushed over the same unencrypted channel the installer uses. | Nothing new; stated in the tool's output. |
 | **Data on the broker** | Retained records show when coffee is made. Home Assistant keeps history. | Local only; documented. `mqtt --disable --clear` publishes empty retained messages to remove them. |
@@ -777,7 +772,8 @@ of what the installer pushes.
 | **Wrong clock** | Timestamps can be wrong after a power cut. | `clock_ok`, `seq` and `uptime_s`; consumers may stamp on arrival. |
 | **Flash wear or a full flash** | Journal writes. | Caps in §8; a failed write disables the journal for the session and shows a diagnostics line; brewing is unaffected. |
 
-Out of scope: closing the manufacturer's telnet, and the security of Secure Link, which belongs to its authors.
+Out of scope: the manufacturer's telnet (Meraki+ closes it while it runs, [remote-access.md](remote-access.md)), and the
+security of Secure Link, which belongs to its authors.
 
 ## 11. Versioning, Gen 1 and Gen 2
 
@@ -835,7 +831,7 @@ when the stock UI is. Neither needs to run the other's code.
 | J2 | How does the service find the display program, and what does it do when that program is not the pinned stock build (as under Meraki+)? |
 | J3 | Does the service ever open the controller's serial link or send controller frames, or do all setting changes go through the stock display program? |
 | J4 | Does anything of Secure Link live in slot B (`/new_customer`) or depend on the boot flag? |
-| J5 | Brew temperature: Companion shows word 11 ÷ 10 + 5 °C. Is the + 5 what the stock brew page shows, or only the preset and tag convention? (Our Q-P1.) |
+| J5 | Brew temperature: Companion shows word 11 ÷ 10 + 5 °C. Is the + 5 what the stock brew page shows, or only the preset and tag convention? (Our Q-P1.) **Answered 2026-12-11 from the stock program:** the brew page shows it too; Meraki+ shows word 11 ÷ 10 + 5 °C from v6.28. |
 | J6 | Word 51: is "P1" an identified electrical power reading, and of which circuit? It would settle the pressure question for both projects. |
 | J7 | Would Companion accept a record with `source: "Meraki+"`, `seq`, `clock_ok` and the delta-coded `curve`, or is a `samples[]` array preferred? |
 | J8 | Is the Home Assistant dashboard going to read MQTT? If so, are the topics and keys in §5–§6 acceptable, and what is missing? |
