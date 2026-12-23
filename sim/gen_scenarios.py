@@ -149,6 +149,9 @@ SCENARIOS.append(base(
     [{"kind": "phase_seq", "t0": 0, "t1": 40,
       "values": ["READY", "PRE", "EXT", "READY"]},
      {"kind": "phase", "t": 4, "window": 1.5, "value": "PRE"},
+     # the bit 9 pulse at 1.14 s is not the end of pre-infusion: no flash, and not the noted end
+     {"kind": "phase_hold", "t0": 2.8, "t1": 7.8, "value": "PRE", "min_ratio": 1.0},
+     {"kind": "state", "path": "pre_end_ms", "t": 15, "min": 5500, "max": 7500, "mode": "all"},
      {"kind": "phase", "t": 12, "window": 2, "value": "EXT"},
      {"kind": "word_hold", "word": 51, "t0": 3.2, "t1": 8.2, "min": 330, "max": 395},
      {"kind": "word_hold", "word": 51, "t0": 10.5, "t1": 29.5, "min": 1250, "max": 1500},

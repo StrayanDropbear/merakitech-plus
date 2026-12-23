@@ -4523,18 +4523,24 @@ static int clean_busy(ms_t now){ return clean_live()||(link_up(now)&&clean_mask(
 /* PRE-INFUSION vs EXTRACTION (issue #36). V5.1.4 sets WORK_STA bit 9 (0x0200, pump at full drive) when pre-infusion ends; V4.0.6
  * never sets it, so the brew stayed on PRE-INFUSION. Like the water dosing gate, the controller's own version decides: on a
  * controller that reports a version below 5.0, a brew counts as EXTRACTION once the pre-infusion time it runs (word 113 hi, else
- * the config) has passed since the brew bits came up — at once when pre-infusion is off. Bit 9 still wins when it does come.
- * V5.x and an unreadable version: bit 9 only, as before. */
-static ms_t bp_t0=-1;                                         /* when the brew bits came up (-1 = no brew) */
+ * the config) has passed since the brew bits came up — at once when pre-infusion is off.
+ * V5.x and an unreadable version: bit 9 only — but V5.1.4 also pulses it DURING pre-infusion (UART recordings: 0.22 s, 1.14 s or 4.97 s
+ * into a brew), which flashed EXTRACTION. Pre-infusion never ends before its time (PARITY §4), so until then bit 9 counts only once it
+ * has stayed on for BP_HOLD_MS (the time is not the one the controller runs); from then on, or when the first sight of a brew has it
+ * (Meraki+ started mid-brew), it counts at once. EXTRACTION stays until the brew ends. */
+#define BP_HOLD_MS 1000
+static ms_t bp_t0=-1, bp_t9=-1;                               /* when the brew bits / bit 9 came up (-1 = no brew / not set) */
+static int bp_ext;                                            /* this brew has reached EXTRACTION */
 static int mcu_no_ext_bit(void){ char b[20]; int v[3]; return mcu_ver_read(b,sizeof b,v)==MV_OK&&v[0]<5; }
 static int mcu_defaults_sig(void);
 static int brew_phase(uint16_t ws,ms_t now){
-    if(bp_t0<0||now<bp_t0) bp_t0=now;
-    if(ws&0x0200) return PH_EXT;
-    if(!mcu_no_ext_bit()) return PH_PRE;
+    if(bp_t0<0||now<bp_t0){ bp_t0=now; bp_t9=-1; bp_ext=(ws&0x0200)!=0; }
+    if(!(ws&0x0200)) bp_t9=-1; else if(bp_t9<0) bp_t9=now;
     int own=reg_seen[112]&&reg_seen[113]&&!mcu_defaults_sig();
     int on=own?(reg[112]>>8)&1:sv(S_PISW), secs=own?reg[113]>>8:sv(S_PITIME);
-    return !on||now-bp_t0>=(ms_t)secs*1000?PH_EXT:PH_PRE;
+    int over=!on||now-bp_t0>=(ms_t)secs*1000;                 /* the pre-infusion time has passed */
+    if(bp_t9>=0?over||now-bp_t9>=BP_HOLD_MS:over&&mcu_no_ext_bit()) bp_ext=1;
+    return bp_ext?PH_EXT:PH_PRE;
 }
 static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
 static int phase_raw(ms_t now){
@@ -14491,7 +14497,7 @@ static void st_cond(void){
       st_check("STEP 360 -> 1320 within the same phase: first displayed sample is still at 360 (median-3), no overshoot, within 2 % in <= 2.5 s (25 samples)",first<400&&!over&&settle>=0&&settle<=25);
       printf("       settled after %d samples (%.1f s)\n",settle,settle/10.0); }
     /* ---- (3) snap on phase change and set-point change ---- */
-    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_pulse=0; sim_tick=tick_cs; sim_run(3000);
+    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_pulse=0; sim_tick=tick_cs; sim_run(6500);
     { cs_ws=0x1307; cs_p=1320; int i0=g_n; sim_run(400); int n=g_n-i0; float v[4]; int r[4]; for(int i=0;i<n&&i<4;i++){ int k=(g_head+GN-n+i)%GN; v[i]=g_pd[k]; r[i]=g_p[k]; }
       int ok=n>=3&&v[0]<400&&fabsf(v[1]-(float)med3(358,r[0],r[1]))<0.01f&&v[2]>1290;
       st_check("PHASE CHANGE (PRE-INF. 1107 -> EXTRACTION 1307): the first 2 samples follow median-3 directly (no EMA) — the step is complete on the 2nd sample, nothing is smeared out",ok);
@@ -16535,14 +16541,39 @@ static void st_v4pre(void){
     st_check("V4.0.6, pre-infusion 10 s (issue #36's setting): PRE-INFUSION at 9.5 s, EXTRACTION at 10.5 s",a==PH_PRE&&b==PH_EXT);
     a=st_v4_brew("V4.0.6",0x0004,0x0605,300);
     st_check("V4.0.6, pre-infusion OFF (word 112 bit 8 clear): EXTRACTION from the start",a==PH_EXT);
-    a=st_v4_brew("V4.0.6",0x0104,0x0A05,3000); cs_ws=0x1307; sim_run(300); b=phase_main(sim_now);
-    st_check("V4.0.6 that does send bit 9 (1307 at 3 s of a 10 s pre-infusion): EXTRACTION at once — the bit still wins",a==PH_PRE&&b==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0A05,3000); cs_ws=0x1307; sim_run(1100); b=phase_main(sim_now);
+    st_check("V4.0.6 that does send bit 9 (1307 at 3 s of a 10 s pre-infusion): EXTRACTION once it has stayed on for 1 s — the bit still wins",a==PH_PRE&&b==PH_EXT);
     a=st_v4_brew("V4.0.6",0x0104,0x0605,8000); cs_ws=0x0101; sim_run(3000); cs_ws=0x1107; sim_run(2000); b=phase_main(sim_now); sim_run(4500); c=phase_main(sim_now);
     st_check("V4.0.6, the next brew: the timer starts again at its own brew bits (PRE-INFUSION at 2 s, EXTRACTION at 6.5 s)",a==PH_EXT&&b==PH_PRE&&c==PH_EXT);
     a=st_v4_brew("V4.0.6",0,0,5500); sim_run(1000); b=phase_main(sim_now);
     st_check("V4.0.6 before the config push (words 112/113 = 0 = the controller's defaults): the config's pre-infusion (on, 6 s) is used",a==PH_PRE&&b==PH_EXT&&mcu_defaults_sig());
     sim_reset(); pv_mcu_ver("V4.0.6",NULL); reg_seen[87]=0; cs_ws=0x0101; cs_pulse=0; sim_tick=tick_cs; sim_run(2000); cs_ws=0x1107; sim_run(15000); a=phase_main(sim_now); reg_seen[87]=1;
     st_check("version not (yet) reported: bit 9 only, as before (PRE-INFUSION at 15 s) — the fallback needs a version < 5.0",a==PH_PRE);
+    sim_reset(); sim_tick=NULL;
+}
+/* ============================ PRE-INFUSION: a short pulse of WORK_STA bit 9 is not the end of it ============================ */
+static int bl_n; static ms_t bl_t;                                              /* phase changes HOME showed, and when the last one was */
+static void st_bl_run(uint16_t ws,int ms){ cs_ws=ws; for(int q=0;q<ms;q+=33){ int p=act.ph; sim_run(33); if(act.ph!=p){ bl_n++; bl_t=sim_now; } } }
+static void st_bl_start(uint16_t w112,uint16_t w113,uint16_t ws,int ms){
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); reg[112]=w112; reg[113]=w113; cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(2000);
+    st_bl_run(ws,ms);
+}
+static void st_preblip(void){
+    printf("== selftest: PRE-INFUSION — a short pulse of WORK_STA bit 9 (UART recordings: 0.22 s, at 1.14 s and 4.97 s) is not EXTRACTION ==\n");
+    st_bl_start(0x0104,0x0606,0x1107,1140); bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,3600); st_bl_run(0x1307,220); st_bl_run(0x1107,1000);
+    st_check("the recorded pulses (1307 for 0.22 s at 1.14 s and 4.97 s of a 6 s pre-infusion): HOME stays on PRE-INFUSION, no end of pre-infusion is noted",bl_n==0&&act.ph==PH_PRE&&fdr.t_ext<0);
+    st_bl_run(0x1107,660); ms_t t=sim_now; st_bl_run(0x1307,1000);
+    st_check("... and its real end (1307 at 6.84 s) shows EXTRACTION at once (<= 0.1 s), and is the time that is noted",bl_n==1&&act.ph==PH_EXT&&bl_t-t<=100&&fdr.t_ext-t<=100&&fdr.t_ext>=t);
+    st_bl_run(0x0101,3000); st_bl_run(0x1107,1140); bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,1000);
+    st_check("the next brew starts over: a pulse at 1.14 s is ignored again",bl_n==0&&act.ph==PH_PRE);
+    st_bl_start(0x0104,0x0606,0x1107,6300); bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,400); st_bl_run(0x1307,1000);
+    st_check("a pulse after the 6 s but before the real end: EXTRACTION, and it does not flash back",bl_n==1&&act.ph==PH_EXT);
+    st_bl_start(0x0004,0x0600,0x1307,100);
+    st_check("pre-infusion OFF: EXTRACTION from the start",act.ph==PH_EXT);
+    st_bl_start(0x0104,0x0606,0x1307,100);
+    st_check("Meraki+ started mid-brew (bit 9 on at the first sight of it): EXTRACTION at once",act.ph==PH_EXT);
+    st_bl_start(0x0104,0x0606,0x1107,3000); st_bl_run(0x1307,900); int a=act.ph; st_bl_run(0x1307,300);
+    st_check("bit 9 that stays on is believed before the pre-infusion time too: EXTRACTION after 1 s",a==PH_PRE&&act.ph==PH_EXT);
     sim_reset(); sim_tick=NULL;
 }
 /* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
@@ -18628,7 +18659,7 @@ static int selftest(const char*cfgsrc){
     st_ready();                        /* boiler readiness */
     st_v619();
     st_v620();
-    st_v4pre();
+    st_v4pre(); st_preblip();
     st_tm(dir);
     st_v622();
     st_v624();

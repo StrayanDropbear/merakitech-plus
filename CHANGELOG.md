@@ -68,6 +68,10 @@ All notable changes to Meraki+. All dates are 2026.
   PowerOff now waits for its own turn and can also confirm shutdown from a fresh OFF status if the
   write echo is lost. It retries for up to five seconds unless the machine becomes busy.
   An unconfirmed attempt returns to HOME without playing the start jingle.
+- **EXTRACTION flashed during PRE-INFUSION.** V5.1.4 can switch the pump-drive bit (WORK_STA bit 9) on for about 0.2 s in the
+  middle of pre-infusion; Meraki+ took that for the end of it. The display flashed, and the chart and the shot result marked the
+  end of pre-infusion too early. Before the pre-infusion time is up the bit now has to stay on for 1 s; after it, EXTRACTION
+  shows at once as before. Display only: the brew itself, its time and its weight were never affected.
 - German UI wording. Clearing the active bean now says **ABWÄHLEN** because the recipe stays on the tag.
   Dial-in labels undo as **RÜCKGÄNGIG** and shows the proposed change once above **ANWENDEN**.
   Shorter NFC prompts and clearer power diagnostics and auto-off warnings fit the round display.
