@@ -19,6 +19,13 @@
       "value": 10
     },
     {
+      "t": 2.7,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_preinf",
+      "value": 3
+    },
+    {
       "t": 3.2,
       "target": "ui",
       "cmd": "page",

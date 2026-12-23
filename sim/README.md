@@ -129,6 +129,7 @@ The table lists the main scenarios; `python3 sim/run_e2e.py --list` shows all of
 | `manual_preinfusion_steam` | 40 s | steam started during a MANUAL pre-infusion; a tap on END PRE-INFUSION ends it, the steam runs on |
 | `manual_preinfusion_limit` | 42 s | nobody taps END: the controller goes on to extraction after 30 s; no word 113 write during the brew |
 | `bloom` | 56 s | BLOOM ON: 5 s of wetting, a pause with the pump off, one automatic second start with 3 s of pre-infusion, stop by weight; the words are put back |
+| `bloom_long` | 72 s | the long times: 15 s of wetting without full pressure, then 8 s of pre-infusion in part 2, nothing sent into the running brew |
 | `bloom_stop` | 40 s | a tap on STOP BREW in the pause: no second start |
 | `bloom_link_lost` | 40 s | the controller goes silent for 3 s in the pause: no second start, also once it answers again |
 | `bloom_cancel` | 62 s | two blooms: the lever is moved in the first pause, a fault comes up in the second |

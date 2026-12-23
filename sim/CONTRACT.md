@@ -712,6 +712,6 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 
 ## No-pressure bloom (docs/ui-guide.md §34)
 
-* **merakiplus SIM build:** `save` takes `bloom` (0/1), `bloom_wet` (3..10), `bloom_pause` (10..60, step 5) and `bloom_preinf` (2..4). `phase` is `BLOOM`
+* **merakiplus SIM build:** `save` takes `bloom` (0/1), `bloom_wet` (3..15), `bloom_pause` (10..60, step 5) and `bloom_preinf` (2..15). `phase` is `BLOOM`
   in the pause. State `bloom.state` (`idle` | `wet` | `stop` | `wait` | `go` | `shot` | `abort`), `bloom.carry` (part 1's weight once the controller has tared, 0.1 g)
   and `bloom.weight` (the brew scale with it, 0.1 g). The second start needs HOME on the screen (`page` `home` after a `save`).

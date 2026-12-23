@@ -3176,9 +3176,9 @@ static Setting SET[NSET]={
  [S_DIALTIME] ={0,                    TX_SL_DIALTIME,  TX_U_S,   1,0,   20,  40,  1, 0,K_NUM, 0,         M_NONE,SF_DIAL,                 28,  40,TX_SN_DIALTIME,0,0,0,0,0},
  /* ---- no-pressure bloom — merakiplus's OWN timing file (bloom_step) ---- */
  [S_BLOOM]    ={0,                    TX_SL_BLOOM,     TX_NONE,  1,0,    0,   1,  1, 0,K_ENUM,OPT_OFFON, M_NONE,SF_TMD,                   0,   1,TX_SN_BLOOM,0,0,0,0,0},
- [S_BMWET]    ={0,                    TX_SL_BMWET,     TX_U_S,   1,0,    3,  10,  1, 0,K_NUM, 0,         M_NONE,SF_TMD,                   5,  10,TX_SN_BMWET,0,0,0,0,0},
+ [S_BMWET]    ={0,                    TX_SL_BMWET,     TX_U_S,   1,0,    3,  15,  1, 0,K_NUM, 0,         M_NONE,SF_TMD,                   5,  15,TX_SN_BMWET,0,0,0,0,0},
  [S_BMWAIT]   ={0,                    TX_SL_BMWAIT,    TX_U_S,   1,0,   10,  60,  5, 0,K_NUM, 0,         M_NONE,SF_TMD,                  30,  60,TX_SN_BMWAIT,0,0,0,0,0},
- [S_BMPI]     ={0,                    TX_SL_BMPI,      TX_U_S,   1,0,    2,   4,  1, 0,K_NUM, 0,         M_NONE,SF_TMD,                   3,   4,TX_SN_BMPI,0,0,0,0,0},
+ [S_BMPI]     ={0,                    TX_SL_BMPI,      TX_U_S,   1,0,    2,  15,  1, 0,K_NUM, 0,         M_NONE,SF_TMD,                   6,  15,TX_SN_BMPI,0,0,0,0,0},
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
@@ -3513,7 +3513,7 @@ static int snd_cfg_save(void){
  * bloom=0|1, bloom_wet / bloom_pause / bloom_preinf=<s>: the BLOOM rows (only there once one of them is not its default). */
 static char tmd_path[256]="/new_customer/merakiplus/timing";
 static const char*const TMD_MODE_KEY[2]={"weight","time"};
-static struct { int grind10, brew_mode, brew10, pi_man, bloom[4], src; } tmd={100,1,280,0,{0,5,30,3},SCS_DEFAULT};   /* bloom: S_BLOOM..S_BMPI */
+static struct { int grind10, brew_mode, brew10, pi_man, bloom[4], src; } tmd={100,1,280,0,{0,5,30,6},SCS_DEFAULT};   /* bloom: S_BLOOM..S_BMPI */
 static const char*const TMD_BLOOM_KEY[4]={"bloom","bloom_wet","bloom_pause","bloom_preinf"};
 static int* tmd_val(int i){ return i==S_GRINDTIME?&tmd.grind10:(i==S_BREWMODE?&tmd.brew_mode:(i==S_BREWTIME?&tmd.brew10:&tmd.bloom[i-S_BLOOM])); }   /* a SF_TMD row's value */
 static void tmd_load(void){
@@ -4156,7 +4156,8 @@ static uint16_t pack113(int t,int brk){ return (uint16_t)(((t&0xFF)<<8)|(brk&0xF
  * knows no bloom, so it never starts part 2. ABORT = cancelled while a brew frame may still be under way: a brew that comes up is stopped.
  * The controller tares when part 2 starts, so its target is what is missing (tgt) and what part 1 gave (carry) is added on the display. */
 enum { BM_IDLE=0, BM_WET, BM_STOP, BM_WAIT, BM_GO, BM_SHOT, BM_ABORT };
-#define BM_PI_HI 5             /* word 113 hi for part 2: the shortest the frame policy knows; BLOOM PRE-INF. shortens lo in the running brew */
+#define BM_PI_HI 5             /* the shortest word 113 hi the frame policy knows: a shorter BLOOM PRE-INF. shortens lo in the running brew */
+#define BM_WET_HI 16           /* ... and its longest for part 1: BLOOM WETTING's maximum + 1 s, so the controller does not go on to full pressure just before the stop */
 static struct {
     int st, wet, wait, pi;                   /* the times, as set when the shot started (s) */
     int used, dirty;                         /* the latest brew was a bloom / words 112..114 have to be put back (tm_step) */
@@ -4255,7 +4256,7 @@ static int word_ok(int idx,uint16_t v){
     case 23:  return word_in(S_BREWW,v);
     case 25:  return word_in(S_STEAMT,v);
     case 112: return (v>>8)<=1 && word_in(S_PIPRESS,v&0xFF);
-    case 113: return word_in(S_PITIME,v>>8)||(v>>8)==PI_MANUAL_S;   /* lo byte = breakTime, overwritten at the brew start; during a brew: pi_end_request */
+    case 113: return word_in(S_PITIME,v>>8)||(v>>8)==PI_MANUAL_S||(v>>8)==BM_WET_HI;   /* lo byte = breakTime, overwritten at the brew start; during a brew: pi_end_request */
     case 114: return word_in(S_HEADT,v);
     default:  return v==0;                               /* 7,8,10,12,18,21,26..31: always 0 */
     }
@@ -4319,8 +4320,8 @@ static BrewWords brew_words(void){
     b.p[0]=pack112(part||sv(S_PISW),sv(S_PIPRESS)); b.p[1]=pack113(pi_secs(),sv(S_BREAK)); b.p[2]=(uint16_t)sv(S_HEADT);
     b.w13=(uint16_t)(bt?tm_brew_w13():60);
     if(part==1){                                                                    /* wetting: pre-infusion outlasts it; if the display hangs, the controller stops 3 s later */
-        b.p[1]=pack113(clampi(sv(S_BMWET)+1,BM_PI_HI,SET[S_PITIME].max),sv(S_BREAK)); b.w13=TM_W_MIN; }
-    if(part==2){ b.p[1]=pack113(BM_PI_HI,sv(S_BREAK)); if(bt) b.w13=(uint16_t)tm_backstop(sv(S_BREWTIME),0); }
+        b.p[1]=pack113(clampi(sv(S_BMWET)+1,BM_PI_HI,BM_WET_HI),sv(S_BREAK)); b.w13=TM_W_MIN; }
+    if(part==2){ b.p[1]=pack113(bm.pi>BM_PI_HI?bm.pi:BM_PI_HI,sv(S_BREAK)); if(bt) b.w13=(uint16_t)tm_backstop(sv(S_BREWTIME),0); }
     return b;
 }
 static int brew_pi_same(const BrewWords*b){ return b->p[0]==reg[112]&&(b->p[1]>>8)==(reg[113]>>8)&&b->p[2]==reg[114]; }
@@ -9393,7 +9394,7 @@ static void bloom_step(ms_t now,int p){
         break;
     case BM_SHOT:                                                                                   /* the controller took word 113 hi as its time; lo is live (pi_end_request) */
         if(!brew&&p!=PH_OFFLINE){ bm.st=BM_IDLE; break; }
-        if(p==PH_PRE&&!bm.pi_ok&&now-bm.t<BM_PI_HI*1000&&!wq_busy()&&(!bm.t_pi||now-bm.t_pi>=1200)){
+        if(p==PH_PRE&&bm.pi<BM_PI_HI&&!bm.pi_ok&&now-bm.t<BM_PI_HI*1000&&!wq_busy()&&(!bm.t_pi||now-bm.t_pi>=1200)){
             uint16_t w=pack113(BM_PI_HI,bm.pi);
             if(bm.t_pi&&reg[113]==w) bm.pi_ok=1; else { wq_push(113,&w,1); bm.t_pi=now; }
         }
@@ -16518,9 +16519,10 @@ static void tick_bmc(ms_t t){
         if(!reg[22]){ bmc.run=0; bmc.stop_lo=lo; if(bmc.starts<=4) bmc.t_off[bmc.starts-1]=t; }
         reg[33]=!bmc.run?0x0101:(ext?0x1307:0x1107); reg[39]=(uint16_t)(int16_t)bmc.w; }
 }
-static void st_bm_start(int wait){                 /* BLOOM on, wetting 5 s, a start from the display: until the pause (0: only started) */
+static int st_bm_wet=5;
+static void st_bm_start(int wait){                 /* BLOOM on, wetting st_bm_wet, a start from the display: until the pause (0: only started) */
     sim_reset(); pv_mcu_ver("V5.1.4",NULL); memset(&bmc,0,sizeof bmc); reg[33]=0x0101; reg[22]=0; reg[39]=0; reg[45]=0; sim_tick=tick_bmc; sim_run(500);
-    SET[S_BLOOM].val=1; SET[S_BMWET].val=5; SET[S_BMWAIT].val=10; SET[S_BMPI].val=3; act_request(ACT_BREW,sim_now);
+    SET[S_BLOOM].val=1; SET[S_BMWET].val=st_bm_wet; SET[S_BMWAIT].val=10; SET[S_BMPI].val=3; act_request(ACT_BREW,sim_now);
     for(int q=0;wait&&q<300&&bm.st!=BM_WAIT;q++) sim_run(33);
 }
 static void st_bloom(const char*dir){
@@ -16530,10 +16532,14 @@ static void st_bloom(const char*dir){
     /* (1) wetting: gentle whatever PRE-INFUSION says; the controller stops by itself soon after if the display hangs */
     for(int pi=0;pi<3;pi++){ sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_BLOOM].val=1; SET[S_BMWET].val=5; SET[S_PISW].val=pi; wq.n=0; reg[112]=reg[113]=0; act_push(ACT_BREW);
         f=st_wq_sub(112); ok&=f&&f->w[0]==pack112(1,sv(S_PIPRESS))&&(f->w[1]>>8)==6; f=st_wq_sub(5); ok&=f&&f->w[8]==3&&f->w[17]==1&&frame_trig_audit(f,I_BREW)&&!st_wq_sub(23); }
-    SET[S_BMWET].val=10; int hi=brew_words().p[1]>>8; SET[S_BMWET].val=3; ok&=hi==11&&brew_words().p[1]>>8==5; wq.n=0;
-    st_check("wetting start, PRE-INFUSION OFF / TIMED / MANUAL alike: pre-infusion on at the set pressure, 6 s for 5 s of wetting (10 -> 11, 3 -> 5), word 13 = 3: the controller's own stop follows 3 s after it",ok);
+    SET[S_BMWET].val=15; int hi=brew_words().p[1]>>8; SET[S_BMWET].val=3; ok&=hi==16&&brew_words().p[1]>>8==5; wq.n=0;
+    st_check("wetting start, PRE-INFUSION OFF / TIMED / MANUAL alike: pre-infusion on at the set pressure, 6 s for 5 s of wetting (15 -> 16, 3 -> 5), word 13 = 3: the controller's own stop follows 3 s after it",ok);
+    st_check("frame policy: word 113 hi = 16 is allowed (15 S of wetting), 17 is not",word_ok(113,0x1000)&&!word_ok(113,0x1100)&&!word_ok(113,0x0400));
     SET[S_BLOOM].val=0; SET[S_PISW].val=1; BrewWords bw=brew_words(); int o1=bw.w13==60&&bw.p[1]>>8==sv(S_PITIME)&&bw.w23==sv(S_BREWW);
     st_check("BLOOM off: the start words are the ones from before",o1);
+    st_bm_wet=15; st_bm_start(0); st_bm_wet=5;
+    int full=0; for(int q=0;q<600&&bm.st!=BM_WAIT;q++){ sim_run(33); full|=(reg[33]&0x0200)!=0; } ms_t w15=bmc.t_off[0]-bmc.t_on[0];
+    st_check("15 S of wetting: the pump stops after 15.0..15.2 s and never went to full pressure",bm.st==BM_WAIT&&!full&&w15>=15000&&w15<=15200);
     /* (2) the whole shot */
     st_bm_start(1); SET[S_BMWAIT].val=30; bm.wait=30; SET[S_PISW].val=1; home_model(sim_now);
     int c1=bmc.starts==1&&act.ph==PH_BLOOM&&!strcmp(hm.chip,TR(TX_PH_BLOOM))&&!strcmp(hm.label,TR(TX_H_BLOOM_IN))&&!strcmp(hm.hero,"30")&&!strcmp(hm.sub,TR(TX_H_BLOOM_KEEP)); int sk[2];
@@ -16553,6 +16559,12 @@ static void st_bloom(const char*dir){
     if(!(abs(sres.yield10-360)<=5&&abs(sres.dur_ms-pump)<=200)) printf("     yield %d, %d ms (pump %d ms), flow %.0f, back %d\n",sres.yield10,sres.dur_ms,pump,worst,back);
     sim_run(1500); int r1=reg[13]==60&&reg[23]==360&&reg[112]==pack112(1,sv(S_PIPRESS))&&reg[113]>>8==sv(S_PITIME)&&reg[114]==sv(S_HEADT)&&!bm.dirty; ms_t left=100000; while(left>0){ sim_run(5000); left-=5000; }
     st_check("afterwards words 13, 23 and 112..114 are the settings' again, and in the next 100 s nothing starts",r1&&bmc.starts==2&&bm.st==BM_IDLE);
+    { static const int S[]={2,4,5,8,15}; int bad=0;                  /* 5 S and more: word 113 hi is the time, nothing is sent into the running brew */
+      for(int k=0;k<5;k++){ st_bm_start(0); SET[S_BMPI].val=bm.pi=S[k]; for(int q=0;q<900&&bmc.starts<2;q++) sim_run(33);
+          ms_t te=0; int early=0; for(int q=0;q<600&&!te;q++){ sim_run(33); if(reg[33]&0x0200) te=sim_now-sim_t0-bmc.t_on[1]; else early|=act.ph!=PH_PRE; } sim_run(200);
+          int o=bmc.starts==2&&te>=S[k]*1000&&te<=S[k]*1000+1100&&!early&&act.ph==PH_EXT&&reg[113]==pack113(S[k]>5?S[k]:5,S[k])&&(S[k]>=5)==(bm.t_pi==0);
+          if(!o){ bad++; printf("     %d S: starts %d, extraction after %d ms, phase %d, word 113 %04X\n",S[k],bmc.starts,(int)te,act.ph,reg[113]); } }
+      st_check("BLOOM PRE-INF. 2, 4, 5, 8 and 15 S: full pressure comes that long after the second start (up to 1 s more); word 113 goes into the running brew only below 5 S",!bad); }
     /* (3) whatever happens in the pause: no second start */
     { static const char*const N[]={"STOP BREW","link lost","error word 35","controller asleep","bean container off","lever moved","power button","grind bit","hot water bits","wand steam","a brew from the lever","controller restart","cleaning armed","SYSTEM opened","cup lifted off","display stalled 3 s"};
       int bad=0, words=0, toasts=0;
@@ -16588,9 +16600,9 @@ static void st_bloom(const char*dir){
     sim_reset(); SET[S_BLOOM].val=0; SET[S_PISW].val=1; int n0=page_rows(PG_BREW), p0=row_find(PG_BREW,RK_SET,S_BMWET)<0&&row_find(PG_BREW,RK_SET,S_PISW)>=0; SET[S_BLOOM].val=1;
     int p1=page_rows(PG_BREW)==n0+1&&row_find(PG_BREW,RK_SET,S_BMWET)>=0&&row_find(PG_BREW,RK_SET,S_BMWAIT)>=0&&row_find(PG_BREW,RK_SET,S_BMPI)>=0&&row_find(PG_BREW,RK_SET,S_PISW)<0&&row_find(PG_BREW,RK_SET,S_PITIME)<0&&row_find(PG_BREW,RK_SET,S_PIPRESS)>=0;
     st_check("the bloom's three times are rows only with BLOOM on; then PRE-INFUSION and PRE-INF. TIME make way, the pressure stays",p0&&p1);
-    settings_load(); int q0=sv(S_BLOOM)==0&&sv(S_BMWET)==5&&sv(S_BMWAIT)==30&&sv(S_BMPI)==3; q0&=st_own_save(S_BREWTIME,281,sim_now)&&tmd_save(); char rb[256]; int fd=open(tmd_path,O_RDONLY), rn=fd>=0?(int)read(fd,rb,sizeof rb-1):0; if(fd>=0) close(fd); rb[rn>0?rn:0]=0; q0&=!strstr(rb,"bloom");
+    settings_load(); int q0=sv(S_BLOOM)==0&&sv(S_BMWET)==5&&sv(S_BMWAIT)==30&&sv(S_BMPI)==6; q0&=st_own_save(S_BREWTIME,281,sim_now)&&tmd_save(); char rb[256]; int fd=open(tmd_path,O_RDONLY), rn=fd>=0?(int)read(fd,rb,sizeof rb-1):0; if(fd>=0) close(fd); rb[rn>0?rn:0]=0; q0&=!strstr(rb,"bloom");
     int q1=st_own_save(S_BLOOM,1,sim_now)&&st_own_save(S_BMWET,7,sim_now)&&st_own_save(S_BMWAIT,45,sim_now)&&st_own_save(S_BMPI,2,sim_now); settings_load(); q1&=sv(S_BLOOM)==1&&sv(S_BMWET)==7&&sv(S_BMWAIT)==45&&sv(S_BMPI)==2&&wq.n==0;
-    put_bytes(tmd_path,"bloom=2\nbloom_wet=11\nbloom_pause=9\nbloom_preinf=1\n",50); settings_load(); int q2=sv(S_BLOOM)==0&&sv(S_BMWET)==5&&sv(S_BMWAIT)==30&&sv(S_BMPI)==3;
+    put_bytes(tmd_path,"bloom=2\nbloom_wet=16\nbloom_pause=9\nbloom_preinf=1\n",50); settings_load(); int q2=sv(S_BLOOM)==0&&sv(S_BMWET)==5&&sv(S_BMWAIT)==30&&sv(S_BMPI)==6;
     st_check("the timing file: OFF / 5 / 30 / 3 s are the defaults (no line then); saved values load back, no frame is sent; values out of range fall back",q0&&q1&&q2);
     unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); settings_load(); SET[S_PITIME].val=kpt; SET[S_PISW].val=kpi; sim_reset(); sim_tick=NULL;
 }

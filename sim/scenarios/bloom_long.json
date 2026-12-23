@@ -1,0 +1,154 @@
+{
+  "name": "bloom_long",
+  "description": "No-pressure bloom with long times (wetting 15 s, pause 10 s, BLOOM PRE-INF. 8 s): word 113 = 16 s covers the wetting, the pump never goes to full pressure in it; part 2 runs 8 s of pre-infusion (word 113 = 8 s, nothing is sent into the running brew), then full pressure; the words are put back",
+  "duration_s": 72,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom",
+      "value": 1
+    },
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_pause",
+      "value": 10
+    },
+    {
+      "t": 2.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_wet",
+      "value": 15
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_preinf",
+      "value": 8
+    },
+    {
+      "t": 3.4,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 112,
+      "words": [
+        260,
+        4101,
+        70
+      ],
+      "t0": 3.9,
+      "t1": 5
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 5.2,
+      "t1": 18.8,
+      "value": "PRE",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 22,
+      "words": [
+        0
+      ],
+      "t0": 19,
+      "t1": 19.9
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 20.3,
+      "t1": 28.8,
+      "value": "BLOOM",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "event",
+      "event": "activity_start",
+      "where": {
+        "activity": "brew"
+      },
+      "count": 2,
+      "t0": 3,
+      "t1": 70
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 113,
+      "t0": 29.5,
+      "t1": 45
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 30.4,
+      "t1": 37.2,
+      "value": "PRE",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 40,
+      "t1": 50,
+      "value": "EXT",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "phase_seq",
+      "values": [
+        "READY",
+        "PRE",
+        "BLOOM",
+        "PRE",
+        "EXT",
+        "READY"
+      ]
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "brew",
+      "reason_contains": "weight",
+      "t0": 45,
+      "t1": 66
+    },
+    {
+      "kind": "state",
+      "path": "bloom.weight",
+      "t0": 67,
+      "t1": 71,
+      "mode": "all",
+      "min": 340,
+      "max": 385
+    },
+    {
+      "kind": "word",
+      "word": 113,
+      "mask": "0xFF00",
+      "value": "0x0600",
+      "t": 68,
+      "window": 1.2
+    }
+  ]
+}

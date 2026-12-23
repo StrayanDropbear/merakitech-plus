@@ -144,7 +144,7 @@ WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK U
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
 | PAUSE TIME | `breakTime` | 113 low byte | — (no editor) | — | 5 s | **LOCKED** (no effect, §4.5) |
 | BLOOM | — (own file `timing`) | 13, 23, 112, 113 around a start (§34) | — | 0..1 | OFF / ON; ON takes the place of PRE-INFUSION and PRE-INF. TIME | Meraki+ |
-| BLOOM WETTING · BLOOM PAUSE · BLOOM PRE-INF. | — (own file `timing`) | — | — | 3..10 / 1 · 10..60 / 5 · 2..4 / 1 | seconds; rows only with BLOOM ON (§34) | Meraki+ |
+| BLOOM WETTING · BLOOM PAUSE · BLOOM PRE-INF. | — (own file `timing`) | — | — | 3..15 / 1 · 10..60 / 5 · 2..15 / 1 | seconds; rows only with BLOOM ON (§34) | Meraki+ |
 | GROUP HEAD | `headTemper` | 114 | sub114 len1 | 30..80 / 10 (ceiling 100) | 30–80 °C | **ESTIMATE** (max) |
 
 **BREW TEMP is shown 5.0 °C above the stored value, like the stock UI (from v6.28).** The stock
@@ -1008,19 +1008,21 @@ SIM: ctrl `action preinf_end`, state `stop.preinf_end` / `preinf_ok` / `preinf_f
 
 ## 34. No-pressure bloom (BREW → BLOOM)
 
-**Not yet verified on a machine.** The controller has no way to hold the pump off inside a brew (its pre-infusion drives the
+**One Gen 2 (controller V5.1.4) has run whole shots with it**, with 10 s of wetting and up to 4 s of pre-infusion in part 2, stopped by weight. Not yet tried on a
+machine: STOP BREW in the pause, the other causes that cancel it, and longer times. The controller has no way to hold the pump off inside a brew (its pre-infusion drives the
 pump), so a bloom is **two brews that Meraki+ joins into one shot**. BLOOM is off by default; only brews started on the display
 bloom, not the lever's.
 
 | Part | HOME | What is sent |
 |---|---|---|
 | **Wetting**, BLOOM WETTING (5 s) | PRE-INFUSION, *WETTING · THEN 30 S PAUSE* | a brew in the pre-infusion drive at PRE-INF. PRESSURE: word 112 switch on, word 113 high byte = wetting + 1 s (5 at least), word 13 = 3; at the set time word 22 = 0 |
-| **Pause**, BLOOM PAUSE (30 s) | chip BLOOM, *STARTS AGAIN IN*, the seconds, the ring drains; STOP BREW | nothing until 2.5 s before its end: word 23 = BREW WEIGHT minus what is in the cup, word 113 high byte = 5 |
-| **Part 2** | PRE-INFUSION, then EXTRACTION | the brew start, once; then word 113 = 5 \| BLOOM PRE-INF. (3 s) into the running brew, as END PRE-INFUSION does (§33) |
+| **Pause**, BLOOM PAUSE (30 s) | chip BLOOM, *STARTS AGAIN IN*, the seconds, the ring drains; STOP BREW | nothing until 2.5 s before its end: word 23 = BREW WEIGHT minus what is in the cup, word 113 |
+| **Part 2** | PRE-INFUSION, then EXTRACTION | the brew start, once; with BLOOM PRE-INF. (6 s) in word 113 high byte. Below 5 s: high byte 5, then word 113 = 5 \| the time into the running brew, as END PRE-INFUSION does (§33) |
 
 * **PRE-INFUSION and PRE-INF. TIME are not used** while BLOOM is on (OFF, TIMED or MANUAL alike) and their rows are hidden;
   PRE-INF. PRESSURE applies to both parts. After the shot, also a cancelled one, words 13, 23 and 112..114 are the settings' again.
-* **BLOOM PRE-INF.:** the controller counts whole seconds from an arbitrary phase, so 3 s means 3 to 4 s. If the frame that shortens
+* **BLOOM PRE-INF.:** the controller counts whole seconds from an arbitrary phase, so 6 s means 6 to 7 s. The pressure has to build up again
+  after the pause, so very short times may end before it has. Below 5 s, if the frame that shortens
   it gets lost (it is sent again), pre-infusion lasts 5 to 6 s.
 * **One shot:** the controller tares at the second start. Meraki+ adds the first part's weight on the display and asks the controller
   only for the rest. Shot time, first drops, BREW TIME and the chart count the time the pump runs, not the pause.

@@ -22,9 +22,9 @@ All notable changes to Meraki+. All dates are 2026.
 - BLOOM: wet, pause, then brew
 
 ### Added
-- **No-pressure bloom** ([ui-guide](docs/ui-guide.md) §34; not yet verified on a machine): BREW → **BLOOM** (off by default). A brew
-  started on the display wets the puck in the gentle pre-infusion drive (3–10 s), stops the pump for a countdown (10–60 s), then starts
-  by itself with 2–4 s of pre-infusion and goes on to full pressure. Weight and shot time cover both parts, without the pause. STOP
+- **No-pressure bloom** ([ui-guide](docs/ui-guide.md) §34; whole shots run on one Gen 2, cancelling in the pause not yet tried on a machine): BREW → **BLOOM** (off by default). A brew
+  started on the display wets the puck in the gentle pre-infusion drive (3–15 s), stops the pump for a countdown (10–60 s), then starts
+  by itself with 2–15 s of pre-infusion and goes on to full pressure. Weight and shot time cover both parts, without the pause. STOP
   BREW, a fault, a lost link, another activity, the lever, the power button or a moved cup cancel the second start. Needs controller
   firmware 5.0 or newer. Dial-in does not judge these shots.
 - **Manual pre-infusion** ([ui-guide](docs/ui-guide.md) §33; not yet verified on a machine): PRE-INFUSION is now OFF · TIMED · MANUAL.
