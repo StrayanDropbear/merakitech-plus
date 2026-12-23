@@ -361,6 +361,8 @@ from the 1 Hz tick `0x17EE`) against two limits:
   and sets work_sta `|= 0x1006` (no bit 9). After that, `0x2018` clears the flag at `0x2000002D` and sets `|= 0x1206`. Bit 9
   (pump) marks extraction, which is what Meraki+ shows as PRE-INFUSION → EXTRACTION. Pre-infusion therefore lasts
   word113_lo to word113_lo + 1 s; the capture shows 6.06 s for a 6 s setting.
+  The UART recordings also show bit 9 on for about 0.22 s *during* pre-infusion (1.14 s and 4.97 s into two brews; cause
+  unknown), so a single report with bit 9 is not the end of it (`brew_phase()`).
 * **`0x1FD4`, time limit:** once the timer ≥ **`word13 + word113_lo`**, the brew is stopped after 30 more passes (word 22 = 0).
   word13 (60) is the brew time limit in seconds, extended by the pre-infusion time.
 

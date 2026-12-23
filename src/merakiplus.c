@@ -4357,18 +4357,27 @@ static int clean_busy(ms_t now){ return clean_live()||(link_up(now)&&clean_mask(
 /* PRE-INFUSION vs EXTRACTION (issue #36). V5.1.4 sets WORK_STA bit 9 (0x0200, pump at full drive) when pre-infusion ends; V4.0.6
  * never sets it, so the brew stayed on PRE-INFUSION. Like the water dosing gate, the controller's own version decides: on a
  * controller that reports a version below 5.0, a brew counts as EXTRACTION once the pre-infusion time it runs (word 113 hi, else
- * the config) has passed since the brew bits came up — at once when pre-infusion is off. Bit 9 still wins when it does come.
- * V5.x and an unreadable version: bit 9 only, as before. */
-static ms_t bp_t0=-1;                                         /* when the brew bits came up (-1 = no brew) */
+ * the config) has passed since the brew bits came up — at once when pre-infusion is off.
+ * V5.x and an unreadable version: bit 9 only — but V5.1.4 also pulses it DURING pre-infusion (UART recordings: 0.22 s, 1.14 s or 4.97 s
+ * into a brew), which flashed EXTRACTION. Pre-infusion never ends before its time (PARITY §4), so until then bit 9 counts only once it
+ * has stayed on for BP_HOLD_MS (the time is not the one the controller runs); from then on, or when the first sight of a brew has it
+ * (Meraki+ started mid-brew), it counts at once. EXTRACTION stays until the brew ends.
+ * After END PRE-INFUSION the extraction is expected: bit 9 shows as it comes until pi_end_step() has confirmed it. */
+#define BP_HOLD_MS 1000
+static ms_t bp_t0=-1, bp_t9=-1;                               /* when the brew bits / bit 9 came up (-1 = no brew / not set) */
+static int bp_ext;                                            /* this brew has reached EXTRACTION */
+static struct { int active; ms_t t_req, t_ext; long seq, n_req, n_ok, n_fail; } pie;   /* END PRE-INFUSION (pi_end_request) */
 static int mcu_no_ext_bit(void){ char b[20]; int v[3]; return mcu_ver_read(b,sizeof b,v)==MV_OK&&v[0]<5; }
 static int mcu_defaults_sig(void);
 static int brew_phase(uint16_t ws,ms_t now){
-    if(bp_t0<0||now<bp_t0) bp_t0=now;
-    if(ws&0x0200) return PH_EXT;
-    if(!mcu_no_ext_bit()) return PH_PRE;
+    if(bp_t0<0||now<bp_t0){ bp_t0=now; bp_t9=-1; bp_ext=(ws&0x0200)!=0; }
+    if(!(ws&0x0200)) bp_t9=-1; else if(bp_t9<0) bp_t9=now;
+    if(pie.active) return ws&0x0200?PH_EXT:PH_PRE;
     int own=reg_seen[112]&&reg_seen[113]&&!mcu_defaults_sig();
     int on=own?(reg[112]>>8)&1:sv(S_PISW), secs=own?reg[113]>>8:sv(S_PITIME);
-    return !on||now-bp_t0>=(ms_t)secs*1000?PH_EXT:PH_PRE;
+    int over=!on||now-bp_t0>=(ms_t)secs*1000;                 /* the pre-infusion time has passed */
+    if(bp_t9>=0?over||now-bp_t9>=BP_HOLD_MS:over&&mcu_no_ext_bit()) bp_ext=1;
+    return bp_ext?PH_EXT:PH_PRE;
 }
 static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
 static int phase_raw(ms_t now){
@@ -6870,7 +6879,6 @@ static void stop_step(ms_t now){
  * extraction. The frame is stock's own sub113 len1. Done only when the controller itself reports extraction — for PI_OK_MS, since bit 9 can
  * blink (< 0.5 s) during pre-infusion. */
 #define PI_OK_MS 600
-static struct { int active; ms_t t_req, t_ext; long seq, n_req, n_ok, n_fail; } pie;
 static void pi_end_request(ms_t now){
     if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
     if(!pi_end_shown(now)||(pie.active&&wq_busy())) return;
@@ -6883,7 +6891,7 @@ static void pi_end_step(ms_t now,int p){
     if(!pie.active) return;
     if(p!=PH_PRE&&p!=PH_EXT){ pie.active=0; return; }                                               /* the brew ended / OFFLINE */
     if(p==PH_PRE) pie.t_ext=-1; else if(pie.t_ext<0) pie.t_ext=now;
-    if(pie.t_ext>=0&&now-pie.t_ext>=PI_OK_MS){ pie.active=0; pie.n_ok++; return; }                  /* the chip says EXTRACTION */
+    if(pie.t_ext>=0&&now-pie.t_ext>=PI_OK_MS){ pie.active=0; pie.n_ok++; bp_ext=1; return; }         /* the chip says EXTRACTION */
     if((wq.seq!=pie.seq&&wq.result==WR_FAIL&&!wq_busy())||now-pie.t_req>=STOP_CONFIRM_MS){ pie.active=0; pie.n_fail++; toast_show(TR(TX_T_PI_FAIL),C_ERR,now); }
 }
 /* stop by time: the STOP at the set time, and afterwards the controller words put back to what stock leaves there (word 5 / 13 = 60,
@@ -14312,7 +14320,7 @@ static void st_cond(void){
       st_check("STEP 360 -> 1320 within the same phase: first displayed sample is still at 360 (median-3), no overshoot, within 2 % in <= 2.5 s (25 samples)",first<400&&!over&&settle>=0&&settle<=25);
       printf("       settled after %d samples (%.1f s)\n",settle,settle/10.0); }
     /* ---- (3) snap on phase change and set-point change ---- */
-    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_pulse=0; sim_tick=tick_cs; sim_run(3000);
+    sim_reset(); cs_ws=0x1107; cs_p=358; cs_w39=0xFFFD; cs_pulse=0; sim_tick=tick_cs; sim_run(6500);
     { cs_ws=0x1307; cs_p=1320; int i0=g_n; sim_run(400); int n=g_n-i0; float v[4]; int r[4]; for(int i=0;i<n&&i<4;i++){ int k=(g_head+GN-n+i)%GN; v[i]=g_pd[k]; r[i]=g_p[k]; }
       int ok=n>=3&&v[0]<400&&fabsf(v[1]-(float)med3(358,r[0],r[1]))<0.01f&&v[2]>1290;
       st_check("PHASE CHANGE (PRE-INF. 1107 -> EXTRACTION 1307): the first 2 samples follow median-3 directly (no EMA) — the step is complete on the 2nd sample, nothing is smeared out",ok);
@@ -16237,8 +16245,8 @@ static void st_v4pre(void){
     st_check("V4.0.6, pre-infusion 10 s (issue #36's setting): PRE-INFUSION at 9.5 s, EXTRACTION at 10.5 s",a==PH_PRE&&b==PH_EXT);
     a=st_v4_brew("V4.0.6",0x0004,0x0605,300);
     st_check("V4.0.6, pre-infusion OFF (word 112 bit 8 clear): EXTRACTION from the start",a==PH_EXT);
-    a=st_v4_brew("V4.0.6",0x0104,0x0A05,3000); cs_ws=0x1307; sim_run(300); b=phase_main(sim_now);
-    st_check("V4.0.6 that does send bit 9 (1307 at 3 s of a 10 s pre-infusion): EXTRACTION at once — the bit still wins",a==PH_PRE&&b==PH_EXT);
+    a=st_v4_brew("V4.0.6",0x0104,0x0A05,3000); cs_ws=0x1307; sim_run(1100); b=phase_main(sim_now);
+    st_check("V4.0.6 that does send bit 9 (1307 at 3 s of a 10 s pre-infusion): EXTRACTION once it has stayed on for 1 s — the bit still wins",a==PH_PRE&&b==PH_EXT);
     a=st_v4_brew("V4.0.6",0x0104,0x0605,8000); cs_ws=0x0101; sim_run(3000); cs_ws=0x1107; sim_run(2000); b=phase_main(sim_now); sim_run(4500); c=phase_main(sim_now);
     st_check("V4.0.6, the next brew: the timer starts again at its own brew bits (PRE-INFUSION at 2 s, EXTRACTION at 6.5 s)",a==PH_EXT&&b==PH_PRE&&c==PH_EXT);
     a=st_v4_brew("V4.0.6",0,0,5500); sim_run(1000); b=phase_main(sim_now);
@@ -16247,6 +16255,32 @@ static void st_v4pre(void){
     st_check("version not (yet) reported: bit 9 only, as before (PRE-INFUSION at 15 s) — the fallback needs a version < 5.0",a==PH_PRE);
     sim_reset(); sim_tick=NULL;
 }
+/* ============================ PRE-INFUSION: a short pulse of WORK_STA bit 9 is not the end of it ============================ */
+static int bl_n; static ms_t bl_t;                                              /* phase changes HOME showed, and when the last one was */
+static void st_bl_run(uint16_t ws,int ms){ cs_ws=ws; for(int q=0;q<ms;q+=33){ int p=act.ph; sim_run(33); if(act.ph!=p){ bl_n++; bl_t=sim_now; } } }
+static void st_bl_start(uint16_t w112,uint16_t w113,uint16_t ws,int ms){
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); reg[112]=w112; reg[113]=w113; cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(2000);
+    st_bl_run(ws,ms);
+}
+static void st_preblip(void){
+    printf("== selftest: PRE-INFUSION — a short pulse of WORK_STA bit 9 (UART recordings: 0.22 s, at 1.14 s and 4.97 s) is not EXTRACTION ==\n");
+    st_bl_start(0x0104,0x0606,0x1107,1140); bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,3600); st_bl_run(0x1307,220); st_bl_run(0x1107,1000);
+    st_check("the recorded pulses (1307 for 0.22 s at 1.14 s and 4.97 s of a 6 s pre-infusion): HOME stays on PRE-INFUSION, no end of pre-infusion is noted",bl_n==0&&act.ph==PH_PRE&&fdr.t_ext<0);
+    st_bl_run(0x1107,660); ms_t t=sim_now; st_bl_run(0x1307,1000);
+    st_check("... and its real end (1307 at 6.84 s) shows EXTRACTION at once (<= 0.1 s), and is the time that is noted",bl_n==1&&act.ph==PH_EXT&&bl_t-t<=100&&fdr.t_ext-t<=100&&fdr.t_ext>=t);
+    st_bl_run(0x0101,3000); st_bl_run(0x1107,1140); bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,1000);
+    st_check("the next brew starts over: a pulse at 1.14 s is ignored again",bl_n==0&&act.ph==PH_PRE);
+    st_bl_start(0x0104,0x0606,0x1107,6300); bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,400); st_bl_run(0x1307,1000);
+    st_check("a pulse after the 6 s but before the real end: EXTRACTION, and it does not flash back",bl_n==1&&act.ph==PH_EXT);
+    st_bl_start(0x0004,0x0600,0x1307,100);
+    st_check("pre-infusion OFF: EXTRACTION from the start",act.ph==PH_EXT);
+    st_bl_start(0x0104,0x0606,0x1307,100);
+    st_check("Meraki+ started mid-brew (bit 9 on at the first sight of it): EXTRACTION at once",act.ph==PH_EXT);
+    st_bl_start(0x0104,0x0606,0x1107,3000); st_bl_run(0x1307,900); int a=act.ph; st_bl_run(0x1307,300);
+    st_check("bit 9 that stays on is believed before the pre-infusion time too: EXTRACTION after 1 s",a==PH_PRE&&act.ph==PH_EXT);
+    sim_reset(); sim_tick=NULL;
+}
+/* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
 static const WFrame* st_wq_sub(int sub){ for(int i=0;i<wq.n;i++) if(wq.q[i].sub==sub) return &wq.q[i]; return NULL; }
 /* ============================ PRE-INFUSION = MANUAL: END PRE-INFUSION ends it, 30 s at most ============================ */
 static void st_pi(const char*dir){
@@ -16268,7 +16302,7 @@ static void st_pi(const char*dir){
     int py=PI_Y0+PI_H/2; int c1=stop_btns(t,sk)==1&&hit_test(CX,py,t)==T_PIEND&&hit_test(160,DOCK_TY,t)==T_STOP&&hit_test(320,DOCK_TY,t)==T_STEAMH;
     SET[S_PISW].val=1; int c2=hit_test(CX,py,t)==T_NONE&&hit_test(320,DOCK_TY,t)==T_STEAMH; SET[S_PISW].val=2;
     st_s0(0x5127,1,0x000C,0,300,t+=100); ui_frame(t); int c3=hit_test(CX,py,t)==T_PIEND&&hit_test(160,DOCK_TY,t)==T_STOP&&hit_test(320,DOCK_TY,t)==T_STOPS;
-    st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t); int c4=hit_test(CX,py,t)==T_NONE&&hit_test(320,DOCK_TY,t)==T_STEAMH;
+    st_s0(0x1307,0,0x000C,0,300,t+=31000); ui_frame(t); int c4=hit_test(CX,py,t)==T_NONE&&hit_test(320,DOCK_TY,t)==T_STEAMH;
     st_check("END PRE-INFUSION is in the chart's field only in MANUAL and only during pre-infusion, also over latched steam; STOP BREW and HOLD · STEAM / STOP STEAM stay in the dock",c1&&c2&&c3&&c4);
     /* (3) a tap: one frame, done only when the controller reports extraction */
     sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=2; reg[113]=0x1E1E; reg[22]=1; cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(1000);
@@ -16277,6 +16311,8 @@ static void st_pi(const char*dir){
     sim_run(500); int d3=reg[113]==0x1E0B&&pie.active&&act.ph==PH_PRE; cs_ws=0x1307; sim_run(300); cs_ws=0x1107; sim_run(400); int d4=pie.active&&pie.n_ok==n0;
     cs_ws=0x1307; sim_run(1000); int d5=!pie.active&&pie.n_ok==n0+1&&pie.n_fail==x0&&act.ph==PH_EXT;
     st_check("END at 12.5 s: one frame (sub113 len1, 30 s | 11 = the whole seconds - 1), a second tap adds none; the ACK alone and a 0.3 s blink of bit 9 are not 'ended', extraction is",d1&&d2&&d3&&d4&&d5);
+    st_bl_start(0x0104,0x1E1E,0x1107,5000); SET[S_PISW].val=2; bl_n=0; st_bl_run(0x1307,220); st_bl_run(0x1107,5000); int p0=bl_n==0; pi_end_request(sim_now); st_bl_run(0x1107,500); ms_t te=sim_now; st_bl_run(0x1307,3000);
+    st_check("MANUAL: a pulse of bit 9 before END shows nothing; after END (10 s of the 30 s) EXTRACTION shows at once (<= 0.1 s) and stays",p0&&bl_n==1&&act.ph==PH_EXT&&bl_t-te<=100&&!pie.active);
     sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=2; cs_ws=0x0101; sim_tick=tick_cs; sim_run(1000); cs_ws=0x1107; sim_run(400); x0=pie.n_fail; pi_end_request(sim_now); f=st_wq_sub(113); int e1=f&&f->w[0]==0x1E00;
     sim_run(STOP_CONFIRM_MS+500); int e2=!pie.active&&pie.n_fail==x0+1&&!strcmp(toast.msg,TR(TX_T_PI_FAIL))&&pi_end_shown(sim_now);
     st_check("END in the first second sends lo = 0; the controller stays in pre-infusion: after 5 s 'NOT ENDED · TRY AGAIN', and the button is still there",e1&&e2);
@@ -18374,7 +18410,7 @@ static int selftest(const char*cfgsrc){
     st_ready();                        /* boiler readiness */
     st_v619();
     st_v620();
-    st_v4pre();
+    st_v4pre(); st_preblip();
     st_tm(dir);
     st_pi(dir);
     st_v622();
