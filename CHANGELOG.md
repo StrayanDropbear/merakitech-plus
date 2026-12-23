@@ -5,7 +5,15 @@ All notable changes to Meraki+. All dates are 2026.
 ## [Unreleased]
 
 ### On the machine
+- Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
+
+### Added
+- **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
+  network list, takes the network's name, then its password.
+  `wpa_supplicant.conf` now has `scan_ssid=1` (for every network), without which a hidden one is not found; the stock UI
+  does not set it. If Meraki+ takes over a supplicant that has not joined 8 s after the start, it gives it its own conf once.
+  Tried on a Gen 2 (controller V5.1.4), also after a power cut and after a switch from the stock UI.
 
 ### Changed
 - **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital

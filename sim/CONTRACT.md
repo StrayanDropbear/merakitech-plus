@@ -665,12 +665,12 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   lengths only). Every other path still leaves these keys alone.
 * **State JSON `shown`** (view `sys`): `x` adds `wifi` (the view) and `wifi_connect` (CONNECT TO). `shown.kbd` gains
   `caps` (bool: the letters are capitals), `caps_lock` (bool: they stay so) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
-  (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password and `text` is one `*`
+  (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password (`wifi_name` for OTHER NETWORK's name, in plain text) and `text` is one `*`
   per character, never the password.
 * **State JSON `wifi`, the `net` ctrl and the model's scan neighbourhood:** documented in `docs/dev/UI_v6.md` (ctrl
   table, `net`). The state never holds the saved name or any password; `wizard.ssid` is the name picked from the list
-  until CONNECT, then empty.
-* **Scenarios:** `wifi_setup`, `wifi_first_setup` and `wifi_wrong_password`.
+  (or typed: `wizard.typed`) until CONNECT, then empty.
+* **Scenarios:** `wifi_setup`, `wifi_hidden`, `wifi_first_setup` and `wifi_wrong_password`.
 
 ## ADDENDUM issue #65 — tare on HOME (state.scale, layout `scale`)
 
