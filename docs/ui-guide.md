@@ -975,8 +975,9 @@ rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_do
 
 ## 33. Manual pre-infusion (PRE-INFUSION = MANUAL)
 
-**Not yet verified on a machine:** ending pre-infusion early rests on the static reading of the controller in
-[PARITY §4](dev/PARITY.md#4-mcu-side-interpretation-of-pre-infusion).
+**Tried on a Gen 2 machine (controller V5.1.4):** END PRE-INFUSION ends pre-infusion early, as
+[PARITY §4](dev/PARITY.md#4-mcu-side-interpretation-of-pre-infusion) predicts. **Not yet verified on a machine:** the 30 s limit, and a
+shot with steam running.
 
 PRE-INFUSION is OFF, TIMED (the stock UI's *on*: PRE-INF. TIME) or **MANUAL**: pre-infusion runs until you tap **END PRE-INFUSION**
 (in the chart's place, 248 × 40 px at y 230, touch area 248 × 52), then the same shot goes on to extraction. MANUAL hides PRE-INF. TIME, which it does not use. The stock

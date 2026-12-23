@@ -21,9 +21,11 @@ All notable changes to Meraki+. All dates are 2026.
 - PRE-INFUSION: MANUAL, tap END
 
 ### Added
-- **Manual pre-infusion** ([ui-guide](docs/ui-guide.md) §33; not yet verified on a machine): PRE-INFUSION is now OFF · TIMED · MANUAL.
+- **Manual pre-infusion** ([ui-guide](docs/ui-guide.md) §33): PRE-INFUSION is now OFF · TIMED · MANUAL.
   In MANUAL a brew stays in pre-infusion until you tap **END PRE-INFUSION**, 30 s at most (the controller's own limit, so it
   also holds if the display hangs). Needs controller firmware 5.0 or newer. Dial-in does not judge these shots.
+  Tried on a Gen 2 machine (controller V5.1.4): END PRE-INFUSION works. The 30 s limit and a shot with steam running are
+  not yet verified on a machine.
 - **German** display language (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*: Deutsch): umlauts, a QWERTZ keyboard with Ä Ö Ü, the simulator
   (`--lang de`). Tag text shows the same in every language.
 - **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §32). After a brew by weight the
