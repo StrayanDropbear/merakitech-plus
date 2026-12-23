@@ -1008,8 +1008,8 @@ SIM: ctrl `action preinf_end`, state `stop.preinf_end` / `preinf_ok` / `preinf_f
 
 ## 34. No-pressure bloom (BREW → BLOOM)
 
-**One Gen 2 (controller V5.1.4) has run whole shots with it**, with 10 s of wetting and up to 4 s of pre-infusion in part 2, stopped by weight. Not yet tried on a
-machine: STOP BREW in the pause, the other causes that cancel it, and longer times. The controller has no way to hold the pump off inside a brew (its pre-infusion drives the
+**One Gen 2 (controller V5.1.4) has run whole shots with it**, stopped by weight, and STOP BREW in the pause kept part 2 from
+starting. Not yet tried on a machine: the other causes that cancel it. The controller has no way to hold the pump off inside a brew (its pre-infusion drives the
 pump), so a bloom is **two brews that Meraki+ joins into one shot**. BLOOM is off by default; only brews started on the display
 bloom, not the lever's.
 
