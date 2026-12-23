@@ -2,6 +2,15 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+
+### On the machine
+- Caps key: 1 tap one, 2 taps stay on
+
+### Changed
+- **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
+  (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and

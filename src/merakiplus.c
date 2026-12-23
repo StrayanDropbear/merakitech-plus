@@ -6957,7 +6957,9 @@ enum { KB_BS=29, KB_MODE=30, KB_SP=31, KB_DONE=32, KB_SHIFT=33, KB_N=34 };   /* 
 #define KB_FY 90            /* the field: 44 high (its label line above, clear of the back chevron at 42..71) */
 #define KB_REP0 450
 #define KB_REP 80
-static struct { int f, sel, num, ret, w, caps, rev; ms_t t_full; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;   /* w: SYSTEM › WI-FI's fields (KW_*), 0 = a preset's text */
+static struct { int f, sel, num, ret, w, caps, rev; ms_t t_full, t_caps; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;   /* w: SYSTEM › WI-FI's fields (KW_*), 0 = a preset's text */
+enum { KC_OFF=0, KC_ONE, KC_LOCK };   /* kb.caps: ⇧ off / the next letter only / every letter */
+#define KB_CAPS_MS 500      /* a second tap on ⇧ within this: capitals stay on */
 enum { KW_NONE=0, KW_PSK };   /* issue #52: the keyboard types a Wi-Fi password (the name comes from the list) */
 static struct { int f, v, v0; } pn;
 static struct { int del, up; ms_t t0; } pm;   /* MORE: DELETE / UPDATE armed (a second tap does it) since t0 */
@@ -8443,7 +8445,7 @@ static const char*const KB_NUM[3]={"1234567890","-.,/'()!?","+%°:*=_$·"};
 /* issue #52: the Wi-Fi layout — every printable ASCII character, case-sensitive: letters (⇧ = capitals) / 123 / #+= */
 static const char*const KB_WL[2][3]={{"qwertyuiop","asdfghjkl","zxcvbnm"},{"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"}};
 static const char*const KB_WS[2][3]={{"1234567890","-/:;()$&@\"",".,?!'"},{"[]{}#%^*+=","_\\|~<>`",".,?!'"}};
-static const char*kb_row(int m,int r){ if(kb.w) return m?KB_WS[m-1][r]:KB_WL[kb.caps][r]; return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
+static const char*kb_row(int m,int r){ if(kb.w) return m?KB_WS[m-1][r]:KB_WL[kb.caps!=KC_OFF][r]; return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
 static int kb_lim(int f){ if(kb.w) return 63; return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
 /* the k-th glyph of a key row (UTF-8), 0 = none */
 static int kb_glyph(int row,int col,char*o){
@@ -8505,10 +8507,14 @@ static void kb_done(ms_t now){
 static void kb_key(int k,ms_t now){
     if(k==KB_DONE){ kb_done(now); return; }
     if(k==KB_MODE){ kb.num=!kb.num; return; }                                                       /* the Wi-Fi layout: letters <-> 123 */
-    if(k==KB_SHIFT){ if(!kb.num) kb.caps=!kb.caps; else kb.num=kb.num==1?2:1; return; }              /* ⇧ (stays until tapped again) / #+= / 123 */
+    if(k==KB_SHIFT&&kb.num){ kb.num=kb.num==1?2:1; return; }                                         /* #+= / 123 */
+    if(k==KB_SHIFT){                                                                                /* ⇧: one capital; two quick taps: capitals until it is tapped again */
+        if(kb.caps==KC_OFF){ kb.caps=KC_ONE; kb.t_caps=now; } else kb.caps=kb.caps==KC_ONE&&now-kb.t_caps<=KB_CAPS_MS?KC_LOCK:KC_OFF;
+        return; }
     if(k==KB_BS){ kb_bs(); return; }
     if(k==KB_SP){ kb_type(" ",now); return; }
     char g[4]; if(kb_glyph(k/10,k%10,g)) kb_type(g,now);
+    if(!kb.num&&kb.caps==KC_ONE) kb.caps=KC_OFF;                                                    /* that was the one capital */
 }
 /* ---- issue #52: SYSTEM › WI-FI. The network the display joins: shown with its live state (net.*), changed in two keyboard steps
  * (NETWORK NAME, PASSWORD) and a CONNECT TO confirmation. CONNECT writes ssid + password + wifionoff = 1 to config.json the way stock's
@@ -10553,15 +10559,17 @@ static void draw_kbd(ms_t now){
         W_end();
     }
     int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=kb.w==KW_PSK?1:!(kb.f==CT_N1&&!kb.t[0]);
-    if(W_begin(W_DHERO,R(18,KB_FY+46,444,KB_Y0+4*KB_RP-(KB_FY+46)),hi(hi(hi(hi(hi(H0,pk_),kb.num),dok),ui_lang),kb.w*2+kb.caps))){
+    if(W_begin(W_DHERO,R(18,KB_FY+46,444,KB_Y0+4*KB_RP-(KB_FY+46)),hi(hi(hi(hi(hi(H0,pk_),kb.num),dok),ui_lang),kb.w*4+kb.caps))){
         for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); int w=r.x1-r.x0, h=r.y1-r.y0, p=k==pk_, cx=(r.x0+r.x1)/2;
             if(k==KB_DONE){ if(dok) draw_pill_btn(r,TR(TX_KB_DONE),F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,p); else draw_pill_btn(r,TR(TX_KB_DONE),F_XS,C_SURF2,C_SURF,C_DIS,0); continue; }
-            int on=k==KB_SHIFT&&!kb.num&&kb.caps;                                                     /* ⇧ held on: lit like a pressed key */
-            rrect_g(r.x0,r.y0,w,h,9,k>=KB_BS?C_SURF2:C_SURF3,k>=KB_BS?C_SURF:C_SURF2,255); if(p||on) rrect(r.x0,r.y0,w,h,9,C_ACC,on&&!p?70:110);   /* the key under the finger: lit */
+            int cap=k==KB_SHIFT&&!kb.num?kb.caps:KC_OFF, in=cap?3:0;                                  /* ⇧: a ring for one capital, a filled key while they stay on */
+            if(cap) rrect(r.x0,r.y0,w,h,9,C_ACC,255);
+            if(cap!=KC_LOCK) rrect_g(r.x0+in,r.y0+in,w-2*in,h-2*in,9-in,k>=KB_BS?C_SURF2:C_SURF3,k>=KB_BS?C_SURF:C_SURF2,255); if(p) rrect(r.x0,r.y0,w,h,9,C_ACC,110);   /* the key under the finger: lit */
             int cy=r.y0+h/2;
             if(k==KB_BS){ capsule(cx-8,cy,cx-3,cy-6,1.4f,C_TXT,255); capsule(cx-8,cy,cx-3,cy+6,1.4f,C_TXT,255); capsule(cx-3,cy-6,cx+9,cy-6,1.4f,C_TXT,255); capsule(cx-3,cy+6,cx+9,cy+6,1.4f,C_TXT,255);
                 capsule(cx+9,cy-6,cx+9,cy+6,1.4f,C_TXT,255); capsule(cx+1,cy-3,cx+6,cy+3,1.1f,C_TXT,255); capsule(cx+6,cy-3,cx+1,cy+3,1.1f,C_TXT,255); }
-            else if(k==KB_SHIFT&&!kb.num){ uint32_t c=kb.caps?C_ACC:C_TXT;                                   /* ⇧: an outlined arrow */
+            else if(k==KB_SHIFT&&!kb.num){ uint32_t c=cap==KC_LOCK?C_ACCD:(cap?C_ACC:C_TXT);                /* ⇧: an outlined arrow, with a bar under it while capitals stay on */
+                if(cap==KC_LOCK) capsule(cx-6,cy+13,cx+6,cy+13,1.4f,c,255);
                 capsule(cx,cy-9,cx-8,cy,1.4f,c,255); capsule(cx,cy-9,cx+8,cy,1.4f,c,255); capsule(cx-8,cy,cx-4,cy,1.4f,c,255); capsule(cx+8,cy,cx+4,cy,1.4f,c,255);
                 capsule(cx-4,cy,cx-4,cy+8,1.4f,c,255); capsule(cx+4,cy,cx+4,cy+8,1.4f,c,255); capsule(cx-4,cy+8,cx+4,cy+8,1.4f,c,255); }
             else if(k==KB_SHIFT) text_c(cx,cy-(int)FS[F_XS].cap/2,kb.num==1?"#+=":"123",F_XS,C_TXT2,255);
@@ -12621,7 +12629,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm"};
         _Static_assert(sizeof XK/sizeof XK[0]==X_REMOVEC+1,"XK: one key per X_*");
         jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_REMOVEC)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"text\":",kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false"); jb_s(&j,kb_shown()); if(kb.w) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
+        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"caps_lock\":%s,\"text\":",kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false",kb.caps==KC_LOCK?"true":"false"); jb_s(&j,kb_shown()); if(kb.w) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
@@ -16109,11 +16117,18 @@ static void st_wifi_ui(const char*dir){
       int all=1; for(int q=32;q<127;q++) if(!seen[q]){ all=0; printf("     '%c' cannot be typed\n",q); }
       kb.num=0; kb.caps=0;
       st_check("WI-FI password keyboard (a secured network from the list): empty; letters (⇧ = capitals) + 123 + #+= reach all 95 printable ASCII characters, no ÆØÅ; every key inside the circle",k1&&all&&in); }
-    /* typing: ⇧ stays on until tapped again, #+= / 123, spaces kept; the field shows one * per character */
-    st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("H")); st_kb_tap(st_kb_find("O")); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("m"));
+    /* ⇧: one tap = the next letter only; two quick taps = capitals until it is tapped again; two slow taps = off again */
+    { st_kb_tap(KB_SHIFT); int c1=kb.caps==KC_ONE; st_kb_tap(KB_SP); c1&=kb.caps==KC_ONE; st_kb_tap(KB_MODE); st_kb_tap(st_kb_find("1")); st_kb_tap(KB_MODE); c1&=kb.caps==KC_ONE;
+      st_kb_tap(st_kb_find("A")); c1&=kb.caps==KC_OFF; st_kb_tap(st_kb_find("b")); c1&=!strcmp(kb.t," 1Ab"); kb.t[0]=0;
+      st_kb_tap(KB_SHIFT); st_kb_tap(KB_SHIFT); int c2=kb.caps==KC_LOCK; st_kb_tap(st_kb_find("A")); st_kb_tap(st_kb_find("B")); st_kb_tap(KB_MODE); st_kb_tap(st_kb_find("1")); st_kb_tap(KB_MODE); st_kb_tap(st_kb_find("C")); c2&=kb.caps==KC_LOCK;
+      sim_run(1000); st_kb_tap(KB_SHIFT); c2&=kb.caps==KC_OFF; st_kb_tap(st_kb_find("d")); c2&=!strcmp(kb.t,"AB1Cd"); kb.t[0]=0;
+      st_kb_tap(KB_SHIFT); sim_run(KB_CAPS_MS+100); st_kb_tap(KB_SHIFT); int c3=kb.caps==KC_OFF;
+      st_check("WI-FI keyboard ⇧: one tap = one capital, then lower case again (space and digits do not use it up); two quick taps = capitals until ⇧ is tapped again; a slow second tap = off",c1&&c2&&c3); }
+    /* typing: #+= / 123, spaces kept; the field shows one * per character */
+    st_kb_tap(KB_SHIFT); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("H")); st_kb_tap(st_kb_find("O")); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("m"));
     st_kb_tap(KB_MODE); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("#")); st_kb_tap(KB_SHIFT); st_kb_tap(st_kb_find("1")); st_kb_tap(KB_MODE); st_kb_tap(KB_SP); st_kb_tap(KB_SP);
     int k2=!strcmp(kb.t,"HOm#1  ")&&kb.num==0&&!kb.caps&&!strcmp(kb_shown(),"*******");
-    st_check("WI-FI password: ⇧ stays on until tapped again; 123 / #+= type digits and signs; spaces count (no trimming); the field (and the SIM's state) shows ******* — never the text",k2);
+    st_check("WI-FI password: 123 / #+= type digits and signs; spaces count (no trimming); the field (and the SIM's state) shows ******* — never the text",k2);
     /* the eye at the field's right end: shows the text, hides it again; the SIM's state stays masked */
     { int r0=!kb.rev, clear=1; for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); if(r.x1>354&&r.x0<418&&r.y0<KB_FY+52) clear=0; }
       tap(385,KB_FY+22); st_settle(); int r1=kb.rev&&!strcmp(kb.t,"HOm#1  ")&&!strcmp(kb_shown(),"*******")&&xsel==X_KBD;
@@ -19235,7 +19250,8 @@ int main(int argc,char**argv){
     sim_reset(); page=PG_SYS; sim_run(300); sys_open(X_WIFI,sim_now); net.cfg=NC_NOSSID; net.ssid_n=0; net.ssid[0]=0; static_dirty=1; sim_run(600); dump(out,"216_wifi_not_set");
     sim_reset(); net_cfg_load(); page=PG_SYS; sim_run(300); sys_open(X_WIFI,sim_now); sim_run(300); activate(T_SAVE,sim_now); sim_run(3600); wl_tap(1,sim_now); sim_run(600); dump(out,"217_wifi_keyboard_password_empty");
     { const char*q="Home-Net 5G"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } static_dirty=1; sim_run(300); dump(out,"218_wifi_keyboard_typed");
-    kb.caps=1; static_dirty=1; sim_run(300); dump(out,"219_wifi_keyboard_caps");
+    kb.caps=KC_ONE; static_dirty=1; sim_run(300); dump(out,"219_wifi_keyboard_caps");
+    kb.caps=KC_LOCK; static_dirty=1; sim_run(300); dump(out,"219b_wifi_keyboard_caps_lock");
     kb.caps=0; kb.num=1; static_dirty=1; sim_run(300); dump(out,"220_wifi_keyboard_123");
     kb.num=2; static_dirty=1; sim_run(300); dump(out,"221_wifi_keyboard_symbols");
     kb.num=0; kb.t[0]=0; { const char*q="c0ffee&{beans}~"; for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } } static_dirty=1; sim_run(300); dump(out,"222_wifi_keyboard_password"); kb.rev=1; static_dirty=1; sim_run(300); dump(out,"222b_wifi_keyboard_revealed");

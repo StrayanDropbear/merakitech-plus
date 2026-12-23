@@ -664,7 +664,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   `wifionoff`=1 to `config.json` in one save (same backups, tmp → verify → rename and log as `cfg_set_int`; the log has
   lengths only). Every other path still leaves these keys alone.
 * **State JSON `shown`** (view `sys`): `x` adds `wifi` (the view) and `wifi_connect` (CONNECT TO). `shown.kbd` gains
-  `caps` (bool) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
+  `caps` (bool: the letters are capitals), `caps_lock` (bool: they stay so) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
   (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password and `text` is one `*`
   per character, never the password.
 * **State JSON `wifi`, the `net` ctrl and the model's scan neighbourhood:** documented in `docs/dev/UI_v6.md` (ctrl
