@@ -22,6 +22,7 @@ readable from a metre away).
 ```
 HOME ─ icon, tap ─► GRIND / BREW / WATER / STEAM   (live line · that feature's settings · START, a tap)
      ─ icon, hold ► starts the activity (650 ms)
+     ─ weight on the scale, tap ► tare (§27)
      ─ pull down ─► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · STOCK UI (sections, one open at a time)
      │                     ├ DIAGNOSTICS ─► DIAGNOSTICS
      │                     ├ UPDATES ─► CHECK NOW ─► the install view (OTA, §25)
@@ -69,7 +70,7 @@ always the largest:
 
 | Phase | Hero | Gauge | Stats |
 |---|---|---|---|
-| READY / HEATING UP | **the clock** (12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 92.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 92.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE* | **none** (§27) | group (42), brew boiler (40), steam (47) |
+| READY / HEATING UP | **the clock** (12 h: + *A.M.*/*P.M.*), label = the date (*WED 18 NOV* / *ONS 18. NOV*), sub-line *BREWS AT 92.0°* (HEATING UP: *HEATING TO 99.5° · BREWS AT 92.0°*); the small clock at the top steps aside. Clock not set: the wordmark. **Something on the scale** (≥ 2.0 g for 0.4 s): the weight, label *ON THE SCALE*, sub-line *TAP TO TARE* (§27) | **none** (§27) | group (42), brew boiler (40), steam (47) |
 | ASLEEP / ERROR | brew boiler temp (word 40), label *BREW BOILER*, sub-line = the state / error | **none** (the gauge is shown only while something runs; at rest the icons' readiness rings carry the boiler state, §27) | group (42), brew boiler (40), steam (47) |
 | GRINDING | dose weight (word 38) | weight / target, marker = target | time, current (58), grinder step (37) |
 | PRE-INFUSION / EXTRACTION | **the shot time** since the brew start (pre-infusion included), label *TIME* / *TID*, sub-line *STOPS AT 36.0 G · 1:1.9* (the target is stated once; + the recipe's ratio, target ÷ dose — the shot's own grind, else GRIND DOSE). The hero is the time because the weight stops the shot by itself, and the time is what tells you to grind finer or coarser (issue #37) | weight / target, marker = target | **weight** (39, conditioned + dead band), **DROPS** (the time from the brew start to the first 0.3 g that stays in the cup for 0.5 s; *--* until then), flow in **g/s** (the slope of the cup weight over the chart's last ≥ 1 s; before: the flow meter's raw count, word 52) |
@@ -677,9 +678,18 @@ brew boiler to word 11 + 12.5 °C (the offset it picks for the build string Mera
 readiness and the sub-line says where the brew boiler heats to, so a *READY* / *HEATING UP* chip repeated them. The face keeps its
 layout when the boiler gets ready. (A CRC warning still shows its chip line.) Asleep, error, missing bean container and offline keep the boiler temperature.
 
-**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): ≥ 2.0 g for 0.4 s → the hero
-is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen; < 1.0 g for 1.5 s → back to the clock. A
+**Something on the scale.** At rest the face follows the brew scale (word 39, conditioned + dead band): 2.0 g or more from its zero, up or
+down, for 0.4 s → the hero is the weight under *ON THE SCALE* (*PÅ VÆGTEN*), with no clock on the screen, for as long as the weight is
+there; about 0 g (< 1.0 g) for 5 s → back to the clock. A
 short bump does not switch. A shot's result still has priority; dismissing it with the cup on the scale shows the cup's weight.
+
+**Tare (issue #65).** The scale never tares by itself at rest. A tap on the weight (label, number and sub-line are one target; the
+sub-line says *TAP TO TARE* in place of the brew temperature) makes the reading the zero. The zero is kept while the clock shows. So: jar
+on, tap (0.0), lift the jar (*−250.4*, it stays), fill it and put it back (*18.0*, it stays), lift it (*−250.4*); to get the clock back,
+tap and wait 5 s, and the next cup shows its whole weight. The controller zeroes its scale with the cup on when a brew or water starts, so
+that drops the tare, and the cup lifted afterwards reads negative until the next tare. A restart of Meraki+ also drops the tare.
+The tare is on the display only. Nothing is sent to the controller: the brew tare trigger (word 9) is also its start word. The grinder's scale has no tare; the controller zeroes it at every grind start.
+
 The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM. WEIGHT is not shown at rest
 (it is the hero during a grind and hot water, and the first stat field during a brew).
 

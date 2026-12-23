@@ -2306,6 +2306,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_MO_NOV, K0, "NOV", "NOV") \
  X(TX_MO_DEC, K0, "DEC", "DEC") \
  X(TX_H_DATE, KLAB, "%s %d %s", "%s %d. %s") \
+ X(TX_H_TARE, KSUB, "TAP TO TARE", "TRYK FOR AT TARERE") \
  X(TX_H_SCALE, KLAB, "ON THE SCALE", "PÅ VÆGTEN") \
  X(TX_DG_TCAP, KDF, "TIME · SCHEDULE", "TID · PLAN") \
  X(TX_DL_T_CLOCK, KDL, "LOCAL TIME", "LOKAL TID") \
@@ -5947,7 +5948,13 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, PG_WLIST, NPAGE };   /* PG_WLIST: SYSTEM › WI-FI's network list (issue #52) */   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
 enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_DIAL, T_DIALH, T_DRESET, T_ROW0=32,
-       T_DT0=96, T_DT1, T_DT2, T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+       T_DT0=96, T_DT1, T_DT2, T_TARE, T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+/* issue #65: tap the weight on the rest face = tare (tare_tap). The target is the label, the number and the sub-line. */
+#define TARE_X0 92
+#define TARE_Y0 106
+#define TARE_W 296
+#define TARE_H 128
+static int tare_hit_on(ms_t now); static void tare_tap(ms_t now);
 static void sr_dismiss(ms_t now);    /* issue #15: the result's ✕ (defined at the result tracking, before ui_update) */
 static int clean_hint_shown(void);
 static int diag_hint_shown(void);    /* HOME's error/offline hint is on screen (the chart field is empty) -> it is the tap target for DIAGNOSTICS */
@@ -7003,6 +7010,7 @@ static int hit_test(int x,int y,ms_t now){
     if(page==PG_HOME){
         if(sres.vis&&in_c(x,y,sres.xcx,SR_X_Y,SR_X_HIT)) return T_SRX;   /* the result's ✕ */
         if(dial_res_shown()&&in_r(x,y,110,104,260,100)) return T_DIAL;   /* dial-in's verdict and the shot time under it -> the card */
+        if(tare_hit_on(now)&&in_r(x,y,TARE_X0,TARE_Y0,TARE_W,TARE_H)) return T_TARE;   /* issue #65: the weight on the scale -> tare */
         int p=phase_raw(now), sk[2], sn=stop_btns(now,sk);
         if(sn==1&&steam_hold_shown(now)){ Rect r=stop_hit(2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_STOP; r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_STEAMH; }
         else if(sn){ for(int i=0;i<sn;i++){ Rect r=stop_hit(sn,i); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return i?T_STOPS:T_STOP; } }   /* STOP for grind/brew/water + latched steam */
@@ -7087,6 +7095,7 @@ static void activate(int t,ms_t now){
     if(t>=T_DT0&&t<=T_DT2){ di_taste(DT_SOUR+(t-T_DT0)); return; }                   /* SOUR | GOOD | BITTER */
     if(t==T_DRESET){ di_reset(now); return; }
     if(t==T_ALT&&view==V_SYS&&xsel==X_DIAL){ di_apply(0); return; }                  /* UNDO */
+    if(t==T_TARE){ tare_tap(now); return; }                                          /* issue #65 */
     if(t==T_SRX){ sr_dismiss(now); return; }                                         /* issue #15: dismiss the result -> the live HOME */
     if(t==T_DIAG){ nav_open(PG_DIAG,now); return; }
     if(t==T_CLEANH){ clean_open(now); return; }                                      /* issue #25: the reminder on HOME -> the cleaning view (it closes back to HOME) */
@@ -9040,37 +9049,27 @@ static void sr_model(HomeM*m,ms_t now){
     if(sres.line){ m->sl[2]=TR(sres.line==SRL_STEAM?TX_ST_STEAMR:TX_ST_WATERR); sr_secs(m->svv[2],16,sres.line_ms); m->lcol=ph_hi(sres.line==SRL_STEAM?PH_STEAM:PH_WATER); }
     { int w=text_w(m->chip,F_S)+40, tot=w+10+2*SR_X_R; m->chx=CX-tot/2; sres.xcx=m->chx+w+10+SR_X_R; }   /* chip + ✕, centred together */
 }
-/* the rest face follows the brew scale: something on it (>= 2.0 g for 0.4 s) -> the hero is its weight; empty (< 1.0 g for 1.5 s)
- * -> back to the clock. Display only; word 39 conditioned + deadband (w_disp). */
+/* the rest face follows the brew scale: a weight on it (2.0 g or more from the zero, up or down, for 0.4 s) -> the hero is that weight, for as
+ * long as it is there; ~0 g (< 1.0 g) for 5 s -> back to the clock. Display only; word 39 conditioned + deadband (w_disp). */
 #define SCALE_ON10 20
 #define SCALE_OFF10 10
 #define SCALE_ON_MS 400
-#define SCALE_OFF_MS 1500
+#define SCALE_OFF_MS 5000
 static struct { int on; ms_t t_hi, t_lo; } scl={0,-1,-1};
 static void scale_reset(void){ scl.on=0; scl.t_hi=scl.t_lo=-1; }
-/* The controller tares the brew scale when a brew or hot water starts (water-dosing-compat §1.1) and keeps that zero afterwards: a
- * 40 g cup at the start -> the empty scale reads -40 g at rest and a 100 g object 60 g. Nothing weighs less than nothing, so a steady
- * reading >= 2 g below the zero at rest means the zero is stale: the scale face re-zeroes there. Display only — no tare is sent. The
- * next brew / water start re-tares the controller, so the display zero goes back to 0 (and re-learns if that start did not tare). */
-#define SZ_BELOW10 20
-#define SZ_STEADY10 10
-#define SZ_MS 1500
-static struct { int zero10, ref10; ms_t t; } szero={0,0,-1};
-static void scale_zero_step(ms_t now,int p){
-    if(p==PH_PRE||p==PH_EXT||p==PH_WATER){ szero.zero10=0; szero.t=-1; return; }
-    if((p!=PH_READY&&p!=PH_HEAT)||!reg_seen[39]){ szero.t=-1; return; }
-    int w=s16(39);
-    if(w>szero.zero10-SZ_BELOW10){ szero.t=-1; return; }
-    if(szero.t<0||abs(w-szero.ref10)>SZ_STEADY10){ szero.ref10=w; szero.t=now; return; }
-    if(now-szero.t>=SZ_MS){ szero.zero10=w; szero.t=-1; }
-}
-static int scale_w(ms_t now){ return wdbi(w_disp(39,now)-szero.zero10); }   /* the rest face's weight, from the display zero */
+/* issue #65: the display's zero = the reading (word 39) at the user's last TARE, a tap on the weight. It never moves by itself: a tared jar
+ * lifted reads negative, and stays, until it is back or the user tares again. A brew or water start puts it back to 0: the controller tares
+ * its own reading there (water-dosing-compat §1.1), so the old one means nothing. Display only: no tare is sent. */
+static int scale0=0;
+static int scale_w(ms_t now){ return wdbi(w_disp(39,now)-scale0); }   /* the rest face's weight, from the display's zero */
 static int scale_shown(ms_t now){
-    int w=link_up(now)&&reg_seen[39]&&s16(39)-szero.zero10>-50?scale_w(now):0;
+    int w=link_up(now)&&reg_seen[39]?abs(scale_w(now)):0;
     if(w>=SCALE_ON10){ scl.t_lo=-1; if(scl.t_hi<0) scl.t_hi=now; if(!scl.on&&now-scl.t_hi>=SCALE_ON_MS) scl.on=1; }
     else { scl.t_hi=-1; if(w<SCALE_OFF10){ if(scl.t_lo<0) scl.t_lo=now; if(scl.on&&now-scl.t_lo>=SCALE_OFF_MS) scl.on=0; } else scl.t_lo=-1; }
     return scl.on;
 }
+static int tare_hit_on(ms_t now){ return hm.scale&&!sres.vis&&act.pending==ACT_NONE&&!phase_active(phase_raw(now)); }
+static void tare_tap(ms_t now){ scale0=w_disp(39,now); scl.t_lo=-1; }   /* 0.0; the 5 s to the clock start here */
 /* FLOW is the flow into the cup in g/s — the slope of the conditioned weight over the last second of the run (the chart's own
  * samples; the chart is cleared when a run starts). v6.17-v6.27 showed the flow meter's raw pulse rate (word 52), a number without a unit
  * that no recipe speaks in. "--" until the run has a second of samples. */
@@ -9162,7 +9161,7 @@ static void home_model(ms_t now){
          * is shown twice and the face does not change layout when the boiler gets ready. Sleep / error / bean / offline keep the boiler. */
         if(ph==PH_OFFLINE){ snprintf(m->hero,sizeof m->hero,"--.-"); m->gf=0; }
         else if(ph==PH_READY||ph==PH_HEAT){
-            if(scale_shown(now)){ int w=scale_w(now); if(w>9999) w=9999; fmt_fix(m->hero,sizeof m->hero,w,1); m->scale=1; }   /* something on the scale: its weight */
+            if(scale_shown(now)){ int w=scale_w(now); if(w>9999) w=9999; if(w<-9999) w=-9999; fmt_fix(m->hero,sizeof m->hero,w,1); m->scale=1; }   /* something on the scale: its weight */
             else if(clk_now(&lt)){ fmt_hm(m->hero,sizeof m->hero,lt.tm_hour,lt.tm_min,0); m->clk=1; } else m->brand=1; }
         else { int bt=hero_v(ph<<8|40,reg[40],set,now);           /* conditioned boiler temperature */
                fmt_t10(m->hero,sizeof m->hero,bt,1); m->gf=clampf((bt-200)/1000.f,0,1); m->gmark=clampf((set-200)/1000.f,0,1); }
@@ -9179,6 +9178,7 @@ static void home_model(ms_t now){
         case PH_HEAT:    fmt_t10(b,sizeof b,set+BREW_BOIL_OFS10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HEATING_TO),b,a); break;   /* where the boiler is heading + what the coffee gets */
         default:         snprintf(m->sub,sizeof m->sub,TR(TX_H_SET_TO),a); break;
         }
+        if(m->scale) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_TARE));   /* issue #65 */
         fmt_t10(b,sizeof b,reg[42],0); snprintf(m->svv[0],16,"%s°",b);                    /* group · brew boiler · steam boiler */
         fmt_t10(b,sizeof b,reg[40],0); snprintf(m->svv[1],16,"%s°",b);
         fmt_t10(b,sizeof b,reg[47],0); snprintf(m->svv[2],16,"%s°",b);
@@ -9407,7 +9407,7 @@ static void ui_update(ms_t now){
     }
     if(phase_active(p)) act.last_ph=p;
     water_net_step(now,p);
-    scale_zero_step(now,p);
+    if(p==PH_PRE||p==PH_EXT||p==PH_WATER) scale0=0;                 /* the controller tares at the start */
     sr_track(now,p);                                                /* issue #15: the persistent result */
     if(p==PH_WATER&&reg_seen[19]&&reg[19]!=0) wd.man=1;            /* this water run is MANUAL (word 19): sticky until the next activity */
     wd_step(now);
@@ -9784,10 +9784,10 @@ static void draw_home(ms_t now){
         } else text_c(CX,113,m->label,F_XS,C_TXT3,255);
         W_end();
     }
-    h=hi(hi(hs(hs(H0,m->hero),m->unit),m->ph==PH_OFFLINE||m->ph==PH_SLEEP),m->brand);
+    h=hi(hi(hs(hs(H0,m->hero),m->unit),m->ph==PH_OFFLINE||m->ph==PH_SLEEP),m->brand+pressed(T_TARE)*2);
     if(W_begin(W_HERO,R(92,130,296,74),h)){                    /* 130..204 (the hero's cap is 136..202) — clear of the compact sub-line */
         float nw=text_wf(m->hero,F_XXL), uw=m->unit[0]?text_wf(m->unit,F_M):0; float x=CX-(nw+(uw>0?10:0)+uw)/2;
-        uint32_t c=(m->ph==PH_OFFLINE||m->ph==PH_SLEEP)?C_DIS:C_TXT;
+        uint32_t c=(m->ph==PH_OFFLINE||m->ph==PH_SLEEP)?C_DIS:(pressed(T_TARE)?C_TXT2:C_TXT);
         if(m->brand) brand_c(CX,150,F_XL,C_TXT,255);                  /* READY without a set clock: the wordmark */
         else { text_at(x,136,m->hero,F_XXL,c,255); if(uw>0) text_at(x+nw+10,136+66-18,m->unit,F_M,C_TXT2,255); }
         W_end();
@@ -12506,6 +12506,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb_s(&j,us); jb(&j,",\"notes\":["); for(int k=0;k<UPD_NOTES;k++){ if(k) jb(&j,","); jb_s(&j,upd.notes[k]); } jb(&j,"],\"helper\":%s}",upd_have()?"true":"false"); }
     jb(&j,",\"regs\":{"); for(unsigned k=0;k<sizeof SHOWN/sizeof SHOWN[0];k++) jb(&j,"%s\"%d\":%u",k?",":"",SHOWN[k],reg[SHOWN[k]]);
     jb(&j,"},\"regs_s\":{\"38\":%d,\"39\":%d}",s16(38),s16(39));
+    jb(&j,",\"scale\":{\"shown\":%s,\"net\":%d,\"zero\":%d}",hm.scale?"true":"false",scale_w(now),scale0);   /* issue #65 (0.1 g) */
     /* the sound engine (addendum) — events by name with their outcome; log = newest first "event:outcome" */
     { static const char*const MK[]={"off","on","stock"};
       jb(&j,",\"audio\":{\"mode\":\"%s\",\"ready_mask\":%d,\"vol\":%d,\"machine\":%d,\"armed\":[%d,%d],\"ready\":[%d,%d],\"cold_boot\":%s",
@@ -12959,6 +12960,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             if(clean_hint_shown()) LT_R("clean_hint",CX-HINT_W/2,236,HINT_W,58);   /* issue #25 */
             { Rect b; if(bean_pill(&b)){ LT_R("bean",b.x0-4,b.y0-5,b.x1-42-b.x0+4,b.y1-b.y0+10); LT_R("bean_exit",b.x1-42,b.y0-5,48,b.y1-b.y0+10); } }
             { Rect b; if(presets_pill(&b)||presets_btn(&b)) LT_R("presets",b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10); }
+            if(tare_hit_on(now)) LT_R("scale",TARE_X0,TARE_Y0,TARE_W,TARE_H);   /* issue #65 */
             if(sres.vis) LT_C("result_close",sres.xcx,SR_X_Y,SR_X_HIT);      /* issue #15 */
             if(dial_res_shown()) LT_R("dial",110,104,260,100);                 /* dial-in: the verdict + the shot time -> the card */
             { Rect b; if(dial_pill(&b)) LT_R("dial_hint",b.x0-4,b.y0-5,b.x1-b.x0+10,b.y1-b.y0+10); else if(tagl.on&&dial_hint_now()) LT_R("dial_hint",CX-HINT_W/2,274,HINT_W,24); }
@@ -13284,7 +13286,7 @@ static void sim_run(ms_t ms){
 #define PV_CLK (days_civil(2026,11,18)*86400+15*3600+35*60+28)   /* preview clock = 2026-11-18 15:35:28 UTC (16:35:28 in zone #48) */
 static void sim_reset(void){
     bp_t0=-1;
-    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&svr,0,sizeof svr); svr.ao_left=-1; svr_dim=0; memset(&arm,0,sizeof arm); scale_reset(); szero.zero10=0; szero.t=-1;
+    clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&svr,0,sizeof svr); svr.ao_left=-1; svr_dim=0; memset(&arm,0,sizeof arm); scale_reset(); scale0=0;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
     xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang); memset(&cln,0,sizeof cln); clean_rx_ms=-100000; clr.remind=1; clr.last=clr.since=0; clr.t_chk=-100000;
@@ -14833,10 +14835,33 @@ static void st_ready(void){
       sim_run(600); home_model(sim_now); char e[16]; fmt_fix(e,sizeof e,w_disp(39,sim_now),1);
       int on=hm.scale&&!hm.clk&&!strcmp(hm.hero,e)&&hm.unit==TR(TX_U_G)&&!strcmp(hm.label,TR(TX_H_SCALE));
       st_chart_now(); { int lit=0; for(int y=HOME_BRAND_Y-6;y<HOME_BRAND_Y+18;y++) for(int x=CX-60;x<CX+60;x++){ uint32_t p=canvas[y*W+x]; if(((p>>16)&255)>120&&((p>>8)&255)>120) lit++; } on&=lit==0; }   /* no small clock above it */
-      reg[39]=0; sim_run(800); home_model(sim_now); int hold=hm.scale; sim_run(1200); home_model(sim_now); int off=hm.clk&&!hm.scale;
+      reg[39]=0; sim_run(4500); home_model(sim_now); int hold=hm.scale; sim_run(1200); home_model(sim_now); int off=hm.clk&&!hm.scale;
       st_home(); reg[39]=50; sim_run(250); reg[39]=0; sim_run(3000); home_model(sim_now); int blip=hm.clk&&!hm.scale;
       printf("       scale face: '%s %s' under '%s'\n",e,TR(TX_U_G),TR(TX_H_SCALE));
-      st_check("something on the scale at rest (36.4 g): after 0.4 s the hero is its weight ('ON THE SCALE'); empty: back to the clock after 1.5 s; a 0.25 s bump does not switch; no small clock at the top meanwhile",early&&on&&hold&&off&&blip); }
+      st_check("something on the scale at rest (36.4 g): after 0.4 s the hero is its weight ('ON THE SCALE'); empty: back to the clock after 5 s; a 0.25 s bump does not switch; no small clock at the top meanwhile",early&&on&&hold&&off&&blip); }
+    /* issue #65: TARE — a tap on the weight. Display only: no frame leaves, the controller's word 39 is untouched */
+    { st_home(); sim_run(1000); home_model(sim_now); int hid=hit_test(CX,165,sim_now)!=T_TARE;                                  /* the clock is no button */
+      long q0=wq.seq; int k0=txq_len;
+#define ST_W(v_,ms_) do{ reg[39]=(uint16_t)(int16_t)(v_); sim_run(ms_); home_model(sim_now); }while(0)
+#define ST_IS(t_) (hm.scale&&!hm.clk&&!strcmp(hm.hero,t_)&&!strcmp(hm.label,TR(TX_H_SCALE))&&!strcmp(hm.sub,TR(TX_H_TARE)))
+      ST_W(2504,20000); int raw=ST_IS("250.4")&&!scale0&&hit_test(CX,165,sim_now)==T_TARE&&hit_test(CX,BPILL_Y+17,sim_now)!=T_TARE;   /* never by itself */
+      tap(CX,165); sim_run(3000); home_model(sim_now); int z=ST_IS("0.0"); tap(CX,165); sim_run(3000); home_model(sim_now); z&=ST_IS("0.0");   /* again at 0.0: still 0.0, the 5 s start over */
+      sim_run(3000); home_model(sim_now); int clk=hm.clk&&!hm.scale;
+      st_check("TARE (#65): the weight on the scale never tares by itself (20 s); a tap on it shows 0.0, and after 5 s at 0.0 the clock is back",hid&&raw&&z&&clk);
+      ST_W(0,60000); int neg=ST_IS("-250.4"); ST_W(2684,60000); int net=ST_IS("18.0"); ST_W(2324,1500); int less=ST_IS("-18.0"); ST_W(0,60000); neg&=ST_IS("-250.4");
+      st_check("TARE: kept behind the clock: the jar lifted reads -250.4 and stays (60 s), back with 18 g of beans 18.0 and stays, 18 g scooped out -18.0, lifted again -250.4",neg&&net&&less);
+      tap(CX,165); sim_run(700); home_model(sim_now); int e0=ST_IS("0.0"); sim_run(6000); home_model(sim_now); int ec=hm.clk; ST_W(1000,1500); int full=ST_IS("100.0"); ST_W(0,6500); full&=hm.clk;
+      st_check("TARE on the empty scale: 0.0, then the clock; the next cup shows its whole weight (100.0), lifted: the clock",e0&&ec&&full);
+      st_check("TARE sends nothing to the controller",wq.seq==q0&&wq.n==0&&txq_len==k0&&reg[39]==0);
+      ST_W(500,1500); tap(CX,165); sim_run(700); int on=scale0==500; reg[33]=0x0107; sim_run(600); int bw=on&&!scale0&&hit_test(CX,165,sim_now)!=T_TARE;
+      st_home(); ST_W(500,1500); tap(CX,165); sim_run(700); on=scale0==500; reg[33]=0x030B; sim_run(600); bw&=on&&!scale0; reg[33]=0x0101;
+      st_check("TARE: a brew or water start drops it (the controller tares there)",bw);
+      int ok65=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg); st_home(); ST_W(9999,1500); tap(CX,165); ST_W(20,1500);
+          ok65&=hm.scale&&hm.hero[0]=='-'&&text_wf(hm.hero,F_XXL)+10+text_wf(hm.unit,F_M)<=296&&text_wf(TR(TX_H_TARE),F_S)<=SUB_W-8; scale0=0; }
+      lang_set(LANG_EN); st_check("TARE: the widest negative weight (-997.9 G) and the hint fit, every language",ok65);
+#undef ST_W
+#undef ST_IS
+    }
     st_home(); sim_run(600); int g0=!garc.vis; reg[40]=612; sim_run(400); int g1=!garc.vis;
     st_home(); reg[33]=0x0141; sim_run(800); int g2=garc.vis;
     st_check("the gauge is hidden at rest (READY and HEATING UP: no boiler arc, no marker) and shown while something runs",g0&&g1&&g2);
@@ -16937,17 +16962,17 @@ static void st_result(void){
       reg[33]=0x0101; reg[19]=0; sim_run(6000); pv_mcu_ver("V4.0.6",NULL);
       st_check("MANUAL water on a controller > 5.1.2 (it tares itself): no idle offset — HOME shows the controller's own weight",off0);
     }
-    /* the controller's start tare outlives the run: 40 g cup at the start, so afterwards the empty scale reads -40 g and 100 g reads 60 g */
+    /* the controller's start tare outlives the run: a 40 g cup at the start, so afterwards the empty scale reads -40 g. It stays on screen until
+     * the user tares (maintainer decision, #65: only ~0 g for 5 s brings the clock back) */
     { sim_reset(); sim_run(600); reg[39]=400; sim_run(1000);
       reg[33]=0x030B; reg[39]=0; for(int w=0;w<=300;w+=10){ reg[39]=(uint16_t)w; sim_run(100); }   /* tare at the start, 30 g water */
       reg[33]=0x0101; sim_run(6000); sr_dismiss(sim_now);
-      reg[39]=(uint16_t)(int16_t)-400; sim_run(500); reg[39]=600; sim_run(300); int blip=szero.zero10==0;   /* a 0.5 s lift: no re-zero */
-      reg[39]=(uint16_t)(int16_t)-400; sim_run(2000); home_model(sim_now); int empty=szero.zero10==-400&&hm.clk&&!hm.scale;
+      reg[39]=(uint16_t)(int16_t)-400; sim_run(30000); home_model(sim_now); int stays=hm.scale&&!strcmp(hm.hero,"-40.0")&&!scale0;
+      tap(CX,165); sim_run(700); home_model(sim_now); int zero=!strcmp(hm.hero,"0.0")&&scale0==-400; sim_run(6000); home_model(sim_now); zero&=hm.clk&&!hm.scale;
       reg[39]=600; sim_run(800); home_model(sim_now); int full=hm.scale&&!strcmp(hm.hero,"100.0");
-      printf("       stale tare: 100 g after a 40 g cup -> '%s'\n",hm.hero);
-      reg[39]=(uint16_t)(int16_t)-400; sim_run(300); reg[33]=0x030B; reg[39]=0; sim_run(300); int restart=szero.zero10==0;
-      st_check("after hot water into a 40 g cup the empty scale (-40 g, steady 1.5 s) re-zeroes the rest face: 100 g shows 100.0, not 60.0; a 0.5 s lift does not re-zero; the next start drops the display zero",
-               blip&&empty&&full&&restart); }
+      reg[39]=(uint16_t)(int16_t)-400; sim_run(300); reg[33]=0x030B; reg[39]=0; sim_run(300); int restart=scale0==0;
+      st_check("after hot water into a 40 g cup the empty scale reads -40.0 and stays (30 s); a tap: 0.0, the clock after 5 s, and 100 g shows 100.0; the next start drops the display's zero",
+               stays&&zero&&full&&restart); }
     /* (13) layout: chip + ✕, the stat trios, the line pills — both languages, 24 h and 12 h */
     ok=1; int ktm=SET[S_TIMEMODE].val;
     for(int lg=0;lg<NLANG;lg++) for(int tm=0;tm<2;tm++){ lang_set(lg); SET[S_TIMEMODE].val=tm;
@@ -19061,7 +19086,8 @@ int main(int argc,char**argv){
     sim_reset(); reg[33]=0x4121; reg[24]=0; reg[44]|=1; sim_run(1500); dump(out,"159_home_wand_steam_rings_dimmed");   /* the wand steams: no STOP, the icons stay — every ring dimmed */
     sim_reset(); SET[S_TIMEMODE].val=0; sim_run(1500); dump(out,"160_home_ready_12h"); settings_load();
     sim_reset(); clk_fake=0; sim_run(1500); dump(out,"161_home_ready_no_clock"); clk_fake=PV_CLK;
-    sim_reset(); reg[39]=2504; sim_run(1500); dump(out,"162_home_scale_cup");   /* a 250.4 g cup on the scale at rest */
+    sim_reset(); reg[39]=2504; sim_run(1500); dump(out,"162_home_scale_cup");
+    tap(CX,165); sim_run(700); dump(out,"162b_home_scale_tared"); reg[39]=0; sim_run(1500); dump(out,"162c_home_scale_lifted"); reg[39]=2684; sim_run(1500); dump(out,"162d_home_scale_beans"); scale0=0;   /* a 250.4 g cup on the scale at rest */
     /* issue #25: SYSTEM > CLEANING — the row, PREP, armed (move the lever), the cycle running (pulse 2), done with the lever still on, stopped */
     sim_reset(); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(600); dump(out,"163_system_cleaning_row");
     sim_reset(); page=PG_SYS; cl_lever=0; cl_t0=-1; sim_tick=tick_clean; clean_open(sim_now); sim_run(600); dump(out,"164_clean_prep");

@@ -7,19 +7,23 @@ All notable changes to Meraki+. All dates are 2026.
 ### On the machine
 - Pick a Wi-Fi network on the screen
 - Screensaver: the machine naps (#53)
-- Dial-in: every shot gets advice
-- Result says FAST, SLOW, ON TARGET
+- Dial-in says FAST, SLOW, ON TARGET
 - Grinder hint: 2 FINER, SET TO 13
 - Fine tunes the dose by itself
-- Tell it SOUR, GOOD or BITTER
-- GOOD keeps that shot as target
+- Tell it the taste; GOOD sets target
 - Kept per preset; TO PRESET saves
 - Remove Meraki+ from the screen
 - German display language
 - More reliable auto off
 - CHECK NOW: backup DNS servers
+- Tap the weight to tare (#65)
 
 ### Added
+- **Tare** ([#65](https://github.com/thomasgrastein/merakitech-plus/issues/65), [ui-guide](docs/ui-guide.md) §27): with something on
+  the brew scale at rest, a tap on the weight makes it the zero. A tared jar reads negative when lifted and shows only the beans when it is
+  back. Any weight, also a negative one, now stays on screen; only about 0 g for 5 s (was: under 1 g for 1.5 s) brings the clock back. A cup
+  lifted after a brew or hot water therefore reads negative until you tare (before, the face re-zeroed itself after 1.5 s). A brew or water
+  start drops the tare. Display only: nothing is sent to the controller. Simulator: state `scale`, layout `scale`, scenario `scale_tare`.
 - **German** display language (*SYSTEM → DISPLAY · SOUND → UI LANGUAGE*: Deutsch): umlauts, a QWERTZ keyboard with Ä Ö Ü, the simulator
   (`--lang de`). Tag text shows the same in every language.
 - **Dial-in** ([docs/dial-in.md](docs/dial-in.md), [ui-guide](docs/ui-guide.md) §32). After a brew by weight the
