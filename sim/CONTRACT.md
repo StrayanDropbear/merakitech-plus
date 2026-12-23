@@ -670,7 +670,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **State JSON `wifi`, the `net` ctrl and the model's scan neighbourhood:** documented in `docs/dev/UI_v6.md` (ctrl
   table, `net`). The state never holds the saved name or any password; `wizard.ssid` is the name picked from the list
   until CONNECT, then empty.
-* **Scenarios:** `wifi_setup` and `wifi_first_setup`.
+* **Scenarios:** `wifi_setup`, `wifi_first_setup` and `wifi_wrong_password`.
 
 ## Dial-in (docs/dial-in.md)
 
