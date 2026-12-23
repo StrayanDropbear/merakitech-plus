@@ -139,8 +139,8 @@ WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK U
 | BREW TEMP | `brewTemper` | 11 | sub11 len1 | 800..910 / 10 | 85.0–96.0 °C (**stored value + 5.0 °C**, see below) | **PROVEN** [0x12bcfc], [0x12c404] |
 | BREW MODE | — (own file `timing`) | 13 + 23 in the start (§30) | — | 1..2 | 1 WEIGHT / 2 TIME | Meraki+ (stock has no brew by time) |
 | BREW TIME | — (own file `timing`) | — | — | 50..590 / 1 | 5.0–59.0 s from the brew start, pre-infusion included; in TIME mode it takes BREW WEIGHT's row | Meraki+ |
-| PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 | OFF / ON | **PROVEN** [0x103858] |
-| PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s | **ESTIMATE** (max) |
+| PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 (+ MANUAL in the file `timing`) | OFF / TIMED / MANUAL (§33) | **PROVEN** [0x103858]; MANUAL: Meraki+ |
+| PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s; not a row in MANUAL (§33) | **ESTIMATE** (max) |
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
 | PAUSE TIME | `breakTime` | 113 low byte | — (no editor) | — | 5 s | **LOCKED** (no effect, §4.5) |
 | GROUP HEAD | `headTemper` | 114 | sub114 len1 | 30..80 / 10 (ceiling 100) | 30–80 °C | **ESTIMATE** (max) |
@@ -972,3 +972,34 @@ same way everywhere.
 Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
 rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
+
+## 33. Manual pre-infusion (PRE-INFUSION = MANUAL)
+
+**Not yet verified on a machine:** ending pre-infusion early rests on the static reading of the controller in
+[PARITY §4](dev/PARITY.md#4-mcu-side-interpretation-of-pre-infusion).
+
+PRE-INFUSION is OFF, TIMED (the stock UI's *on*: PRE-INF. TIME) or **MANUAL**: pre-infusion runs until you tap **END PRE-INFUSION**
+(in the chart's place, 248 × 40 px at y 230, touch area 248 × 52), then the same shot goes on to extraction. MANUAL hides PRE-INF. TIME, which it does not use. The stock
+UI's switch only knows 0/1, so MANUAL is saved as *on* plus the line `preinf=manual` in Meraki+'s file `timing` (§30);
+the stock UI then runs its own timed pre-infusion.
+
+| | Frame | Controller |
+|---|---|---|
+| SAVE, and before a brew if the mirror differs | word 113 high byte = **30** (sub112 len2 / len3) | the recipe setup copies it to the low byte at the start: pre-infusion lasts 30 s at most |
+| END PRE-INFUSION | sub113 len1, low byte = the whole seconds run so far − 1 (0..30) | brew-ctl compares its timer with the low byte on every pass (`0x2000`): the time is up, extraction starts |
+
+* **If nobody taps END,** or the display hangs or loses the link, the controller itself goes on to extraction after 30 s. The
+  weight stop and the brew time limit still apply.
+* **Confirmation:** the button goes away and the chip says EXTRACTION only when the controller reports it (work_sta bit 9). No
+  reply, or still in pre-infusion after 5 s: *PRE-INFUSION NOT ENDED · TRY AGAIN*.
+* **The brew time limit** is word 13 + word 113 low byte, so END lowers it too. That is why END sends the time run and not
+  0, and why BREW MODE = TIME does not subtract the pre-infusion from word 13 in MANUAL: its backstop can come up to 30 s
+  late, never early. BREW TIME still counts from the start of the brew, pre-infusion included.
+* **Steam:** STOP BREW and HOLD·STEAM / STOP STEAM stay where they are, so steam can be started, stopped or left running. The controller
+  does not heat the steam boiler during pre-infusion ([concurrent-brew-steam.md §3.4](concurrent-brew-steam.md)), so a long
+  one draws the steam from what the boiler holds.
+* **Controllers below 5.0** never report the end of pre-infusion, so MANUAL cannot be saved there (*MANUAL NEEDS CONTROLLER 5.0+*).
+* **Dial-in** does not judge a shot in MANUAL: the shot time includes a pre-infusion that differs every time.
+
+SIM: ctrl `action preinf_end`, state `stop.preinf_end` / `preinf_ok` / `preinf_fail`, layout name `preinf_end`; scenarios
+`manual_preinfusion`, `manual_preinfusion_limit` and `manual_preinfusion_steam`. Self-test section *PRE-INFUSION = MANUAL*.
