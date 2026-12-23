@@ -12,7 +12,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Fine tunes the dose by itself
 - Tell it the taste; GOOD sets target
 - Kept per preset; TO PRESET saves
-- BREW: DIAL-IN MODE, TARGET TIME
+- Remove Meraki+ from the screen
 - German display language
 - More reliable auto off
 - CHECK NOW: backup DNS servers
@@ -61,11 +61,21 @@ All notable changes to Meraki+. All dates are 2026.
   dim through *TURNING OFF…*. It only shows over a page at rest (never over an editor, a sheet or a SAVE), sends
   nothing to the controller and writes no config. SIM: ctrl `idle`, state `saver`, scenario `screensaver`; selftest section *issue #53*.
 
+- **REMOVE MERAKI+ on the display (issue #52).** *SYSTEM › STOCK UI › REMOVE MERAKI+*, asked twice, does what `./revert.sh
+  --purge` does, without a computer: `demo.sh` and slot B's program as before the install, the boot flag back, the gesture
+  switcher stopped, `/new_customer/merakiplus` deleted, the stock UI started without a restart. Settings saved to the machine
+  and Wi-Fi stay. Everything is checked and copied before the first change; when a backup is missing or damaged it refuses
+  and says why. Not yet tested on a machine ([docs/ui-guide.md](docs/ui-guide.md) §33, [docs/boot.md](docs/boot.md) §5.4).
+
 ### Fixed
 - **Auto off and the power button.** A failed keep-awake write could discard the power-off command.
   PowerOff now waits for its own turn and can also confirm shutdown from a fresh OFF status if the
   write echo is lost. It retries for up to five seconds unless the machine becomes busy.
   An unconfirmed attempt returns to HOME without playing the start jingle.
+- **EXTRACTION flashed during PRE-INFUSION.** V5.1.4 can switch the pump-drive bit (WORK_STA bit 9) on for about 0.2 s in the
+  middle of pre-infusion; Meraki+ took that for the end of it. The display flashed, and the chart and the shot result marked the
+  end of pre-infusion too early. Before the pre-infusion time is up the bit now has to stay on for 1 s; after it, EXTRACTION
+  shows at once as before. Display only: the brew itself, its time and its weight were never affected.
 - German UI wording. Clearing the active bean now says **ABWÄHLEN** because the recipe stays on the tag.
   Dial-in labels undo as **RÜCKGÄNGIG** and shows the proposed change once above **ANWENDEN**.
   Shorter NFC prompts and clearer power diagnostics and auto-off warnings fit the round display.
@@ -77,6 +87,10 @@ All notable changes to Meraki+. All dates are 2026.
 - Preserve the newest accepted signed update sequence when installing an unsigned development build.
 
 ### Wi-Fi ([#52](https://github.com/thomasgrastein/merakitech-plus/issues/52))
+#### Fixed
+- A wrong password no longer shows *JOINED · WAITING FOR AN ADDRESS* before *THE NETWORK REFUSED THE PASSWORD* (seen on a
+  Gen 2). The link is already up while the password is being checked; the page now says JOINED once `wpa_supplicant`
+  reports `COMPLETED`, and never CONNECTED during a handshake. The simulator's `net bad_password` raises the carrier too.
 #### Added
 - **SYSTEM › WI-FI** shows the saved network, whether the machine is connected (and its address), and why not: the
   password was refused, the network was not found, or there is no Wi-Fi module (`wlan0`). **CHANGE** lists the networks
