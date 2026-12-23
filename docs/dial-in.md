@@ -60,7 +60,7 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 | Shot | Verdict | Advice |
 |---|---|---|
 | under 10 s, or under 85 % of the brew weight | NOT COUNTED | none; the shot is not stored |
-| brew by time (BREW MODE = TIME), or PRE-INFUSION = MANUAL | — | not judged at all |
+| brew by time (BREW MODE = TIME), PRE-INFUSION = MANUAL, or BLOOM = ON | — | not judged at all |
 | \|e\| ≤ 2.5 s | ON TARGET | none; the result asks *TASTE?* |
 | 2.5 s < \|e\| ≤ 4.0 s, and the shot before missed the same way | FAST / SLOW | dose ± 0.2 g (more coffee = a slower shot); at the dose limit: 1 dial step |
 | same, but the first miss (no shot before, it was on target, or it missed the other way) | PULL ONE MORE | none; *ONE MORE LIKE THIS MOVES THE DOSE* |

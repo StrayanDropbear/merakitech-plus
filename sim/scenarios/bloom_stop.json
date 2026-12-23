@@ -1,0 +1,132 @@
+{
+  "name": "bloom_stop",
+  "description": "No-pressure bloom: a tap on STOP BREW in the pause ends the shot — the countdown is gone, no second start in the next 25 s, the controller's words are the settings' again",
+  "duration_s": 40,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom",
+      "value": 1
+    },
+    {
+      "t": 2.2,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_pause",
+      "value": 10
+    },
+    {
+      "t": 3.2,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 13,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "brew_stop",
+      "ms": 90
+    },
+    {
+      "t": 14,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "stopped"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase_hold",
+      "t0": 10.3,
+      "t1": 12.8,
+      "value": "BLOOM",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 13.6,
+      "window": 1,
+      "equals": "TX_T_STOPPED_BREW"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "event",
+      "event": "activity_start",
+      "where": {
+        "activity": "brew"
+      },
+      "count": 1,
+      "t0": 3,
+      "t1": 39
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 13.8,
+      "t1": 39,
+      "value": "READY",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 22,
+      "t0": 6,
+      "t1": 39
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 9,
+      "t0": 6,
+      "t1": 39
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 13,
+      "words": [
+        60
+      ],
+      "t0": 12,
+      "t1": 19
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 112,
+      "words": [
+        260,
+        1541,
+        70
+      ],
+      "t0": 12,
+      "t1": 19
+    },
+    {
+      "kind": "word",
+      "word": 23,
+      "value": 360,
+      "t": 18,
+      "window": 1.2
+    },
+    {
+      "kind": "word",
+      "word": 113,
+      "mask": "0xFF00",
+      "value": "0x0600",
+      "t": 18,
+      "window": 1.2
+    }
+  ]
+}

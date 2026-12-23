@@ -709,3 +709,9 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   it is not shown). State `stop.preinf_end` (shown), `stop.preinf_ok` / `stop.preinf_fail` (counters); layout name `preinf_end`.
 * **`mcu_sim.py`:** a brew start copies word 113 high → low byte (0 with the switch off); during pre-infusion a changed low byte moves its end; the brew
   stops at word 13 + word 113 low byte seconds. This models PARITY §4, which is static evidence: the scenarios do not prove the real controller.
+
+## No-pressure bloom (docs/ui-guide.md §34)
+
+* **merakiplus SIM build:** `save` takes `bloom` (0/1), `bloom_wet` (3..10), `bloom_pause` (10..60, step 5) and `bloom_preinf` (2..4). `phase` is `BLOOM`
+  in the pause. State `bloom.state` (`idle` | `wet` | `stop` | `wait` | `go` | `shot` | `abort`), `bloom.carry` (part 1's weight once the controller has tared, 0.1 g)
+  and `bloom.weight` (the brew scale with it, 0.1 g). The second start needs HOME on the screen (`page` `home` after a `save`).

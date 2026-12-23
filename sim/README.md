@@ -128,6 +128,10 @@ The table lists the main scenarios; `python3 sim/run_e2e.py --list` shows all of
 | `manual_preinfusion` | 46 s | PRE-INFUSION = MANUAL: pre-infusion past PRE-INF. TIME, END PRE-INFUSION (sub113 len1) → extraction, stop by weight |
 | `manual_preinfusion_steam` | 40 s | steam started during a MANUAL pre-infusion; a tap on END PRE-INFUSION ends it, the steam runs on |
 | `manual_preinfusion_limit` | 42 s | nobody taps END: the controller goes on to extraction after 30 s; no word 113 write during the brew |
+| `bloom` | 56 s | BLOOM ON: 5 s of wetting, a pause with the pump off, one automatic second start with 3 s of pre-infusion, stop by weight; the words are put back |
+| `bloom_stop` | 40 s | a tap on STOP BREW in the pause: no second start |
+| `bloom_link_lost` | 40 s | the controller goes silent for 3 s in the pause: no second start, also once it answers again |
+| `bloom_cancel` | 62 s | two blooms: the lever is moved in the first pause, a fault comes up in the second |
 | `stop_brew` | 20 s | BREW → manual stop sub22 word22=0 in the middle of the extraction → ACK, valve pulse 0x0105, after-drip +12 like the auto-stop, stop.ok=1 |
 | `stop_grind` | 14 s | GRIND → manual stop sub6 word6=0 in the middle of the ramp → ACK, bit6 cleared, the weight HOLDS (no ramp towards the target), cur2 decay, stop.ok=1 |
 | `stop_control_auto` | 15 s | WATER without a stop word → no stop writes, word16=1 during dispensing, MCU auto-stop at word39≥word17 (unchanged) |

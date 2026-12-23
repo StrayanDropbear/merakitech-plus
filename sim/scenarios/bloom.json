@@ -1,0 +1,281 @@
+{
+  "name": "bloom",
+  "description": "No-pressure bloom (BLOOM ON, wetting 5 s, pause shortened to 10 s): a gentle brew is stopped after 5 s (word 22 = 0), HOME counts down (phase BLOOM), part 2 starts by itself once, with 3 s of pre-infusion (word 113 = 0503 into the running brew), stops by weight; words 13, 23, 112..114 are the settings' again; one result: both parts' weight, pump time only",
+  "duration_s": 56,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom",
+      "value": 1
+    },
+    {
+      "t": 2.2,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_pause",
+      "value": 10
+    },
+    {
+      "t": 3.2,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 7,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "wetting"
+    },
+    {
+      "t": 13,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "countdown"
+    },
+    {
+      "t": 21.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "part2_preinfusion"
+    },
+    {
+      "t": 35,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "part2_extraction"
+    },
+    {
+      "t": 52,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "result"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 5,
+      "words": [
+        60,
+        0,
+        0,
+        0,
+        1,
+        0,
+        870,
+        0,
+        3,
+        3,
+        60,
+        0,
+        400,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "t0": 3.9,
+      "t1": 5
+    },
+    {
+      "kind": "state",
+      "path": "bloom.state",
+      "t": 7,
+      "equals": "wet"
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 5.2,
+      "t1": 8.8,
+      "value": "PRE",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 22,
+      "words": [
+        0
+      ],
+      "t0": 9,
+      "t1": 9.9
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "brew",
+      "reason_contains": "manual",
+      "t0": 9,
+      "t1": 10
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 10.3,
+      "t1": 18.8,
+      "value": "BLOOM",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "work_sta_seen",
+      "t0": 11,
+      "t1": 18,
+      "value": "0x0101"
+    },
+    {
+      "kind": "state",
+      "path": "stop.btns",
+      "t": 14,
+      "equals": [
+        "brew"
+      ]
+    },
+    {
+      "kind": "state",
+      "path": "stop.steam_hold",
+      "t": 14,
+      "equals": "dim"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 22,
+      "t0": 6,
+      "t1": 18.9
+    },
+    {
+      "kind": "sim_log",
+      "assert": "event",
+      "event": "activity_start",
+      "where": {
+        "activity": "brew"
+      },
+      "count": 2,
+      "t0": 3,
+      "t1": 55
+    },
+    {
+      "kind": "sim_log",
+      "assert": "event",
+      "event": "activity_start",
+      "where": {
+        "activity": "brew"
+      },
+      "count": 1,
+      "t0": 18.9,
+      "t1": 20.5
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 113,
+      "words": [
+        1283
+      ],
+      "t0": 19,
+      "t1": 21.5
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 20.4,
+      "t1": 22.4,
+      "value": "PRE",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "phase",
+      "t": 24,
+      "window": 0.8,
+      "value": "EXT"
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 25,
+      "t1": 40,
+      "value": "EXT",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "phase_seq",
+      "values": [
+        "READY",
+        "PRE",
+        "BLOOM",
+        "PRE",
+        "EXT",
+        "READY"
+      ]
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "brew",
+      "reason_contains": "weight",
+      "t0": 38,
+      "t1": 50
+    },
+    {
+      "kind": "state",
+      "path": "bloom.weight",
+      "t0": 48,
+      "t1": 54,
+      "mode": "all",
+      "min": 340,
+      "max": 385
+    },
+    {
+      "kind": "state",
+      "path": "bloom.state",
+      "t": 54,
+      "equals": "idle"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 13,
+      "words": [
+        60
+      ],
+      "t0": 42,
+      "t1": 49
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 112,
+      "words": [
+        260,
+        1541,
+        70
+      ],
+      "t0": 42,
+      "t1": 49
+    },
+    {
+      "kind": "word",
+      "word": 23,
+      "value": 360,
+      "t": 48,
+      "window": 1.2
+    },
+    {
+      "kind": "word",
+      "word": 113,
+      "mask": "0xFF00",
+      "value": "0x0600",
+      "t": 48,
+      "window": 1.2
+    }
+  ]
+}

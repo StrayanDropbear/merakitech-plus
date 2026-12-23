@@ -1,0 +1,166 @@
+{
+  "name": "bloom_cancel",
+  "description": "No-pressure bloom, twice: the extraction lever is moved in the first pause, the controller reports a fault in the second — each time BLOOM CANCELLED and no second start",
+  "duration_s": 62,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom",
+      "value": 1
+    },
+    {
+      "t": 2.2,
+      "target": "ui",
+      "cmd": "save",
+      "param": "bloom_pause",
+      "value": 10
+    },
+    {
+      "t": 3.2,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 14,
+      "target": "sim",
+      "event": {
+        "type": "lever_on"
+      }
+    },
+    {
+      "t": 24,
+      "target": "sim",
+      "event": {
+        "type": "lever_off"
+      }
+    },
+    {
+      "t": 28,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 37,
+      "target": "sim",
+      "event": {
+        "type": "fault",
+        "e2": 2
+      }
+    },
+    {
+      "t": 38,
+      "target": "sim",
+      "event": {
+        "type": "fault_clear"
+      }
+    },
+    {
+      "t": 37.6,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "fault"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase_hold",
+      "t0": 10.3,
+      "t1": 13.8,
+      "value": "BLOOM",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 14.8,
+      "window": 1,
+      "equals": "TX_T_BLOOM_OFF"
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 14.6,
+      "t1": 27.8,
+      "value": "READY",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 34.3,
+      "t1": 36.8,
+      "value": "BLOOM",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "phase",
+      "t": 37.6,
+      "window": 0.4,
+      "value": "ERROR"
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 39,
+      "t1": 61,
+      "value": "READY",
+      "min_ratio": 1.0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "event",
+      "event": "activity_start",
+      "where": {
+        "activity": "brew"
+      },
+      "count": 2,
+      "t0": 3,
+      "t1": 61
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 13,
+      "words": [
+        60
+      ],
+      "t0": 36,
+      "t1": 43
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 112,
+      "words": [
+        260,
+        1541,
+        70
+      ],
+      "t0": 36,
+      "t1": 43
+    },
+    {
+      "kind": "word",
+      "word": 23,
+      "value": 360,
+      "t": 42,
+      "window": 1.2
+    },
+    {
+      "kind": "word",
+      "word": 113,
+      "mask": "0xFF00",
+      "value": "0x0600",
+      "t": 42,
+      "window": 1.2
+    }
+  ]
+}

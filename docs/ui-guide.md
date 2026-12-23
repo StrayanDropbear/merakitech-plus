@@ -143,6 +143,8 @@ WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK U
 | PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s; not a row in MANUAL (§33) | **ESTIMATE** (max) |
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
 | PAUSE TIME | `breakTime` | 113 low byte | — (no editor) | — | 5 s | **LOCKED** (no effect, §4.5) |
+| BLOOM | — (own file `timing`) | 13, 23, 112, 113 around a start (§34) | — | 0..1 | OFF / ON; ON takes the place of PRE-INFUSION and PRE-INF. TIME | Meraki+ |
+| BLOOM WETTING · BLOOM PAUSE · BLOOM PRE-INF. | — (own file `timing`) | — | — | 3..10 / 1 · 10..60 / 5 · 2..4 / 1 | seconds; rows only with BLOOM ON (§34) | Meraki+ |
 | GROUP HEAD | `headTemper` | 114 | sub114 len1 | 30..80 / 10 (ceiling 100) | 30–80 °C | **ESTIMATE** (max) |
 
 **BREW TEMP is shown 5.0 °C above the stored value, like the stock UI (from v6.28).** The stock
@@ -1003,3 +1005,38 @@ the stock UI then runs its own timed pre-infusion.
 
 SIM: ctrl `action preinf_end`, state `stop.preinf_end` / `preinf_ok` / `preinf_fail`, layout name `preinf_end`; scenarios
 `manual_preinfusion`, `manual_preinfusion_limit` and `manual_preinfusion_steam`. Self-test section *PRE-INFUSION = MANUAL*.
+
+## 34. No-pressure bloom (BREW → BLOOM)
+
+**Not yet verified on a machine.** The controller has no way to hold the pump off inside a brew (its pre-infusion drives the
+pump), so a bloom is **two brews that Meraki+ joins into one shot**. BLOOM is off by default; only brews started on the display
+bloom, not the lever's.
+
+| Part | HOME | What is sent |
+|---|---|---|
+| **Wetting**, BLOOM WETTING (5 s) | PRE-INFUSION, *WETTING · THEN 30 S PAUSE* | a brew in the pre-infusion drive at PRE-INF. PRESSURE: word 112 switch on, word 113 high byte = wetting + 1 s (5 at least), word 13 = 3; at the set time word 22 = 0 |
+| **Pause**, BLOOM PAUSE (30 s) | chip BLOOM, *STARTS AGAIN IN*, the seconds, the ring drains; STOP BREW | nothing until 2.5 s before its end: word 23 = BREW WEIGHT minus what is in the cup, word 113 high byte = 5 |
+| **Part 2** | PRE-INFUSION, then EXTRACTION | the brew start, once; then word 113 = 5 \| BLOOM PRE-INF. (3 s) into the running brew, as END PRE-INFUSION does (§33) |
+
+* **PRE-INFUSION and PRE-INF. TIME are not used** while BLOOM is on (OFF, TIMED or MANUAL alike) and their rows are hidden;
+  PRE-INF. PRESSURE applies to both parts. After the shot, also a cancelled one, words 13, 23 and 112..114 are the settings' again.
+* **BLOOM PRE-INF.:** the controller counts whole seconds from an arbitrary phase, so 3 s means 3 to 4 s. If the frame that shortens
+  it gets lost (it is sent again), pre-infusion lasts 5 to 6 s.
+* **One shot:** the controller tares at the second start. Meraki+ adds the first part's weight on the display and asks the controller
+  only for the rest. Shot time, first drops, BREW TIME and the chart count the time the pump runs, not the pause.
+  The controller cannot be asked for less than 10 g (or, in BREW MODE = TIME, less than 5 s): with less left the shot ends with
+  the wetting, *TARGET TOO CLOSE · SHOT ENDED*.
+* **The second start never happens** after STOP BREW, a lost link (nor without a fresh answer from the controller at that moment), any
+  error word, sleep, a removed bean container, a grind, hot water, steam, a brew from the lever, a moved lever, a press on the power
+  button, a controller restart, an armed cleaning cycle, or when the scale lost more than 3 g or gained more than 15 g (*CUP MOVED ·
+  BLOOM CANCELLED*). It also needs HOME on the screen, where STOP is. The pause lives in memory only: a restarted display knows no
+  bloom. If a start frame may still be under way when the bloom is cancelled, a brew that comes up within 3 s is stopped.
+* **If the display hangs in the wetting,** the controller stops the brew itself: its limit is word 13 + word 113, 3 s after the
+  pre-infusion time.
+* **Steam:** HOLD·STEAM is dimmed until part 2. Every other start, SAVE and auto off wait for the whole shot.
+* **Controllers below 5.0:** BLOOM cannot be saved (*BLOOM NEEDS CONTROLLER 5.0+*); one that is stored brews without a bloom.
+* **Dial-in** does not judge a shot with a bloom.
+* **The file:** `bloom=0|1`, `bloom_wet`, `bloom_pause`, `bloom_preinf` (s) in `timing` (§30), written once one of them is not its default.
+
+SIM: `save` `bloom` / `bloom_wet` / `bloom_pause` / `bloom_preinf`; state `bloom`; scenarios `bloom`, `bloom_stop`, `bloom_link_lost` and
+`bloom_cancel`. Self-test section *no-pressure bloom*.
