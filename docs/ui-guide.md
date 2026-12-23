@@ -959,7 +959,8 @@ of a shot: it speaks on the result that is already there, and everything else is
 | 377 | *RESET DIAL-IN* — two taps (*TAP AGAIN TO RESET*): the bean's trims, target and shots are forgotten |
 
 **ASK FIRST and AUTO** differ in one thing: in AUTO a dose, weight or temperature change is already applied when the
-card opens (UNDO · DONE), and the pill on the result says what was done. The grinder is a hint in both.
+card opens (UNDO · DONE), and the pill on the result says what was done. So AUTO only saves the APPLY tap: the advice is
+the same, the grinder is a hint you follow by hand in both, and you still answer SOUR · GOOD · BITTER.
 
 **Rows.** BREW gets three rows after HEAD TEMP: DIAL-IN (opens the card; second line: the bean's state — *NO SHOTS
 YET*, *LAST SHOT 23.9 S*, *SET GRINDER TO 13*, *DIALLED IN*), DIAL-IN MODE and TARGET TIME.
