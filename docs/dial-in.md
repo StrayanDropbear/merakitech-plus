@@ -1,10 +1,10 @@
 # Dial-in — the shot adjusts itself (specification)
 
-Status: **implemented, not yet checked on hardware (§9).** The rules are covered by the selftest (`st_dial`) and four
-simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from, not measurements of this
-machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in
-[pull request #29](https://github.com/thomasgrastein/merakitech-plus/pull/29) (a design proposal by matzex); this builds on it. How it looks is in
-[ui-guide.md](ui-guide.md) §32.
+Status: **implemented; ASK FIRST and AUTO checked on one Gen 2 (§9).** The rules are covered by the
+selftest (`st_dial`) and four simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from,
+not measurements of this machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in [pull
+request #29](https://github.com/thomasgrastein/merakitech-plus/pull/29) (a design proposal by matzex); this builds on
+it. How it looks is in [ui-guide.md](ui-guide.md) §32.
 
 **Dial-in looks at every shot, says what to change for the next one, and changes what the machine can change by
 itself.** The taste sets the target; the numbers steer towards it.
@@ -146,12 +146,31 @@ BREW page: **DIAL-IN** (opens the card; the row's second line is the bean's stat
 AUTO, default ASK FIRST) and **TARGET TIME** (20..40 s, default 28 s; a bean that is dialled in keeps its own). Both
 are Meraki+'s own (*SAVED · MERAKI+ ONLY*); no frame.
 
-## 9. Not verified
+**What AUTO is for:** it saves the APPLY tap, nothing more. The advice is the same in both modes:
 
-* **Nothing here has run on a machine.** Hardware checks: (1) a trim reaches the controller and the next grind / brew
-  uses it; (2) the trim survives a restart of the display and of the controller; (3) word 37 at the end of a grind is
-  the position the dose was ground at; (4) SWITCH TO ORIGINAL shows the trimmed values in the stock UI and nothing
-  else.
+| | ASK FIRST | AUTO |
+|---|---|---|
+| Dose, brew weight, brew temperature | suggested; changed when you tap APPLY | changed at once for the next shot; UNDO takes it back |
+| Grinder | a hint; you turn the dial | the same: the display cannot turn it |
+| Taste (SOUR · GOOD · BITTER) | you answer | the same |
+
+AUTO suits someone who accepts the advice anyway. ASK FIRST is the default so that a recipe never changes unnoticed.
+
+## 9. Hardware checks
+
+**Checked on one Gen 2** (controller `V5.1.4`, a development build, 2026-12-23, by an owner), in ASK FIRST unless noted:
+
+* The grinder hint shows after a fast shot, follows the dial and goes away at the hinted number; the number on the screen
+  matches the dial.
+* SOUR on a shot on target offers *WEIGHT +2 G*. After APPLY and switching the machine off and on, the next shot stopped
+  about 2 g heavier.
+* RESET DIAL-IN brings the recipe's own values back.
+* AUTO works as described in §8 (which of the three values it changed was not reported).
+
+**Not verified:**
+
+* **On a machine:** the dose and temperature trims; whether word 37 at the end of a grind is the position the dose was
+  ground at; that SWITCH TO ORIGINAL shows the trimmed values in the stock UI and nothing else.
 * **3 s per dial step, and 0.2 g of coffee moving a shot by about 0.8 s, are starting points.** The first is
   learned per bean; the second is not, and is only used for errors of 2.5–4 s, where being wrong costs one more shot.
 * **The windows (± 2.5 s on target, 4 s for the grinder) are a judgement**, set wider than a first draft (± 1.5 s /

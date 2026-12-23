@@ -982,7 +982,7 @@ class McuSim:
             if w >= a["stop_w"] or el > max(5, r[5]):
                 self._stop_activity("weight target" if w >= a["stop_w"] else "timeout word5")
         elif kind == "brew":
-            # brew-ctl reads word113 lo live (docs/dev/PARITY.md §4, static: not yet confirmed on a
+            # brew-ctl reads word113 lo live (docs/dev/PARITY.md §4; END PRE-INFUSION tried on a V5.1.4
             # machine): a write during pre-infusion moves its end - at once when that time has passed.
             lo = r[113] & 0xFF
             if a.get("pre_lo", lo) != lo and el < a["pre"] + 0.55:
