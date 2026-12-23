@@ -272,6 +272,7 @@ def ui_remove(srv, root):
           installed != before and any(k.startswith("new_customer/merakiplus/") for k in installed))
     p = subprocess.run([str(HOST_PREVIEW), "--remove-in", str(twin)], capture_output=True, text=True, timeout=60)
     check("REMOVE MERAKI+ accepts what the installer leaves behind", p.returncode == 0, p.stdout + p.stderr)
+    check("REMOVE MERAKI+ leaves demo.sh executable", (twin / "customer/demo.sh").stat().st_mode & 0o777 == 0o755)
     rc, out = run(srv, root, "revert", "--purge")
     check("revert --purge exits 0", rc == 0)
     a, b = files_of(root), files_of(twin)

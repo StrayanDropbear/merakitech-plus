@@ -3123,7 +3123,10 @@ static int rm_apply(void){                                 /* after rm_check(): 
     snprintf(sh,sizeof sh,"%s",rp(RM_SH)); snprintf(sht,sizeof sht,"%s",rp(RM_SH_TMP)); snprintf(b,sizeof b,"%s",rp(SLOT_B_EXE));
     snprintf(bt,sizeof bt,"%s",rp(RM_B_TMP)); snprintf(fl,sizeof fl,"%s",rp(BOOT_FLAG));
     int ok=1, ch=0;                                        /* ch: something has changed */
-    if(rmv.guard) ok=write_all(sht,rm_sh,rm_shn,0)&&chmod(sht,0755)==0&&rm_same(sht,rm_sh,rm_shn);
+    if(rmv.guard){                                         /* /etc/profile runs demo.sh directly: the x bit is on flash before the rename, too */
+        ok=write_all(sht,rm_sh,rm_shn,0); int fd=ok?open(sht,O_RDONLY):-1;
+        ok=fd>=0&&fchmod(fd,0755)==0&&fsync(fd)==0; if(fd>=0) close(fd);
+        ok=ok&&rm_same(sht,rm_sh,rm_shn); }
     if(ok&&rmv.b_act==RB_RESTORE) ok=rm_copy(rp(RM_BAK_B),bt);
     if(!ok){ rm_log("a copy failed its check (%s): nothing changed",strerror(errno)); unlink(sht); unlink(bt); rmv.why=RW_COPY; return 0; }
     /* from here on the machine changes; each step is one atomic rename / unlink */
