@@ -102,6 +102,7 @@ The power is under DIAGNOSTICS → POWER · WORD 51 ([registermap.md](registerma
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
 | START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **tap** = start, on release (the UI returns to HOME). Opening the page was the deliberate step; HOME's icons and HOLD·STEAM keep the 650 ms hold. Before: HOLD TO START, a 650 ms hold (v6.17-v6.27). A drag that starts on it starts nothing · blocked = a toast with the reason · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
+| REMOVE MERAKI+ | the last row of SYSTEM › STOCK UI | tap opens the first of two questions (§33) |
 | *UPDATING STOCK? TAP HERE FIRST* (SWITCH TO ORIGINAL NOW, only while BOOT UI = ORIGINAL) | 60..419 × 244..281 (the amber pill under the status line) | tap opens *UPDATING STOCK?*: set BOOT UI to MERAKI+ before switching, or a stock update replaces Meraki+ (issue #43); the footer suggests waiting until the update is confirmed on GitHub. Its SET BOOT UI opens BOOT UI with MERAKI+ picked; BACK / SAVE there, and BACK on the sheet, return to SWITCH, where the pill is gone once the flag is set |
 | DIAGNOSTICS | the whole field y 86..394; the GRAPH pill 90..390 × 44 px high | vertical drag scrolls; tap on the pill = smooth / raw |
 | Close chevron (detail + system view) | 196..283 × 34..79 (88 × 46 px) | tap = CANCEL / BACK |
@@ -127,7 +128,8 @@ is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · 
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
 Meraki+'s sounds) · TIME FORMAT, DAYLIGHT SAVING, TIME ZONE → **SYSTEM › CLOCK** ·
 PRE-HEAT, PRE-HEAT AT, REPEAT, AUTO OFF, SCREENSAVER, CLEANING REMINDER → **SYSTEM › SCHEDULE** · BOOT UI, SWITCH TO ORIGINAL NOW, STOCK LANG.,
-WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME → **SYSTEM › STOCK UI** (what only the stock UI reads).
+WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME, REMOVE MERAKI+ → **SYSTEM › STOCK UI** (what only the stock UI
+reads, and the ways back to it).
 
 ### 4.1 Espresso (spec tier 1) — the GRIND and BREW pages
 | Label | config field | Word | Write on SAVE | Min..max / step | Shown as | Status |
@@ -974,3 +976,30 @@ same way everywhere.
 Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
 rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
+
+## 33. Remove Meraki+ (issue #52, unreleased)
+
+*SYSTEM › STOCK UI › REMOVE MERAKI+* does without a computer what `./revert.sh --purge` does with one: the machine gets its
+original files back and the stock UI starts. How it works underneath: [boot.md](boot.md) §5.4.
+
+| View | What it says | Buttons |
+|---|---|---|
+| **REMOVE MERAKI+** | the machine goes back to ORIGINAL; presets, schedule and backups are deleted; the machine's settings and Wi-Fi are kept | CANCEL · CONTINUE |
+| **REMOVE MERAKI+?** | keep the machine switched on; only a computer can put Meraki+ back | CANCEL · REMOVE NOW |
+| *REMOVING MERAKI+* | the last picture, until the stock UI draws (a few seconds) | – |
+| **LOCKED** | the reason, and *NOTHING HAS BEEN CHANGED* | BACK |
+
+- **Asked twice.** The two amber buttons are in the same place, so REMOVE NOW ignores a tap in its first second: a double
+  tap answers only the first question. CANCEL, the chevron and a swipe leave without a change.
+- **Kept:** everything in the stock UI's own files, so settings saved in Meraki+ stay in effect, and the Wi-Fi network.
+- **Deleted:** all of `/new_customer/merakiplus`: presets, schedule, dial-in, sounds, language, the settings backups.
+- **Refused, with the reason**, when something needed to undo the install is missing or damaged (the backup of
+  `demo.sh` or of slot B's program, the stock UI itself, slot B not mounted), when a copy does not pass its check, in
+  read-only mode and in run.sh mode. Nothing has been changed then; `./revert.sh` from a computer says more
+  (open *REMOTE ACCESS* first).
+- **Blocked with a toast** while the machine does anything, a SAVE or a tag's recipe is being written, or an update runs.
+- **If the stock UI does not start**, Meraki+ takes the screen back, says so and deletes nothing. The original files are
+  already in place: the same button tries again, and a restart starts the original UI.
+
+Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
+with those of `revert --purge` after a real install on the mock display. **Not yet tested on a machine.**
