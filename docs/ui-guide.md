@@ -1051,7 +1051,8 @@ stopped, a restart afterwards starts the stock UI. A power cut during the remova
 
 ## 35. A pause to reheat in large hot water pours (WATER → REHEAT PAUSE)
 
-**Simulator only: not yet tried on a machine.** The controller keeps the brew boiler's heater off while the pump runs
+**Tried on one Gen 2 (controller V5.1.4):** the pause, the automatic start, and no automatic start with the cup taken away. The other cases below
+are tested in the simulator only. The controller keeps the brew boiler's heater off while the pump runs
 ([concurrent-brew-steam.md §3.4](concurrent-brew-steam.md)), so hot water comes from the heat the boiler holds, and a large pour cools it.
 With REHEAT PAUSE set to -5, -10 or -15 °C (default OFF), a hot water pour with a target is split:
 
@@ -1063,7 +1064,7 @@ With REHEAT PAUSE set to -5, -10 or -15 °C (default OFF), a hot water pour with
 
 * **The rest starts by itself, once per pause,** 5 s after the tone. It needs HOME on the screen, where STOP WATER is (away from it the
   countdown starts over when HOME is back), and a fresh answer from the controller.
-* **It takes a tap on POUR THE REST instead** (*TAP TO POUR THE LAST 210 G*) when the weight has been more than 5 g off for 1 s at any time in the
+* **It takes a tap on POUR THE REST instead** (*HEATING TO 98° · THEN TAP*, then *TAP TO POUR THE LAST 210 G*, both in white) when the weight has been more than 5 g off for 1 s at any time in the
   pause, or is at the end of the countdown (the cup was lifted, or something was added; a short knock does not count), and when the
   automatic start got no reply. The scale cannot see a hand under the outlet or a cup that was moved aside but still stands on it.
 * **POUR THE REST** also works before the tone and in the countdown, once the boiler has reached the temperature at which hot water can be

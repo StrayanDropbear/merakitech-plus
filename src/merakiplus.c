@@ -1672,7 +1672,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_T_RH_OFF, KT, "HOT WATER ENDED · NOT ALL POURED", "VARMT VAND SLUT · IKKE ALT HÆLDT") \
  X(TX_T_RH_CUP, KT, "PUT THE CUP BACK FIRST", "SÆT KOPPEN TILBAGE FØRST") \
  X(TX_B_REHEAT, K0, "POUR THE REST", "HÆLD RESTEN") \
- X(TX_H_REHEAT, KSUB, "READY AT %s° · %s G LEFT", "KLAR VED %s° · %s G TILBAGE") \
+ X(TX_H_REHEAT, KSUB, "HEATING TO %s° · THEN TAP", "VARMER TIL %s° · TRYK SÅ") \
  X(TX_H_REHEAT_AT, KSUB, "POURS AGAIN AT %s°", "HÆLDER IGEN VED %s°") \
  X(TX_H_REHEAT_IN, KSUB, "POURS THE REST IN %d S", "HÆLDER RESTEN OM %d S") \
  X(TX_H_REHEAT_RDY, KSUB, "TAP TO POUR THE LAST %s G", "TRYK FOR DE SIDSTE %s G") \
@@ -9245,7 +9245,7 @@ static void home_model(ms_t now){
                 if(hp.t_go>=0) snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_IN),clampi((int)((hp.t_go-now+999)/1000),1,HP_GO_MS/1000));
                 else snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_RDY),b);
                 m->hi=ph_hi(PH_READY); m->lo=ph_lo(PH_READY); }
-            else if(hp.tap) snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT),a,b);
+            else if(hp.tap) snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT),a);
             else snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_AT),a);
         }
         /* steam CONCURRENT with the main activity (e.g. flush during brew, work_sta 5327): weight and gauge
@@ -9975,7 +9975,7 @@ static void draw_home(ms_t now){
     }
     int gc=m->compact, sy=HG_SUB_Y(gc), cy=HG_CH_Y(gc), ch=HG_CH_H(gc), sty=HG_ST_Y(gc);
     if(W_begin(W_SUB,R(SUB_X0,sy-3,SUB_W,21),hi(hi(hi(hs(H0,m->sub),m->ph),m->res),gc))){
-        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
+        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->ph==PH_REHEAT&&hp.tap&&act.pending!=ACT_WATER)?C_TXT:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
     if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
     else if(pi_end_shown(now)||hp_shown(now)){                        /* MANUAL pre-infusion / a paused hot water pour: the button in the chart's place */
@@ -16902,6 +16902,8 @@ static void st_reheat(const char*dir){
     st_check("less than 40 g to go when the boiler has cooled: the pour is finished, no pause",hpc.starts==1&&hpc.w>=2600&&hp.n==0&&hp.st==HP_IDLE); st_hp_total=4000;
     st_hp_start(0); hpc.keep=99999; sim_run(5000); reg[40]=800; ui_update(sim_now+=33); sim_run(2000); st_check("a single low reading does not pause it",hpc.run&&hp.st==HP_POUR);
     /* (5) when it takes a tap */
+    st_hp_start(1); sim_run(500); reg[39]-=600; sim_run(500); home_model(sim_now); snprintf(b,sizeof b,TR(TX_H_REHEAT_AT),a); int t1=!strcmp(hm.sub,b); sim_run(1000); home_model(sim_now); snprintf(b,sizeof b,TR(TX_H_REHEAT),a); t1&=!strcmp(hm.sub,b); reg[39]+=600; sim_run(3000); home_model(sim_now);
+    st_check("the cup is lifted while reheating: 1 s later POURS AGAIN AT 98° becomes HEATING TO 98° · THEN TAP, and stays so when it is back",t1&&!strcmp(hm.sub,b));
     int m0=1; for(int c=0;c<3;c++){ st_hp_start(1); if(c==1) st_hp_until(980); if(c==2){ sim_run(500); reg[39]+=60; sim_run(1500); st_hp_until(980); } else st_hp_cup(-600,1500); st_hp_until(980); sim_run(60000); home_model(sim_now); fmt_fix(l,sizeof l,hp_left(),-1); snprintf(b,sizeof b,TR(TX_H_REHEAT_RDY),l);
         if(hpc.starts!=1||hp.st!=HP_WAIT||!hp.tap||strcmp(hm.sub,b)){ m0=0; printf("     cup %d: starts %d, state %d, '%s'\n",c,hpc.starts,hp.st,hm.sub); } int lf=hp_left(); tap(CX,PI_Y0+PI_H/2); sim_run(500); if(hpc.starts!=2||hpc.tgt[1]!=lf) m0=0; }
     st_check("the cup was lifted while reheating or in the countdown, or 6 g were added: TAP TO POUR .., nothing starts for 60 s, a tap pours what is missing",m0);
