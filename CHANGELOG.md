@@ -11,7 +11,8 @@ All notable changes to Meraki+. All dates are 2026.
 - **REHEAT PAUSE for hot water** ([ui-guide](docs/ui-guide.md) §35; simulator only, not yet tried on a machine): WATER → **REHEAT
   PAUSE** (off by default). The controller does not heat while hot water runs, so a large pour cools the brew boiler. With a drop
   of 5, 10 or 15 °C set, Meraki+ stops the pour there, waits while the boiler reheats, plays the ready tone, and pours the rest
-  after a tap on **POUR THE REST**. It never starts water by itself. Weight and time cover the whole pour, without the pause.
+  after a 5-second countdown. If the weight on the scale has changed in the pause, it waits for a tap on **POUR THE REST** instead.
+  Weight and time cover the whole pour, without the pause.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on

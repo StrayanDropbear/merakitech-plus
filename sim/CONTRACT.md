@@ -733,6 +733,6 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 
 * **merakiplus SIM build:** `save water_reheat` takes 0..3 (0 = OFF, else the drop in 5 °C steps). `phase` is `REHEAT` in the pause. ctrl
   `action water_rest` = a tap on POUR THE REST (`ok:false` when nothing was sent); layout name `water_rest`.
-* **State `reheat`:** `state` (`idle` | `pour` | `stop` | `wait`), `ready` (reheated), `pauses`, `poured` (at the pause, 0.1 g), `weight` (the brew
+* **State `reheat`:** `state` (`idle` | `pour` | `stop` | `wait`), `ready` (reheated), `count` (the countdown, 5..1 s, else 0), `tap` (it takes a tap), `pauses`, `poured` (at the pause, 0.1 g), `weight` (the brew
   scale with the earlier parts, 0.1 g).
 * The simulator does not cool the brew boiler while water runs: the scenarios do it with the `boilers` event.

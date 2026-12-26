@@ -1,6 +1,6 @@
 {
   "name": "water_reheat_stop",
-  "description": "REHEAT PAUSE: STOP WATER during the pause ends the pour; the boiler gets hot again and a late POUR THE REST does nothing; the next pour has the whole target again",
+  "description": "REHEAT PAUSE: STOP WATER in the countdown ends the pour; nothing starts, a late POUR THE REST does nothing; the next pour has the whole target again",
   "duration_s": 40,
   "ui_only": true,
   "events": [
@@ -49,7 +49,7 @@
       }
     },
     {
-      "t": 19,
+      "t": 25,
       "target": "ui",
       "cmd": "action",
       "name": "water_stop"
@@ -63,7 +63,7 @@
       }
     },
     {
-      "t": 26,
+      "t": 29,
       "target": "ui",
       "cmd": "action",
       "name": "water_rest"
@@ -84,15 +84,24 @@
     },
     {
       "kind": "state",
+      "path": "reheat.count",
+      "t0": 24,
+      "t1": 24.8,
+      "min": 1,
+      "max": 5,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
       "path": "reheat.state",
-      "t0": 20.5,
+      "t0": 26.5,
       "t1": 30.8,
       "equals": "idle",
       "mode": "all"
     },
     {
       "kind": "phase_hold",
-      "t0": 20.5,
+      "t0": 26.5,
       "t1": 30.8,
       "value": "READY",
       "min_ratio": 0.8

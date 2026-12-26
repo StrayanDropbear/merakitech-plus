@@ -1058,11 +1058,16 @@ With REHEAT PAUSE set to -5, -10 or -15 °C (default OFF), a hot water pour with
 | Part | HOME | What is sent |
 |---|---|---|
 | **Pour** | HOT WATER, as usual | the usual start; when the boiler reading (word 40) has been the set drop below its value at the start of this part for 0.5 s: word 16 = 0 |
-| **Pause** | chip REHEATING, *READY AT 98° · 210 G LEFT*; **POUR THE REST** in the chart's place, STOP WATER | nothing |
-| **Reheated**, 2 °C below the reading at the first start | chip READY, *TAP TO POUR THE LAST 210 G*, the brew boiler's ready tone once (SYSTEM → SOUND) | nothing until the tap; then the usual start with word 17 = what is missing |
+| **Pause** | chip REHEATING, *POURS AGAIN AT 98°*; **POUR THE REST** in the chart's place, STOP WATER | nothing |
+| **Reheated**, 2 °C below the reading at the first start | chip READY, the brew boiler's ready tone once (SYSTEM → SOUND), *POURS THE REST IN 5 S* | nothing until the countdown ends; then the usual start, once, with word 17 = what is missing |
 
-* **Water never starts by itself.** The rest needs a tap on POUR THE REST. The button also works before the tone, once the boiler has
-  reached the temperature at which hot water can be started at all; it is dimmed until then.
+* **The rest starts by itself, once per pause,** 5 s after the tone. It needs HOME on the screen, where STOP WATER is (away from it the
+  countdown starts over when HOME is back), and a fresh answer from the controller.
+* **It takes a tap on POUR THE REST instead** (*TAP TO POUR THE LAST 210 G*) when the weight has been more than 5 g off for 1 s at any time in the
+  pause, or is at the end of the countdown (the cup was lifted, or something was added; a short knock does not count), and when the
+  automatic start got no reply. The scale cannot see a hand under the outlet or a cup that was moved aside but still stands on it.
+* **POUR THE REST** also works before the tone and in the countdown, once the boiler has reached the temperature at which hot water can be
+  started at all; it is dimmed until then.
 * **One pour:** the controller tares at every start. Meraki+ adds what was poured before, so the weight, the target mark and the
   result are the whole pour's. TIME and the chart leave the pause out. Afterwards word 17 is the setting again.
 * **No pause** with less than 40 g to go (the controller cannot be asked for less than 30 g) or less than 10 g poured in this part, and
@@ -1070,10 +1075,10 @@ With REHEAT PAUSE set to -5, -10 or -15 °C (default OFF), a hot water pour with
 * **The cup:** when the scale has lost more than 5 g in the pause, the tap says *PUT THE CUP BACK FIRST*.
 * **The pour is over** after STOP WATER, and (*HOT WATER ENDED · NOT ALL POURED*) after a lost link, any error word, sleep, a removed bean
   container, a grind, a brew from the lever, steam, a controller restart, an armed cleaning cycle, a press on the power button, or 5 minutes
-  without a tap. The pause lives in memory only: a restarted display knows nothing of it.
+  in which nothing was poured. The pause lives in memory only: a restarted display knows nothing of it.
 * **If the stop gets no reply,** the controller pours on to its own target, as without the pause.
 * **During the pause** the other starts, SAVE and auto off wait.
 * **The file:** `water_reheat=1..3` in `timing` (§30), only while it is on.
 
 SIM: `save` `water_reheat`, ctrl `action water_rest`, state `reheat`, layout name `water_rest`; scenarios `water_reheat`,
-`water_reheat_stop` and `water_reheat_link_lost`. Self-test section *hot water, REHEAT PAUSE*.
+`water_reheat_cup`, `water_reheat_stop` and `water_reheat_link_lost`. Self-test section *hot water, REHEAT PAUSE*.

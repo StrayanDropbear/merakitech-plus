@@ -125,8 +125,9 @@ The table lists the main scenarios; `python3 sim/run_e2e.py --list` shows all of
 | `concurrent_steam_blocked` | 30 s | UI steam refused during grind, hot water and an E2 during a brew — no word24 write |
 | `steam_manual_stop` | 12 s | display steam + wand switch → manual stop sub24 word24=0 before the setpoint |
 | `stop_water` | 14 s | WATER (auto) → manual stop sub16 word16=0 in the middle of dispensing → ACK, bits 1+3+9 cleared ≤ 0.5 s, weight held + post/drip −11 like the auto-stop, stop.ok=1 |
-| `water_reheat` | 54 s | REHEAT PAUSE -10 °C: the boiler cools → one stop, no start by itself, POUR THE REST pours what is missing; one result, word 17 put back |
-| `water_reheat_stop` | 40 s | STOP WATER in the pause: a late POUR THE REST does nothing, the next pour has the whole target |
+| `water_reheat` | 50 s | REHEAT PAUSE -10 °C: the boiler cools → one stop, a 5 s countdown once it is hot, one start for what is missing; one result, word 17 put back |
+| `water_reheat_cup` | 54 s | the cup is lifted in the pause: no countdown, POUR THE REST pours what is missing |
+| `water_reheat_stop` | 40 s | STOP WATER in the countdown: a late POUR THE REST does nothing, the next pour has the whole target |
 | `water_reheat_link_lost` | 34 s | the controller goes silent in the pause: the pour is over, also once it answers again |
 | `manual_preinfusion` | 46 s | PRE-INFUSION = MANUAL: pre-infusion past PRE-INF. TIME, END PRE-INFUSION (sub113 len1) → extraction, stop by weight |
 | `manual_preinfusion_steam` | 40 s | steam started during a MANUAL pre-infusion; a tap on END PRE-INFUSION ends it, the steam runs on |

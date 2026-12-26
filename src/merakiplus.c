@@ -1673,6 +1673,8 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_T_RH_CUP, KT, "PUT THE CUP BACK FIRST", "SÆT KOPPEN TILBAGE FØRST") \
  X(TX_B_REHEAT, K0, "POUR THE REST", "HÆLD RESTEN") \
  X(TX_H_REHEAT, KSUB, "READY AT %s° · %s G LEFT", "KLAR VED %s° · %s G TILBAGE") \
+ X(TX_H_REHEAT_AT, KSUB, "POURS AGAIN AT %s°", "HÆLDER IGEN VED %s°") \
+ X(TX_H_REHEAT_IN, KSUB, "POURS THE REST IN %d S", "HÆLDER RESTEN OM %d S") \
  X(TX_H_REHEAT_RDY, KSUB, "TAP TO POUR THE LAST %s G", "TRYK FOR DE SIDSTE %s G") \
  X(TX_SL_HOTMODE, K0, "WATER MODE", "VAND-TILSTAND") \
  X(TX_SN_HOTMODE, KNOTE, "AUTO STOPS AT THE WEIGHT · MANUAL AT STOP", "AUTO STOPPER VED VÆGTEN · MANUEL VED STOP") \
@@ -4370,20 +4372,24 @@ static int water_manual(void){ return !wd_dosing()||sv(S_HOTMODE)!=1; }
 /* ---- HOT WATER: the pause to reheat (WATER > REHEAT PAUSE; docs/ui-guide.md, docs/safety.md) ----
  * The controller keeps the brew boiler's heater off while the pump runs (concurrent-brew-steam.md §3.4), so a large pour runs on what the
  * 350 ml boiler has stored. With REHEAT PAUSE on, Meraki+ stops an AUTO pour when the boiler reading (word 40) has fallen by the set drop,
- * waits while the controller reheats, and pours what is missing after a TAP: it never starts water by itself. The state is in RAM only.
+ * waits while the controller reheats, and pours what is missing after a countdown on HOME, where STOP is. That start is tried once per pause
+ * and only when the weight is within 5 g of what it was at the stop: otherwise it takes a TAP on POUR THE REST. The state is in RAM only.
  * The controller tares at every start, so the next part's target (word 17) is what is missing, and the display adds what was poured (carry). */
 enum { HP_IDLE=0, HP_POUR, HP_STOP, HP_WAIT };
 static struct {
-    int st, total, ref, from, w1, ready, n, dirty;   /* 0.1 g: the whole target; 0.1 °C: the reading at the first start / this part's start; 0.1 g: poured at the pause */
+    int st, total, ref, from, w1, ready, n, dirty, tap;   /* tap: only a tap pours the rest. 0.1 g: the whole target; 0.1 °C: the reading at the first start / this part's start; 0.1 g: poured at the pause */
     int carry, next, raw1; unsigned vn;              /* added to word 39; the carry after the next tare (-1 = none), word 39 before it */
-    ms_t t, t_last, t_low;
+    ms_t t, t_last, t_low, t_off, t_go;              /* t_off: since when the weight is off; t_go: the end of the countdown (-1 = none) */
 } hp={.next=-1};
 #define HP_LEFT_MIN10 400      /* less than 40 g to go: finish the pour (word 17 takes 30 g at least, and some drips after the stop) */
 #define HP_PART_MIN10 100      /* every part pours 10 g at least */
 #define HP_LOW_MS 500          /* the reading must stay low this long */
 #define HP_READY10 20          /* reheated = 2.0 °C below the reading at the start (the controller lets it swing by about that) */
-#define HP_CUP10 50            /* the scale lost more than 5 g in the pause: the cup is not there */
-#define HP_MAX_MS 300000       /* nobody taps for 5 minutes: the pour ends (auto off counts again) */
+#define HP_CUP10 50            /* the weight changed by more than 5 g in the pause: the cup was touched; 5 g less at a tap: it is not there */
+#define HP_OFF_MS 1000         /* ... for this long: a knock settles sooner */
+#define HP_GO_MS 5000          /* the countdown */
+#define HP_RX_MS 500           /* the countdown's start needs an answer from the controller this fresh */
+#define HP_MAX_MS 300000       /* nothing poured for 5 minutes: the pour ends (auto off counts again) */
 static int hp_left(void){ return clampi(hp.total-hp.w1,SET[S_HOTW].lo,SET[S_HOTW].hi); }
 /* the brew scale (word 39), signed 0.1 g, with what the earlier parts of this pour gave */
 static int w39(void){
@@ -9232,11 +9238,15 @@ static void home_model(ms_t now){
             if(e==PH_GRIND){ ss=SS_GRIND; snprintf(m->svv[1],16,"%u",reg[58]); snprintf(m->svv[2],16,"%d",s16(37)); }   /* SIZE = word 37 (signed: 0x181E can report down to -3 on a 0..40 scale) */
             else { ss=SS_WATER; fmt_flow(m->svv[1],16,now); fmt_t10(b,sizeof b,reg[40],1); snprintf(m->svv[2],16,"%s°",b); }
         }
-        if(ph==PH_REHEAT){                                           /* the pause: where the boiler has to get, then the tap */
+        if(ph==PH_REHEAT){                                           /* the pause: where the boiler has to get, then the countdown or the tap */
             fmt_fix(b,sizeof b,hp_left(),-1); fmt_t10(a,sizeof a,hp.ref-HP_READY10,0);
             if(act.pending==ACT_WATER) snprintf(m->sub,sizeof m->sub,TR(TX_H_STARTING),TR(TX_A_WATER));
-            else if(hp.ready){ snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_RDY),b); m->hi=ph_hi(PH_READY); m->lo=ph_lo(PH_READY); }
-            else snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT),a,b);
+            else if(hp.ready){
+                if(hp.t_go>=0) snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_IN),clampi((int)((hp.t_go-now+999)/1000),1,HP_GO_MS/1000));
+                else snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_RDY),b);
+                m->hi=ph_hi(PH_READY); m->lo=ph_lo(PH_READY); }
+            else if(hp.tap) snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT),a,b);
+            else snprintf(m->sub,sizeof m->sub,TR(TX_H_REHEAT_AT),a);
         }
         /* steam CONCURRENT with the main activity (e.g. flush during brew, work_sta 5327): weight and gauge
          * stay, the steam marker is shown, and the 3rd stat field becomes the milk temperature */
@@ -9505,12 +9515,12 @@ static void sr_track(ms_t now,int p){
 }
 /* ---- HOT WATER: the pause to reheat (the state and what it is: at hp) ---- */
 static void hp_begin(ms_t now){ hp.st=HP_POUR; hp.from=reg[40]<brew_set10()+BREW_BOIL_OFS10?reg[40]:brew_set10()+BREW_BOIL_OFS10; hp.t=now; hp.t_low=-1; }
-/* POUR THE REST: the ordinary AUTO start, with what is missing as its target (act_push) */
+/* POUR THE REST (a tap, or the end of the countdown): the ordinary AUTO start, with what is missing as its target (act_push) */
 static void hp_pour(ms_t now){
     if(!hp_shown(now)||act.pending!=ACT_NONE||water_manual()) return;
     if(w39()<hp.w1-HP_CUP10){ toast_show(TR(TX_T_RH_CUP),C_WARN,now); return; }
     act_request(ACT_WATER,now);
-    if(act.pending==ACT_WATER){ hp.next=hp.w1; hp.raw1=(int)(int16_t)reg[39]; hp.dirty=1; }
+    if(act.pending==ACT_WATER){ hp.next=hp.w1; hp.raw1=(int)(int16_t)reg[39]; hp.dirty=1; hp.tap=1; }   /* a start that fails is not repeated by itself */
 }
 /* the top of every UI pass: the pause does not count as pouring time (HOME's TIME, the result, the chart) */
 static void hp_clock(ms_t now){
@@ -9541,7 +9551,7 @@ static void hp_step(ms_t now,int p){
         if(act_push_stop(ACT_WATER)){ hp.st=HP_STOP; hp.t=now; }                 /* a full queue: the next pass tries again */
         break; }
     case HP_STOP:
-        if(p==PH_REHEAT){ hp.st=HP_WAIT; hp.t=now; hp.w1=w39(); hp.ready=0; hp.n++; }
+        if(p==PH_REHEAT){ hp.st=HP_WAIT; hp.t=now; hp.w1=w39(); hp.ready=0; hp.tap=0; hp.t_off=hp.t_go=-1; hp.n++; }
         else if(p!=PH_WATER) hp_cancel(now);
         else if(now-hp.t>=STOP_CONFIRM_MS){ hp.st=HP_IDLE; toast_show(TR(TX_T_STOP_UNCONF),C_WARN,now); }   /* it pours on to the controller's own target */
         break;
@@ -9550,7 +9560,12 @@ static void hp_step(ms_t now,int p){
         if(p!=PH_REHEAT||pw.state!=PW_ON||clean_busy(now)||now-hp.t>=HP_MAX_MS){ hp_cancel(now); break; }
         if(act.pending!=ACT_WATER) hp.next=-1;                                  /* no start under way (it failed): the scale was not tared */
         int w=w39(); if(now-hp.t<3000&&w>hp.w1&&w<hp.w1+HP_CUP10) hp.w1=w;        /* the last drips */
+        int off=act.pending!=ACT_WATER&&abs(w-hp.w1)>HP_CUP10;
+        if(!off) hp.t_off=-1; else if(hp.t_off<0) hp.t_off=now; else if(now-hp.t_off>=HP_OFF_MS) hp.tap=1;
         if(!hp.ready&&(int)reg[40]>=hp.ref-HP_READY10){ hp.ready=1; snd_emit(SE_READY_E,now); }
+        if(!hp.ready||hp.tap||view!=V_MAIN||page!=PG_HOME) hp.t_go=-1;           /* the countdown needs HOME: it starts over there */
+        else if(hp.t_go<0) hp.t_go=now+HP_GO_MS;
+        else if(now>=hp.t_go){ hp.tap=1; if(!off&&now-last_rx_ms<HP_RX_MS) hp_pour(now); }
         break; }
     }
     if(hp.dirty&&hp.st==HP_IDLE&&!phase_active(p)&&act.pending==ACT_NONE&&link_up(now)&&!wq_busy()&&!sav.active&&!ro_mode&&!clean_busy(now)){   /* word 17 = the setting again */
@@ -12651,7 +12666,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb(&j,",\"last\":"); if(stp.n_req) jb(&j,"\"%s\"",ACT_KEY[stp.kind]); else jb(&j,"null");
       jb(&j,",\"req\":%ld,\"ok\":%ld,\"fail\":%ld}",stp.n_req,stp.n_ok,stp.n_fail); }
     { static const char*const HK[]={"idle","pour","stop","wait"};     /* hot water's reheat pause (addendum); weight = the scale with the earlier parts */
-      jb(&j,",\"reheat\":{\"state\":\"%s\",\"ready\":%s,\"pauses\":%d,\"poured\":%d,\"weight\":%d}",HK[hp.st],hp.st==HP_WAIT&&hp.ready?"true":"false",hp.n,hp.st==HP_WAIT?hp.w1:0,w39()); }
+      jb(&j,",\"reheat\":{\"state\":\"%s\",\"ready\":%s,\"pauses\":%d,\"poured\":%d,\"weight\":%d,\"tap\":%s,\"count\":%d}",HK[hp.st],hp.st==HP_WAIT&&hp.ready?"true":"false",hp.n,hp.st==HP_WAIT?hp.w1:0,w39(),hp.st==HP_WAIT&&hp.tap?"true":"false",hp.st==HP_WAIT&&hp.t_go>=now?(int)((hp.t_go-now+999)/1000):0); }
     /* issue #25 (addendum): the back-flush cleaning cycle — the view's state, what the controller reports, the counters */
     { static const char*const CLK[]={"idle","prep","arming","armed","run","rest","done","stopped"};
       jb(&j,",\"clean\":{\"state\":\"%s\",\"armed\":%s,\"lever\":%s,\"pump\":%s,\"pulses\":%d,\"arms\":%ld,\"runs\":%ld,\"done\":%ld,\"aborted\":%ld,\"disarms\":%ld,\"remind\":%d,\"due\":%s,\"age\":%d,\"last\":%d,\"since\":%d}",
@@ -13478,7 +13493,7 @@ static void sim_reset(void){
     memset(&wq,0,sizeof wq); wq.sim_ack=1; sim_base(); settings_load();
     memset(&bp,0,sizeof bp); bp.state=BP_DONE; bp.ra=bp.rb=BPR_OK; bp.runs=1; rx_resync=0;   /* normal operation: the boot push has completed */
     memset(&wd,0,sizeof wd);
-    memset(&water_net,0,sizeof water_net); water_net.idle_at=-1; memset(&hp,0,sizeof hp); hp.next=-1;
+    memset(&water_net,0,sizeof water_net); water_net.idle_at=-1; memset(&hp,0,sizeof hp); hp.next=-1; hp.t_off=hp.t_go=-1;
     memset(&sres,0,sizeof sres); memset(&srt,0,sizeof srt); srt.mk=ACT_NONE; srt.clr=1; srt.st_end=-1; srt.gr_end=-1; srt.gr_shot=-1;   /* issue #15 */
     memset(&stm,0,sizeof stm); memset(&stp,0,sizeof stp); stp.kind=ACT_NONE; memset(&rps,0,sizeof rps); memset(&lt,0,sizeof lt); ver_n=0; rx_n112=0;
     memset(&pw,0,sizeof pw); pw.kbd_ok=1; snprintf(pw.node,sizeof pw.node,"%s · %s",INP_KBD,KBD_NAME); bl_is_off=0; ka_next=0;   /* the button node as on the device */
@@ -16850,9 +16865,10 @@ static void st_hp_start(int wait){                  /* a pour from the display; 
     sim_tick=tick_hpc; page=PG_HOME; SET[S_HOTW].val=st_hp_total; SET[S_HOTMODE].val=1; SET[S_REHEAT].val=st_hp_set; sim_run(500); act_request(ACT_WATER,sim_now);
     for(int q=0;wait&&q<3000&&hp.st!=HP_WAIT;q++) sim_run(33);
 }
+static void st_hp_cup(int d,int ms){ int w=reg[39]; reg[39]=(uint16_t)(w+d); sim_run(ms); reg[39]=(uint16_t)w; sim_run(100); }   /* the weight is off by d for ms: a knock, or the cup is lifted and put back */
 static void st_hp_until(int e10){ for(int q=0;q<3000&&reg[40]<e10;q++) sim_run(33); }
 static void st_reheat(const char*dir){
-    printf("== selftest: hot water, REHEAT PAUSE — a stop when the boiler has cooled, a reheat, and the rest only after a tap ==\n");
+    printf("== selftest: hot water, REHEAT PAUSE — a stop when the boiler has cooled, a reheat, and the rest after a countdown, or a tap when the cup was touched ==\n");
     char keep[256]; snprintf(keep,sizeof keep,"%s",tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s/timing_reheat",dir); unlink(tmd_path);
     int kw=SET[S_HOTW].val, km=SET[S_HOTMODE].val, sk[2]; const WFrame*f; char a[48], b[96];
     /* (1) OFF, the frames */
@@ -16861,30 +16877,40 @@ static void st_reheat(const char*dir){
     /* (2) the pause */
     st_hp_set=2; st_hp_start(1); int e0=reg[40], p1=hp.w1; sim_run(100); home_model(sim_now);
     st_check("-10°C: the pour stops 10..12 °C below the reading at the start, once, although 400 g are not reached",hpc.starts==1&&hpc.stops==1&&e0<=997-100&&e0>=997-120&&p1>1800&&p1<2600);
-    fmt_t10(a,sizeof a,977,0); char l[16]; fmt_fix(l,sizeof l,hp_left(),-1); snprintf(b,sizeof b,TR(TX_H_REHEAT),a,l);
-    st_check("HOME: chip REHEATING, the weight stays, where the boiler has to get and what is left, FLOW --, POUR THE REST in the chart's field, STOP WATER in the dock",
+    fmt_t10(a,sizeof a,977,0); char l[16]; snprintf(b,sizeof b,TR(TX_H_REHEAT_AT),a);
+    st_check("HOME: chip REHEATING, the weight stays, POURS AGAIN AT 98°, FLOW --, POUR THE REST in the chart's field, STOP WATER in the dock",
              act.ph==PH_REHEAT&&!strcmp(hm.chip,TR(TX_PH_REHEAT))&&!strcmp(hm.sub,b)&&!strcmp(hm.svv[1],"--")&&abs(hp.total-hp.w1-hp_left())<=1&&stop_btns(sim_now,sk)==1&&sk[0]==ACT_WATER&&hit_test(CX,PI_Y0+PI_H/2,sim_now)==T_REHEAT&&hit_test(CX,DOCK_TY,sim_now)==T_STOP);
     st_check("nothing else can start in the pause: grind, brew, steam, SAVE",act_guard(ACT_GRIND,sim_now)&&act_guard(ACT_BREW,sim_now)&&act_guard(ACT_STEAM,sim_now)&&busy_raw(sim_now));
-    /* (3) reheated: one tone, the tap */
-    int n0=snd.n[SE_READY_E]; int run0=(int)(hpc.t_off[0]-hpc.t_on[0]); hpc.e=900; sim_run(2000); int early=hp.ready; st_hp_until(978); sim_run(5000); home_model(sim_now); fmt_fix(l,sizeof l,hp_left(),-1); snprintf(b,sizeof b,TR(TX_H_REHEAT_RDY),l);
-    st_check("2 °C below the reading at the start: chip READY, TAP TO POUR …, the ready tone exactly once",!early&&hp.ready&&!strcmp(hm.chip,TR(TX_PH_READY))&&!strcmp(hm.sub,b)&&snd.n[SE_READY_E]==n0+1);
-    sim_run(60000); st_check("no tap: nothing starts",hpc.starts==1&&hp.st==HP_WAIT); int left=hp_left();
-    tap(CX,PI_Y0+PI_H/2); f=NULL; int back=0, wl=w39(), wmax=0; int seen=0; ms_t t_seen=0;
-    for(int q=0;q<3000&&hpc.stops<2;q++){ sim_run(33); int w=w39(); if(w<wl-1) back++; wl=w; if(w>wmax) wmax=w; if(hpc.run&&!seen){ seen=1; t_seen=sim_now; } }
-    st_check("the tap pours exactly what is missing (word 17), and the weight goes on from there although the controller has tared",seen&&t_seen&&hpc.starts==2&&hpc.tgt[1]==left&&!back&&wmax>=4000&&wmax<=4030);
+    /* (3) reheated: one tone, the countdown, one start */
+    int n0=snd.n[SE_READY_E]; int run0=(int)(hpc.t_off[0]-hpc.t_on[0]); hpc.e=900; sim_run(2000); int early=hp.ready; for(int q=0;q<3000&&!hp.ready;q++) sim_run(33); ms_t t_rdy=sim_now; int left=hp_left(), cd=1;
+    for(int k=5;k>=1;k--){ home_model(sim_now); snprintf(b,sizeof b,TR(TX_H_REHEAT_IN),k); if(strcmp(hm.sub,b)||hpc.starts!=1||hp.st!=HP_WAIT) cd=0; if(k>1) sim_run(1000); }
+    st_check("2 °C below the reading at the start: chip READY, the ready tone exactly once, POURS THE REST IN 5 .. 1 S, and no water before its end",!early&&reg[40]>=977&&!strcmp(hm.chip,TR(TX_PH_READY))&&cd&&snd.n[SE_READY_E]==n0+1);
+    int back=0, wl=w39(), wmax=0; ms_t t_seen=0;
+    for(int q=0;q<3000&&hpc.stops<2;q++){ sim_run(33); int w=w39(); if(w<wl-1) back++; wl=w; if(w>wmax) wmax=w; if(hpc.run&&!t_seen) t_seen=sim_now; }
+    st_check("5 s after the tone the rest starts by itself",t_seen-t_rdy>=5000&&t_seen-t_rdy<=5600);
+    st_check("it pours exactly what is missing (word 17), and the weight goes on from there although the controller has tared",hpc.starts==2&&hpc.tgt[1]==left&&!back&&wmax>=4000&&wmax<=4030);
     sim_run(1500); home_model(sim_now); int pump=run0+(int)(hpc.t_off[1]-hpc.t_on[1]);
     st_check("one result: 400 g in the pouring time (the pause is not counted), and word 17 is the setting again",
              sres.on&&sres.kind==SRK_WATER&&abs(sres.yield10-4000)<=30&&sres.tgt10==4000&&abs(sres.dur_ms-pump)<=400&&reg[17]==4000&&!hp.dirty&&hp.st==HP_IDLE);
     if(abs(sres.dur_ms-pump)>400||abs(sres.yield10-4000)>30) printf("     yield %d, %d ms (pump %d ms)\n",sres.yield10,sres.dur_ms,pump);
     reg[39]=0; act_request(ACT_WATER,sim_now); sim_run(1000); st_check("the next pour starts from 0 g with the whole target",hpc.tgt[2]==4000&&w39()<100&&hp.carry==0);
     /* (4) several pauses, small rests */
-    st_hp_total=5000; st_hp_start(0); hpc.keep=1000; int np=0; for(int q=0;q<9000&&!(hpc.stops&&hp.st==HP_IDLE);q++){ sim_run(33); if(hp.st==HP_WAIT&&hp.ready){ np++; hp_pour(sim_now); sim_run(500); } } int sum=0; for(int k=0;k<hpc.starts&&k<8;k++) sum+=k+1<hpc.starts?(int)((hpc.t_off[k]-hpc.t_on[k])*63/1000):hpc.tgt[k];
+    st_hp_total=5000; st_hp_start(0); hpc.keep=1000; for(int q=0;q<20000&&!(hpc.stops&&hp.st==HP_IDLE);q++) sim_run(33); int np=hp.n, sum=0; for(int k=0;k<hpc.starts&&k<8;k++) sum+=k+1<hpc.starts?(int)((hpc.t_off[k]-hpc.t_on[k])*63/1000):hpc.tgt[k];
     st_check("500 g with a small boiler: several pauses, together 500 g (within 1 g per part)",np>=2&&hpc.starts==np+1&&abs(sum-5000)<=10*np+20&&abs(w39()-5000)<=10*np+20);
     if(abs(sum-5000)>10*np+20) printf("     %d pauses, sum %d, shown %d\n",np,sum,w39());
     st_hp_total=2600; st_hp_start(0); hpc.keep=1950; for(int q=0;q<2000&&!hpc.stops;q++) sim_run(33); sim_run(1000);
     st_check("less than 40 g to go when the boiler has cooled: the pour is finished, no pause",hpc.starts==1&&hpc.w>=2600&&hp.n==0&&hp.st==HP_IDLE); st_hp_total=4000;
     st_hp_start(0); hpc.keep=99999; sim_run(5000); reg[40]=800; ui_update(sim_now+=33); sim_run(2000); st_check("a single low reading does not pause it",hpc.run&&hp.st==HP_POUR);
-    /* (5) taps that do nothing */
+    /* (5) when it takes a tap */
+    int m0=1; for(int c=0;c<3;c++){ st_hp_start(1); if(c==1) st_hp_until(980); if(c==2){ sim_run(500); reg[39]+=60; sim_run(1500); st_hp_until(980); } else st_hp_cup(-600,1500); st_hp_until(980); sim_run(60000); home_model(sim_now); fmt_fix(l,sizeof l,hp_left(),-1); snprintf(b,sizeof b,TR(TX_H_REHEAT_RDY),l);
+        if(hpc.starts!=1||hp.st!=HP_WAIT||!hp.tap||strcmp(hm.sub,b)){ m0=0; printf("     cup %d: starts %d, state %d, '%s'\n",c,hpc.starts,hp.st,hm.sub); } int lf=hp_left(); tap(CX,PI_Y0+PI_H/2); sim_run(500); if(hpc.starts!=2||hpc.tgt[1]!=lf) m0=0; }
+    st_check("the cup was lifted while reheating or in the countdown, or 6 g were added: TAP TO POUR .., nothing starts for 60 s, a tap pours what is missing",m0);
+    st_hp_start(1); sim_run(500); st_hp_cup(300,500); st_hp_cup(-300,500); reg[39]+=45; st_hp_until(980); sim_run(1000); st_hp_cup(-300,700); sim_run(5000); int k1=hpc.starts==2;
+    st_hp_start(1); st_hp_until(980); sim_run(4200); reg[39]-=600; sim_run(3000); k1&=hpc.starts==1&&hp.tap; st_check("a knock (30 g for up to 0.7 s) and 4.5 g more or less do not stop the automatic start; a cup lifted at the very end of the countdown does",k1);
+    st_hp_start(1); st_hp_until(980); sim_run(2000); page=PG_SYS; sim_run(20000); int h1=hpc.starts==1&&hp.st==HP_WAIT&&hp.t_go<0; page=PG_HOME; sim_run(4500); h1&=hpc.starts==1; sim_run(1000); h1&=hpc.starts==2;
+    st_check("away from HOME (SYSTEM: no STOP there) nothing starts; back on HOME the 5 s start over",h1);
+    st_hp_start(1); st_hp_until(980); wq.sim_ack=0; sim_run(12000); int a1=hp.st==HP_WAIT&&hpc.starts==1&&hp.tap&&act.pending==ACT_NONE; wq.sim_ack=1; sim_run(30000); a1&=hpc.starts==1; hp_pour(sim_now); sim_run(1000); st_check("the automatic start gets no reply: it is not repeated, a tap pours",a1&&hpc.starts==2);
+    st_hp_start(1); st_hp_until(980); sim_run(1000); tap(CX,PI_Y0+PI_H/2); sim_run(8000); st_check("a tap in the countdown pours at once, one part",hpc.starts==2&&hpc.run);
     st_hp_start(1); hpc.e=800; sim_run(200); hp_pour(sim_now); int g1=!strcmp(toast.msg,TR(TX_G_HEAT_BREW)); sim_run(500); g1&=hpc.starts==1&&hp.st==HP_WAIT;
     st_hp_until(980); int wk=reg[39]; reg[39]=(uint16_t)(int16_t)-3000; hp_pour(sim_now); int g2=!strcmp(toast.msg,TR(TX_T_RH_CUP)); sim_run(500); g2&=hpc.starts==1&&hp.carry==0; reg[39]=(uint16_t)wk; hp_pour(sim_now); hp_pour(sim_now); sim_run(500); g2&=hpc.starts==2;
     st_check("POUR THE REST below the brew boiler's ready point: BREW BOILER HEATING; without the cup: PUT THE CUP BACK FIRST, with it again it pours; a double tap starts one part",g1&&g2);
@@ -16892,15 +16918,15 @@ static void st_reheat(const char*dir){
     /* (6) STOP and everything unusual: the rest never starts */
     { static const char*const N[]={"STOP WATER","link lost","error word 35","controller asleep","bean container off","a brew from the lever","grind bit","wand steam","controller restart","cleaning armed","power off","5 minutes"};
       int bad=0, said=0;
-      for(int c=0;c<12;c++) for(int late=0;late<2;late++){ st_hp_start(1); if(late) st_hp_until(980); int up=hpc.starts==1&&hp.st==HP_WAIT; ms_t ev=sim_now; toast.dur=0;
+      for(int c=0;c<12;c++) for(int late=0;late<2;late++){ st_hp_start(1); if(late){ st_hp_until(980); sim_run(3000); } int up=hpc.starts==1&&hp.st==HP_WAIT; ms_t ev=sim_now; toast.dur=0;
           switch(c){ case 0: tap(CX,DOCK_TY); break; case 1: sim_link=wq.sim_ack=0; break; case 2: reg[35]=0x0002; break; case 3: reg[1]=1; break; case 4: sim_tick=NULL; reg[33]=0x0001; break;
             case 5: sim_tick=NULL; reg[33]=0x1107; break; case 6: sim_tick=NULL; reg[33]=0x0141; break; case 7: sim_tick=NULL; reg[33]=0x4121; break; case 8: ver_n++; ver_ms=sim_now; break; case 9: reg[20]=1; break; case 10: pw.state=PW_OFFING; break;
-            case 11: sim_run(HP_MAX_MS-10000); up&=hp.st==HP_WAIT; sim_run(12000); break; }
+            case 11: st_hp_cup(-600,1500); sim_run(HP_MAX_MS-20000); up&=hp.st==HP_WAIT; sim_run(22000); break; }
           sim_run(c==1?2500:300); if(hp.st!=HP_IDLE) up=0; if(toast.t0>=ev&&toast.dur) said++;
           sim_link=wq.sim_ack=1; if(c==2) reg[35]=0; if(c==3) reg[1]=0; if(c==9) reg[20]=0; if(c==10) pw.state=PW_ON; if(c>=4&&c<=7) reg[33]=0x0101; sim_tick=tick_hpc;
           sim_run(6000); hp_pour(sim_now); sim_run(3000);
           if(!up||hpc.starts!=1||hp.st!=HP_IDLE||hp_shown(sim_now)||reg[17]!=4000){ bad++; printf("     %s (%s): starts %d, state %d, word 17 = %u, up %d\n",N[c],late?"reheated":"heating",hpc.starts,hp.st,reg[17],up); } }
-      st_check("STOP WATER, a lost link, an error, sleep, the bean container, a brew, a grind, wand steam, a controller restart, cleaning, power off, 5 minutes without a tap — heating or reheated: the pour is over, the button is gone, nothing starts",bad==0);
+      st_check("STOP WATER, a lost link, an error, sleep, the bean container, a brew, a grind, wand steam, a controller restart, cleaning, power off, 5 minutes without a tap — heating or in the countdown: the pour is over, the button is gone, nothing starts",bad==0);
       st_check("... and the display says so",said==24); if(said!=24) printf("     %d of 24 toasts\n",said); }
     st_hp_start(0); sim_run(3000); tap(CX,DOCK_TY); sim_run(1500); int s1=!hpc.run&&hpc.starts==1&&hp.st==HP_IDLE; sim_run(30000); st_check("STOP WATER while it pours: an ordinary stop, no pause",s1&&hpc.starts==1&&act.ph!=PH_REHEAT);
     st_hp_start(1); st_hp_until(980); hp_pour(sim_now); stop_request(ACT_WATER,sim_now); sim_run(3000); st_check("STOP right after the tap: the rest does not stay on",!hpc.run&&reg[16]==0&&hp.st==HP_IDLE&&hpc.w<100);
