@@ -2676,8 +2676,6 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_E_MON6, K0, "6 MONTHS", "6 MDR.") \
  X(TX_DS_TITLE, K0, "DESCALING", "AFKALKNING") \
  X(TX_DS_C_DUE, KST, "DESCALING IS DUE", "TID TIL AFKALKNING") \
- X(TX_DS_ROW_LAST, KXSUB, "LAST TIME · %s", "SIDSTE GANG · %s") \
- X(TX_DS_ROW_NONE, KXSUB, "TAP HERE ONCE YOU HAVE DESCALED", "TRYK HER, NÅR DU HAR AFKALKET") \
  X(TX_DS_FOOT, KF1, "MERAKI+ ONLY REMINDS YOU", "MERAKI+ MINDER DIG KUN OM DET") \
  X(TX_DS_NONE, K0, "NO DATE YET", "INGEN DATO") \
  X(TX_DS_LAST, KPSUB, "LAST DESCALED", "SIDST AFKALKET") \
@@ -6176,7 +6174,7 @@ static void toast_show(const char*m,uint32_t col,ms_t now){
  * Every setting of SET[] is in exactly one of the two tables — except the WATER SENSOR (read-only word 40), which the WATER page shows
  * as its live line instead of as a row that looks like a setting (the selftest checks both). */
 enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, SEC_NFC, NSEC };   /* SEC_NFC: only while a reader answers (or NFC TAGS is OFF) */
-enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK_NEW, RK_PF, RK_OPT, RK_WIFI, RK_NET };   /* RK_NET: a network in range (PG_WLIST, a = its index in wl.b) */   /* RK_WIFI: SYSTEM › WI-FI, after REMOTE ACCESS (issue #52) */   /* RK_NEW: + NEW (PRESETS); RK_PF: a detail of a preset (PG_PDET, a = PF_*); RK_OPT: an option of a pick list (PG_PICK, a = 0 own text, 1 none, 2+ the options) */   /* RK_BEAN: a bean library entry (PG_PRESETS; a = its index in lib.b) */   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
+enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK_NEW, RK_PF, RK_OPT, RK_WIFI, RK_NET, RK_DESC };   /* RK_NET: a network in range (PG_WLIST, a = its index in wl.b) */   /* RK_WIFI: SYSTEM › WI-FI, after REMOTE ACCESS (issue #52) */   /* RK_NEW: + NEW (PRESETS); RK_PF: a detail of a preset (PG_PDET, a = PF_*); RK_OPT: an option of a pick list (PG_PICK, a = 0 own text, 1 none, 2+ the options) */   /* RK_BEAN: a bean library entry (PG_PRESETS; a = its index in lib.b) */   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
@@ -6188,7 +6186,7 @@ static const signed char FEAT_ROWS[4][12]={
 static const signed char SEC_ROWS[NSEC][10]={
  [SEC_DISPLAY]={S_UILANG,S_BL,S_TUNIT,S_SOUND,S_SNDRDY,S_VOL,-1},          /* VOLUME also sets Meraki+'s sounds */
  [SEC_CLOCK]  ={S_TIMEMODE,S_DST,S_TZ,-1},
- [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_SAVER,S_CLEANREM,S_DESCREM,RX(X_DESC),-1},   /* issue #25: + the cleaning reminder; issue #53: + the screensaver; last: descaling (its reminder, its view) */
+ [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_SAVER,S_CLEANREM,S_DESCREM,-1},   /* issue #25: + the cleaning reminder; issue #53: + the screensaver; last: the descaling reminder */
  [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,RX(X_REMOVE),-1},   /* REMOVE last: the row furthest from a stray tap */
  [SEC_NFC]    ={S_NFC,RX(X_TAG),RX(X_PRESET),-1} };   /* what only matters to / leads to the stock UI */
 static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK,TX_SEC_NFC};
@@ -6215,6 +6213,7 @@ static int rows_get(int pg,Row*r){
         r[n].kind=RK_DIAG; r[n++].a=0;
         r[n].kind=RK_UPD; r[n++].a=0;                  /* below DIAGNOSTICS, so the five older rows keep their positions */
         r[n].kind=RK_CLEAN; r[n++].a=0;                /* issue #25: the back-flush cleaning cycle — last, for the same reason */
+        r[n].kind=RK_DESC; r[n++].a=0;                 /* descaling, beside the other cleaning */
         r[n].kind=RK_REMOTE; r[n++].a=0;               /* remote access (telnet) — last, for the same reason */
         r[n].kind=RK_WIFI; r[n++].a=0;                 /* issue #52: Wi-Fi — last, for the same reason */
     }
@@ -6600,6 +6599,13 @@ static int clean_age_text(char*b,size_t n){ return age_text(clr_age(),b,n); }
 static int clean_row_text(char*b,size_t n){
     if(clr_due()){ snprintf(b,n,IC_CLEAN " %s",TR(TX_CL_V_DUE)); return 1; }
     if(!clean_age_text(b,n)) snprintf(b,n,"%s",TR(TX_CL_ROWV));
+    return 0;
+}
+/* SYSTEM › DESCALING's value: RINSE while descaler is inside, DUE, the last time, or GUIDE */
+static int desc_row_text(char*b,size_t n){
+    if(dsc.step){ snprintf(b,n,"%s",TR(TX_DS_4H)); return 1; }
+    if(dsc_due()){ snprintf(b,n,IC_CLEAN " %s",TR(TX_CL_V_DUE)); return 1; }
+    if(!age_text(care_age(&dsc),b,n)) snprintf(b,n,"%s",wd_dosing()?TR(TX_DS_B_GUIDE):"");
     return 0;
 }
 static void clean_cancel(ms_t now){                    /* the left / the single button: BACK · CANCEL · STOP · CLOSE */
@@ -7311,9 +7317,10 @@ static void activate(int t,ms_t now){
         else if(r[k].kind==RK_PF) pdet_tap(r[k].a,now);                 /* a preset's detail: its pick list / the elevation */
         else if(r[k].kind==RK_OPT) pick_tap(r[k].a,now);                /* a choice */
         else if(r[k].kind==RK_NET) wl_tap(r[k].a,now);                  /* issue #52: a network in range / OTHER NETWORK … */
-        else if(r[k].kind==RK_X){ if(r[k].a==X_DESC) desc_open(now); else sys_open(r[k].a,now); }                 /* system action (SYSTEM > STOCK UI) */
+        else if(r[k].kind==RK_X) sys_open(r[k].a,now);                 /* system action (SYSTEM > STOCK UI) */
         else if(r[k].kind==RK_UPD) sys_open(X_UPD,now);                /* SYSTEM > UPDATES */
         else if(r[k].kind==RK_CLEAN) clean_open(now);                  /* issue #25: SYSTEM > CLEANING */
+        else if(r[k].kind==RK_DESC) desc_open(now);                    /* SYSTEM > DESCALING */
         else if(r[k].kind==RK_REMOTE) sys_open(X_REMOTE,now);          /* SYSTEM > REMOTE ACCESS */
         else if(r[k].kind==RK_WIFI) sys_open(X_WIFI,now);              /* issue #52: SYSTEM > WI-FI */
         else nav_open(PG_DIAG,now);
@@ -10105,9 +10112,6 @@ static void xrow_text(int x,const char**label,const char**sub,const char**val,in
     } else if(x==X_PRESET){              /* SYSTEM › COFFEESENSE › PRESETS: the bean library */
         static char cn[48]; *label=TR(TX_PR_TITLE); *lock=0; *val=NULL;
         if(lib.n){ int t=lib_ontags(); snprintf(cn,sizeof cn,TR(t?TX_PR_COUNT:TX_PR_COUNT0),lib.n,t); *sub=cn; } else *sub=TR(TX_PR_NONE);
-    } else if(x==X_DESC){                /* SYSTEM › SCHEDULE › DESCALING: due, or when it was last done */
-        static char dl_[64]; char ag[40]; *label=TR(TX_DS_TITLE); *lock=0; *val=NULL;
-        if(dsc.step) *sub=TR(TX_DS_C_RINSE); else if(dsc_due()) *sub=TR(TX_DS_C_DUE); else if(age_text(care_age(&dsc),ag,sizeof ag)){ snprintf(dl_,sizeof dl_,TR(TX_DS_ROW_LAST),ag); *sub=dl_; } else *sub=TR(TX_DS_ROW_NONE);
     } else if(x==X_REMOVE){              /* issue #52; whether it can be done is checked when the view opens */
         *label=TR(TX_X_REMOVE); *lock=0; *val=NULL; *sub=TR(TX_X_REMOVE_SUB);
     } else {
@@ -10849,7 +10853,8 @@ static void draw_list(ms_t now){
     char ups[32]; uint32_t upc=upd_summary(ups,sizeof ups);
     char ras[32]; uint32_t rac=ra_summary(ras,sizeof ras,now);
     char wfs[64]; uint32_t wfc=wf_summary(wfs,sizeof wfs,now);       /* issue #52 */
-    if(page==PG_SYS) h=hi(hs(hi(hs(h,ras),(int)rac),wfs),(int)wfc);
+    char dsv[40]; int dsd=desc_row_text(dsv,sizeof dsv);
+    if(page==PG_SYS) h=hs(hi(hs(hi(hs(h,ras),(int)rac),wfs),(int)wfc),dsv);
     if(page==PG_WLIST) h=hi(hi(h,(int)wl.sig),net.ssid_n*256+(net.ssid_n?(unsigned char)net.ssid[0]:0));   /* issue #52: the networks + which one is saved */
     if(page==PG_SYS){ char sm[40]; h=hi(hi(hi(h,bs.flag*8+bs.lock),switch_locked()),switch_mode()); for(int q=0;q<NSEC;q++){ sec_summary(q,sm,sizeof sm); h=hs(h,sm); } h=hi(hs(h,dgs),(int)dgc); h=hi(hs(h,ups),(int)upc); }
     Rect vr=R(60,LIST_VY0,360,vy1-LIST_VY0);
@@ -10857,7 +10862,7 @@ static void draw_list(ms_t now){
         char b[40]; int c0=-1,c1=-1;
         for(int k=0;k<n;k++){
             int y=row_y0(page,k)-sc;
-            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN&&rw[k].kind!=RK_REMOTE&&rw[k].kind!=RK_WIFI){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
+            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN&&rw[k].kind!=RK_DESC&&rw[k].kind!=RK_REMOTE&&rw[k].kind!=RK_WIFI){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
             if(y+ROW_H<LIST_VY0||y>vy1) continue;
             int pr=(k==prow);
             if(rw[k].kind==RK_SET){
@@ -10899,6 +10904,11 @@ static void draw_list(ms_t now){
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
                 text_at(94,y+18,TR(TX_CL_ROW),F_S,C_TXT,255);
                 { char cv[40]; int due=clean_row_text(cv,sizeof cv); text_r(366,y+20,cv,F_XS,due?C_WARN:C_TXT3,255); }
+                text_at(380,y+19,">",F_XS,C_TXT3,255);
+            } else if(rw[k].kind==RK_DESC){  /* the DESCALING entry */
+                rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+                text_at(94,y+18,TR(TX_DS_TITLE),F_S,C_TXT,255);
+                text_r(366,y+20,dsv,F_XS,dsd?C_WARN:C_TXT3,255);
                 text_at(380,y+19,">",F_XS,C_TXT3,255);
             } else if(rw[k].kind==RK_REMOTE){ /* remote access: CLOSED / OPEN · 14 MIN / IN USE */
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
@@ -13220,7 +13230,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 static char NET_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(NET_LT[k],sizeof NET_LT[k],"net_%d",k);   /* issue #52: the network list, net_0 = the first row */   /* pick list rows: opt_0 = own text, opt_1 = none, opt_2.. the options in table order */
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":"switch_now"))))))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_DESC?"descale":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":"switch_now"))))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -15297,7 +15307,7 @@ static void st_v617(void){
       printf("       %d settings: GRIND %d · BREW %d · WATER %d · STEAM %d · SYSTEM %d in %d sections + %d actions (v6.16: BREW 9 · STEAM·WATER 5 · SYSTEM 15 + 2 actions, three flat lists)\n",NSET,
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
-               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==6&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
+               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==5&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
       { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==10&&scroll_max(PG_BREW)<=6*ROW_P;
         SET[S_GRINDMODE].val=kg; SET[S_BREWMODE].val=kb;
       st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 10 (7 + dial-in's card, mode and target, last; in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 6 rows away from fitting without scrolling (4 rows are in view above START)",
@@ -15324,7 +15334,7 @@ static void st_v617(void){
       st_home(); tap(CX,PULL_Y+8); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
       tap(240,row_y0(PG_SYS,kb)-(int)scroll[PG_SYS]+25); st_settle(); int x1=view==V_SYS&&xsel==X_BOOTUI; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,kb+1)-(int)scroll[PG_SYS]+25); st_settle(); int x2=view==V_SYS&&xsel==X_SWITCH; tap(CX,57); st_settle();
-      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+5;   /* issue #25: + CLEANING; + REMOTE ACCESS; issue #52: + WI-FI */
+      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+6;   /* issue #25: + CLEANING; + DESCALING; + REMOTE ACCESS; issue #52: + WI-FI */
       tap(240,row_y0(PG_SYS,nsec_vis())+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
       st_check("SYSTEM: BOOT UI and SWITCH TO ORIGINAL NOW open from STOCK UI; a tap on the open header closes the section again; the DIAGNOSTICS row opens DIAGNOSTICS, whose chevron leads back to SYSTEM and from there to HOME",x1&&x2&&cl&&dg&&bs1&&page==PG_HOME&&wq.n==0&&txq_len==0);
       st_home(); tap(CX,PULL_Y+8); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
@@ -16610,7 +16620,7 @@ static void st_cleanrem(const char*dir){
 }
 static void st_descale(const char*dir){
     printf("== selftest: the descaling reminder (own file 'descale': the day DONE was tapped; due after 1-6 months; HOME pill, SCHEDULE rows, the view) ==\n");
-    char keep[256],rb[96],want[96]; SysT x; int fd,rn; const char*lb,*sb,*vl; int lk;
+    char keep[256],rb[96],want[96]; SysT x; int fd,rn; char rv[40];
 #define DSC_READ() do{ fd=open(dsc_path,O_RDONLY); rn=fd>=0?(int)read(fd,rb,sizeof rb-1):-1; if(fd>=0) close(fd); if(rn<0) rn=0; rb[rn]=0; }while(0)
     snprintf(keep,sizeof keep,"%s",dsc_path); snprintf(dsc_path,sizeof dsc_path,"%s/descale",dir); unlink(dsc_path);
     sim_reset(); settings_load(); st_home(); sim_run(1300); int t0=clr_today(); home_model(sim_now); DSC_READ(); snprintf(want,sizeof want,"remind=3\nlast=0\nsince=%d\n",t0);
@@ -16620,9 +16630,13 @@ static void st_descale(const char*dir){
       st_check("89 days: nothing; 90 days: HOME's pill DESCALING IS DUE; with a cleaning due as well the cleaning (pill and tap) goes first",a&&b&&c&&hm.hint3==TR(TX_DS_C_DUE)); }
     { int q=wq.n_ok; last_tx_len=0; tap(240,262); st_settle(); sys_text(&x); int a=view==V_SYS&&xsel==X_DESC&&page==PG_HOME&&x.status==TR(TX_DS_C_DUE)&&x.hero==TR(TX_DS_NONE);
       a=a&&x.ok==TR(TX_DS_B_GUIDE)&&x.cancel==TR(TX_GR_DONE); tap(CX,BACK_Y0+BACK_H/2); st_settle(); home_model(sim_now); int b=view==V_MAIN&&dsc_due()&&dsc.last==0&&hm.hint3!=NULL;
-      tap(240,262); st_settle(); tap(170,316); st_settle(); home_model(sim_now); DSC_READ(); snprintf(want,sizeof want,"remind=3\nlast=%d\nsince=%d\n",t0,t0); xrow_text(X_DESC,&lb,&sb,&vl,&lk);
-      int c=view==V_MAIN&&page==PG_HOME&&!strcmp(rb,want)&&!dsc_due()&&dsc_left()==90&&hm.hint3==NULL&&!strcmp(toast.msg,TR(TX_DS_T_DONE))&&st_has(sb,TR(TX_CL_V_TODAY));
+      tap(240,262); st_settle(); tap(170,316); st_settle(); home_model(sim_now); DSC_READ(); snprintf(want,sizeof want,"remind=3\nlast=%d\nsince=%d\n",t0,t0); desc_row_text(rv,sizeof rv);
+      int c=view==V_MAIN&&page==PG_HOME&&!strcmp(rb,want)&&!dsc_due()&&dsc_left()==90&&hm.hint3==NULL&&!strcmp(toast.msg,TR(TX_DS_T_DONE))&&!strcmp(rv,TR(TX_CL_V_TODAY));
       st_check("a tap on the pill opens DESCALING; the chevron changes nothing; DONE writes the day, the pill is gone and the row says TODAY; no frame is sent",a&&b&&c&&wq.n==0&&wq.n_ok==q&&last_tx_len==0); }
+    { st_home(); tap(CX,PULL_Y+8); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(100); tap(240,row_y0(PG_SYS,row_find(PG_SYS,RK_DESC,0))-(int)scroll[PG_SYS]+25); st_settle(); int a=view==V_SYS&&xsel==X_DESC;
+      tap(CX,BACK_Y0+BACK_H/2); st_settle(); a=a&&view==V_MAIN&&page==PG_SYS; int kl=dsc.last; desc_row_text(rv,sizeof rv); a=a&&!strcmp(rv,TR(TX_CL_V_TODAY)); dsc.last=0; desc_row_text(rv,sizeof rv); a=a&&!strcmp(rv,TR(TX_DS_B_GUIDE));
+      dsc.since=t0-90; int b=desc_row_text(rv,sizeof rv)&&strstr(rv,TR(TX_CL_V_DUE)); dsc.step=1; b=b&&desc_row_text(rv,sizeof rv)&&!strcmp(rv,TR(TX_DS_4H)); dsc.step=0; dsc.last=dsc.since=kl;
+      st_check("SYSTEM > DESCALING, the row below CLEANING, opens the view and comes back; its value: the last time, GUIDE, DUE, RINSE while descaler is inside",a&&b); }
     { st_home(); dsc.last=dsc.since=t0-40; int a=!dsc_due(); int s1=st_own_save(S_DESCREM,1,sim_now); int b=s1&&dsc_due()&&clr.remind==1; int s0=st_own_save(S_DESCREM,0,sim_now); DSC_READ(); home_model(sim_now);
       int c=s0&&!dsc_due()&&hm.hint3==NULL&&strstr(rb,"remind=0\n")==rb; settings_load(); c=c&&dsc.remind==0&&SET[S_DESCREM].val==0&&dsc.last==t0-40;
       sys_open(X_DESC,sim_now); sys_text(&x); c=c&&x.status==TR(TX_DS_OFF); sys_close(sim_now); st_settle();
@@ -16663,7 +16677,8 @@ static void st_descale(const char*dir){
           static const short GH[]={TX_DS_1H,TX_DS_2H,TX_DS_3H,TX_DS_4H}; for(int k=0;k<4;k++) LAY(text_wf(TR(GH[k]),F_S)+30,340,"the guide's instruction under the picture (F_S, + the step's ring)",TR(GH[k]));
           LAY(text_wf(TR(TX_DS_C_RINSE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_RINSE));
           LAY(text_wf(TR(TX_DS_C_DUE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_DUE));
-          snprintf(f,sizeof f,TR(TX_DS_ROW_LAST),v); LAY(text_wf(f,F_XS),KB[KXSUB].maxw,"row subline",f);
+          { const char*rv[]={v,TR(TX_CL_V_YDAY),TR(TX_DS_4H),TR(TX_DS_B_GUIDE)}; for(int k=0;k<4;k++) LAY(text_wf(TR(TX_DS_TITLE),F_S)+text_wf(rv[k],F_XS)+16,366-94,"DESCALING row: label + value",rv[k]); }
+          snprintf(f,sizeof f,IC_CLEAN " %s",TR(TX_CL_V_DUE)); LAY(text_wf(TR(TX_DS_TITLE),F_S)+text_wf(f,F_XS)+16,366-94,"DESCALING row: label + value",f);
           LAY(text_wf(v,F_M),296,"hero",v); LAY(text_wf(TR(TX_DS_NONE),F_M),296,"hero",TR(TX_DS_NONE)); }
       lang_set(kl); st_check("layout in every language: the pill, the row and the hero fit",ok); }
     unlink(dsc_path); snprintf(dsc_path,sizeof dsc_path,"%s",keep); sim_reset(); settings_load();
@@ -18731,10 +18746,10 @@ static int selftest(const char*cfgsrc){
       /* v6.17: SYSTEM > STOCK UI. Closed: 5 rows (4 sections + DIAGNOSTICS), no scrolling. A tap on the STOCK UI header opens it and
        * brings it to the top; BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows. */
       mock_boot_b(root); page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0;
-      int closed=page_rows(PG_SYS)==nsec_vis()+5&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=4*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_find(PG_SYS,RK_REMOTE,0)==nsec_vis()+3&&row_find(PG_SYS,RK_WIFI,0)==nsec_vis()+4&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;
+      int closed=page_rows(PG_SYS)==nsec_vis()+6&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=5*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_find(PG_SYS,RK_DESC,0)==nsec_vis()+3&&row_find(PG_SYS,RK_REMOTE,0)==nsec_vis()+4&&row_find(PG_SYS,RK_WIFI,0)==nsec_vis()+5&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;
       activate(T_ROW0+SEC_STOCK,tn); ns=row_find(PG_SYS,RK_X,X_BOOTUI);
       int yb=(int)(row_y0(PG_SYS,ns)-scroll[PG_SYS])+25, ys=(int)(row_y0(PG_SYS,ns+1)-scroll[PG_SYS])+25;
-      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25) + REMOTE ACCESS + WI-FI (issue #52; at most four rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
+      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25) + DESCALING + REMOTE ACCESS + WI-FI (issue #52; at most five rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
@@ -19453,9 +19468,9 @@ int main(int argc,char**argv){
     unlink(clr_path); sim_reset(); clr.last=0; clr.since=clr_today()-34; sim_run(1500); dump(out,"169_home_cleaning_due");
     sim_reset(); clr.last=0; clr.since=clr_today()-34; page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(600); dump(out,"170_system_cleaning_due");
     sim_reset(); clr.last=clr.since=clr_today()-12; page=PG_SYS; clean_open(sim_now); sim_run(600); dump(out,"171_clean_prep_last_run");
-    /* the descaling reminder — due on HOME, its two rows in SCHEDULE, the view with DONE (due / a known last time) */
+    /* the descaling reminder — due on HOME, its row in SYSTEM, the view with DONE (due / a known last time) */
     unlink(clr_path); unlink(dsc_path); sim_reset(); dsc.last=0; dsc.since=clr_today()-95; sim_run(1500); dump(out,"232_home_descaling_due");
-    sim_reset(); dsc.last=dsc.since=clr_today()-12; PV_SEC(SEC_SCHED); scroll[PG_SYS]=(float)(SEC_SCHED*ROW_P+4*ROW_P); sim_run(600); dump(out,"233_system_descaling");
+    sim_reset(); dsc.last=dsc.since=clr_today()-12; page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(600); dump(out,"233_system_descaling");
     sim_reset(); dsc.last=dsc.since=clr_today()-95; page=PG_SYS; sys_open(X_DESC,sim_now); sim_run(600); dump(out,"234_descaling_due");
     sim_reset(); dsc.last=dsc.since=clr_today()-12; page=PG_SYS; sys_open(X_DESC,sim_now); sim_run(600); dump(out,"235_descaling_last");
     for(int k=1;k<=4;k++){ static const char*const N[]={"236_descale_guide_1","237_descale_guide_2","238_descale_guide_3","239_descale_guide_4"}; dg_go(k,sim_now); dg.got=k>=3?4010:0; static_dirty=1; sim_run(2000); dump(out,N[k-1]); }

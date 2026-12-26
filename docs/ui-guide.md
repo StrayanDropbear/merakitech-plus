@@ -779,7 +779,8 @@ under STOCK UI is therefore called *HIDE CLEAN GUIDE*, so the name is not confus
 
 **The descaling reminder** works the same way with a file of its own, `/new_customer/merakiplus/descale` (same format,
 `remind` = 0 for OFF or the months, 1–6, default 3; a month counts as 30 days). When it is due, HOME's pill says *DESCALING
-IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row under *SCHEDULE*, open a view
+IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row in *SYSTEM* below *CLEANING*
+(value: *RINSE* while descaler is inside, *DUE*, the last time, or *GUIDE*), open a view
 with the last date and the days left. *DONE* in that view records the day, for an owner who descales their own way; no frame is
 sent. The interval is the owner's choice because it depends on the water: the manufacturer
 suggests quarterly as a starting point for filtered water, and more often for hard water.
