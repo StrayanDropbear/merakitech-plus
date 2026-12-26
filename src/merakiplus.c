@@ -855,9 +855,10 @@ static int net_hidden_load(void){
     int n=(int)read(fd,b,sizeof b); close(fd); return n>0&&n==net.ssid_n&&!memcmp(b,net.ssid,(size_t)n);
 }
 static int net_hidden_save(const char*ssid,int hidden){      /* 1 = saved */
-    if(!hidden){ if(unlink(rp(NET_HIDDEN))!=0) return errno==ENOENT; }
-    else if(!write_all(rp(NET_HIDDEN),ssid,(int)strlen(ssid),0)) return 0;
-    fsync_dir(rp(NET_HIDDEN)); return 1;
+    char path[420],tmp[440]; snprintf(path,sizeof path,"%s",rp(NET_HIDDEN)); snprintf(tmp,sizeof tmp,"%s.tmp",path);
+    if(!hidden){ if(unlink(path)!=0) return errno==ENOENT; }
+    else if(!write_all(tmp,ssid,(int)strlen(ssid),0)||rename(tmp,path)!=0){ unlink(tmp); return 0; }
+    fsync_dir(path); return 1;
 }
 /* wifionoff / ssid / password are read FRESH from config.json (own buffer: the settings model is not touched) */
 static void net_cfg_load(void){
@@ -14464,7 +14465,7 @@ static void st_net(const char*dir){
     { char b[4096]; int n=net_conf_build(b,sizeof b); md5_hex((const uint8_t*)b,(size_t)n,m);
       st_check("ssid with JSON escape (\\u00e9 -> UTF-8) is written as hex without quotes, open network -> key_mgmt=NONE (105 bytes, md5 c1a621ab…)",net.cfg==NC_OK&&n==105&&!strcmp(m,NETV_OPEN_MD5)); }
     { char b[4096]; mk_p(root,"/new_customer/merakiplus"); st_net_cfg(cf,1,"TestNet","abcdefgh12"); unlink(rp(NET_HIDDEN)); net_cfg_load(); net_conf_build(b,sizeof b); int ok=!net.hidden&&!strstr(b,"scan_ssid");
-      ok&=net_hidden_save("TestNet",1); net_cfg_load(); net_conf_build(b,sizeof b); ok&=net.hidden&&strstr(b,"\n\tssid=\"TestNet\"\n\tscan_ssid=1\n\tpsk=")!=NULL;
+      ok&=net_hidden_save("TestNet",1)&&access(rp(NET_HIDDEN ".tmp"),F_OK)!=0; net_cfg_load(); net_conf_build(b,sizeof b); ok&=net.hidden&&strstr(b,"\n\tssid=\"TestNet\"\n\tscan_ssid=1\n\tpsk=")!=NULL;
       st_net_cfg(cf,1,"TestNet",""); net_cfg_load(); net_conf_build(b,sizeof b); ok&=net.hidden&&strstr(b,"\n\tscan_ssid=1\n\tkey_mgmt=NONE")!=NULL;
       st_net_cfg(cf,1,"TestNet2","abcdefgh12"); net_cfg_load(); net_conf_build(b,sizeof b); ok&=!net.hidden&&!strstr(b,"scan_ssid");      /* the stock UI saved another network */
       st_net_cfg(cf,1,"TestNet","abcdefgh12"); ok&=net_hidden_save("TestNet",0)&&net_hidden_save("TestNet",0); net_cfg_load(); ok&=!net.hidden;
