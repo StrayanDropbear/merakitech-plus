@@ -2,6 +2,18 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+**Hardware status:** simulator only, not yet run on a machine.
+### On the machine
+- Descale reminder, 1 to 6 months
+### Added
+- **A descaling reminder.** Some months after the last descaling HOME shows a pill, *DESCALING IS DUE*. A tap opens
+  *DESCALING*, which shows the last date and the days left; *DONE* records today and restarts the count. *SYSTEM ›
+  SCHEDULE › DESCALE REMINDER* sets the months (OFF, 1–6, default 3). Meraki+ does not descale the machine and sends
+  nothing to it. The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
+  day with a set clock.
+- Self-test section *descaling reminder* and scenario `descale_reminder`.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and

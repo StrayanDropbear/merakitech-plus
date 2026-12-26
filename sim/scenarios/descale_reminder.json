@@ -1,0 +1,228 @@
+{
+  "name": "descale_reminder",
+  "description": "The descaling reminder. The record file says the count started 95 days ago and the reminder is at its default of 3 months: HOME shows the DESCALING IS DUE pill (descale.due). A tap on it opens DESCALING from HOME; BACK changes nothing; DONE records the day (last = since = today, age 0) and the pill is gone. SCHEDULE > DESCALE REMINDER = 1 month and OFF are saved in the same file. Throughout: Meraki+ only reminds, so no cleaning or start word is sent and the phase stays READY",
+  "duration_s": 20,
+  "ui_only": true,
+  "ui_env": {
+    "MERAKIPLUS_SIM_CLOCK": "2026-11-18T15:35:00Z"
+  },
+  "sandbox_files": {
+    "new_customer/merakiplus/clean": "remind=1\nlast=20770\nsince=20770\n",
+    "new_customer/merakiplus/descale": "remind=3\nlast=0\nsince=20680\n"
+  },
+  "events": [
+    {
+      "t": 3,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-descaling-due"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 5.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "descaling-from-home"
+    },
+    {
+      "t": 6.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "cancel",
+      "ms": 90
+    },
+    {
+      "t": 9,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 10.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 12,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-no-reminder"
+    },
+    {
+      "t": 14,
+      "target": "ui",
+      "cmd": "save",
+      "param": "descale_reminder",
+      "value": 1
+    },
+    {
+      "t": 17,
+      "target": "ui",
+      "cmd": "save",
+      "param": "descale_reminder",
+      "value": 0
+    }
+  ],
+  "expect": [
+    {
+      "kind": "page",
+      "t": 3,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "descale.due",
+      "t": 3,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "descale.remind",
+      "t": 3,
+      "window": 0.8,
+      "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 3,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.since",
+      "t": 3,
+      "window": 0.8,
+      "equals": 20680
+    },
+    {
+      "kind": "state",
+      "path": "descale.age",
+      "t": 3,
+      "window": 0.8,
+      "equals": -1
+    },
+    {
+      "kind": "state",
+      "path": "clean.due",
+      "t": 3,
+      "window": 0.8,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 5.5,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "view",
+      "t": 8,
+      "window": 0.8,
+      "equals": "main"
+    },
+    {
+      "kind": "state",
+      "path": "descale.due",
+      "t": 8,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 8,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "page",
+      "t": 12,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "descale.due",
+      "t": 12,
+      "window": 0.8,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 12,
+      "window": 0.8,
+      "equals": 20775
+    },
+    {
+      "kind": "state",
+      "path": "descale.since",
+      "t": 12,
+      "window": 0.8,
+      "equals": 20775
+    },
+    {
+      "kind": "state",
+      "path": "descale.age",
+      "t": 12,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.remind",
+      "t": 15,
+      "window": 0.4,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "descale.remind",
+      "t": 18,
+      "window": 0.4,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 19,
+      "window": 0.8,
+      "equals": 20775
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 20,
+      "t0": 2,
+      "t1": 20
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 22,
+      "t0": 0,
+      "t1": 20
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 1.5,
+      "t1": 20,
+      "value": "READY"
+    }
+  ]
+}

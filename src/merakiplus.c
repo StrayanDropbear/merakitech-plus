@@ -2665,6 +2665,26 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_CL_V_DAYS, K0, "%d DAYS AGO", "%d DAGE SIDEN") \
  X(TX_CL_F_LAST, KF2, "LAST RUN · %s", "SIDST KØRT · %s") \
  X(TX_CL_C_DUE, K0, "CLEANING IS DUE", "TID TIL RENGØRING") \
+ /* the descaling reminder: SCHEDULE's two rows, HOME's pill and the view with DONE */ \
+ X(TX_SL_DESCREM, K0, "DESCALE REMINDER", "KALK-PÅMINDELSE") \
+ X(TX_SN_DESCREM, KNOTE, "HARDER WATER · DESCALE MORE OFTEN", "HÅRDERE VAND · AFKALK OFTERE") \
+ X(TX_E_MON1, K0, "1 MONTH", "1 MD.") \
+ X(TX_E_MON2, K0, "2 MONTHS", "2 MDR.") \
+ X(TX_E_MON3, K0, "3 MONTHS", "3 MDR.") \
+ X(TX_E_MON4, K0, "4 MONTHS", "4 MDR.") \
+ X(TX_E_MON5, K0, "5 MONTHS", "5 MDR.") \
+ X(TX_E_MON6, K0, "6 MONTHS", "6 MDR.") \
+ X(TX_DS_TITLE, K0, "DESCALING", "AFKALKNING") \
+ X(TX_DS_C_DUE, KST, "DESCALING IS DUE", "TID TIL AFKALKNING") \
+ X(TX_DS_ROW_LAST, KXSUB, "LAST TIME · %s", "SIDSTE GANG · %s") \
+ X(TX_DS_ROW_NONE, KXSUB, "TAP HERE ONCE YOU HAVE DESCALED", "TRYK HER, NÅR DU HAR AFKALKET") \
+ X(TX_DS_FOOT, KF1, "MERAKI+ ONLY REMINDS YOU", "MERAKI+ MINDER DIG KUN OM DET") \
+ X(TX_DS_NONE, K0, "NO DATE YET", "INGEN DATO") \
+ X(TX_DS_LAST, KPSUB, "LAST DESCALED", "SIDST AFKALKET") \
+ X(TX_DS_LEFT, KST, "DAYS LEFT · %d", "DAGE TILBAGE · %d") \
+ X(TX_DS_OFF, KST, "THE REMINDER IS OFF", "PÅMINDELSEN ER SLÅET FRA") \
+ X(TX_DS_NOTE, KNOTE, "FOLLOW THE MAKER'S STEPS · THEN TAP DONE", "FØLG PRODUCENTENS TRIN · TRYK SÅ FÆRDIG") \
+ X(TX_DS_T_DONE, KT, "DESCALING SAVED", "AFKALKNING GEMT") \
  X(TX_CL_G_LEVER, KT, "MOVE THE LEVER BACK FIRST", "FLYT GREBET TILBAGE FØRST") \
  X(TX_CL_T_TIMEOUT, KT, "CANCELLED · LEVER NOT MOVED", "ANNULLERET · GREB IKKE FLYTTET") \
  X(TX_CL_T_STOP, KT, "STOPPING THE CLEANING…", "STOPPER RENGØRINGEN…") \
@@ -3269,6 +3289,7 @@ static const short OPT_TIME[]={TX_E_12H,TX_E_24H};                      /* 0 = 1
 static const short OPT_REPEAT[]={TX_E_ONCE,TX_E_DAILY,TX_E_WORKDAYS,TX_E_WEEKEND};   /* stock repeat Never / Everyday / Workday / Weekend */
 static const short OPT_AUTOOFF[]={TX_E_OFF,TX_E_MIN15,TX_E_MIN20,TX_E_MIN30,TX_E_MIN60};   /* stock "%dmin" table 0x1A02D0 = 15/20/30/60 */
 static const short OPT_SAVER[]={TX_E_OFF,TX_E_MIN2,TX_E_MIN5,TX_E_MIN10,TX_E_MIN15};       /* issue #53; stock: a fixed ~600 s screensaver */
+static const short OPT_DESC[]={TX_E_OFF,TX_E_MON1,TX_E_MON2,TX_E_MON3,TX_E_MON4,TX_E_MON5,TX_E_MON6};   /* the descaling reminder: the value = months */
 static const short OPT_TUNIT[]={TX_U_F,TX_U_C};                         /* 0=°F, 1=°C           [PARITY #17] */
 static const short OPT_LANG[]={TX_LG_EN,TX_LG_DE,TX_LG_FR,TX_LG_IT,TX_LG_ES,TX_LG_PL,TX_LG_AR,TX_LG_ZHS,TX_LG_ZHT,TX_LG_KO,TX_LG_JA};   /* stock: index 0..10 [strings @0x166d84] */
 static const short OPT_UILANG[]={TX_UL_EN,TX_UL_DA,TX_UL_DE};
@@ -3280,7 +3301,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA && TX_UL_DE==TX_UL_EN+LANG_DE && sizeo
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_SAVER, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_SAVER, S_DIALIN, S_DIALTIME, S_DESCREM, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -3331,6 +3352,8 @@ static Setting SET[NSET]={
  [S_NFC]      ={0,                    TX_SL_NFC,       TX_NONE,  4,0,    0,   2,  1, 0,K_ENUM,OPT_NFC,   M_NONE,SF_NFC,                   1,   2,TX_SN_NFC,0},
  /* ---- issue #25: the cleaning reminder — merakiplus's OWN file (/new_customer/merakiplus/clean, clr_save), a SCHEDULE row (SF_OWN) ---- */
  [S_CLEANREM] ={0,                    TX_SL_CLEANREM,  TX_NONE,  4,0,    0,   1,  1, 0,K_ENUM,OPT_OFFON, M_NONE,SF_OWN,                   1,   1,TX_SN_CLEANREM,0},
+ /* ---- the descaling reminder — merakiplus's OWN file (/new_customer/merakiplus/descale), 0 = off, else months ---- */
+ [S_DESCREM]  ={0,                    TX_SL_DESCREM,   TX_NONE,  4,0,    0,   6,  1, 0,K_ENUM,OPT_DESC,  M_NONE,SF_OWN,                   3,   6,TX_SN_DESCREM,0},
  /* ---- stop by time — merakiplus's OWN file (/new_customer/merakiplus/timing, tmd_save), no config key; the controller words they
   *      touch (5, 13, 23) go out only in a start frame and are put back after the run (tm_step). GRIND MODE (word 2) is the stock one. ---- */
  [S_GRINDTIME]={0,                    TX_SL_GRINDTIME, TX_U_S,   0,0,   20, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 100, 590,TX_SN_GRINDTIME,0,0,0,0,0},
@@ -3588,37 +3611,52 @@ static struct { int on,hm,rep,ao,src; int64_t once_at; int sv; } sch={0,390,1,AO
  * Written atomically like the schedule. */
 static char clr_path[256]="/new_customer/merakiplus/clean";
 #define CLEAN_DUE_DAYS 30   /* the stock tutorial's own advice: monthly */
-static struct { int remind,last,since,src; ms_t t_chk; } clr={1,0,0,SCS_DEFAULT,-100000};
+/* ---- the descaling record: a file of its own in the same format, remind = 0 (off) or the months between two descalings. Meraki+ does
+ * not descale and cannot see it happen: last = the day the owner tapped DONE. 3 months by default, the manufacturer's starting schedule. */
+static char dsc_path[256]="/new_customer/merakiplus/descale";
+#define DESC_DEF 3
+typedef struct { int remind,last,since,src; ms_t t_chk; } CareRec;
+static CareRec clr={1,0,0,SCS_DEFAULT,-100000}, dsc={DESC_DEF,0,0,SCS_DEFAULT,-100000};
 static int clr_today(void){ struct tm lt; return clk_now(&lt)?(int)days_civil(lt.tm_year+1900,lt.tm_mon+1,lt.tm_mday):0; }   /* 0 = the clock is not set */
-static void clr_load(void){
-    clr.remind=1; clr.last=0; clr.since=0; clr.src=SCS_DEFAULT;
-    char b[160]; int fd=open(clr_path,O_RDONLY); if(fd<0) return;
-    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; clr.src=SCS_FILE;
+static void care_load(CareRec*r,const char*path,int def,int max){
+    r->remind=def; r->last=0; r->since=0; r->src=SCS_DEFAULT;
+    char b[160]; int fd=open(path,O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; r->src=SCS_FILE;
     for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
         char*e=strchr(l,'='),*z; if(!e) continue; *e++=0; long v=strtol(e,&z,10); if(z==e||*z) continue;
-        if(!strcmp(l,"remind")){ if(v==0||v==1) clr.remind=(int)v; }
-        else if(!strcmp(l,"last")){ if(v>0&&v<200000) clr.last=(int)v; }
-        else if(!strcmp(l,"since")){ if(v>0&&v<200000) clr.since=(int)v; }
+        if(!strcmp(l,"remind")){ if(v>=0&&v<=max) r->remind=(int)v; }
+        else if(!strcmp(l,"last")){ if(v>0&&v<200000) r->last=(int)v; }
+        else if(!strcmp(l,"since")){ if(v>0&&v<200000) r->since=(int)v; }
     }
 }
-static int clr_save(void){
-    char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"remind=%d\nlast=%d\nsince=%d\n",clr.remind,clr.last,clr.since);
-    snprintf(tmp,sizeof tmp,"%s.tmp",clr_path);
-    if(!write_all(tmp,d,n,0)){ unlink(tmp); clr.src=SCS_SESSION; return 0; }
+static int care_save(CareRec*r,const char*path){
+    char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"remind=%d\nlast=%d\nsince=%d\n",r->remind,r->last,r->since);
+    snprintf(tmp,sizeof tmp,"%s.tmp",path);
+    if(!write_all(tmp,d,n,0)){ unlink(tmp); r->src=SCS_SESSION; return 0; }
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
-    if(cn!=n||memcmp(chk,d,n)||rename(tmp,clr_path)!=0){ unlink(tmp); clr.src=SCS_SESSION; return 0; }
-    fsync_dir(clr_path); clr.src=SCS_FILE; return 1;
+    if(cn!=n||memcmp(chk,d,n)||rename(tmp,path)!=0){ unlink(tmp); r->src=SCS_SESSION; return 0; }
+    fsync_dir(path); r->src=SCS_FILE; return 1;
 }
-static int clr_age(void){ int t=clr_today(); return (t>0&&clr.last>0)?clampi(t-clr.last,0,999):-1; }   /* days since the last run; -1 = not known */
-static int clr_due(void){ int t=clr_today(), r=clr.last>0?clr.last:clr.since; return clr.remind&&t>0&&r>0&&t-r>=CLEAN_DUE_DAYS; }
+static void clr_load(void){ care_load(&clr,clr_path,1,1); }
+static int clr_save(void){ return care_save(&clr,clr_path); }
+static void dsc_load(void){ care_load(&dsc,dsc_path,DESC_DEF,6); }
+static int dsc_save(void){ return care_save(&dsc,dsc_path); }
+static int care_age(const CareRec*r){ int t=clr_today(); return (t>0&&r->last>0)?clampi(t-r->last,0,999):-1; }   /* days since the last run; -1 = not known */
+static int care_left(const CareRec*r,int days){ int t=clr_today(), f=r->last>0?r->last:r->since; return t>0&&f>0?f+days-t:days; }   /* days until it is due (<= 0 = due); clock not set: never due */
+static int clr_age(void){ return care_age(&clr); }
+static int clr_due(void){ return clr.remind&&care_left(&clr,CLEAN_DUE_DAYS)<=0; }
+static int dsc_left(void){ return care_left(&dsc,dsc.remind*30); }
+static int dsc_due(void){ return dsc.remind&&dsc_left()<=0; }
 static void clr_done(void){ int t=clr_today(); clr.last=t; clr.since=t; clr_save(); }   /* a cycle ran to its end; clock not set: the count restarts once it is */
+static int dsc_done(void){ int t=clr_today(); dsc.last=t; dsc.since=t; return dsc_save(); }   /* DONE in the DESCALING view */
 /* once a second: start the count the first time the clock is set; a record from the future (the clock was wrong then) restarts it */
-static void clr_step(ms_t now){
-    if(now-clr.t_chk<1000) return; clr.t_chk=now;
-    int t=clr_today(), r=clr.last>clr.since?clr.last:clr.since; if(t<=0) return;
-    if(r==0||r>t+1){ clr.last=0; clr.since=t; clr_save(); }
+static void care_step(CareRec*r,const char*path,ms_t now){
+    if(now-r->t_chk<1000) return; r->t_chk=now;
+    int t=clr_today(), f=r->last>r->since?r->last:r->since; if(t<=0) return;
+    if(f==0||f>t+1){ r->last=0; r->since=t; care_save(r,path); }
 }
-static int sched_val(int i){ return i==S_CLEANREM?clr.remind:(i==S_SAVER?sch.sv:(i==S_PREHEAT?sch.on:(i==S_PHAT?sch.hm:(i==S_PHREP?sch.rep:sch.ao)))); }
+static void clr_step(ms_t now){ care_step(&clr,clr_path,now); care_step(&dsc,dsc_path,now); }
+static int sched_val(int i){ return i==S_CLEANREM?clr.remind:i==S_DESCREM?dsc.remind:(i==S_SAVER?sch.sv:(i==S_PREHEAT?sch.on:(i==S_PHAT?sch.hm:(i==S_PHREP?sch.rep:sch.ao)))); }
 static void sched_load(void){
     sch.on=0; sch.hm=390; sch.rep=1; sch.ao=AO_DEF; sch.sv=SV_DEF; sch.once_at=0; sch.src=SCS_DEFAULT;
     char b[512]; int fd=open(sched_path,O_RDONLY); if(fd<0) return;
@@ -4271,7 +4309,7 @@ static int64_t sched_once_target(int64_t u){
  * a value outside spec is shown as it is, marked, and blocks activity start
  * until the user has chosen a valid value. */
 static void settings_load(void){
-    cfg_read(); sched_load(); clr_load(); snd_cfg_load(); tmd_load(); pre_load(); lib_load(); di_load();
+    cfg_read(); sched_load(); clr_load(); dsc_load(); snd_cfg_load(); tmd_load(); pre_load(); lib_load(); di_load();
     for(int i=0;i<NSET;i++){
         Setting*s=&SET[i]; int v;
         s->lo=s->min; s->hi=s->max;
@@ -6081,7 +6119,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC };   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_DESC, X_REMOVE, X_REMOVEC };   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
             x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
@@ -6116,7 +6154,7 @@ static const signed char FEAT_ROWS[4][12]={
 static const signed char SEC_ROWS[NSEC][10]={
  [SEC_DISPLAY]={S_UILANG,S_BL,S_TUNIT,S_SOUND,S_SNDRDY,S_VOL,-1},          /* VOLUME also sets Meraki+'s sounds */
  [SEC_CLOCK]  ={S_TIMEMODE,S_DST,S_TZ,-1},
- [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_SAVER,S_CLEANREM,-1},   /* issue #25: + the cleaning reminder; issue #53: + the screensaver */
+ [SEC_SCHED]  ={S_PREHEAT,S_PHAT,S_PHREP,S_AUTOOFF,S_SAVER,S_CLEANREM,S_DESCREM,RX(X_DESC),-1},   /* issue #25: + the cleaning reminder; issue #53: + the screensaver; last: descaling (its reminder, its view) */
  [SEC_STOCK]  ={RX(X_BOOTUI),RX(X_SWITCH),S_LANG,S_HOTSC,S_CLEARTIP,S_AUTOTIME,S_BREAK,RX(X_REMOVE),-1},   /* REMOVE last: the row furthest from a stray tap */
  [SEC_NFC]    ={S_NFC,RX(X_TAG),RX(X_PRESET),-1} };   /* what only matters to / leads to the stock UI */
 static const short SEC_NAME[NSEC]={TX_SEC_DISPLAY,TX_SEC_CLOCK,TX_SEC_SCHED,TX_SEC_STOCK,TX_SEC_NFC};
@@ -6314,8 +6352,8 @@ static void save_begin(ms_t now){
     }
     if(s->flags&SF_OWN){     /* pre-heat schedule / auto off — merakiplus's own file; no MCU write, no config.json */
         s->val=edit_val;
-        if(sel==S_CLEANREM){   /* issue #25: the cleaning reminder — its own file */
-            clr.remind=edit_val; int ok=clr_save();
+        if(sel==S_CLEANREM||sel==S_DESCREM){   /* issue #25: the cleaning reminder, the descaling reminder — files of their own */
+            int ok; if(sel==S_CLEANREM){ clr.remind=edit_val; ok=clr_save(); } else { dsc.remind=edit_val; ok=dsc_save(); }
             toast_show(TR(ok?TX_T_OWN_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); detail_close(now); return;
         }
         if(sel==S_PREHEAT) sch.on=edit_val; else if(sel==S_PHAT) sch.hm=edit_val; else if(sel==S_PHREP) sch.rep=edit_val; else if(sel==S_SAVER) sch.sv=edit_val; else sch.ao=edit_val;
@@ -6517,11 +6555,12 @@ static void clean_arm(ms_t now){
 static void clean_open(ms_t now){ clean_set(CL_PREP,now); sys_open(X_CLEAN,now); }
 static void clean_close(ms_t now){ if(clean_live()) clean_disarm(now); cln.st=CL_IDLE; sys_close(now); }   /* the chevron: always out, never armed */
 /* the reminder's texts: the age of the last run ("TODAY", "YESTERDAY", "12 DAYS AGO"; 0 = not known) and the SYSTEM row's value (returns 1 = due) */
-static int clean_age_text(char*b,size_t n){
-    int a=clr_age(); if(a<0) return 0;
+static int age_text(int a,char*b,size_t n){
+    if(a<0) return 0;
     if(a<=1) snprintf(b,n,"%s",TR(a?TX_CL_V_YDAY:TX_CL_V_TODAY)); else snprintf(b,n,TR(TX_CL_V_DAYS),a);
     return 1;
 }
+static int clean_age_text(char*b,size_t n){ return age_text(clr_age(),b,n); }
 static int clean_row_text(char*b,size_t n){
     if(clr_due()){ snprintf(b,n,IC_CLEAN " %s",TR(TX_CL_V_DUE)); return 1; }
     if(!clean_age_text(b,n)) snprintf(b,n,"%s",TR(TX_CL_ROWV));
@@ -6830,6 +6869,8 @@ static void sys_confirm(ms_t now){
         if(nx==2&&tagl.on){ x_back=-1; xsel=X_DATE; dte_save(1,now); }
         else if(nx==1&&pe_b()){ x_back=-1; wv_open(now); }
         else sys_close(now);
+    } else if(xsel==X_DESC){                         /* descaling: DONE = the record; nothing is sent */
+        int ok=dsc_done(); toast_show(TR(ok?TX_DS_T_DONE:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); sys_close(now);
     } else if(xsel==X_CLEAN){                        /* START / AGAIN: arm (the lever starts the pump) */
         clean_confirm(now);
     } else if(xsel==X_REMOTE){                       /* OPEN (RA_OPEN_MS) / CLOSE NOW */
@@ -7148,7 +7189,7 @@ static void activate(int t,ms_t now){
     if(t==T_TARE){ tare_tap(now); return; }                                          /* issue #65 */
     if(t==T_SRX){ sr_dismiss(now); return; }                                         /* issue #15: dismiss the result -> the live HOME */
     if(t==T_DIAG){ nav_open(PG_DIAG,now); return; }
-    if(t==T_CLEANH){ clean_open(now); return; }                                      /* issue #25: the reminder on HOME -> the cleaning view (it closes back to HOME) */
+    if(t==T_CLEANH){ if(clr_due()) clean_open(now); else sys_open(X_DESC,now); return; }                                      /* issue #25: the reminder on HOME -> the cleaning view (it closes back to HOME) */
     if(t==T_LOG){ log_open(now); return; }                                           /* SYSTEM › UPDATES › CHANGELOG */
     if(t==T_BACK&&view==V_MAIN){ nav_back(now); return; }                            /* a page's header chevron */
     if(t>=T_PNAME&&t<=T_PMORE){ switch(t){                                           /* the preset card: every line and number is a tap target */
@@ -9246,7 +9287,7 @@ static void home_model(ms_t now){
       else if(ph==PH_SLEEP) m->hint1[0]=0;                                   /* the subline already says "WAKING UP…" */
       else { snprintf(m->hint1,sizeof m->hint1,"%s",g); m->hc1=C_TXT2; if(g==TR(TX_G_NOCFG)||g==TR(TX_G_OOR)||g==TR(TX_G_RO)) m->hc1=C_WARN; }
       if(g&&diag_hint(ph)) m->hc1=C_TXT2;
-      m->hint3=(!m->hint1[0]&&clr_due())?TR(TX_CL_C_DUE):NULL; }                 /* issue #25: the cleaning reminder (tap = SYSTEM > CLEANING); a blocked start's reason goes first */
+      m->hint3=m->hint1[0]?NULL:(clr_due()?TR(TX_CL_C_DUE):(dsc_due()?TR(TX_DS_C_DUE):NULL)); }                 /* issue #25: the cleaning reminder (tap = SYSTEM > CLEANING); a blocked start's reason goes first */
     /* what each icon will do, under the icon (grind dose, brew weight, water amount, milk temperature) */
     { char u[16];
       fmt_fix(u,sizeof u,sv(S_GRINDW),1); snprintf(m->alab[ACT_GRIND],16,"%s %s",u,TR(TX_U_G));
@@ -9983,6 +10024,9 @@ static void xrow_text(int x,const char**label,const char**sub,const char**val,in
     } else if(x==X_PRESET){              /* SYSTEM › COFFEESENSE › PRESETS: the bean library */
         static char cn[48]; *label=TR(TX_PR_TITLE); *lock=0; *val=NULL;
         if(lib.n){ int t=lib_ontags(); snprintf(cn,sizeof cn,TR(t?TX_PR_COUNT:TX_PR_COUNT0),lib.n,t); *sub=cn; } else *sub=TR(TX_PR_NONE);
+    } else if(x==X_DESC){                /* SYSTEM › SCHEDULE › DESCALING: due, or when it was last done */
+        static char dl_[64]; char ag[40]; *label=TR(TX_DS_TITLE); *lock=0; *val=NULL;
+        if(dsc_due()) *sub=TR(TX_DS_C_DUE); else if(age_text(care_age(&dsc),ag,sizeof ag)){ snprintf(dl_,sizeof dl_,TR(TX_DS_ROW_LAST),ag); *sub=dl_; } else *sub=TR(TX_DS_ROW_NONE);
     } else if(x==X_REMOVE){              /* issue #52; whether it can be done is checked when the view opens */
         *label=TR(TX_X_REMOVE); *lock=0; *val=NULL; *sub=TR(TX_X_REMOVE_SUB);
     } else {
@@ -10989,6 +11033,11 @@ static void sys_text(SysT*t){
         t->c_status=C_TXT2; t->c_note=C_WARN;
         if(xsel==X_REMOVEC){ t->title=TR(TX_RM2_TITLE); t->sub=TR(TX_RM2_SUB); t->hero=TR(TX_BN_OURS); t->ok=TR(TX_RM2_B); t->status=TR(TX_RM2_ST); t->note=TR(TX_RM2_NOTE); t->l1=TR(TX_RM2_F1); t->l2=""; }
         else { t->status=TR(TX_RM_ST); t->note=TR(rmv.partial?TX_RM_AGAIN:TX_RM_NOTE); t->l1=TR(TX_RM_F1); t->l2=TR(TX_RM_F2); }
+    } else if(xsel==X_DESC){                        /* descaling: when it was last done and when it is due; DONE restarts the count */
+        t->title=TR(TX_DS_TITLE); t->sub=TR(TX_DS_LAST); t->ok=TR(TX_GR_DONE); t->cancel=TR(TX_B_BACK); t->note=TR(TX_DS_NOTE); t->l1=TR(TX_DS_FOOT); t->l2="";
+        if(age_text(care_age(&dsc),sb,sizeof sb)) t->hero=sb; else t->hero=TR(TX_DS_NONE);
+        if(!dsc.remind) t->status=TR(TX_DS_OFF); else if(dsc_due()){ t->status=TR(TX_DS_C_DUE); t->c_status=C_WARN; }
+        else { snprintf(st,sizeof st,TR(TX_DS_LEFT),dsc_left()); t->status=st; }
     } else if(xsel==X_NFCB){                        /* once, before the first write to a tag: the stock UI only reads; writing is ours, and new */
         t->title=TR(TX_NB_TITLE); t->sub=""; t->hero=TR(TX_NB_HERO); t->ok=TR(TX_NB_B); t->cancel=TR(TX_B_BACK);
         t->status=TR(TX_NB_ST); t->c_status=C_TXT2; t->note=TR(TX_NB_NOTE); t->c_note=C_WARN;
@@ -12344,6 +12393,7 @@ static void sim_env(void){
     else snprintf(di_path,sizeof di_path,"%s/new_customer/merakiplus/dialin",sysroot);          /* dial-in */
     if((e=getenv("MERAKIPLUS_CLEANFILE"))){ if(strlen(e)>=sizeof clr_path) sim_die(2,"MERAKIPLUS_CLEANFILE is too long"); snprintf(clr_path,sizeof clr_path,"%s",e); }
     else snprintf(clr_path,sizeof clr_path,"%s/new_customer/merakiplus/clean",sysroot);         /* issue #25: the cleaning record */
+    snprintf(dsc_path,sizeof dsc_path,"%s/new_customer/merakiplus/descale",sysroot);            /* the descaling record */
     if((e=getenv("MERAKIPLUS_PRESETFILE"))){ if(strlen(e)>=sizeof pre_path) sim_die(2,"MERAKIPLUS_PRESETFILE is too long"); snprintf(pre_path,sizeof pre_path,"%s",e); }
     else snprintf(pre_path,sizeof pre_path,"%s/new_customer/merakiplus/presets",sysroot);
     if((e=getenv("MERAKIPLUS_LIBFILE"))){ if(strlen(e)>=sizeof lib_path) sim_die(2,"MERAKIPLUS_LIBFILE is too long"); snprintf(lib_path,sizeof lib_path,"%s",e); }
@@ -12460,7 +12510,7 @@ static const struct { const char*id; int idx; } SIM_PARAM[]={
  {"sound",S_SOUND},{"ready_tone",S_SNDRDY},                                                          /* merakiplus's own (sound file) */
  {"nfc_tags",S_NFC},
  {"dial_in",S_DIALIN},{"dial_target",S_DIALTIME},                                                      /* merakiplus's own (dialin file) */
- {"clean_reminder",S_CLEANREM},{"screensaver",S_SAVER}};                                                                    /* merakiplus's own (presets file, clean file) */
+ {"clean_reminder",S_CLEANREM},{"screensaver",S_SAVER},{"descale_reminder",S_DESCREM}};                                                                    /* merakiplus's own (presets file, clean file, descale file) */
 #define SIM_NPARAM ((int)(sizeof SIM_PARAM/sizeof SIM_PARAM[0]))
 static int sim_param_idx(const char*id){
     for(int k=0;k<SIM_NPARAM;k++) if(!strcmp(SIM_PARAM[k].id,id)) return SIM_PARAM[k].idx;
@@ -12538,6 +12588,7 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     { static const char*const CLK[]={"idle","prep","arming","armed","run","rest","done","stopped"};
       jb(&j,",\"clean\":{\"state\":\"%s\",\"armed\":%s,\"lever\":%s,\"pump\":%s,\"pulses\":%d,\"arms\":%ld,\"runs\":%ld,\"done\":%ld,\"aborted\":%ld,\"disarms\":%ld,\"remind\":%d,\"due\":%s,\"age\":%d,\"last\":%d,\"since\":%d}",
          CLK[clampi(cln.st,0,7)],clean_reg()?"true":"false",clean_lever()?"true":"false",cln.pump?"true":"false",cln.pulses,cln.n_arm,cln.n_run,cln.n_done,cln.n_abort,cln.n_disarm,clr.remind,clr_due()?"true":"false",clr_age(),clr.last,clr.since); }
+    jb(&j,",\"descale\":{\"remind\":%d,\"due\":%s,\"age\":%d,\"last\":%d,\"since\":%d}",dsc.remind,dsc_due()?"true":"false",care_age(&dsc),dsc.last,dsc.since);
     /* the water dosing gate (addendum) — controller firmware string (words 80..87), its state, dosing, scale fault, the start kind */
     { static const char*const MVK[]={"none","ok","bad","copy"}; char vb[20]; int vv[3], vs=mcu_ver_read(vb,sizeof vb,vv); Row wr[ROW_MAX];
       jb(&j,",\"water\":{\"mcu_ver\":"); jb_s(&j,vb);
@@ -12618,14 +12669,14 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm"};
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","descale","remove","remove_confirm"};
         _Static_assert(sizeof XK/sizeof XK[0]==X_REMOVEC+1,"XK: one key per X_*");
         jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_REMOVEC)],x_edit,sys_locked()?"true":"false");
         if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"text\":",kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false"); jb_s(&j,kb_shown()); if(kb.w) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_DESC||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -13349,7 +13400,7 @@ static void sim_reset(void){
     clk_fake=PV_CLK; idle_t0=0; ao_warned=0; memset(&svr,0,sizeof svr); svr.ao_left=-1; svr_dim=0; memset(&arm,0,sizeof arm); scale_reset(); scale0=0;
     view=V_MAIN; page=PG_HOME; sel=-1; sec_open=-1; diag_from=PG_SYS; memset(scroll,0,sizeof scroll); memset(&tch,0,sizeof tch);
     toast.dur=0; tr.type=0; memset(&dl,0,sizeof dl); memset(&fl,0,sizeof fl); memset(&sav,0,sizeof sav); memset(ov_prev,0,sizeof ov_prev);
-    xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang); memset(&cln,0,sizeof cln); clean_rx_ms=-100000; clr.remind=1; clr.last=clr.since=0; clr.t_chk=-100000;
+    xsel=-1; x_from_switch=0; x_pending=0; bye_mode=0; run=1; bs.t=-100000; lang_set(pv_lang); memset(&cln,0,sizeof cln); clean_rx_ms=-100000; clr.remind=1; clr.last=clr.since=0; clr.t_chk=-100000; dsc.remind=DESC_DEF; dsc.last=dsc.since=0; dsc.t_chk=-100000;
     act.raw=PH_OFFLINE; act.ph=PH_OFFLINE; act.last_ph=PH_READY; act.pending=ACT_NONE; act.gkind=-1; act.t_done=-100000; act.t_col=-100000;
     g_n=0; g_head=0; static_dirty=1; force_all=1; garc.f_d=0; parc.f_d=0; g_prim=0; gr.resets=gr.reanchors=0; gr.t0=-100000;
     cond_reset(); memset(&hf,0,sizeof hf); cd.raw=0;               /* the filters restart (the display state from DIAGNOSE is reset) */
@@ -15116,7 +15167,7 @@ static void st_v617(void){
       printf("       %d settings: GRIND %d · BREW %d · WATER %d · STEAM %d · SYSTEM %d in %d sections + %d actions (v6.16: BREW 9 · STEAM·WATER 5 · SYSTEM 15 + 2 actions, three flat lists)\n",NSET,
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
-               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==5&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
+               ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==6&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
       { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==10&&scroll_max(PG_BREW)<=6*ROW_P;
         SET[S_GRINDMODE].val=kg; SET[S_BREWMODE].val=kb;
       st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 10 (7 + dial-in's card, mode and target, last; in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 6 rows away from fitting without scrolling (4 rows are in view above START)",
@@ -16426,6 +16477,36 @@ static void st_cleanrem(const char*dir){
                ok&&!strcmp(STR[LANG_EN][TX_SL_CLEARTIP],"HIDE CLEAN GUIDE")&&!strcmp(STR[LANG_DA][TX_SL_CLEARTIP],"SKJUL RENSEGUIDE")&&strcmp(STR[LANG_EN][TX_SL_CLEARTIP],STR[LANG_EN][TX_SL_CLEANREM])); }
     unlink(clr_path); snprintf(clr_path,sizeof clr_path,"%s",keep); sim_reset(); settings_load();
 #undef CLR_READ
+}
+static void st_descale(const char*dir){
+    printf("== selftest: the descaling reminder (own file 'descale': the day DONE was tapped; due after 1-6 months; HOME pill, SCHEDULE rows, the view) ==\n");
+    char keep[256],rb[96],want[96]; SysT x; int fd,rn; const char*lb,*sb,*vl; int lk;
+#define DSC_READ() do{ fd=open(dsc_path,O_RDONLY); rn=fd>=0?(int)read(fd,rb,sizeof rb-1):-1; if(fd>=0) close(fd); if(rn<0) rn=0; rb[rn]=0; }while(0)
+    snprintf(keep,sizeof keep,"%s",dsc_path); snprintf(dsc_path,sizeof dsc_path,"%s/descale",dir); unlink(dsc_path);
+    sim_reset(); settings_load(); st_home(); sim_run(1300); int t0=clr_today(); home_model(sim_now); DSC_READ(); snprintf(want,sizeof want,"remind=3\nlast=0\nsince=%d\n",t0);
+    st_check("no record: 3 months, the count starts today; HOME has no pill",t0>0&&!strcmp(rb,want)&&!dsc_due()&&SET[S_DESCREM].val==3&&hm.hint3==NULL);
+    { dsc.since=t0-89; home_model(sim_now); int a=!dsc_due()&&dsc_left()==1&&hm.hint3==NULL; dsc.since=t0-90; home_model(sim_now); int b=dsc_due()&&hm.hint3==TR(TX_DS_C_DUE)&&hit_test(240,262,sim_now)==T_CLEANH;
+      clr.since=t0-30; home_model(sim_now); int c=hm.hint3==TR(TX_CL_C_DUE); tap(240,262); st_settle(); c=c&&xsel==X_CLEAN; clean_close(sim_now); st_settle(); clr.since=t0; home_model(sim_now);
+      st_check("89 days: nothing; 90 days: HOME's pill DESCALING IS DUE; with a cleaning due as well the cleaning (pill and tap) goes first",a&&b&&c&&hm.hint3==TR(TX_DS_C_DUE)); }
+    { int q=wq.n_ok; last_tx_len=0; tap(240,262); st_settle(); sys_text(&x); int a=view==V_SYS&&xsel==X_DESC&&page==PG_HOME&&x.status==TR(TX_DS_C_DUE)&&x.hero==TR(TX_DS_NONE);
+      tap(170,316); st_settle(); home_model(sim_now); int b=view==V_MAIN&&dsc_due()&&dsc.last==0&&hm.hint3!=NULL;
+      tap(240,262); st_settle(); tap(310,316); st_settle(); home_model(sim_now); DSC_READ(); snprintf(want,sizeof want,"remind=3\nlast=%d\nsince=%d\n",t0,t0); xrow_text(X_DESC,&lb,&sb,&vl,&lk);
+      int c=view==V_MAIN&&page==PG_HOME&&!strcmp(rb,want)&&!dsc_due()&&dsc_left()==90&&hm.hint3==NULL&&!strcmp(toast.msg,TR(TX_DS_T_DONE))&&st_has(sb,TR(TX_CL_V_TODAY));
+      st_check("a tap on the pill opens DESCALING; BACK changes nothing; DONE writes the day, the pill is gone and the row says TODAY; no frame is sent",a&&b&&c&&wq.n==0&&wq.n_ok==q&&last_tx_len==0); }
+    { st_home(); dsc.last=dsc.since=t0-40; int a=!dsc_due(); int s1=st_own_save(S_DESCREM,1,sim_now); int b=s1&&dsc_due()&&clr.remind==1; int s0=st_own_save(S_DESCREM,0,sim_now); DSC_READ(); home_model(sim_now);
+      int c=s0&&!dsc_due()&&hm.hint3==NULL&&strstr(rb,"remind=0\n")==rb; settings_load(); c=c&&dsc.remind==0&&SET[S_DESCREM].val==0&&dsc.last==t0-40;
+      sys_open(X_DESC,sim_now); sys_text(&x); c=c&&x.status==TR(TX_DS_OFF); sys_close(sim_now); st_settle();
+      st_check("DESCALE REMINDER: 3 -> 1 month makes 40 days due; OFF is saved, survives a reload and removes the pill; the last date is kept",a&&b&&c); }
+    { int64_t kf=clk_fake; dsc.remind=3; dsc.last=dsc.since=t0-200; clk_fake=0; int a=!dsc_due(); clk_fake=kf; a=a&&dsc_due(); dsc.last=dsc.since=t0+5; sim_run(1300); a=a&&dsc.last==0&&dsc.since==t0;
+      const char*f="remind=7\nlast=-3\nsince=x\n"; put_bytes(dsc_path,f,(int)strlen(f)); dsc_load();
+      st_check("clock not set: nothing is due; a record from the future restarts the count; bad values in the file fall back to 3 months and no record",a&&dsc.remind==3&&dsc.last==0&&dsc.since==0); }
+    { int ok=1,kl=ui_lang; for(int lg=0;lg<NLANG;lg++){ char v[48],f[80]; lang_set(lg); snprintf(v,sizeof v,TR(TX_CL_V_DAYS),999);
+          LAY(text_wf(TR(TX_DS_C_DUE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_DUE));
+          snprintf(f,sizeof f,TR(TX_DS_ROW_LAST),v); LAY(text_wf(f,F_XS),KB[KXSUB].maxw,"row subline",f);
+          LAY(text_wf(v,F_M),296,"hero",v); LAY(text_wf(TR(TX_DS_NONE),F_M),296,"hero",TR(TX_DS_NONE)); }
+      lang_set(kl); st_check("layout in every language: the pill, the row and the hero fit",ok); }
+    unlink(dsc_path); snprintf(dsc_path,sizeof dsc_path,"%s",keep); sim_reset(); settings_load();
+#undef DSC_READ
 }
 static void st_ota3(const char*dir){
     printf("== selftest: OTA phase 3 — SYSTEM › UPDATES (default off, CHECK NOW, consent, AT NEXT START / INSTALL NOW, status, errors, locks) ==\n");
@@ -18547,6 +18628,7 @@ static int selftest(const char*cfgsrc){
     st_wifi_ui(dir);                   /* issue #52 */
     st_remove(dir);                    /* issue #52 */
     st_cleanrem(dir);                  /* issue #25 */
+    st_descale(dir);
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
     for(int lg=0;lg<NLANG;lg++){ int ok=1; SysT t; view=V_SYS; lang_set(lg);
       for(int x=X_BOOTUI;x<=X_OTA;x++) for(int lock=0;lock<4;lock++) for(int f=0;f<2;f++) for(int e=0;e<2;e++) for(int m=0;m<4;m++){
@@ -18858,9 +18940,10 @@ int main(int argc,char**argv){
     snprintf(sched_path,sizeof sched_path,"%s/_preview_schedule",out);   /* never the host's /new_customer (the selftest uses its work dir) */
     snprintf(snd_path,sizeof snd_path,"%s/_preview_sound",out);           /* likewise */
     snprintf(clr_path,sizeof clr_path,"%s/_preview_clean",out); unlink(clr_path);   /* issue #25: likewise (and no record left from an earlier run) */
+    snprintf(dsc_path,sizeof dsc_path,"%s/_preview_descale",out); unlink(dsc_path);
     snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
     if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); snprintf(nb_path,sizeof nb_path,"%s/_preview_nfcbeta",out); }   /* the bean library (PRESETS) */
-    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(di_path,sizeof di_path,"/nonexistent/merakiplus_preview_dialin"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
+    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(dsc_path,sizeof dsc_path,"/nonexistent/merakiplus_preview_descale"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(di_path,sizeof di_path,"/nonexistent/merakiplus_preview_dialin"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--remove-in")&&argv[argc-1]!=out){       /* tests/test_installer.py: REMOVE MERAKI+'s file work in a test root (no UI, no process) */
         snprintf(sysroot,sizeof sysroot,"%s",argv[argc-1]); if(sysroot[0]!='/'||!sysroot[1]) return 2;
@@ -19209,6 +19292,11 @@ int main(int argc,char**argv){
     unlink(clr_path); sim_reset(); clr.last=0; clr.since=clr_today()-34; sim_run(1500); dump(out,"169_home_cleaning_due");
     sim_reset(); clr.last=0; clr.since=clr_today()-34; page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); sim_run(600); dump(out,"170_system_cleaning_due");
     sim_reset(); clr.last=clr.since=clr_today()-12; page=PG_SYS; clean_open(sim_now); sim_run(600); dump(out,"171_clean_prep_last_run");
+    /* the descaling reminder — due on HOME, its two rows in SCHEDULE, the view with DONE (due / a known last time) */
+    unlink(clr_path); unlink(dsc_path); sim_reset(); dsc.last=0; dsc.since=clr_today()-95; sim_run(1500); dump(out,"232_home_descaling_due");
+    sim_reset(); dsc.last=dsc.since=clr_today()-12; PV_SEC(SEC_SCHED); scroll[PG_SYS]=(float)(SEC_SCHED*ROW_P+4*ROW_P); sim_run(600); dump(out,"233_system_descaling");
+    sim_reset(); dsc.last=dsc.since=clr_today()-95; page=PG_SYS; sys_open(X_DESC,sim_now); sim_run(600); dump(out,"234_descaling_due");
+    sim_reset(); dsc.last=dsc.since=clr_today()-12; page=PG_SYS; sys_open(X_DESC,sim_now); sim_run(600); dump(out,"235_descaling_last"); view=V_MAIN; xsel=-1;
     /* the cleaning pictures — PREP's 2nd and 3rd step, DONE with the lever back (rinse, then brush) */
     { ms_t d=(sim_now-cln.t_st)%CL_STEP_MS; sim_run(CL_STEP_MS-d+2200); } dump(out,"180_clean_prep_detergent"); sim_run(CL_STEP_MS); dump(out,"181_clean_prep_lock");   /* each at its held end pose */
     sim_reset(); page=PG_SYS; cl_lever=0; cl_t0=-1; sim_tick=tick_clean; clean_open(sim_now); sim_run(600); activate(T_SAVE,sim_now); sim_run(1000);

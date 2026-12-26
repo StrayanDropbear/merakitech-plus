@@ -128,7 +128,7 @@ PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD → **BREW** · HOT WATER, WATER MO
 is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · UI LANGUAGE, BRIGHTNESS, TEMP UNIT,
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
 Meraki+'s sounds) · TIME FORMAT, DAYLIGHT SAVING, TIME ZONE → **SYSTEM › CLOCK** ·
-PRE-HEAT, PRE-HEAT AT, REPEAT, AUTO OFF, SCREENSAVER, CLEANING REMINDER → **SYSTEM › SCHEDULE** · BOOT UI, SWITCH TO ORIGINAL NOW, STOCK LANG.,
+PRE-HEAT, PRE-HEAT AT, REPEAT, AUTO OFF, SCREENSAVER, CLEANING REMINDER, DESCALE REMINDER, DESCALING → **SYSTEM › SCHEDULE** · BOOT UI, SWITCH TO ORIGINAL NOW, STOCK LANG.,
 WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME, REMOVE MERAKI+ → **SYSTEM › STOCK UI** (what only the stock UI
 reads, and the ways back to it).
 
@@ -180,6 +180,7 @@ reported as *CONFIG OUT OF SPEC*, and 92.0–96.0 in Meraki+ sent 920..960, whic
 | DAYLIGHT SAVING | `sumtime` | 0..1 | OFF / ON | 2 | **PROVEN** |
 | HIDE CLEAN GUIDE | `clearTip` | 0..1 | OFF / ON | 2 | **PROVEN** — the stock cleaning tutorial's "don't show next time" box, not a reminder (§28) |
 | **CLEANING REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/clean`, `remind=`)* | 0..1 | OFF / ON | — | merakiplus's own setting, under SCHEDULE: the monthly *CLEANING IS DUE* line on HOME |
+| **DESCALE REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/descale`, `remind=`)* | 0..6 | OFF / 1..6 months | — | merakiplus's own setting, under SCHEDULE: the *DESCALING IS DUE* line on HOME |
 | TIME FORMAT | `timemode` | 0..1 | **0 = 12-HOUR / 1 = 24-HOUR** | 3 | **PROVEN** [`update_time` 0xD5944: `model[0x59]` is XORed with 1 at 0xD5970] |
 | AUTO TIME | `Automatically` | 0..1 | OFF / ON | 3 | **PROVEN** |
 | TIME ZONE | `timeZone` | — | `UTC+01:00` + place names | 3 | **LOCKED** (set in the stock UI) |
@@ -776,12 +777,19 @@ a cycle is *due*:
 The stock UI's config flag `clearTip` is **not** a reminder: it is its cleaning tutorial's "don't show next time" box. Its row
 under STOCK UI is therefore called *HIDE CLEAN GUIDE*, so the name is not confused with the reminder.
 
+**The descaling reminder** works the same way with a file of its own, `/new_customer/merakiplus/descale` (same format,
+`remind` = 0 for OFF or the months, 1–6, default 3; a month counts as 30 days). When it is due, HOME's pill says *DESCALING
+IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row under *SCHEDULE*, open a view
+with the last date and the days left. **Meraki+ does not descale and cannot see that it was done:** *DONE* in that view is what
+records the day. No frame is sent. The interval is the owner's choice because it depends on the water: the manufacturer
+suggests quarterly as a starting point for filtered water, and more often for hard water.
+
 **Not included:** a counter of shots since the last cleaning, and other intervals than a month.
 
 Self-test section *cleaning cycle* (policy, full cycle, AGAIN, arm timeout, lever back, STOP, chevron, view left, reply
 order, a stale arm, the refusals, no ACK, layout in both languages — every step of the sequences) and *cleaning reminder* (the file, 29 / 30 days, the
-HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, layout); scenarios `backflush_clean`,
-`backflush_stop` and `backflush_reminder`.
+HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, layout) and *descaling reminder*; scenarios `backflush_clean`,
+`backflush_stop`, `backflush_reminder` and `descale_reminder`.
 
 ### 28.1 The illustrations' format
 
