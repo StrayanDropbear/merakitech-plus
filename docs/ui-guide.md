@@ -796,6 +796,10 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 | 3 *SWITCH OFF* | switches off, cleans the tank, 1–2 L fresh water, switches on | if the pour was stopped early, *START* runs the rest first |
 | 4 *RINSE* | empties the jug each time, until the tank is empty | *START*: 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
 
+- **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): a bottle
+  tips descaler into the tank; a jug goes under the group; in turn the machine going dark, a tap filling the tank and the machine
+  lighting up again; the rinse running into the jug. The tank and the power symbol are not drawn after the real parts: the manual's
+  pictures we have do not show them.
 - **The pours are ordinary hot water by weight** (cmd 6 sub 9, word 17 = the pour), also when *WATER MODE* is MANUAL: every start
   guard applies and the controller stops at the weight. Without hot water by weight (controller up to 5.1.2) there is no guide.
 - **`step=1` is written once descaler runs** and removed by *DONE*. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
@@ -813,8 +817,8 @@ HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, 
 
 ### 28.1 The illustrations' format
 
-Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the splash's
-`machine`), one drawing operation per line: `box 200 130` (the splash's machine: `box 240 190`, shown at scale 1.3); `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
+Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the descaling guide's `tank`, `jug`, `power`; the splash's
+`machine`, also in the descaling guide), one drawing operation per line: `box 200 130` (the splash's machine: `box 240 190`, shown at scale 1.3); `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
 starts animation group N with its pivot. Paths use `M`/`L`/`Q`/`C`/`Z` and elliptical arcs `E`/`e` (`cx,cy,rx,ry,a0,a1`).
 Parts that turn in depth are not flat paths: `x ID OX OY K TH0` draws part ID from a small 3D model of the set, seen from the
 pictures' one camera (30° to the right, 21° down), at `TH0` + its group's rotation (and with its group's alpha) — 1 the

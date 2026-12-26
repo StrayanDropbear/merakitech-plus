@@ -1,0 +1,46 @@
+# THE JUG UNDER THE GROUP (the descaling guide) - the brew head's lower end (rinse.ill's: dark column, steel collar) without a portafilter
+#   and a steel jug (acc: what you move) on the scale below it.
+# group 1 = the jug (groups 4 = the water in it; both the same dx): rest 1:dx=62 (beside the group), under the group = no pose.
+# group 2 = the arrow, gone once the jug is in place (a=0).
+# group 3 = the water falling from the group: a SEAMLESS LOOP, dy 0 -> 9 (drops 9 apart; the ends hide behind the collar and in the jug). a=0: none runs.
+box 200 130
+# ==== the scale the jug stands on
+f surf 255 E90,114.5,42,14,0,360
+s ink2 1.3 255 E90,114.5,42,14,0,360
+# ==== the jug: handle, inside
+g 1 0 0
+s acc 8.6 255 M110,76.5 C133,70.5 134,105.5 113,103.5
+s surf2 4.2 255 M110,76.5 C133,70.5 134,105.5 113,103.5
+f shade 255 M62.5,67 Q70,67.3 75.14,66.68 e90,71.5,20,7.2,222,360 e90,71.5,20,7.2,0,158 Q68,73.5 62.5,67 Z
+s acc 2.2 255 M62.5,67 Q70,67.3 75.14,66.68 e90,71.5,20,7.2,222,360 e90,71.5,20,7.2,0,158 Q68,73.5 62.5,67 Z
+g 0 0 0
+g 4 0 0
+f water 130 E90,73.1,16.5,4.9,0,360
+s water 1.3 210 E90,73.1,7,2.1,0,360
+g 0 0 0
+# ==== the water (group 3)
+g 3 0 0
+f water 255 E82,73.5,2.4,2.4,0,360 E82,64.5,2.4,2.4,0,360 E82,55.5,2.4,2.4,0,360 E82,46.5,2.4,2.4,0,360 E82,37.5,2.4,2.4,0,360 E90,74.7,2.4,2.4,0,360 E90,65.7,2.4,2.4,0,360 E90,56.7,2.4,2.4,0,360 E90,47.7,2.4,2.4,0,360 E90,38.7,2.4,2.4,0,360 E98,72.5,2.4,2.4,0,360 E98,63.5,2.4,2.4,0,360 E98,54.5,2.4,2.4,0,360 E98,45.5,2.4,2.4,0,360 E98,36.5,2.4,2.4,0,360
+g 0 0 0
+# ==== the jug's near side
+g 1 0 0
+f surf2 255 M70,71.5 C70,87.5 65.5,91.5 65.5,113 e90,113,24.5,8.8,180,0 C114.5,91.5 110,87.5 110,71.5 e90,71.5,20,7.2,0,180 Z
+s acc 2.2 255 M70,71.5 C70,87.5 65.5,91.5 65.5,113 e90,113,24.5,8.8,180,0 C114.5,91.5 110,87.5 110,71.5 e90,71.5,20,7.2,0,180 Z
+s acc 2.2 255 M62.5,67 Q70,67.3 75.14,66.68 e90,71.5,20,7.2,222,360 e90,71.5,20,7.2,0,158 Q68,73.5 62.5,67 Z
+s ink2 1.3 200 M77,84.5 C76.5,93.5 73,97.5 73,113
+g 0 0 0
+# ==== the arrow (group 2)
+g 2 0 0
+s acc 2.2 255 M186,42 L150,42 M158,38.6 L150,42 L158,45.4
+g 0 0 0
+# ==== [D] the polished steel collar (the group) under the column + the lowest part of the column
+f surf2 255 M51.5,19.54 L51.5,35.4 e90,35.4,38.5,13.86,180,0 L128.5,19.54 Z
+s ink 2 255 M51.5,23.54 L51.5,35.4 e90,35.4,38.5,13.86,180,0 L128.5,23.54
+s ink2 1.3 255 M72.67,38.92 L72.67,45.28 M102.32,39.48 L102.32,46.03 M107.71,38.87 L107.71,45.21
+f surf 255 M40,15 L40,19.54 e90,19.54,50,18,180,0 L140,15 Z
+s ink 2 255 M40,15 L40,19.54 e90,19.54,50,18,180,0 L140,15
+f ink 200 E115,21.13,1.5,1.5,0,360 E115,24.87,1.5,1.5,0,360 E115,31.4,1.5,1.5,0,360
+# ==== [C] column strip + the upper three LED dots
+f surf 255 M40,1 L40,16.5 L140,16.5 L140,1 Z
+s ink 2 255 M40,1 L40,16.5 M140,1 L140,16.5
+f ink 200 E115,2.47,1.5,1.5,0,360 E115,7.14,1.5,1.5,0,360 E115,11.8,1.5,1.5,0,360

@@ -12,7 +12,8 @@ All notable changes to Meraki+. All dates are 2026.
   *DESCALING*, which shows the last date and the days left; *DONE* records today and restarts the count. *SYSTEM ›
   SCHEDULE › DESCALE REMINDER* sets the months (OFF, 1–6, default 3). The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
   day with a set clock.
-- **A descaling guide for the brew side** (*DESCALING › GUIDE*), in four steps after the manufacturer's video tutorial. It starts only
+- **A descaling guide for the brew side** (*DESCALING › GUIDE*), in four steps after the manufacturer's video tutorial,
+  each with an animated picture in the cleaning guide's style. It starts only
   with enough water in the tank and both boilers full. It runs
   the descaler and the rinse as ordinary hot water by weight, 400 g at a time. From the first descaler until *DONE*, also
   after the machine was switched off, HOME says *RINSE THE MACHINE* and Meraki+ starts no coffee, water or steam. It needs hot
