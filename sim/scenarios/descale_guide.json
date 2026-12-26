@@ -1,0 +1,325 @@
+{
+  "name": "descale_guide",
+  "description": "The descaling guide, up to the switch-off. The reminder is due: its pill > GUIDE > fill the tank > descaler > jug > START: ordinary hot water by weight with 400 g (cmd6 sub9, word 17 = 4000), shown on HOME, stopped by the controller. step=1 is recorded once it runs. The guide comes back with SWITCH OFF; HOME says RINSE THE MACHINE and a brew is refused without a frame. After sleep and wake it goes on with the rinse",
+  "duration_s": 124,
+  "ui_only": true,
+  "ui_env": {
+    "MERAKIPLUS_SIM_CLOCK": "2026-11-18T15:35:00Z"
+  },
+  "sandbox_files": {
+    "new_customer/merakiplus/clean": "remind=1\nlast=20770\nsince=20770\n",
+    "new_customer/merakiplus/descale": "remind=3\nlast=0\nsince=20680\n"
+  },
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 4.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 5.3,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "step-1-fill"
+    },
+    {
+      "t": 5.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 6.3,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "step-2-descaler"
+    },
+    {
+      "t": 6.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 7.3,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "step-3-jug"
+    },
+    {
+      "t": 7.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 14,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "pour-on-home"
+    },
+    {
+      "t": 90,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "step-4-switch-off"
+    },
+    {
+      "t": 91,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "back",
+      "ms": 90
+    },
+    {
+      "t": 93,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-rinse-the-machine"
+    },
+    {
+      "t": 94,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 96,
+      "target": "ui",
+      "cmd": "raw_write",
+      "sub": 1,
+      "words": [
+        1
+      ]
+    },
+    {
+      "t": 102,
+      "target": "ui",
+      "cmd": "raw_write",
+      "sub": 1,
+      "words": [
+        0
+      ]
+    },
+    {
+      "t": 120,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 122,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "step-5-rinse"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "descale.due",
+      "t": 2.8,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 2.8,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 4.2,
+      "window": 0.4,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 5.2,
+      "window": 0.4,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 6.2,
+      "window": 0.4,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 7.2,
+      "window": 0.4,
+      "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 7.2,
+      "window": 0.4,
+      "equals": 0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 16,
+      "t0": 0,
+      "t1": 7.4
+    },
+    {
+      "kind": "state",
+      "path": "phase",
+      "t": 12,
+      "window": 0.8,
+      "equals": "WATER"
+    },
+    {
+      "kind": "page",
+      "t": 12,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 12,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 9,
+      "words": [
+        1,
+        0,
+        870,
+        0,
+        60,
+        3,
+        60,
+        1,
+        4000,
+        0,
+        0
+      ],
+      "t0": 7.4,
+      "t1": 8.5
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 90,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 90,
+      "window": 0.8,
+      "equals": 4
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 90,
+      "window": 0.8,
+      "min": 3950,
+      "max": 4100
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 90,
+      "window": 0.8,
+      "equals": "SWITCH OFF"
+    },
+    {
+      "kind": "page",
+      "t": 93,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 93,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 22,
+      "t0": 0,
+      "t1": 95.9
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 24,
+      "t0": 0,
+      "t1": 95.9
+    },
+    {
+      "kind": "state",
+      "path": "phase",
+      "t": 95.5,
+      "window": 0.4,
+      "equals": "READY"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 122,
+      "window": 0.8,
+      "equals": 5
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 122,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 122,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 122,
+      "window": 0.8,
+      "equals": 0
+    }
+  ]
+}

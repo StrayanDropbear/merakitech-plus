@@ -1,0 +1,248 @@
+{
+  "name": "descale_rinse",
+  "description": "The descaling guide after the machine was switched off and on: the record file says step=1 (descaler inside), so HOME shows RINSE THE MACHINE, before a cleaning that is due as well. The rinse runs 400 g at a time; the first is stopped on HOME and counts what ran; DONE appears from 700 g on, records the day (step gone) and coffee may be started again",
+  "duration_s": 205,
+  "ui_only": true,
+  "ui_env": {
+    "MERAKIPLUS_SIM_CLOCK": "2026-11-18T15:35:00Z"
+  },
+  "sandbox_files": {
+    "new_customer/merakiplus/clean": "remind=1\nlast=0\nsince=20744\n",
+    "new_customer/merakiplus/descale": "remind=3\nlast=20600\nsince=20600\nstep=1\n"
+  },
+  "events": [
+    {
+      "t": 2.8,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-rinse-the-machine"
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 4.8,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "rinse"
+    },
+    {
+      "t": 5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 25,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_stop"
+    },
+    {
+      "t": 32,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "rinse-stopped"
+    },
+    {
+      "t": 33,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 110,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "rinse-2"
+    },
+    {
+      "t": 111,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 190,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "rinse-finish"
+    },
+    {
+      "t": 192,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "cancel",
+      "ms": 90
+    },
+    {
+      "t": 195,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-free"
+    },
+    {
+      "t": 197,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 2.5,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "clean.due",
+      "t": 2.5,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "page",
+      "t": 2.5,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 4.6,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 4.6,
+      "window": 0.8,
+      "equals": 5
+    },
+    {
+      "kind": "state",
+      "path": "phase",
+      "t": 10,
+      "window": 0.8,
+      "equals": "WATER"
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 32,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 32,
+      "window": 0.8,
+      "min": 300,
+      "max": 2000
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 32,
+      "window": 0.8,
+      "equals": 20600
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 110,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 110,
+      "window": 0.8,
+      "min": 4200,
+      "max": 6100
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 190,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 190,
+      "window": 0.8,
+      "min": 8200,
+      "max": 10200
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 190,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 22,
+      "t0": 0,
+      "t1": 196.9
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 195,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 195,
+      "window": 0.8,
+      "equals": 20775
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 195,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "page",
+      "t": 195,
+      "window": 0.8,
+      "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "clean.due",
+      "t": 195,
+      "window": 0.8,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "phase",
+      "t": 200,
+      "window": 2.0,
+      "equals": "PRE"
+    }
+  ]
+}

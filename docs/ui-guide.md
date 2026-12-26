@@ -780,16 +780,36 @@ under STOCK UI is therefore called *HIDE CLEAN GUIDE*, so the name is not confus
 **The descaling reminder** works the same way with a file of its own, `/new_customer/merakiplus/descale` (same format,
 `remind` = 0 for OFF or the months, 1–6, default 3; a month counts as 30 days). When it is due, HOME's pill says *DESCALING
 IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row under *SCHEDULE*, open a view
-with the last date and the days left. **Meraki+ does not descale and cannot see that it was done:** *DONE* in that view is what
-records the day. No frame is sent. The interval is the owner's choice because it depends on the water: the manufacturer
+with the last date and the days left. *DONE* in that view records the day, for an owner who descales their own way; no frame is
+sent. The interval is the owner's choice because it depends on the water: the manufacturer
 suggests quarterly as a starting point for filtered water, and more often for hard water.
+
+**The descaling guide** (*DESCALING › GUIDE*) covers the brew side only. The controller has no descaling program that we know of
+(back-flush is one, word 20), so the guide follows the basic method of the manufacturer's
+[video tutorial](https://www.youtube.com/watch?v=9LSo8_ac5xo), as an owner described it:
+
+| Step | The owner | Meraki+ |
+|---|---|---|
+| 1 *FILL THE TANK* | plain water; the boilers fill up | waits for *NEXT* |
+| 2 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | waits for *NEXT* |
+| 3 *PLACE A JUG* | 500 ml or more under the group head, no portafilter | *START*: 400 g of hot water, shown on HOME with STOP |
+| 4 *SWITCH OFF* | switches off, cleans the tank, 1–2 L fresh water, switches on | if the pour was stopped early, *START* runs the rest first |
+| 5 *RINSE* | empties the jug each time, until the tank is empty | *START*: 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
+
+- **The pours are ordinary hot water by weight** (cmd 6 sub 9, word 17 = the pour), also when *WATER MODE* is MANUAL: every start
+  guard applies and the controller stops at the weight. Without hot water by weight (controller up to 5.1.2) there is no guide.
+- **`step=1` is written once descaler runs** and removed by *DONE*. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
+  that is due, and brew, hot water and steam starts from Meraki+ are refused (*DESCALER INSIDE · RINSE FIRST*). The extraction
+  lever and the steam wand are the controller's own and still work; the stock UI knows nothing of it.
+- **The steam boiler is left out.** The manufacturer's deep method empties it through plugs under the machine.
+- **Not yet run on a machine.**
 
 **Not included:** a counter of shots since the last cleaning, and other intervals than a month.
 
 Self-test section *cleaning cycle* (policy, full cycle, AGAIN, arm timeout, lever back, STOP, chevron, view left, reply
 order, a stale arm, the refusals, no ACK, layout in both languages — every step of the sequences) and *cleaning reminder* (the file, 29 / 30 days, the
 HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, layout) and *descaling reminder*; scenarios `backflush_clean`,
-`backflush_stop`, `backflush_reminder` and `descale_reminder`.
+`backflush_stop`, `backflush_reminder`, `descale_reminder`, `descale_guide` and `descale_rinse`.
 
 ### 28.1 The illustrations' format
 

@@ -6,13 +6,17 @@ All notable changes to Meraki+. All dates are 2026.
 **Hardware status:** simulator only, not yet run on a machine.
 ### On the machine
 - Descale reminder, 1 to 6 months
+- Descale guide for the brew side
 ### Added
 - **A descaling reminder.** Some months after the last descaling HOME shows a pill, *DESCALING IS DUE*. A tap opens
   *DESCALING*, which shows the last date and the days left; *DONE* records today and restarts the count. *SYSTEM ›
-  SCHEDULE › DESCALE REMINDER* sets the months (OFF, 1–6, default 3). Meraki+ does not descale the machine and sends
-  nothing to it. The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
+  SCHEDULE › DESCALE REMINDER* sets the months (OFF, 1–6, default 3). The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
   day with a set clock.
-- Self-test section *descaling reminder* and scenario `descale_reminder`.
+- **A descaling guide for the brew side** (*DESCALING › GUIDE*), in five steps after the manufacturer's video tutorial. It runs
+  the descaler and the rinse as ordinary hot water by weight, 400 g at a time. From the first descaler until *DONE*, also
+  after the machine was switched off, HOME says *RINSE THE MACHINE* and Meraki+ starts no coffee, water or steam. It needs hot
+  water by weight (controller above 5.1.2) and does not descale the steam boiler.
+- Self-test section *descaling reminder* (with the guide); scenarios `descale_reminder`, `descale_guide` and `descale_rinse`.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
