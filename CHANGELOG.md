@@ -5,6 +5,7 @@ All notable changes to Meraki+. All dates are 2026.
 ## [Unreleased]
 ### On the machine
 - Fix: a frozen screen restarts
+- Fix: a stuck update trial ends
 
 ### Fixed
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
@@ -17,6 +18,19 @@ All notable changes to Meraki+. All dates are 2026.
   cancelled before the exec-reload, so it never follows the process into the launcher or a stock UI.
   `MERAKIPLUS_NOHANG=1` switches it off. Tests: `tests/test_hang.py` (new, in CI), simulator ctrl `hang`.
   Not yet run on a machine.
+- **A trial whose try cannot be counted is not started** (launcher, [ota-plan](docs/ota-plan.md) §5.4). The launcher writes
+  `tries` to flash before it starts a release on trial and rolls back after three. It did not look at the result of that
+  write: with the flash full or read-only the counter stayed where it was, and a new build that crashed at every start was
+  started for ever, in front of a current release that worked (the crash-storm check leaves a trial alone). The launcher now
+  starts the current release instead and tries the pending one again once the state can be written. Test:
+  `tests/launcher_watchdog.sh`, a new case. Not rebuilt in `bin/` (release PR).
+- **`revert.sh` no longer restores a damaged backup of slot B's program.** The backup was checked only against its own md5,
+  so one that had been damaged on the flash went into slot B, and on a display that booted slot B before Meraki+ the boot
+  flag was kept on it. The installer now records the backup's md5 when it takes it (`bak_b_md5` in `merakiplus.state`);
+  revert restores the backup only if it still has that md5, starts with an ELF header and is not a Meraki+ build (the last
+  two as the on-display REMOVE MERAKI+ checks them; they also cover installs made before the record). Otherwise slot B is
+  left empty, the flag is removed and the stock UI in slot A boots; the file is kept and the output says why. Tests:
+  `tests/test_installer.py`, three new scenarios.
 - **`revert.sh` removes the boot flag before it touches slot B.** On an install with `--persist` where slot B had no vendor
   program, the revert deleted Meraki+ from slot B first and the flag second: a power cut or a dropped connection between the
   two left the flag pointing at an empty slot B, which boots to nothing (no stock UI, so no Wi-Fi and no telnet). The order is
