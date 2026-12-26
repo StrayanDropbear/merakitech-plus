@@ -38,7 +38,7 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 | **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip (not for READY / HEATING UP) · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · SYSTEM's handle at the top edge |
 | **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE (GRIND TIME in TIME mode, §30), GRIND MODE · **GRIND SIZE** ruler: the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · START |
 | **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT (BREW TIME in TIME mode, §30), BREW TEMP, BREW MODE, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
-| **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. On a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) there are no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
+| **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE, REHEAT PAUSE · START. On a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) there are no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
 | **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · START |
 | **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.30* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (§25). Closed: 6 rows, with UPDATES (and CLEANING) one short scroll below. A tap on a header opens it (and closes the other) |
 | **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), POWER · WORD 51, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND, ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
@@ -124,7 +124,7 @@ estimate · **LOCKED** = shown without an editor · **SENSOR** = read-only measu
 
 The tables below keep the grouping of the spec (tier 1 espresso, tier 1 steam/water, config-only). The
 page each row appears on: GRIND DOSE, GRIND MODE, GRIND TIME → **GRIND** · BREW WEIGHT, BREW TEMP, BREW MODE, BREW TIME, PRE-INFUSION,
-PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD → **BREW** · HOT WATER, WATER MODE → **WATER** (the WATER SENSOR
+PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD → **BREW** · HOT WATER, WATER MODE, REHEAT PAUSE → **WATER** (the WATER SENSOR
 is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · UI LANGUAGE, BRIGHTNESS, TEMP UNIT,
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
 Meraki+'s sounds) · TIME FORMAT, DAYLIGHT SAVING, TIME ZONE → **SYSTEM › CLOCK** ·
@@ -164,6 +164,7 @@ reported as *CONFIG OUT OF SPEC*, and 92.0–96.0 in Meraki+ sent 920..960, whic
 | STEAM LEVEL | `steamGears` | 14 | sub14 len1 | 1..4 / 1 | GENTLE / MILD / MEDIUM / STRONG | **PROVEN** [0xdd028] |
 | HOT WATER | `autoHotWaterTarget` | 17 | sub17 len1 | 300..5000 / 100 | 30–500 g in steps of 10 g | **PROVEN** [0xfbf0c] |
 | WATER MODE | `hotWaterMode` | (16/19 in the start block) | — config only | 1..2 | 1 AUTO / 2 MANUAL (MANUAL starts manual water, §21) | **PROVEN** [0x11344c] |
+| REHEAT PAUSE | — (own file `timing`) | 17 for the rest, then the setting again (§35) | — | 0..3 | OFF / -5 / -10 / -15 °C; hidden while WATER MODE is MANUAL | Meraki+ |
 | WATER SENSOR | *(none)* | 40 (read-only) | — no write exists | — | live, e.g. 99.9 °C | **SENSOR** [0x112c9c] |
 
 ### 4.3 SYSTEM (config only — no MCU write)
@@ -1047,3 +1048,32 @@ original files back and the stock UI starts. How it works underneath: [boot.md](
 Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
 with those of `revert --purge` after a real install on the mock display. Tested on a Gen 2 (2026-12-23): removed twice, every original file back, the switcher
 stopped, a restart afterwards starts the stock UI. A power cut during the removal was only simulated.
+
+## 35. A pause to reheat in large hot water pours (WATER → REHEAT PAUSE)
+
+**Simulator only: not yet tried on a machine.** The controller keeps the brew boiler's heater off while the pump runs
+([concurrent-brew-steam.md §3.4](concurrent-brew-steam.md)), so hot water comes from the heat the boiler holds, and a large pour cools it.
+With REHEAT PAUSE set to -5, -10 or -15 °C (default OFF), a hot water pour with a target is split:
+
+| Part | HOME | What is sent |
+|---|---|---|
+| **Pour** | HOT WATER, as usual | the usual start; when the boiler reading (word 40) has been the set drop below its value at the start of this part for 0.5 s: word 16 = 0 |
+| **Pause** | chip REHEATING, *READY AT 98° · 210 G LEFT*; **POUR THE REST** in the chart's place, STOP WATER | nothing |
+| **Reheated**, 2 °C below the reading at the first start | chip READY, *TAP TO POUR THE LAST 210 G*, the brew boiler's ready tone once (SYSTEM → SOUND) | nothing until the tap; then the usual start with word 17 = what is missing |
+
+* **Water never starts by itself.** The rest needs a tap on POUR THE REST. The button also works before the tone, once the boiler has
+  reached the temperature at which hot water can be started at all; it is dimmed until then.
+* **One pour:** the controller tares at every start. Meraki+ adds what was poured before, so the weight, the target mark and the
+  result are the whole pour's. TIME and the chart leave the pause out. Afterwards word 17 is the setting again.
+* **No pause** with less than 40 g to go (the controller cannot be asked for less than 30 g) or less than 10 g poured in this part, and
+  none in MANUAL water, which has no target. A pour can have several pauses.
+* **The cup:** when the scale has lost more than 5 g in the pause, the tap says *PUT THE CUP BACK FIRST*.
+* **The pour is over** after STOP WATER, and (*HOT WATER ENDED · NOT ALL POURED*) after a lost link, any error word, sleep, a removed bean
+  container, a grind, a brew from the lever, steam, a controller restart, an armed cleaning cycle, a press on the power button, or 5 minutes
+  without a tap. The pause lives in memory only: a restarted display knows nothing of it.
+* **If the stop gets no reply,** the controller pours on to its own target, as without the pause.
+* **During the pause** the other starts, SAVE and auto off wait.
+* **The file:** `water_reheat=1..3` in `timing` (§30), only while it is on.
+
+SIM: `save` `water_reheat`, ctrl `action water_rest`, state `reheat`, layout name `water_rest`; scenarios `water_reheat`,
+`water_reheat_stop` and `water_reheat_link_lost`. Self-test section *hot water, REHEAT PAUSE*.

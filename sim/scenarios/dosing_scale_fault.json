@@ -181,7 +181,7 @@
       "path": "water.rows",
       "t": 10,
       "window": 1,
-      "equals": 2
+      "equals": 3
     },
     {
       "kind": "state",

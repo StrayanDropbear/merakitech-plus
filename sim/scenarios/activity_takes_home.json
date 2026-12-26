@@ -125,7 +125,7 @@
       "path": "shown.rows",
       "t": 18.5,
       "window": 1,
-      "equals": 2
+      "equals": 3
     },
     {
       "kind": "sim_log",

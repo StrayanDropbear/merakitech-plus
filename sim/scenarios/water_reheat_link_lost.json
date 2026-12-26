@@ -1,0 +1,120 @@
+{
+  "name": "water_reheat_link_lost",
+  "description": "REHEAT PAUSE: the controller link is lost during the pause -> the pour is over (HOT WATER ENDED); after the link is back a late POUR THE REST does nothing",
+  "duration_s": 34,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "hotwater_weight",
+      "value": 1500
+    },
+    {
+      "t": 2.7,
+      "target": "ui",
+      "cmd": "save",
+      "param": "water_reheat",
+      "value": 2
+    },
+    {
+      "t": 3.5,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 3.6,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 997,
+        "e_rate": 0.1
+      }
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 14,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 880,
+        "e_rate": 0.1
+      }
+    },
+    {
+      "t": 18.5,
+      "target": "sim",
+      "event": {
+        "type": "link",
+        "state": "silent"
+      }
+    },
+    {
+      "t": 20,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e_rate": 30
+      }
+    },
+    {
+      "t": 23,
+      "target": "sim",
+      "event": {
+        "type": "link",
+        "state": "up"
+      }
+    },
+    {
+      "t": 29,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_rest"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase",
+      "t": 18,
+      "window": 0.4,
+      "value": "REHEAT"
+    },
+    {
+      "kind": "toast",
+      "t": 21,
+      "window": 2.2,
+      "contains": "VARMT VAND SLUT"
+    },
+    {
+      "kind": "offline_seen"
+    },
+    {
+      "kind": "state",
+      "path": "reheat.state",
+      "t0": 22,
+      "t1": 33,
+      "equals": "idle",
+      "mode": "all"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 16,
+      "t0": 14.5,
+      "t1": 33.5
+    },
+    {
+      "kind": "phase",
+      "t": 32,
+      "window": 1.5,
+      "value": "READY"
+    }
+  ]
+}

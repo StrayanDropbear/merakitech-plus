@@ -1,0 +1,211 @@
+{
+  "name": "water_reheat",
+  "description": "REHEAT PAUSE = -10°C, 150 g of hot water: the boiler reading falls to 88 °C after ~10 s -> one stop (word 16 = 0), phase REHEAT, nothing starts by itself although the boiler is hot again; POUR THE REST pours exactly what is missing; one result with the whole weight, word 17 is the setting again",
+  "duration_s": 54,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "hotwater_weight",
+      "value": 1500
+    },
+    {
+      "t": 2.7,
+      "target": "ui",
+      "cmd": "save",
+      "param": "water_reheat",
+      "value": 2
+    },
+    {
+      "t": 3.5,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 3.6,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 997,
+        "e_rate": 0.1
+      }
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 14,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 880,
+        "e_rate": 0.1
+      }
+    },
+    {
+      "t": 18,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "reheating"
+    },
+    {
+      "t": 20,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e_rate": 30
+      }
+    },
+    {
+      "t": 26,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "ready"
+    },
+    {
+      "t": 32,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_rest"
+    },
+    {
+      "t": 37,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "the_rest"
+    },
+    {
+      "t": 50,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "result"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "reheat.state",
+      "t0": 5.5,
+      "t1": 13.5,
+      "equals": "pour",
+      "mode": "all"
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 17,
+      "t1": 31.8,
+      "value": "REHEAT",
+      "min_ratio": 0.95
+    },
+    {
+      "kind": "state",
+      "path": "reheat.ready",
+      "t0": 17,
+      "t1": 19.8,
+      "equals": false,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "path": "reheat.ready",
+      "t0": 26,
+      "t1": 31.8,
+      "equals": true,
+      "mode": "all"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 16,
+      "t0": 14.5,
+      "t1": 31.9
+    },
+    {
+      "kind": "word_hold",
+      "word": 16,
+      "t0": 17,
+      "t1": 31.8,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "kind": "state",
+      "path": "reheat.weight",
+      "t0": 17,
+      "t1": 31.8,
+      "min": 560,
+      "max": 820,
+      "mode": "all"
+    },
+    {
+      "kind": "phase_seq",
+      "values": [
+        "READY",
+        "WATER",
+        "REHEAT",
+        "WATER",
+        "READY"
+      ]
+    },
+    {
+      "kind": "word_hold",
+      "word": 17,
+      "t0": 34,
+      "t1": 40,
+      "min": 680,
+      "max": 940
+    },
+    {
+      "kind": "state",
+      "path": "reheat.weight",
+      "t0": 34,
+      "t1": 46,
+      "min": 640,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "path": "reheat.weight",
+      "t0": 49,
+      "t1": 53,
+      "min": 1470,
+      "max": 1560,
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "path": "reheat.pauses",
+      "t0": 44,
+      "t1": 52,
+      "equals": 1,
+      "mode": "all"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "water",
+      "reason_contains": "weight",
+      "t0": 38,
+      "t1": 50
+    },
+    {
+      "kind": "word",
+      "word": 17,
+      "t": 52,
+      "window": 1.5,
+      "value": 1500
+    },
+    {
+      "kind": "phase",
+      "t": 52,
+      "window": 1.5,
+      "value": "READY"
+    }
+  ]
+}

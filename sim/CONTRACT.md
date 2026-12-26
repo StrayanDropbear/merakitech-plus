@@ -728,3 +728,11 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **Expect kind `file`** (`run_e2e.py`): `{"kind":"file","path":"customer/demo.sh","exists":true,"text":"…"}` — a sandbox
   file at the end of the run; `exists` defaults to true, `text` (optional) is its exact content.
 * **Scenario** `remove_merakiplus` (17 s).
+
+## Hot water's reheat pause (docs/ui-guide.md §35)
+
+* **merakiplus SIM build:** `save water_reheat` takes 0..3 (0 = OFF, else the drop in 5 °C steps). `phase` is `REHEAT` in the pause. ctrl
+  `action water_rest` = a tap on POUR THE REST (`ok:false` when nothing was sent); layout name `water_rest`.
+* **State `reheat`:** `state` (`idle` | `pour` | `stop` | `wait`), `ready` (reheated), `pauses`, `poured` (at the pause, 0.1 g), `weight` (the brew
+  scale with the earlier parts, 0.1 g).
+* The simulator does not cool the brew boiler while water runs: the scenarios do it with the `boilers` event.

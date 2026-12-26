@@ -1,0 +1,130 @@
+{
+  "name": "water_reheat_stop",
+  "description": "REHEAT PAUSE: STOP WATER during the pause ends the pour; the boiler gets hot again and a late POUR THE REST does nothing; the next pour has the whole target again",
+  "duration_s": 40,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "save",
+      "param": "hotwater_weight",
+      "value": 1500
+    },
+    {
+      "t": 2.7,
+      "target": "ui",
+      "cmd": "save",
+      "param": "water_reheat",
+      "value": 2
+    },
+    {
+      "t": 3.5,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 3.6,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 997,
+        "e_rate": 0.1
+      }
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 14,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 880,
+        "e_rate": 0.1
+      }
+    },
+    {
+      "t": 19,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_stop"
+    },
+    {
+      "t": 20,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e_rate": 30
+      }
+    },
+    {
+      "t": 26,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_rest"
+    },
+    {
+      "t": 31,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase",
+      "t": 18,
+      "window": 0.8,
+      "value": "REHEAT"
+    },
+    {
+      "kind": "state",
+      "path": "reheat.state",
+      "t0": 20.5,
+      "t1": 30.8,
+      "equals": "idle",
+      "mode": "all"
+    },
+    {
+      "kind": "phase_hold",
+      "t0": 20.5,
+      "t1": 30.8,
+      "value": "READY",
+      "min_ratio": 0.8
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 16,
+      "t0": 14.5,
+      "t1": 30.9
+    },
+    {
+      "kind": "word_hold",
+      "word": 17,
+      "t0": 33,
+      "t1": 38,
+      "min": 1500,
+      "max": 1500
+    },
+    {
+      "kind": "phase",
+      "t": 36,
+      "window": 1.5,
+      "value": "WATER"
+    },
+    {
+      "kind": "state",
+      "path": "reheat.weight",
+      "t0": 33,
+      "t1": 34,
+      "max": 500,
+      "mode": "all"
+    }
+  ]
+}

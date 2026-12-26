@@ -103,14 +103,14 @@
       "path": "shown.rows",
       "t": 3,
       "window": 0.6,
-      "equals": 2
+      "equals": 3
     },
     {
       "kind": "state",
       "path": "water.rows",
       "t": 3,
       "window": 0.6,
-      "equals": 2
+      "equals": 3
     },
     {
       "kind": "state",
