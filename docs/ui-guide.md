@@ -796,10 +796,10 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 | 3 *SWITCH OFF* | switches off, cleans the tank, 1–2 L fresh water, switches on | if the pour was stopped early, *START* runs the rest first |
 | 4 *RINSE* | empties the jug each time, until the tank is empty | *START*: 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
 
-- **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): a bottle
-  tips descaler into the tank; a jug goes under the group; in turn the machine going dark, a tap filling the tank and the machine
-  lighting up again; the rinse running into the jug. The tank and the power symbol are not drawn after the real parts: the manual's
-  pictures we have do not show them.
+- **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): the
+  tank's lid comes off and a bottle tips descaler in; a jug goes under the group; in turn the machine going dark, a tap filling
+  the tank and the machine lighting up again; the rinse running into the jug. The tank is drawn after a product photo (long, round
+  ends, clear with ridges, a flat dark lid); the power symbol is only a symbol, not the button's look or place.
 - **The pours are ordinary hot water by weight** (cmd 6 sub 9, word 17 = the pour), also when *WATER MODE* is MANUAL: every start
   guard applies and the controller stops at the weight. Without hot water by weight (controller up to 5.1.2) there is no guide.
 - **`step=1` is written once descaler runs** and removed by *DONE*. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning

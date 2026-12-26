@@ -5782,7 +5782,7 @@ static uint32_t ph_lo(int p){
  * A group's pose (alpha, offset, turn) is given per draw (IllG), so one picture can show the lever moving or the water pulsing. A
  * turning part (x) in a group is not moved by the pose in 2D: the group's rot is added to its angle (deg) and it takes the alpha. */
 typedef struct { float a, dx, dy, rot; } IllG;
-#define ILL_NG 8
+#define ILL_NG 9
 enum { IR_INK=0, IR_INK2, IR_LINE, IR_SURF, IR_SURF2, IR_SHADE, IR_ACC, IR_ACCD, IR_WATER, IR_OK, IR_WARN, IR_ERR, IR_TXT, IR_BG, IR_STEAM, IR_N };
 static const char*const ILL_ROLE[IR_N]={"ink","ink2","line","surf","surf2","shade","acc","accd","water","ok","warn","err","txt","bg","steam"};
 static uint32_t ill_col(int r){
@@ -11377,7 +11377,7 @@ static void draw_clean(ms_t now,const SysT*t){
 }
 /* the descaling guide, led by pictures like the cleaning view: the descaler tipped into the tank; the jug under the group; the machine
  * switched off, the tank with fresh water, the machine on again (in turn); the rinse running into the jug. Poses: src/illus/{tank,jug}.ill */
-#define DG_CYC_MS 4200       /* one tip of the bottle */
+#define DG_CYC_MS 5400       /* one tip of the bottle */
 static void draw_desc(ms_t now,const SysT*t){
     ms_t el=now-dg.t_st; int st=dg.st, il=ILL_JUG, alt=0; float q=(float)(el%CL_STEP_MS)/CL_STEP_MS, fade=1, lp=9*(float)(el%600)/600;   /* lp: the falling water's loop */
     if(st==1){ il=ILL_TANK; q=(float)(el%DG_CYC_MS)/DG_CYC_MS; }
@@ -11386,8 +11386,13 @@ static void draw_desc(ms_t now,const SysT*t){
     if(W_begin(W_DHERO,R(60,CL_IL_Y-2,360,146),hi(hi(hi(hi(H0,st),il),alt),(int)(now/50)))){
         IllG g[ILL_NG]; for(int k=0;k<ILL_NG;k++){ g[k].a=1; g[k].dx=g[k].dy=g[k].rot=0; } const char*src=ill_src(il); float bw,bh; ill_box(src,&bw,&bh);
         if(il==ILL_TANK){
-            if(alt){ float e=clampf((q-0.12f)/0.63f,0,1); g[1].a=g[2].a=0; g[3].dy=ill_lerp(18,-9,e); g[5].a=g[6].a=e>0&&e<1; g[6].dy=lp; g[7].a=clampf((q-0.72f)/0.1f,0,1); }   /* the tap fills it; then the sparkle */
-            else { float e=ease_io(clampf(q/0.25f,0,1))-ease_io(clampf((q-0.75f)/0.25f,0,1)); g[1].rot=ill_lerp(-84,-118,e); g[2].a=clampf(e*5-4,0,1); g[2].dy=lp; g[4].a=g[5].a=g[6].a=g[7].a=0; }
+            if(alt){                                                                                                                         /* the tap fills it, the lid goes on, the sparkle */
+                float e=clampf((q-0.1f)/0.5f,0,1), l=ease_io(clampf((q-0.64f)/0.14f,0,1)); g[1].a=g[2].a=0; g[3].dy=ill_lerp(14,-12,e); g[4].a=1-clampf((q-0.6f)/0.05f,0,1);
+                g[5].a=g[6].a=e>0&&e<1; g[6].dy=lp; g[7].a=clampf((q-0.78f)/0.06f,0,1); g[8].dy=ill_lerp(-20,0,l); g[8].a=l;
+            } else {                                                                                                                         /* the lid comes off, the bottle tips and goes, the lid goes on again */
+                float e=ease_io(clampf((q-0.24f)/0.16f,0,1))-ease_io(clampf((q-0.74f)/0.12f,0,1)), l=1-ease_io(clampf((q-0.05f)/0.12f,0,1))+ease_io(clampf((q-0.9f)/0.1f,0,1));
+                g[1].rot=ill_lerp(-84,-118,e); g[1].a=clampf((q-0.16f)/0.06f,0,1)-clampf((q-0.86f)/0.05f,0,1); g[2].a=clampf(e*5-4,0,1); g[2].dy=lp; g[4].a=g[5].a=g[6].a=g[7].a=0; g[8].dy=ill_lerp(-20,0,l); g[8].a=l;
+            }
             ill_draw(src,CX-bw/2,CL_IL_Y,1,g,255);
         } else if(il==ILL_JUG){
             if(st==2){ float e=ease_io(clampf((q-0.1f)/0.5f,0,1)); g[1].dx=ill_lerp(62,0,e); g[2].a=1-e; g[3].a=g[4].a=0; }                       /* the jug goes under the group */
