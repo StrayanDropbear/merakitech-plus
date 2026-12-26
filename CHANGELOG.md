@@ -3,7 +3,20 @@
 All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
+### On the machine
+- Fix: a frozen screen restarts
+
 ### Fixed
+- **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
+  watchdog only restarts a UI that is gone, and the launcher only falls back after starts that ended, so a UI that hung
+  (alive, main loop stalled) was neither restarted nor replaced; with `--persist` and a build that hung at every boot there
+  was no screen, no Wi-Fi and no telnet. The main loop now re-arms a timer on every pass (`alarm()`); after 20 s without
+  one, plus 5 s of grace so that a stopped-and-continued process survives, Meraki+ ends itself. The launcher then counts a
+  failed start: three in a row bring the previous release, three more the stock UI with telnet. One line goes to
+  `/tmp/merakiplus_hang.log`; a cleaning cycle that was armed is disarmed like at an orderly exit (best effort). The timer is
+  cancelled before the exec-reload, so it never follows the process into the launcher or a stock UI.
+  `MERAKIPLUS_NOHANG=1` switches it off. Tests: `tests/test_hang.py` (new, in CI), simulator ctrl `hang`.
+  Not yet run on a machine.
 - **`revert.sh` removes the boot flag before it touches slot B.** On an install with `--persist` where slot B had no vendor
   program, the revert deleted Meraki+ from slot B first and the flag second: a power cut or a dropped connection between the
   two left the flag pointing at an empty slot B, which boots to nothing (no stock UI, so no Wi-Fi and no telnet). The order is
