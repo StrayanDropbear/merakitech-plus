@@ -2,6 +2,15 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+### Fixed
+- **`revert.sh` removes the boot flag before it touches slot B.** On an install with `--persist` where slot B had no vendor
+  program, the revert deleted Meraki+ from slot B first and the flag second: a power cut or a dropped connection between the
+  two left the flag pointing at an empty slot B, which boots to nothing (no stock UI, so no Wi-Fi and no telnet). The order is
+  now the one [boot.md](docs/boot.md) §5.1 describes and the on-display REMOVE MERAKI+ already used; the flag is set again only
+  after a vendor program is back in slot B. Test: `tests/test_installer.py`, a new scenario in which the mock display checks
+  the flag / slot B pair at every `sync`.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and
