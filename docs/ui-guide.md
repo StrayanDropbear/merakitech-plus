@@ -790,11 +790,11 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 
 | Step | The owner | Meraki+ |
 |---|---|---|
-| 1 *FILL THE TANK* | plain water; the boilers fill up | waits for *NEXT* |
-| 2 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | waits for *NEXT* |
-| 3 *PLACE A JUG* | 500 ml or more under the group head, no portafilter | *START*: 400 g of hot water, shown on HOME with STOP |
-| 4 *SWITCH OFF* | switches off, cleans the tank, 1–2 L fresh water, switches on | if the pour was stopped early, *START* runs the rest first |
-| 5 *RINSE* | empties the jug each time, until the tank is empty | *START*: 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
+| *GUIDE* | has plain water in the tank | refuses while the tank is low or missing (*TANK TOO LOW · FILL IT FIRST*), a boiler heats or fills up, or anything runs, so both boilers are full before descaler goes in |
+| 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | waits for *NEXT* |
+| 2 *PLACE A JUG* | 500 ml or more under the group head, no portafilter | *START*: 400 g of hot water, shown on HOME with STOP |
+| 3 *SWITCH OFF* | switches off, cleans the tank, 1–2 L fresh water, switches on | if the pour was stopped early, *START* runs the rest first |
+| 4 *RINSE* | empties the jug each time, until the tank is empty | *START*: 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
 
 - **The pours are ordinary hot water by weight** (cmd 6 sub 9, word 17 = the pour), also when *WATER MODE* is MANUAL: every start
   guard applies and the controller stops at the weight. Without hot water by weight (controller up to 5.1.2) there is no guide.

@@ -2685,30 +2685,28 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DS_OFF, KST, "THE REMINDER IS OFF", "PÅMINDELSEN ER SLÅET FRA") \
  X(TX_DS_NOTE, KNOTE, "FOLLOW THE MAKER'S STEPS · THEN TAP DONE", "FØLG PRODUCENTENS TRIN · TRYK SÅ FÆRDIG") \
  X(TX_DS_T_DONE, KT, "DESCALING SAVED", "AFKALKNING GEMT") \
- /* the guide (brew side): five steps; the pours are ordinary hot water by weight */ \
+ /* the guide (brew side): four steps; the pours are ordinary hot water by weight */ \
  X(TX_DS_GNOTE, KNOTE, "GUIDE SHOWS THE STEPS · DONE SAVES TODAY", "GUIDE VISER TRIN · FÆRDIG GEMMER I DAG") \
  X(TX_DS_B_GUIDE, KBTNS, "GUIDE", "GUIDE") \
  X(TX_DS_B_NEXT, KBTNS, "NEXT", "NÆSTE") \
- X(TX_DS_STEP, KPSUB, "STEP %d OF 5", "TRIN %d AF 5") \
- X(TX_DS_1H, K0, "FILL THE TANK", "FYLD TANKEN") \
- X(TX_DS_1S, KST, "PLAIN WATER · THE BOILERS FILL UP", "RENT VAND · KEDLERNE FYLDES OP") \
- X(TX_DS_1N, KNOTE, "NEXT WHEN THE MACHINE IS READY", "NÆSTE, NÅR MASKINEN ER KLAR") \
- X(TX_DS_2H, K0, "ADD DESCALER", "TILSÆT MIDDEL") \
- X(TX_DS_2S, KST, "EMPTY THE TANK · 1 L WATER + DESCALER", "TØM TANKEN · 1 L VAND + AFKALKER") \
- X(TX_DS_2N, KNOTE, "FOR ESPRESSO MACHINES · DOSE AS LABELLED", "TIL ESPRESSOMASKINER · FØLG ETIKETTEN") \
- X(TX_DS_3H, K0, "PLACE A JUG", "SÆT EN KANDE") \
- X(TX_DS_3S, KST, "UNDER THE GROUP HEAD · 500 ML OR MORE", "UNDER GRUPPEN · MINDST 500 ML") \
- X(TX_DS_3N, KNOTE, "NO PORTAFILTER · 400 G OF HOT WATER RUNS", "INTET FILTER · DER LØBER 400 G VARMT VAND") \
- X(TX_DS_4H, K0, "SWITCH OFF", "SLUK MASKINEN") \
- X(TX_DS_4S, KST, "CLEAN THE TANK · 1-2 L FRESH WATER", "RENGØR TANKEN · 1-2 L RENT VAND") \
- X(TX_DS_4N, KNOTE, "THEN SWITCH ON AGAIN · THE GUIDE GOES ON", "TÆND SÅ IGEN · GUIDEN FORTSÆTTER") \
- X(TX_DS_4P, KST, "ONLY %d G OF 400 G HAVE RUN", "KUN %d G AF 400 G ER LØBET") \
- X(TX_DS_4Q, KNOTE, "START RUNS THE REST", "START LADER RESTEN LØBE") \
- X(TX_DS_5H, K0, "RINSE", "SKYL") \
- X(TX_DS_5S, KST, "CLEAN TANK · 1-2 L FRESH WATER", "REN TANK · 1-2 L RENT VAND") \
- X(TX_DS_5N, KNOTE, "EMPTY THE JUG · 400 G RUN EACH TIME", "TØM KANDEN · DER LØBER 400 G AD GANGEN") \
- X(TX_DS_5M, KNOTE, "GO ON UNTIL THE TANK IS EMPTY · THEN DONE", "TIL TANKEN ER TOM · SÅ FÆRDIG") \
- X(TX_DS_5F, KF1, "RINSED · %d G", "SKYLLET · %d G") \
+ X(TX_DS_STEP, KPSUB, "STEP %d OF 4", "TRIN %d AF 4") \
+ X(TX_DS_LOW, KT, "TANK TOO LOW · FILL IT FIRST", "FOR LIDT VAND · FYLD TANKEN") \
+ X(TX_DS_1H, K0, "ADD DESCALER", "TILSÆT MIDDEL") \
+ X(TX_DS_1S, KST, "EMPTY THE TANK · 1 L WATER + DESCALER", "TØM TANKEN · 1 L VAND + AFKALKER") \
+ X(TX_DS_1N, KNOTE, "FOR ESPRESSO MACHINES · DOSE AS LABELLED", "TIL ESPRESSOMASKINER · FØLG ETIKETTEN") \
+ X(TX_DS_2H, K0, "PLACE A JUG", "SÆT EN KANDE") \
+ X(TX_DS_2S, KST, "UNDER THE GROUP HEAD · 500 ML OR MORE", "UNDER GRUPPEN · MINDST 500 ML") \
+ X(TX_DS_2N, KNOTE, "NO PORTAFILTER · 400 G OF HOT WATER RUNS", "INTET FILTER · DER LØBER 400 G VARMT VAND") \
+ X(TX_DS_3H, K0, "SWITCH OFF", "SLUK MASKINEN") \
+ X(TX_DS_3S, KST, "CLEAN THE TANK · 1-2 L FRESH WATER", "RENGØR TANKEN · 1-2 L RENT VAND") \
+ X(TX_DS_3N, KNOTE, "THEN SWITCH ON AGAIN · THE GUIDE GOES ON", "TÆND SÅ IGEN · GUIDEN FORTSÆTTER") \
+ X(TX_DS_3P, KST, "ONLY %d G OF 400 G HAVE RUN", "KUN %d G AF 400 G ER LØBET") \
+ X(TX_DS_3Q, KNOTE, "START RUNS THE REST", "START LADER RESTEN LØBE") \
+ X(TX_DS_4H, K0, "RINSE", "SKYL") \
+ X(TX_DS_4S, KST, "CLEAN TANK · 1-2 L FRESH WATER", "REN TANK · 1-2 L RENT VAND") \
+ X(TX_DS_4N, KNOTE, "EMPTY THE JUG · 400 G RUN EACH TIME", "TØM KANDEN · DER LØBER 400 G AD GANGEN") \
+ X(TX_DS_4M, KNOTE, "GO ON UNTIL THE TANK IS EMPTY · THEN DONE", "TIL TANKEN ER TOM · SÅ FÆRDIG") \
+ X(TX_DS_4F, KF1, "RINSED · %d G", "SKYLLET · %d G") \
  X(TX_DS_FSAFE, KF1, "NO COFFEE OR STEAM YET", "INGEN KAFFE ELLER DAMP ENDNU") \
  X(TX_DS_FBREW, KF1, "NOT FOR THE STEAM BOILER", "IKKE TIL DAMPKEDLEN") \
  X(TX_DS_C_RINSE, KST, "RINSE THE MACHINE", "SKYL MASKINEN") \
@@ -3645,7 +3643,7 @@ static char dsc_path[256]="/new_customer/merakiplus/descale";
 #define DESC_DEF 3
 typedef struct { int remind,last,since,src; ms_t t_chk; int step; } CareRec;   /* step (descaling): 1 = descaler is in the machine, not rinsed yet */
 static CareRec clr={1,0,0,SCS_DEFAULT,-100000}, dsc={DESC_DEF,0,0,SCS_DEFAULT,-100000};
-/* The descaling guide (docs/ui-guide.md §28). st: 1 fill, 2 descaler, 3 jug, 4 switch off, 5 rinse; tgt: the pour the guide asked for (0.1 g, 0 = none);
+/* The descaling guide (docs/ui-guide.md §28). st: 1 descaler, 2 jug, 3 switch off, 4 rinse; tgt: the pour the guide asked for (0.1 g, 0 = none);
  * run: it flows; w: its weight; got: what has run in this step */
 #define DG_POUR  4000           /* one pour: 400 g */
 #define DG_FULL  3900           /* from here on the pour counts as whole */
@@ -6527,7 +6525,7 @@ static int card_grind(void); static void dte_open(ms_t now); static void dte_sav
 static struct { char ssid[40], psk[68]; int list; } wz;   /* issue #52: SYSTEM › WI-FI's wizard (list = it started on the network list) */
 static void wf_scrub(void);
 static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : (xsel==X_REMOVE||xsel==X_REMOVEC? rmv.why!=RW_OK : 0)))))); }
-static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live())||(xsel==X_DESC&&dg.st==4&&dg.got>=DG_FULL); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
+static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live())||(xsel==X_DESC&&dg.st==3&&dg.got>=DG_FULL); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static int sw_ota_pill(void);
 static void wf_enter(void);
@@ -6647,16 +6645,21 @@ static void clean_step(ms_t now){
     }
 }
 /* ================= the descaling guide: the brew side, as the manufacturer's video shows it =================
- * Fill the boilers with plain water -> 1 L with descaler in the tank -> 400 g through the group -> machine off, clean tank, fresh water -> rinse
+ * Tank and boilers full (dg_guard) -> 1 L with descaler in the tank -> 400 g through the group -> machine off, clean tank, fresh water -> rinse
  * until the tank is empty. The pours are ordinary hot water by weight (act_request: every guard, STOP on HOME, the controller's own weight stop).
  * From the moment descaler flows, step=1 is on flash: after the switch-off (the display loses power) the guide goes on with the rinse, HOME says
  * so, and Meraki+ starts no coffee, water or steam of its own. The lever and the steam wand are the controller's: they still work. */
 static int dg_ok(void){ return wd_dosing(); }                 /* needs hot water by weight */
-static int dg_can_finish(void){ return dg.st==5&&(dg.got>=DG_RINSED||!dg_ok()); }
-static void desc_open(ms_t now){ if(dsc.step&&!dg.st){ dg.st=5; dg.got=0; } sys_open(X_DESC,now); }
+static int dg_can_finish(void){ return dg.st==4&&(dg.got>=DG_RINSED||!dg_ok()); }
+static void desc_open(ms_t now){ if(dsc.step&&!dg.st){ dg.st=4; dg.got=0; } sys_open(X_DESC,now); }
+/* before the guide (the tank and both boilers have to be full) and before each pour: a hot water start's guard, with the fault by name (TANK TOO LOW) */
+static const char* dg_guard(ms_t now){
+    const char*g=act_guard(ACT_WATER,now);
+    return g==TR(TX_G_ERROR)?(err_id()==TX_ER_E3_LOW?TR(TX_DS_LOW):err_text()):g?g:(reg[33]&0x0210)?TR(TX_G_BUSY):NULL;   /* pump or steam boiler inlet on: a boiler fills up */
+}
 static void dg_pour(ms_t now){
-    dg.tgt=dg.st==4?clampi(DG_POUR-dg.got,SET[S_HOTW].lo,DG_POUR):DG_POUR; dg.run=0; dg.w=0; dg.t0=now;
-    if(!dg_ok()){ dg.tgt=0; toast_show(TR(TX_ER_E2_SCALE),C_WARN,now); return; }
+    dg.tgt=dg.st==3?clampi(DG_POUR-dg.got,SET[S_HOTW].lo,DG_POUR):DG_POUR; dg.run=0; dg.w=0; dg.t0=now;
+    const char*g=dg_ok()?dg_guard(now):TR(TX_ER_E2_SCALE); if(g){ dg.tgt=0; toast_show(g,C_WARN,now); return; }
     act_request(ACT_WATER,now);
     if(act.pending!=ACT_WATER){ dg.tgt=0; return; }
     page=PG_HOME; sys_close(now);                             /* HOME shows the pour, with STOP */
@@ -6664,26 +6667,26 @@ static void dg_pour(ms_t now){
 static void dg_go(int st){ dg.st=st; dg.got=0; static_dirty=1; ui_kick=1; }
 static void dg_finish(ms_t now){ int ok=dsc_done(); dg_go(0); toast_show(TR(ok?TX_DS_T_DONE:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now); sys_close(now); }
 static void dg_right(ms_t now){                                /* GUIDE · NEXT · START */
-    if(!dg.st){ if(dg_ok()) dg_go(1); else dg_finish(now); }
-    else if(dg.st<=2) dg_go(dg.st+1);
+    if(!dg.st){ const char*g=dg_guard(now); if(!dg_ok()) dg_finish(now); else if(g) toast_show(g,C_WARN,now); else dg_go(1); }
+    else if(dg.st==1) dg_go(2);
     else dg_pour(now);
 }
 static void dg_left(ms_t now){                                 /* DONE · BACK · CLOSE */
     if(!dg.st){ if(dg_ok()) dg_finish(now); else sys_close(now); }
-    else if(dg.st<=3) dg_go(dg.st-1);
+    else if(dg.st<=2) dg_go(dg.st-1);
     else if(dg_can_finish()) dg_finish(now);
     else sys_close(now);
 }
 static void dg_step(ms_t now,int p){
     if(dg.tgt&&p!=PH_OFFLINE){                                 /* (a lost link: wait, the pour may still run) */
         if(p==PH_WATER){
-            if(!dg.run){ dg.run=1; dg.t0=now; if(!dsc.step){ dsc.step=1; dsc_save(); dg.st=4; dg.got=0; } }
+            if(!dg.run){ dg.run=1; dg.t0=now; if(!dsc.step){ dsc.step=1; dsc_save(); dg.st=3; dg.got=0; } }
             if(now-dg.t0>1500) dg.w=clampi(w_disp(39,now),0,9999);      /* the controller tares at the start */
         } else if(dg.run||act.pending!=ACT_WATER){ dg.got+=dg.w; dg.tgt=0; dg.run=0; dg.w=0; dg.reopen=1; dg.t0=now; }
     }
-    if(dg.st==4&&p==PH_SLEEP) dg_go(5);                        /* off without the display losing power */
+    if(dg.st==3&&p==PH_SLEEP) dg_go(4);                        /* off without the display losing power */
     if(dg.reopen&&view==V_MAIN&&page==PG_HOME&&!phase_active(p)&&!ui_moving()&&now-dg.t0>1500){ dg.reopen=0; sr_dismiss(now); desc_open(now); }   /* (rinse water is no result to keep) */
-    if(dg.st&&dg.st<=3&&!dg.tgt&&!dg.reopen&&view==V_MAIN) dg.st=0;     /* left before any descaler ran: start over */
+    if(dg.st&&dg.st<=2&&!dg.tgt&&!dg.reopen&&view==V_MAIN) dg.st=0;     /* left before any descaler ran: start over */
 }
 /* ================= SYSTEM › UPDATES (docs/ota-plan.md §8, §5.5) =================
  * The UI never touches the network. A tap on CHECK NOW starts the updater (merakiplus_upd, shipped in the same release
@@ -11114,13 +11117,13 @@ static void sys_text(SysT*t){
     } else if(xsel==X_DESC){                        /* descaling: when it was last done and when it is due; DONE restarts the count */
         t->title=TR(TX_DS_TITLE); t->sub=TR(TX_DS_LAST); t->ok=TR(TX_GR_DONE); t->cancel=TR(TX_B_BACK); t->note=TR(TX_DS_NOTE); t->l1=TR(TX_DS_FOOT); t->l2="";
         if(dg.st){                                  /* the guide */
-            static const short G[5][3]={{TX_DS_1H,TX_DS_1S,TX_DS_1N},{TX_DS_2H,TX_DS_2S,TX_DS_2N},{TX_DS_3H,TX_DS_3S,TX_DS_3N},{TX_DS_4H,TX_DS_4S,TX_DS_4N},{TX_DS_5H,TX_DS_5S,TX_DS_5N}};
-            const short*g=G[clampi(dg.st,1,5)-1]; snprintf(sb,sizeof sb,TR(TX_DS_STEP),dg.st); t->sub=sb;
-            t->hero=TR(g[0]); t->status=TR(g[1]); t->c_status=C_TXT2; t->note=TR(g[2]); t->ok=TR(dg.st<=2?TX_DS_B_NEXT:TX_CL_B_START); t->l1=TR(dg.st>=4?TX_DS_FSAFE:TX_DS_FBREW);
-            if(dg.st==4&&dg.got<DG_FULL){ snprintf(st,sizeof st,TR(TX_DS_4P),dg.got/10); t->status=st; t->c_status=C_WARN; t->note=TR(TX_DS_4Q); }
-            if(dg.st==5&&dg.got){ snprintf(st,sizeof st,TR(TX_DS_5F),dg.got/10); t->status=st; }
-            if(dg.st>=4) t->cancel=TR(TX_GR_SKIP);
-            if(dg_can_finish()){ t->cancel=TR(TX_GR_DONE); t->note=TR(TX_DS_5M); }
+            static const short G[4][3]={{TX_DS_1H,TX_DS_1S,TX_DS_1N},{TX_DS_2H,TX_DS_2S,TX_DS_2N},{TX_DS_3H,TX_DS_3S,TX_DS_3N},{TX_DS_4H,TX_DS_4S,TX_DS_4N}};
+            const short*g=G[clampi(dg.st,1,4)-1]; snprintf(sb,sizeof sb,TR(TX_DS_STEP),dg.st); t->sub=sb;
+            t->hero=TR(g[0]); t->status=TR(g[1]); t->c_status=C_TXT2; t->note=TR(g[2]); t->ok=TR(dg.st==1?TX_DS_B_NEXT:TX_CL_B_START); t->l1=TR(dg.st>=3?TX_DS_FSAFE:TX_DS_FBREW);
+            if(dg.st==3&&dg.got<DG_FULL){ snprintf(st,sizeof st,TR(TX_DS_3P),dg.got/10); t->status=st; t->c_status=C_WARN; t->note=TR(TX_DS_3Q); }
+            if(dg.st==4&&dg.got){ snprintf(st,sizeof st,TR(TX_DS_4F),dg.got/10); t->status=st; }
+            if(dg.st>=3) t->cancel=TR(TX_GR_SKIP);
+            if(dg_can_finish()){ t->cancel=TR(TX_GR_DONE); t->note=TR(TX_DS_4M); }
             return;
         }
         if(dg_ok()){ t->ok=TR(TX_DS_B_GUIDE); t->cancel=TR(TX_GR_DONE); t->note=TR(TX_DS_GNOTE); t->l1=TR(TX_DS_FBREW); }
@@ -16591,23 +16594,27 @@ static void st_descale(const char*dir){
       st_check("clock not set: nothing is due; a record from the future restarts the count; bad values in the file fall back to 3 months and no record",a&&dsc.remind==3&&dsc.last==0&&dsc.since==0); }
     /* ---- the guide ---- */
     { st_home(); dsc_done(); sim_run(1300); wq.n=0; last_tx_len=0; int kh=SET[S_HOTMODE].val, kw=SET[S_HOTW].val; SET[S_HOTMODE].val=2; desc_open(sim_now); st_settle();
-      tap(310,316); st_settle(); sys_text(&x); int a=dg.st==1&&x.hero==TR(TX_DS_1H)&&x.ok==TR(TX_DS_B_NEXT); tap(310,316); st_settle(); a=a&&dg.st==2; tap(310,316); st_settle(); sys_text(&x); a=a&&dg.st==3&&x.ok==TR(TX_CL_B_START);
-      tap(170,316); st_settle(); a=a&&dg.st==2; tap(CX,BACK_Y0+BACK_H/2); st_settle(); a=a&&view==V_MAIN&&dg.st==0&&!dsc.step&&last_tx_len==0&&wq.n==0;
-      st_check("guide: GUIDE, NEXT, NEXT, BACK; leaving before any descaler ran starts over; nothing is sent",a);
-      int kr=reg[40]; reg[40]=600; desc_open(sim_now); for(int k=0;k<4;k++){ sim_run(400); tap(310,316); } int h=dg.st==3&&!dg.tgt&&view==V_SYS&&wq.n==0&&!strcmp(toast.msg,TR(TX_G_HEAT_BREW)); reg[40]=(uint16_t)kr;
+      tap(310,316); st_settle(); sys_text(&x); int a=dg.st==1&&x.hero==TR(TX_DS_1H)&&x.ok==TR(TX_DS_B_NEXT); tap(310,316); st_settle(); sys_text(&x); a=a&&dg.st==2&&x.ok==TR(TX_CL_B_START);
+      tap(170,316); st_settle(); a=a&&dg.st==1; tap(CX,BACK_Y0+BACK_H/2); st_settle(); a=a&&view==V_MAIN&&dg.st==0&&!dsc.step&&last_tx_len==0&&wq.n==0;
+      st_check("guide: GUIDE, NEXT, BACK; leaving before any descaler ran starts over; nothing is sent",a);
+      { static const struct { int w,v; short tx; } C[]={{36,1,TX_DS_LOW},{36,0x8000,TX_ER_E3_TANK},{35,0x8000,TX_ER_E2_NOFLOW},{40,600,TX_G_HEAT_BREW},{33,0x0311,TX_G_BUSY}}; int ok=1; desc_open(sim_now);
+        for(int k=0;k<5;k++){ uint16_t kv=reg[C[k].w]; reg[C[k].w]=(uint16_t)C[k].v; sim_run(400); tap(310,316); if(dg.st||view!=V_SYS||wq.n||strcmp(toast.msg,TR(C[k].tx))){ ok=0; printf("     GUIDE, case %d: st %d, toast '%s'\n",k,dg.st,toast.msg); } reg[C[k].w]=kv; }
+        sim_run(400); tap(310,316); ok=ok&&dg.st==1; sys_close(sim_now); st_settle();
+        st_check("guide: GUIDE does not start with the tank low or missing, no water flow, the boiler heating or a boiler filling up, and says which; then it starts",ok); }
+      int kr=reg[40]; desc_open(sim_now); for(int k=0;k<3;k++){ sim_run(400); if(k==2) reg[40]=600; tap(310,316); } int h=dg.st==2&&!dg.tgt&&view==V_SYS&&wq.n==0&&!strcmp(toast.msg,TR(TX_G_HEAT_BREW)); reg[40]=(uint16_t)kr;
       sim_run(100); tap(310,316); int f=wq.n==1&&wq.q[0].sub==9&&wq.q[0].len==11&&wq.q[0].w[7]==1&&wq.q[0].w[8]==4000&&wq.q[0].w[10]==0&&frame_trig_audit(&wq.q[0],I_WATER)&&dg.tgt==4000&&view==V_MAIN&&page==PG_HOME&&!dsc.step;
       st_check("guide: START keeps every guard (boiler heating: refused); then it is the hot water by weight frame with 400 g, also when HOT WATER is MANUAL, and HOME opens",h&&f);
       sim_run(300); reg[39]=0; reg[33]=0x030B; sim_run(3000); DSC_READ(); int c=dg.run&&dsc.step==1&&strstr(rb,"step=1\n")!=NULL; reg[39]=2100; sim_run(300); reg[33]=0x0101; reg[16]=0; sim_run(3000); st_settle(); sys_text(&x);
-      c=c&&view==V_SYS&&xsel==X_DESC&&dg.st==4&&dg.got==2100&&!sys_one()&&x.note==TR(TX_DS_4Q);
+      c=c&&view==V_SYS&&xsel==X_DESC&&dg.st==3&&dg.got==2100&&!sys_one()&&x.note==TR(TX_DS_3Q);
       wq.n=0; tap(310,316); c=c&&dg.tgt==1900&&wq.n==1&&wq.q[0].w[8]==1900; sim_run(300); reg[39]=0; reg[33]=0x030B; sim_run(3000); reg[39]=1905; sim_run(300); reg[33]=0x0101; sim_run(3000); st_settle(); sys_text(&x);
-      c=c&&dg.st==4&&dg.got==4005&&sys_one()&&x.hero==TR(TX_DS_4H);
+      c=c&&dg.st==3&&dg.got==4005&&sys_one()&&x.hero==TR(TX_DS_3H);
       st_check("guide: step=1 is on flash once descaler runs; stopped at 210 g: START runs the other 190 g; then SWITCH OFF, one button",c);
       tap(CX,316); st_settle(); home_model(sim_now); wq.n=0; int g=view==V_MAIN&&hm.hint3==TR(TX_DS_C_RINSE)&&act_guard(ACT_BREW,sim_now)==TR(TX_G_DESC)&&act_guard(ACT_WATER,sim_now)==TR(TX_G_DESC)&&act_guard(ACT_STEAM,sim_now)==TR(TX_G_DESC)&&!act_guard(ACT_GRIND,sim_now);
       act_request(ACT_BREW,sim_now); g=g&&wq.n==0&&act.pending==ACT_NONE;
-      sim_reset(); settings_load(); SET[S_HOTMODE].val=2; st_home(); clr.since=t0-30; home_model(sim_now); g=g&&dsc.step==1&&hm.hint3==TR(TX_DS_C_RINSE); tap(240,262); st_settle(); sys_text(&x); g=g&&xsel==X_DESC&&dg.st==5&&x.cancel==TR(TX_GR_SKIP);
+      sim_reset(); settings_load(); SET[S_HOTMODE].val=2; st_home(); clr.since=t0-30; home_model(sim_now); g=g&&dsc.step==1&&hm.hint3==TR(TX_DS_C_RINSE); tap(240,262); st_settle(); sys_text(&x); g=g&&xsel==X_DESC&&dg.st==4&&x.cancel==TR(TX_GR_SKIP);
       st_check("guide: while descaler is inside HOME says RINSE THE MACHINE (before a due cleaning) and starts no coffee, water or steam; after a restart it goes on with the rinse",g);
       int ok=1; for(int k=0;k<2;k++){ wq.n=0; tap(310,316); ok=ok&&dg.tgt==4000&&wq.n==1; sim_run(300); reg[39]=0; reg[33]=0x030B; sim_run(3000); reg[39]=k?3500:4004; sim_run(300);
-          if(k) reg[36]=1; reg[33]=0x0101; sim_run(3000); st_settle(); sys_text(&x); ok=ok&&view==V_SYS&&dg.st==5&&x.cancel==TR(k?TX_GR_DONE:TX_GR_SKIP); }
+          if(k) reg[36]=1; reg[33]=0x0101; sim_run(3000); st_settle(); sys_text(&x); ok=ok&&view==V_SYS&&dg.st==4&&x.cancel==TR(k?TX_GR_DONE:TX_GR_SKIP); }
       tap(170,316); st_settle(); DSC_READ(); ok=ok&&view==V_MAIN&&!dg.st&&!dsc.step&&dsc.last==t0&&!strstr(rb,"step"); reg[36]=0; home_model(sim_now); ok=ok&&!act_guard(ACT_BREW,sim_now)&&water_tgt()==kw;
       st_check("guide: rinsing 400 g at a time, DONE from 700 g on, also with the tank empty; it records the day and frees the machine; HOT WATER keeps its own weight",ok);
       SET[S_HOTMODE].val=kh; clr.since=t0; }
@@ -16615,7 +16622,7 @@ static void st_descale(const char*dir){
       dsc.step=1; desc_open(sim_now); a=a&&dg_can_finish(); sys_close(sim_now); st_settle(); dsc.step=0; dg.st=0; pv_mcu_ver("V5.1.4",NULL);
       st_check("a controller without hot water by weight: no guide, DONE as before; a rinse left over there can always be closed",a); }
     { int ok=1,kl=ui_lang; for(int lg=0;lg<NLANG;lg++){ char v[48],f[80]; lang_set(lg); snprintf(v,sizeof v,TR(TX_CL_V_DAYS),999);
-          static const short GH[]={TX_DS_1H,TX_DS_2H,TX_DS_3H,TX_DS_4H,TX_DS_5H}; for(int k=0;k<5;k++) LAY(text_wf(TR(GH[k]),sys_hero_font(TR(GH[k]))),296,"guide hero",TR(GH[k]));
+          static const short GH[]={TX_DS_1H,TX_DS_2H,TX_DS_3H,TX_DS_4H}; for(int k=0;k<4;k++) LAY(text_wf(TR(GH[k]),sys_hero_font(TR(GH[k]))),296,"guide hero",TR(GH[k]));
           LAY(text_wf(TR(TX_DS_C_RINSE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_RINSE));
           LAY(text_wf(TR(TX_DS_C_DUE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_DUE));
           snprintf(f,sizeof f,TR(TX_DS_ROW_LAST),v); LAY(text_wf(f,F_XS),KB[KXSUB].maxw,"row subline",f);
@@ -19413,9 +19420,9 @@ int main(int argc,char**argv){
     sim_reset(); dsc.last=dsc.since=clr_today()-12; PV_SEC(SEC_SCHED); scroll[PG_SYS]=(float)(SEC_SCHED*ROW_P+4*ROW_P); sim_run(600); dump(out,"233_system_descaling");
     sim_reset(); dsc.last=dsc.since=clr_today()-95; page=PG_SYS; sys_open(X_DESC,sim_now); sim_run(600); dump(out,"234_descaling_due");
     sim_reset(); dsc.last=dsc.since=clr_today()-12; page=PG_SYS; sys_open(X_DESC,sim_now); sim_run(600); dump(out,"235_descaling_last");
-    for(int k=1;k<=5;k++){ static const char*const N[]={"236_descale_guide_1","237_descale_guide_2","238_descale_guide_3","239_descale_guide_4","240_descale_guide_5"}; dg.st=k; dg.got=k>=4?4010:0; static_dirty=1; sim_run(600); dump(out,N[k-1]); }
-    dg.st=5; dg.got=8020; static_dirty=1; sim_run(600); dump(out,"241_descale_guide_finish"); dg.st=0; dg.got=0;
-    sim_reset(); dsc.step=1; sim_run(1500); dump(out,"242_home_descaler_inside"); dsc.step=0; view=V_MAIN; xsel=-1;
+    for(int k=1;k<=4;k++){ static const char*const N[]={"236_descale_guide_1","237_descale_guide_2","238_descale_guide_3","239_descale_guide_4"}; dg.st=k; dg.got=k>=3?4010:0; static_dirty=1; sim_run(600); dump(out,N[k-1]); }
+    dg.st=4; dg.got=8020; static_dirty=1; sim_run(600); dump(out,"240_descale_guide_finish"); dg.st=0; dg.got=0;
+    sim_reset(); dsc.step=1; sim_run(1500); dump(out,"241_home_descaler_inside"); dsc.step=0; view=V_MAIN; xsel=-1;
     /* the cleaning pictures — PREP's 2nd and 3rd step, DONE with the lever back (rinse, then brush) */
     { ms_t d=(sim_now-cln.t_st)%CL_STEP_MS; sim_run(CL_STEP_MS-d+2200); } dump(out,"180_clean_prep_detergent"); sim_run(CL_STEP_MS); dump(out,"181_clean_prep_lock");   /* each at its held end pose */
     sim_reset(); page=PG_SYS; cl_lever=0; cl_t0=-1; sim_tick=tick_clean; clean_open(sim_now); sim_run(600); activate(T_SAVE,sim_now); sim_run(1000);

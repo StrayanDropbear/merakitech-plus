@@ -1,6 +1,6 @@
 {
   "name": "descale_guide",
-  "description": "The descaling guide, up to the switch-off. The reminder is due: its pill > GUIDE > fill the tank > descaler > jug > START: ordinary hot water by weight with 400 g (cmd6 sub9, word 17 = 4000), shown on HOME, stopped by the controller. step=1 is recorded once it runs. The guide comes back with SWITCH OFF; HOME says RINSE THE MACHINE and a brew is refused without a frame. After sleep and wake it goes on with the rinse",
+  "description": "The descaling guide, up to the switch-off. The reminder is due: its pill > GUIDE is refused while the tank is low (TANK TOO LOW), then: descaler > jug > START: ordinary hot water by weight with 400 g (cmd6 sub9, word 17 = 4000), shown on HOME, stopped by the controller. step=1 is recorded once it runs. The guide comes back with SWITCH OFF; HOME says RINSE THE MACHINE and a brew is refused without a frame. After sleep and wake it goes on with the rinse",
   "duration_s": 124,
   "ui_only": true,
   "ui_env": {
@@ -25,53 +25,62 @@
       "ms": 90
     },
     {
-      "t": 4.5,
+      "t": 4,
+      "target": "sim",
+      "event": {
+        "type": "fault",
+        "e3": 1,
+        "dur": 2
+      }
+    },
+    {
+      "t": 5,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 5.3,
+      "t": 5.6,
       "target": "runner",
       "op": "snapshot",
-      "label": "step-1-fill"
+      "label": "tank-too-low"
     },
     {
-      "t": 5.5,
+      "t": 7,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 6.3,
+      "t": 7.8,
       "target": "runner",
       "op": "snapshot",
-      "label": "step-2-descaler"
+      "label": "step-1-descaler"
     },
     {
-      "t": 6.5,
+      "t": 8,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 7.3,
+      "t": 8.8,
       "target": "runner",
       "op": "snapshot",
-      "label": "step-3-jug"
+      "label": "step-2-jug"
     },
     {
-      "t": 7.5,
+      "t": 9,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 14,
+      "t": 16,
       "target": "runner",
       "op": "snapshot",
       "label": "pour-on-home"
@@ -80,7 +89,7 @@
       "t": 90,
       "target": "runner",
       "op": "snapshot",
-      "label": "step-4-switch-off"
+      "label": "step-3-switch-off"
     },
     {
       "t": 91,
@@ -130,7 +139,7 @@
       "t": 122,
       "target": "runner",
       "op": "snapshot",
-      "label": "step-5-rinse"
+      "label": "step-4-rinse"
     }
   ],
   "expect": [
@@ -158,28 +167,35 @@
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 5.2,
+      "t": 5.8,
+      "window": 0.4,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 5.8,
+      "window": 0.5,
+      "equals": "TX_DS_LOW"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 7.8,
       "window": 0.4,
       "equals": 1
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 6.2,
+      "t": 8.8,
       "window": 0.4,
       "equals": 2
     },
     {
       "kind": "state",
-      "path": "descale.guide",
-      "t": 7.2,
-      "window": 0.4,
-      "equals": 3
-    },
-    {
-      "kind": "state",
       "path": "descale.step",
-      "t": 7.2,
+      "t": 8.8,
       "window": 0.4,
       "equals": 0
     },
@@ -188,25 +204,25 @@
       "assert": "no_write_word",
       "word": 16,
       "t0": 0,
-      "t1": 7.4
+      "t1": 8.9
     },
     {
       "kind": "state",
       "path": "phase",
-      "t": 12,
+      "t": 13,
       "window": 0.8,
       "equals": "WATER"
     },
     {
       "kind": "page",
-      "t": 12,
+      "t": 13,
       "window": 0.8,
       "value": "home"
     },
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 12,
+      "t": 13,
       "window": 0.8,
       "equals": 1
     },
@@ -227,8 +243,8 @@
         0,
         0
       ],
-      "t0": 7.4,
-      "t1": 8.5
+      "t0": 8.9,
+      "t1": 10
     },
     {
       "kind": "state",
@@ -242,7 +258,7 @@
       "path": "descale.guide",
       "t": 90,
       "window": 0.8,
-      "equals": 4
+      "equals": 3
     },
     {
       "kind": "state",
@@ -298,7 +314,7 @@
       "path": "descale.guide",
       "t": 122,
       "window": 0.8,
-      "equals": 5
+      "equals": 4
     },
     {
       "kind": "state",

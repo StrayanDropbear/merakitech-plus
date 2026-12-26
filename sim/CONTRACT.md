@@ -590,7 +590,7 @@ Everything is additive. Background: [docs/protocol.md §5.3](../docs/protocol.md
   `MERAKIPLUS_CLEANFILE` overrides the record file (default `<sandbox>/new_customer/merakiplus/clean`).
 * **The descaling reminder:** state `descale` has `remind` (months, 0 = off), `due`, `age`, `last` and `since`, as above.
   `clean_hint` is also HOME's *DESCALING IS DUE* pill; `shown.x` = `descale` is its view (`save` = GUIDE / NEXT / START,
-  `cancel` = DONE / BACK / CLOSE, `back` = the single CLOSE). The guide: `step` (1 = descaler inside), `guide` (0 = closed, 1–5) and `got` (0.1 g run in this step).
+  `cancel` = DONE / BACK / CLOSE, `back` = the single CLOSE). The guide: `step` (1 = descaler inside), `guide` (0 = closed, 1–4) and `got` (0.1 g run in this step).
   ctrl `save` accepts `descale_reminder` (0–6). The record is `<sandbox>/new_customer/merakiplus/descale`.
 * **Scenarios** (all `ui_only`): `backflush_clean` (53 s, 68 checks), `backflush_stop` (47 s, 45 checks),
   `backflush_reminder` (50 s, 41 checks), `descale_reminder` (20 s, 33 checks),
