@@ -2405,6 +2405,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DI_C_DOSE, K0, "DOSE %s > %s G", "DOSIS %s > %s G") \
  X(TX_DI_C_YIELD, K0, "WEIGHT %s > %s G", "VÆGT %s > %s G") \
  X(TX_DI_C_TEMP, K0, "TEMP %s > %s\xC2\xB0", "TEMP %s > %s\xC2\xB0") \
+ X(TX_DI_C_DOSE0, KST, "DOSE BACK TO %s G", "DOSIS TILBAGE TIL %s G") \
  X(TX_DI_C_GRIND, KST, "GRINDER %d > %d", "KVÆRN %d > %d") \
  X(TX_DI_APPLIED, K0, "DONE", "UDFØRT") \
  X(TX_DI_PENDING, K0, "TAP APPLY", "TRYK ANVEND") \
@@ -7839,7 +7840,9 @@ static uint32_t di_note(char*o,size_t n,ms_t now){
         if(a->why&&a->why!=DW_TIMEFIRST){ snprintf(o,n,"%s",TR(WHY[a->why])); return a->v==DV_SKIP||a->why==DW_AGAIN?C_TXT2:C_WARN; }
         if(di_changes()){ size_t l=0;
             for(int k=0;k<NTF&&l<n;k++){ if(a->np.trim[k]==di.last.pre.trim[k]) continue; char c[48]; int u=di.last.c.under[k];
-                di_chg(c,sizeof c,k,u+di.last.pre.trim[k],u+a->np.trim[k]); l+=(size_t)snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",c); }
+                if(k==0&&a->mv==DM_DIAL){ char g[16]; fmt_fix(g,sizeof g,u,1); snprintf(c,sizeof c,TR(TX_DI_C_DOSE0),g); }   /* the dial moves: the dose's trim ends, whatever the taste was */
+                else di_chg(c,sizeof c,k,u+di.last.pre.trim[k],u+a->np.trim[k]);
+                l+=(size_t)snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",c); }
             /* The German APPLY button directly below already gives the instruction. */
             if(l<n&&(di.last.applied||ui_lang!=LANG_DE)) snprintf(o+l,n-l," \xC2\xB7 %s",TR(di.last.applied?TX_DI_APPLIED:TX_DI_PENDING));
             return di.last.applied?C_OK:C_ACC; }
@@ -10167,6 +10170,12 @@ static void dc_title(char*o,size_t n){
     char nm[NFC_TXT*2]=""; if(tagl.on) tag_display(tagl.card.t[CT_N1],nm,sizeof nm-4);
     snprintf(o,n,"%s \xC2\xB7 %s",TR(TX_DI_TITLE),nm[0]?nm:TR(tagl.on?TX_TAG_TITLE:TX_DI_NOPRE));
 }
+/* the line over SOUR | GOOD | BITTER: the question, or what the answer means — or that it changes nothing yet (the shot is off its time;
+ * the note under the buttons then has the dose change, so it cannot say it) */
+static const char* dc_cap(void){
+    int ts=di.last.on?di.last.taste:0; if(ts&&di.last.a.why==DW_TIMEFIRST&&di_changes()) return TR(TX_DI_N_TIMEFIRST);
+    return ts==DT_SOUR?TR(TX_DI_N_SOUR):(ts==DT_BITTER?TR(TX_DI_N_BITTER):(dc_taste_on()?TR(TX_DI_TASTE):""));
+}
 static void draw_dial(ms_t now){
     const DiBean*b=di_find(di.cur); uint32_t sg=di_sig(H0,now), hc; char tt[NFC_TXT*2+32],hd[64],sb[64],x1[16],x2[16]; int ar=0, ref=dc_ref();
     dc_title(tt,sizeof tt-4); fmt_fix(x2,sizeof x2,ref,1);
@@ -10201,7 +10210,7 @@ static void draw_dial(ms_t now){
         W_end();
     }
     { int ton=dc_taste_on(), ts=di.last.on?di.last.taste:0, ph=pressed(T_DT0)+pressed(T_DT1)*2+pressed(T_DT2)*4;
-      const char*cap=ts==DT_SOUR?TR(TX_DI_N_SOUR):(ts==DT_BITTER?TR(TX_DI_N_BITTER):(ton?TR(TX_DI_TASTE):""));
+      const char*cap=dc_cap();
       if(W_begin(W_XNOTE,R(60,220,360,71),hi(hi(hi(hi(hs(sg,cap),ton),ts),ph),ui_lang))){
         text_c(CX,228,cap,F_XS,C_TXT2,255);
         for(int k=0;k<3;k++){ Rect r=R(CX-158+k*108,DC_TY,DC_TW,DC_TH); int sel=ts==DT_SOUR+k, good=k==1;
@@ -17994,6 +18003,14 @@ static void st_dial(const char*dir){
       long np=di.n_push; di_taste(DT_SOUR); sim_run(400);
       int kept=di.last.applied&&di.last.a.why==DW_TIMEFIRST&&sv(S_GRINDW)==d0+2&&di_find("-")->p.trim[0]==2&&di.n_push==np;
       st_check("ASK FIRST: APPLY sets the dose advice; a SOUR answer on that off-target shot (GET THE TIME RIGHT FIRST) keeps it applied and sends nothing",adv&&ap&&kept);
+      di_apply(0); int same=1; for(int t=DT_SOUR;t<=DT_BITTER;t+=DT_BITTER-DT_SOUR){ if(di.last.taste!=t) di_taste(t); char nt[160]; di_note(nt,sizeof nt,sim_now); same=same&&st_has(nt,"18.5 > 18.7")&&!strcmp(dc_cap(),TR(TX_DI_N_TIMEFIRST)); }
+      st_check("SOUR and BITTER on a shot off its time both leave the dose advice (18.5 > 18.7 G), so the card says why over the buttons: GET THE TIME RIGHT FIRST, not MORE / LESS WATER CONTACT",same);
+      if(view==V_SYS) sys_close(sim_now); sim_run(300); }
+    /* (5c) the dial is the taste's lever while the dose is trimmed: the dose goes back to the recipe with SOUR and with BITTER, and the card says "back" */
+    { unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); int d0=sv(S_GRINDW); pv_dial_shot(31300); pv_dial_shot(31300); di_apply(1); sim_run(400); int tr=sv(S_GRINDW)==d0-2;
+      pv_dial_shot(28700); di_taste(DT_SOUR); di_apply(1); sim_run(400); pv_dial_shot(28700); int on=di.last.a.v==DV_ON&&di.last.a.mv==DM_NONE; char bk[48]; snprintf(bk,sizeof bk,TR(TX_DI_C_DOSE0),"18.5"); int ok=1;
+      for(int t=DT_SOUR;t<=DT_BITTER;t+=DT_BITTER-DT_SOUR){ di_taste(t); char nt[160]; di_note(nt,sizeof nt,sim_now); ok=ok&&di.last.a.mv==DM_DIAL&&di.last.a.fin==(t==DT_SOUR?1:-1)&&st_has(nt,bk)&&!st_has(nt,">")&&!strcmp(dc_cap(),TR(t==DT_SOUR?TX_DI_N_SOUR:TX_DI_N_BITTER)); }
+      st_check("SOUR = 1 FINER, BITTER = 1 COARSER on a shot on target whose dose was trimmed to 18.3 G: the line under both says DOSE BACK TO 18.5 G (the recipe's), not a dose change the taste asked for",tr&&on&&ok);
       if(view==V_SYS) sys_close(sim_now); sim_run(300); }
     /* (6) presets: the state belongs to the preset; its trims follow it on and off the machine; TO PRESET makes the dialled recipe the preset */
     { unlink(di_path); unlink(pre_path); unlink(lib_path); memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); sim_run(400); pv_dial_mode(DIM_AUTO);
@@ -18030,6 +18047,7 @@ static void st_dial(const char*dir){
           static const short HD[]={TX_DI_ON,TX_DI_LOCKED,TX_DI_SETTLE,TX_DI_LIMIT,TX_DI_SKIP,TX_DI_NOSHOT}; for(unsigned k=0;k<sizeof HD/sizeof HD[0];k++) if(text_w(TR(HD[k]),F_M)>310){ ok=0; printf("     [%s] headline '%s'\n",LANG_CODE[lg],TR(HD[k])); }
           snprintf(t,sizeof t,TR(TX_DI_H_SET),40); if(text_w(t,F_M)>310||text_w(t,F_XS)+72>HINT_W+40) ok=0;
           { char a[48],b[48],c[48]; di_chg(a,sizeof a,0,185,187); di_chg(b,sizeof b,2,360,380); snprintf(c,sizeof c,TR(TX_DI_C_GRIND),30,29); if(lg==LANG_DE) snprintf(t,sizeof t,"%s",a); else snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356||text_w(c,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
+          { char a[48]; snprintf(a,sizeof a,TR(TX_DI_C_DOSE0),"18.5"); if(lg==LANG_DE) snprintf(t,sizeof t,"%s",a); else snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,TR(TX_DI_REC),40); if(text_w(t,F_S)+22>130) ok=0; }
       lang_set(kl);
       st_check("texts: the verdict fits its pill (212 px), a headline the card (310 px), a change line the note (356 px), the ruler's tab — in both languages",ok); }

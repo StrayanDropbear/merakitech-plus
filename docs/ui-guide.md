@@ -966,9 +966,9 @@ of a shot: it speaks on the result that is already there, and everything else is
 | 92 | the advice, big: *1 FINER →*, *DOSE +0.2 G*, *WEIGHT +2 G*, *TEMP +1°*, *ON TARGET*, *DIALLED IN*, *PULL ONE MORE*, *NOT COUNTED*. The arrow points the way the ruler's marker has to move (FINE is right, as on the hopper) |
 | 124 | *23.9 S · TARGET 28.0 S* |
 | 150–215 | **the time ruler**: target ± 10 s, a tick per second, the green band = on target, the green line = the target, dots = the bean's earlier shots (green = tasted GOOD), the tab = this shot (amber outside the band) |
-| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT* |
+| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT*. On a shot off its time whose advice is a recipe change, *GET THE TIME RIGHT FIRST*: both answers leave that change as it is |
 | 249 | **SOUR · GOOD · BITTER**. One can be lit; tapping it again takes it back. Dim on a shot that does not count |
-| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
+| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *DOSE BACK TO 18.5 G* when the dial moves and a dose trim ends (dial-in.md §2, 4), *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
 | 317 | **APPLY** (amber, only when something waits), then **UNDO · DONE**; **TO PRESET** when the bean is dialled in and its preset differs (dial-in.md §6); otherwise **DONE** |
 | 377 | *RESET DIAL-IN* — two taps (*TAP AGAIN TO RESET*): the bean's trims, target and shots are forgotten |
 

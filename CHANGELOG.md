@@ -2,6 +2,16 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+### On the machine
+- Fix: SOUR and BITTER say why
+
+### Fixed
+- **Dial-in: SOUR and BITTER could show the same dose line without saying why** ([ui-guide](docs/ui-guide.md) §32). The
+  advice itself is unchanged. On a shot off its time, whose advice is a dose change, the card now says *GET THE TIME RIGHT
+  FIRST* over the buttons instead of *MORE / LESS WATER CONTACT*. When the answer moves the grinder and an earlier dose trim
+  ends, the line says *DOSE BACK TO 18.5 G* instead of *DOSE 18.3 > 18.5 G*.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and
