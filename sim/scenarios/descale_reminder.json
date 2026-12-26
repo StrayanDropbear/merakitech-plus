@@ -129,11 +129,10 @@
       "equals": "descale"
     },
     {
-      "kind": "state",
-      "path": "view",
+      "kind": "page",
       "t": 8,
       "window": 0.8,
-      "equals": "main"
+      "value": "home"
     },
     {
       "kind": "state",
