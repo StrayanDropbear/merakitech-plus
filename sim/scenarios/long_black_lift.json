@@ -1,0 +1,69 @@
+{
+  "name": "long_black_lift",
+  "description": "LONG BLACK: the cup is taken away while the water runs: Meraki+ stops the water",
+  "duration_s": 50,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "brew",
+      "ms": 90
+    },
+    {
+      "t": 3.07,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "long_black",
+      "ms": 80
+    },
+    {
+      "t": 43,
+      "target": "sim",
+      "event": {
+        "type": "cup_removed"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase",
+      "t": 41,
+      "window": 1,
+      "value": "WATER"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "write_words",
+      "sub": 16,
+      "words": [
+        0
+      ],
+      "t0": 42.9,
+      "t1": 44.5
+    },
+    {
+      "kind": "toast",
+      "t": 44,
+      "window": 1.2,
+      "contains": "KOP FLYTTET"
+    },
+    {
+      "kind": "word_hold",
+      "word": 16,
+      "t0": 45,
+      "t1": 49.5,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t0": 45,
+      "t1": 49.5,
+      "equals": "idle",
+      "mode": "all"
+    }
+  ]
+}

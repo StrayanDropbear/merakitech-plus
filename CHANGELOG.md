@@ -2,6 +2,17 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+
+### On the machine
+- LONG BLACK: shot, then hot water
+
+### Added
+- **Long black with one tap** ([ui-guide](docs/ui-guide.md) §35; simulator only, not yet tried on a machine): BREW → **LONG BLACK** makes
+  the shot, waits 5 seconds for the last drips and then pours hot water by weight into the same cup (LONG BLACK WATER, 50–200 g, 150 g by
+  default). The water starts by itself, but only after a finished shot whose cup has not been moved; STOP ends it at any time.
+  Needs a controller above 5.1.2.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and

@@ -37,7 +37,7 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 |---|---|---|
 | **HOME** | — (root) | clock (or the wordmark while the clock is not set) · phase chip (not for READY / HEATING UP) · gauge · hero number · sub-line · chart (40 s) / one hint line · 3 stats · the 4 activity icons **with their targets underneath** (grind dose, brew weight, water amount, milk temperature) — or the STOP button(s) while something runs · SYSTEM's handle at the top edge |
 | **GRIND** | tap the bean icon | live line *ON THE SCALE 0.0 G* · GRIND DOSE (GRIND TIME in TIME mode, §30), GRIND MODE · **GRIND SIZE** ruler: the grinder's measured grind size (word 37, read-only) on a *COARSE … FINE* scale 1..30 (mirrored like the physical dial on the bean container: FINE / FIN right, COARSE / GROV left), or 0..40 when the machine's gear-40 point is calibrated (word 75 ≠ 0xFFFF and word 75 − word 65 ≥ 100); values outside the scale pin to its ends, the tab still shows the number; *--* and no marker without a connection · START |
-| **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT (BREW TIME in TIME mode, §30), BREW TEMP, BREW MODE, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
+| **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT (BREW TIME in TIME mode, §30), BREW TEMP, BREW MODE, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD, LONG BLACK WATER (4 in view, the list scrolls) · START · LONG BLACK (§35) |
 | **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. On a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) there are no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
 | **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · START |
 | **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.30* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (§25). Closed: 6 rows, with UPDATES (and CLEANING) one short scroll below. A tap on a header opens it (and closes the other) |
@@ -124,7 +124,7 @@ estimate · **LOCKED** = shown without an editor · **SENSOR** = read-only measu
 
 The tables below keep the grouping of the spec (tier 1 espresso, tier 1 steam/water, config-only). The
 page each row appears on: GRIND DOSE, GRIND MODE, GRIND TIME → **GRIND** · BREW WEIGHT, BREW TEMP, BREW MODE, BREW TIME, PRE-INFUSION,
-PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD → **BREW** · HOT WATER, WATER MODE → **WATER** (the WATER SENSOR
+PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD, LONG BLACK WATER → **BREW** · HOT WATER, WATER MODE → **WATER** (the WATER SENSOR
 is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · UI LANGUAGE, BRIGHTNESS, TEMP UNIT,
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
 Meraki+'s sounds) · TIME FORMAT, DAYLIGHT SAVING, TIME ZONE → **SYSTEM › CLOCK** ·
@@ -142,6 +142,7 @@ reads, and the ways back to it).
 | BREW TEMP | `brewTemper` | 11 | sub11 len1 | 800..910 / 10 | 85.0–96.0 °C (**stored value + 5.0 °C**, see below) | **PROVEN** [0x12bcfc], [0x12c404] |
 | BREW MODE | — (own file `timing`) | 13 + 23 in the start (§30) | — | 1..2 | 1 WEIGHT / 2 TIME | Meraki+ (stock has no brew by time) |
 | BREW TIME | — (own file `timing`) | — | — | 50..590 / 1 | 5.0–59.0 s from the brew start, pre-infusion included; in TIME mode it takes BREW WEIGHT's row | Meraki+ |
+| LONG BLACK WATER | — (own file `timing`) | 17 for the long black's water, then HOT WATER again (§35) | — | 500..2000 / 100 | 50–200 g in steps of 10 g; hidden on a controller that cannot dose | Meraki+ |
 | PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 (+ MANUAL in the file `timing`) | OFF / TIMED / MANUAL (§33) | **PROVEN** [0x103858]; MANUAL: Meraki+ |
 | PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s; not a row in MANUAL (§33) | **ESTIMATE** (max) |
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
@@ -1047,3 +1048,30 @@ original files back and the stock UI starts. How it works underneath: [boot.md](
 Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
 with those of `revert --purge` after a real install on the mock display. Tested on a Gen 2 (2026-12-23): removed twice, every original file back, the switcher
 stopped, a restart afterwards starts the stock UI. A power cut during the removal was only simulated.
+
+## 35. Long black with one tap (BREW → LONG BLACK)
+
+**Simulator only: not yet tried on a machine.** **LONG BLACK** under START on the BREW page makes the ordinary shot and then pours
+LONG BLACK WATER (150 g by default) into the same cup. The coffee comes first, so the water does not cool the boiler for the shot.
+
+| Part | HOME | What is sent |
+|---|---|---|
+| **Shot** | as with START | the usual brew start |
+| **5 s for the last drips** | the shot's result, *HOT WATER IN 4 S · 150 G*, **STOP WATER** | nothing |
+| **Water** | HOT WATER, *STOPS AT 150.0 G*, **STOP WATER** | the usual AUTO start with word 17 = LONG BLACK WATER, also with WATER MODE = MANUAL; the controller stops it by weight |
+| **Done** | the shot's result, with its own weight and a WATER line | word 17 = HOT WATER again |
+
+* **This water starts by itself**, unlike any other start in Meraki+. It starts only after a finished shot whose cup is still in place:
+  * no water after STOP BREW, or after a shot that ended early (under 85 % of BREW WEIGHT; in TIME mode over 1 s short);
+  * none when, in the 5 s, STOP WATER is tapped, the scale loses more than 5 g or gains more than 15 g, the link is lost, an error is shown, the
+    controller restarts, steam runs, the power button is pressed, or another page or start is opened. A long black that has ended does not come back.
+* **While the water runs** Meraki+ stops it when the scale loses more than 5 g (the cup is gone), or when the target is not reached in
+  10 s + 1 s per 4 g (47.5 s for 150 g; the machine pours about 6 g/s).
+* **No button and no row** on a controller that cannot stop water by weight (≤ 5.1.2, version unknown, scale fault).
+* The controller tares at each start, so the shot and the water are weighed separately.
+* The state lives in memory only: a restarted display knows nothing of a long black. If the display hangs while the water runs, the controller
+  still stops it at the weight.
+* **The file:** `long_black=<0.1 g>` in `timing` (§30), only when it is not 150 g.
+
+SIM: param `long_black_water`, ctrl `action long_black`, state `long_black`, layout name `long_black`; scenarios `long_black`,
+`long_black_stop`, `long_black_cup`, `long_black_lift` and `long_black_link_lost`. Self-test section *LONG BLACK*.

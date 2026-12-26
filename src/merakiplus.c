@@ -2380,6 +2380,15 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SN_DIALIN, KNOTE, "AUTO SETS DOSE, WEIGHT AND TEMP ITSELF", "AUTO SÆTTER SELV DOSIS, VÆGT OG TEMP") \
  X(TX_SL_DIALTIME, K0, "TARGET TIME", "ØNSKET TID") \
  X(TX_SN_DIALTIME, KNOTE, "THE SHOT TIME DIAL-IN AIMS FOR", "DEN SHOT-TID FINJUSTERING SIGTER EFTER") \
+ X(TX_SL_LBW, K0, "LONG BLACK WATER", "LONG BLACK VAND") \
+ X(TX_SN_LBW, KNOTE, "HOT WATER AFTER THE SHOT", "VARMT VAND EFTER SHOTTET") \
+ X(TX_B_LB, K0, "LONG BLACK", "LONG BLACK") \
+ X(TX_H_LB_IN, KSUB, "HOT WATER IN %d S · %s G", "VARMT VAND OM %d S · %s G") \
+ X(TX_T_LB_OFF, KT, "LONG BLACK ENDED · NO HOT WATER", "LONG BLACK SLUT · INTET VAND") \
+ X(TX_T_LB_SHORT, KT, "SHOT ENDED EARLY · NO HOT WATER", "SHOT SLUT FØR TID · INTET VAND") \
+ X(TX_T_LB_CUP, KT, "CUP MOVED · NO HOT WATER", "KOP FLYTTET · INTET VAND") \
+ X(TX_T_LB_LIFT, KT, "CUP MOVED · WATER STOPPED", "KOP FLYTTET · VAND STOPPET") \
+ X(TX_T_LB_LONG, KT, "TOO SLOW · WATER STOPPED", "FOR LANGSOMT · VAND STOPPET") \
  X(TX_X_DIAL, K0, "DIAL-IN", "FINJUSTERING") \
  X(TX_DI_TITLE, KSYST, "DIAL-IN", "FINJUSTERING") \
  X(TX_DI_NOPRE, K0, "NO PRESET", "INGEN PRESET") \
@@ -3280,7 +3289,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA && TX_UL_DE==TX_UL_EN+LANG_DE && sizeo
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_SAVER, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_SAVER, S_DIALIN, S_DIALTIME, S_LBW, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -3341,6 +3350,8 @@ static Setting SET[NSET]={
  /* ---- dial-in — merakiplus's OWN file (/new_customer/merakiplus/dialin, di_save), no config key, no controller word of their own ---- */
  [S_DIALIN]   ={0,                    TX_SL_DIALIN,    TX_NONE,  1,0,    0,   2,  1, 0,K_ENUM,OPT_DIAL,  M_NONE,SF_DIAL,                  1,   2,TX_SN_DIALIN,0,0,0,0,0},
  [S_DIALTIME] ={0,                    TX_SL_DIALTIME,  TX_U_S,   1,0,   20,  40,  1, 0,K_NUM, 0,         M_NONE,SF_DIAL,                 28,  40,TX_SN_DIALTIME,0,0,0,0,0},
+ /* ---- long black: the hot water after the shot (lb_step) — merakiplus's OWN timing file ---- */
+ [S_LBW]      ={0,                    TX_SL_LBW,       TX_U_G,   1,0,  500,2000,100,-1,K_NUM, 0,         M_NONE,SF_TMD,                1500,2000,TX_SN_LBW,0,0,0,0,0},
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
@@ -3671,12 +3682,13 @@ static int snd_cfg_save(void){
 /* ---- the timing file — stop by time, merakiplus's OWN settings (docs/ui-guide.md, "Stop by time") ----
  * Text, one "key=value" per line: grind_time=<0.1 s>, brew_mode=weight|time, brew_time=<0.1 s>. Missing file / a value outside the
  * row's range -> the default (10.0 s, weight, 28.0 s). Written atomically like the sound file.
- * preinf=manual: PRE-INFUSION is MANUAL while config's preInfusionSwitch is on (the line is there only then). */
+ * preinf=manual: PRE-INFUSION is MANUAL while config's preInfusionSwitch is on (the line is there only then).
+ * long_black=<0.1 g>: LONG BLACK WATER (the line is there only when it is not the default, 150 g). */
 static char tmd_path[256]="/new_customer/merakiplus/timing";
 static const char*const TMD_MODE_KEY[2]={"weight","time"};
-static struct { int grind10, brew_mode, brew10, pi_man, src; } tmd={100,1,280,0,SCS_DEFAULT};
+static struct { int grind10, brew_mode, brew10, pi_man, lbw10, src; } tmd={100,1,280,0,1500,SCS_DEFAULT};
 static void tmd_load(void){
-    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.pi_man=0; tmd.src=SCS_DEFAULT;
+    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.pi_man=0; tmd.lbw10=1500; tmd.src=SCS_DEFAULT;
     char b[256]; int fd=open(tmd_path,O_RDONLY); if(fd<0) return;
     int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; tmd.src=SCS_FILE;
     for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
@@ -3685,10 +3697,12 @@ static void tmd_load(void){
         else if(!strcmp(l,"brew_time")&&q!=e&&!*q&&v>=50&&v<=590) tmd.brew10=(int)v;
         else if(!strcmp(l,"brew_mode")){ for(int k=0;k<2;k++) if(!strcmp(e,TMD_MODE_KEY[k])) tmd.brew_mode=k+1; }
         else if(!strcmp(l,"preinf")) tmd.pi_man=!strcmp(e,"manual");
+        else if(!strcmp(l,"long_black")&&q!=e&&!*q&&v>=500&&v<=2000&&v%100==0) tmd.lbw10=(int)v;
     }
 }
 static int tmd_save(void){
     char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"grind_time=%d\nbrew_mode=%s\nbrew_time=%d\n%s",tmd.grind10,TMD_MODE_KEY[tmd.brew_mode==2],tmd.brew10,tmd.pi_man?"preinf=manual\n":"");
+    if(tmd.lbw10!=1500) n+=snprintf(d+n,sizeof d-n,"long_black=%d\n",tmd.lbw10);
     snprintf(tmp,sizeof tmp,"%s.tmp",tmd_path);
     if(!write_all(tmp,d,n,0)){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
@@ -4280,7 +4294,7 @@ static void settings_load(void){
         if(s->flags&SF_OWN){ s->val=sched_val(i); s->loaded=1; continue; }   /* the schedule file (sched_load) */
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* the sound file (snd_cfg_load) */
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
-        if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
+        if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:(i==S_LBW?tmd.lbw10:tmd.brew10)); s->loaded=1; continue; }   /* stop by time: the timing file */
         if(s->flags&SF_DIAL){ s->val=i==S_DIALIN?di.mode:di.target; s->loaded=1; continue; }                 /* dial-in: the dialin file (di_load) */
         if(cfg_get_int(s->key,&v)){ s->val=i==S_PISW&&v==1&&tmd.pi_man?2:v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
@@ -4350,6 +4364,20 @@ static int wd_ver_dosing(void){     /* the version alone says "> 5.1.2" */
 static int wd_dosing(void){ return wd_ver_dosing()&&!wd_scale_fault(); }
 /* the next WATER start is MANUAL: no dosing, or WATER MODE = MANUAL (config hotWaterMode 2) */
 static int water_manual(void){ return !wd_dosing()||sv(S_HOTMODE)!=1; }
+/* ---- LONG BLACK (BREW > LONG BLACK; docs/ui-guide.md, docs/safety.md) ----
+ * One tap: the ordinary brew, LB_WAIT_MS for the last drips, then hot water BY WEIGHT into the same cup: the ordinary AUTO start with
+ * LONG BLACK WATER as its target (word 17). It needs a dosing controller; WATER MODE and HOT WATER are not used. The controller tares at
+ * every start, so the shot and the water each have their own weight. The water starts by itself, so anything that is not a finished
+ * shot with the cup still in place ends it (lb_step). The state is in RAM only: a restarted UI knows of no long black. */
+enum { LB_IDLE=0, LB_ARM, LB_SHOT, LB_WAIT, LB_POUR, LB_STOP };       /* the brew start is under way / it runs / the drips / the water / the water is being stopped */
+static struct { int st, g10, w0, w, run, dirty, n; short why; unsigned vn; ms_t t; } lb;   /* 0.1 g: the water, the scale at the shot's end, its highest since; run: the water is running; dirty: word 17 has to be put back */
+#define LB_WAIT_MS 5000        /* = SR_SETTLE_MS: the shot's yield follows the last drips this long */
+#define LB_QUEUE_MS 3000       /* the write queue may be busy (stop by time, dial-in) when the wait is over */
+#define LB_LIFT10 50           /* the scale lost more than 5 g: the cup is not there */
+#define LB_PUSH10 150          /* more than 15 g on top of the shot: not drips */
+#define LB_TARE_MS 2000        /* the reading has followed the tare by now */
+static int lb_water(void){ return lb.st==LB_POUR||lb.st==LB_STOP; }
+static int water_tgt(void){ return lb_water()?lb.g10:sv(S_HOTW); }
 /* why there is no dosing (the manual-only WATER page's last line): 0 controller <= 5.1.2, 1 version not (validly) reported, 2 scale fault */
 enum { WDW_OLD=0, WDW_UNK, WDW_FAULT };
 static int wd_why(void){ char b[20]; int v[3]; if(mcu_ver_read(b,sizeof b,v)!=MV_OK) return WDW_UNK; return wd_ver_dosing()?WDW_FAULT:WDW_OLD; }
@@ -4462,8 +4490,8 @@ static int act_push(int kind){
         return 1;
     }
     case ACT_WATER: {
-        if(water_manual()){ uint16_t m[1]={1}; return wq_push_t(19,m,1,I_WATERMAN); }   /* manual: runs until word 19 = 0 (no timeout, like stock) */
-        uint16_t h[11]={1,0,(uint16_t)sv(S_BREWT),0,60,(uint16_t)sv(S_STEAMG),60,1,(uint16_t)sv(S_HOTW),0,0}; return wq_push_t(9,h,11,I_WATER); }
+        if(water_manual()&&!lb_water()){ uint16_t m[1]={1}; return wq_push_t(19,m,1,I_WATERMAN); }   /* manual: runs until word 19 = 0 (no timeout, like stock) */
+        uint16_t h[11]={1,0,(uint16_t)sv(S_BREWT),0,60,(uint16_t)sv(S_STEAMG),60,1,(uint16_t)water_tgt(),0,0}; return wq_push_t(9,h,11,I_WATER); }
     case ACT_STEAM: { uint16_t s[8]={1,(uint16_t)sv(S_STEAMT),0,0,0,0,0,0}; return wq_push_t(24,s,8,I_STEAM); }
     }
     return 0;
@@ -4628,6 +4656,7 @@ static int stop_main_kind(ms_t now){
 }
 static int stop_btns(ms_t now,int k[2]){
     int n=0, m=stop_main_kind(now); k[0]=k[1]=ACT_NONE;
+    if(m==ACT_NONE&&(lb.st==LB_WAIT||(lb.st==LB_POUR&&!lb.run))){ k[0]=ACT_WATER; return 1; }   /* long black: the water is about to start */
     if(m!=ACT_NONE) k[n++]=m;
     if(steam_stop_visible()) k[n++]=ACT_STEAM;
     return n;
@@ -5969,7 +5998,7 @@ enum { V_SPLASH=0, V_MAIN, V_DETAIL, V_SYS, V_BYE, V_OFF };   /* V_OFF: the powe
 enum { PG_HOME=0, PG_GRIND, PG_BREW, PG_WATER, PG_STEAM, PG_SYS, PG_DIAG, PG_LOG, PG_PRESETS, PG_PCARD, PG_PDET, PG_PICK, PG_WLIST, NPAGE };   /* PG_WLIST: SYSTEM › WI-FI's network list (issue #52) */   /* PG_PCARD = a preset's card (the editor), PG_PDET = its details, PG_PICK = a pick list for one detail (presets-spec §7.3) */   /* PG_PRESETS = the bean library (presets-spec §7.2) */   /* PG_LOG = SYSTEM › UPDATES › CHANGELOG */
 #define PG_T0 PG_GRIND     /* first list page (page = PG_T0 + SET[].tier) */
 enum { T_NONE=0, T_ACT0, T_ACT1, T_ACT2, T_ACT3, T_STOP, T_MINUS, T_PLUS, T_SAVE, T_CANCEL, T_START, T_DIAG, T_GRAPH, T_PULL, T_BACK, T_STOPS, T_STEAMH, T_ALT, T_SRX, T_BEAN, T_BEANX, T_DATE, T_WH0, T_WH1, T_WH2, T_CLEANH, T_LOG, T_PRESETS, T_OTAI, T_DIAL, T_DIALH, T_DRESET, T_ROW0=32,
-       T_DT0=96, T_DT1, T_DT2, T_TARE, T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_PIEND, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
+       T_DT0=96, T_DT1, T_DT2, T_TARE, T_PNAME=100, T_PROAST, T_PDET, T_PT0, T_PT1, T_PT2, T_PT3, T_PWRITE, T_PAPPLY, T_PMORE, T_PM0, T_PM1, T_PM2, T_KREV, T_PIEND, T_LB, T_KEY0=120, T_KEYN=T_KEY0+40 };   /* rows: T_ROW0 .. T_ROW0+ROW_MAX-1 (< 100). T_P*: the preset card, T_PM*: its MORE menu, T_KEY0..: the on-screen keyboard's keys */   /* T_OTAI: SWITCH's "UPDATING STOCK?" pill */   /* v6.11: T_PULL (HOME -> SYSTEM), T_BACK (close chevron); v6.17: T_START (a feature page's START), T_DIAG (HOME's error/offline hint -> DIAGNOSTICS); v6.20: T_STEAMH (HOME's HOLD · STEAM during a brew); OTA phase 3: T_ALT (UPDATES' AT NEXT START); issue #15: T_SRX (the result's ✕) */
 /* issue #65: tap the weight on the rest face = tare (tare_tap). The target is the label, the number and the sub-line. */
 #define TARE_X0 92
 #define TARE_Y0 106
@@ -6108,9 +6137,9 @@ enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
-static const signed char FEAT_ROWS[4][12]={
+static const signed char FEAT_ROWS[4][13]={
  {S_GRINDW,S_GRINDTIME,S_GRINDMODE,-1},                           /* GRIND DOSE or GRIND TIME, by GRIND MODE (one of the two is a row) */
- {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,RX(X_DIAL),S_DIALIN,S_DIALTIME,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE; last: dial-in (its card, its mode, its target) */
+ {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,S_LBW,RX(X_DIAL),S_DIALIN,S_DIALTIME,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE; last: dial-in (its card, its mode, its target) */
  {S_HOTW,S_HOTMODE,-1},
  {S_STEAMT,S_STEAMG,-1} };
 static const signed char SEC_ROWS[NSEC][10]={
@@ -6131,6 +6160,7 @@ static int rows_get(int pg,Row*r){
     if(pg_feat(pg)){ for(const signed char*p=FEAT_ROWS[pg-PG_GRIND];*p!=-1;p++){
         if(pg==PG_WATER&&!wd_dosing()) break;          /* no dosing -> the WATER page is manual-only (stock legacy page): no rows */
         if(*p==(grind_by_time()?S_GRINDW:S_GRINDTIME)||*p==(brew_by_time()?S_BREWW:S_BREWTIME)) continue;   /* TIME mode: the stop time takes the target's row (the GRIND page has room for two rows above its size ruler) */
+        if(*p==S_LBW&&!wd_dosing()) continue;          /* long black needs hot water by weight */
         if(*p==S_PITIME&&pi_manual()) continue;        /* MANUAL: you end it, the time is not used */
         if(*p<-1){ r[n].kind=RK_X; r[n++].a=(signed char)(-2-*p); continue; }   /* an action row (BREW: the dial-in card) */
         r[n].kind=RK_SET; r[n++].a=*p; } }
@@ -6332,7 +6362,7 @@ static void save_begin(ms_t now){
         detail_close(now); snd_preview(now); return;
     }
     if(s->flags&SF_TMD){     /* stop by time — merakiplus's own file; no MCU write now, no config.json (the start frame carries it) */
-        s->val=edit_val; if(sel==S_GRINDTIME) tmd.grind10=edit_val; else if(sel==S_BREWMODE) tmd.brew_mode=edit_val; else tmd.brew10=edit_val;
+        s->val=edit_val; if(sel==S_GRINDTIME) tmd.grind10=edit_val; else if(sel==S_BREWMODE) tmd.brew_mode=edit_val; else if(sel==S_LBW) tmd.lbw10=edit_val; else tmd.brew10=edit_val;
         int ok=tmd_save();
         toast_show(TR(ok?TX_T_TMD_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
         detail_close(now); return;
@@ -6905,6 +6935,14 @@ static const int WH_X[3]={134,240,344};
 #define START_HIT_W 248
 #define START_HIT_Y 344
 #define START_HIT_H 60
+/* BREW: LONG BLACK, a smaller pill under START (also a tap) */
+#define LB_W 214
+#define LB_H 38
+#define LB_Y 408
+#define LB_HIT_W 230
+#define LB_HIT_Y 404
+#define LB_HIT_H 50
+static int lb_shown(void){ return page==PG_BREW&&wd_dosing(); }
 /* v6.13: the STOP buttons' tap areas (hit) and drawn pills. ONE button: same tap area as v6.6's STOP STEAM (180 x 56), the pill
  * 160 x 44 in F_S (v6.6-v6.12: 150 — "STOP WATER" / "STOP KVÆRN" are 123 / 122 px and need 14 px of space on each side).
  * TWO buttons (main activity + latched steam): two areas of 148 x 56 each side by side, no gap between; the pills 136 x 44 in F_XS. */
@@ -7063,6 +7101,7 @@ static int hit_test(int x,int y,ms_t now){
             for(int k=0;k<n;k++){ float ry=row_y0(page,k)-scroll[page]; if(y>=ry-4&&y<ry+ROW_H+4) return T_ROW0+k; }
         }
         if(pg_feat(page)&&in_r(x,y,CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H)) return T_START;
+        if(lb_shown()&&in_r(x,y,CX-LB_HIT_W/2,LB_HIT_Y,LB_HIT_W,LB_HIT_H)) return T_LB;
         return T_NONE;
     }
     if(page==PG_DIAG&&y>=LIST_VY0&&y<LIST_VY1){                      /* the GRAPH pill (smooth / raw) */
@@ -7074,6 +7113,11 @@ static int hit_test(int x,int y,ms_t now){
  * cleared ("… STOPPED"), or reports an error (no ACK after retransmit / not cleared within STOP_CONFIRM_MS). */
 static void stop_request(int kind,ms_t now){
     if(kind<ACT_GRIND||kind>ACT_STEAM) return;
+    if(kind==ACT_BREW&&(lb.st==LB_ARM||lb.st==LB_SHOT)) lb.st=LB_IDLE;        /* long black: STOP BREW ends all of it */
+    if(kind==ACT_WATER&&(lb.st==LB_WAIT||(lb.st==LB_POUR&&!lb.run))){   /* the water does not run yet; a start may be in the queue: the stop follows it */
+        if(lb.st==LB_POUR){ act.pending=ACT_NONE; act_push_stop(ACT_WATER); }
+        lb.st=LB_IDLE; toast_show(TR(TX_T_LB_OFF),C_OK,now); return;
+    }
     if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
     if(stp.active&&stp.kind==kind&&wq_busy()){ toast_show(TR(STOP_SENT[kind]),C_TXT,now); return; }   /* the stop frame is already in the queue */
     if(!act_push_stop(kind)){ stp.n_fail++; toast_show(TR(TX_T_STOP_FAIL),C_ERR,now); return; }
@@ -7127,6 +7171,12 @@ static void tm_step(ms_t now,int p){
         if(ok){ tm.grind_dirty=tm.brew_dirty=0; tm.n_restore++; } else wq.n=n0;
     }
 }
+/* LONG BLACK: a tap on BREW's second button (what it does: at lb) */
+static void lb_start(ms_t now){
+    if(!wd_dosing()) return;
+    act_request(ACT_BREW,now); if(act.pending!=ACT_BREW) return;                     /* blocked: the guard has said why */
+    lb.st=LB_ARM; lb.g10=sv(S_LBW); lb.vn=ver_n;
+}
 static void log_open(ms_t now); static void log_enter(int from,int anim,ms_t now);
 static void kb_open(int f,int sel,int ret,ms_t now); static void kb_key(int k,ms_t now); static int kb_is_key(int t); static void wv_open(ms_t now); static void wv_close(ms_t now); static void wv_undo(ms_t now);
 static void pe_apply(ms_t now); static void pm_open(ms_t now); static void pm_tap(int t,ms_t now); static void pn_open(int f,ms_t now); static void pn_save(ms_t now); static void pe_new(ms_t now);
@@ -7135,6 +7185,7 @@ static void activate(int t,ms_t now){
     if(t==T_STOP||t==T_STOPS){ int sk[2]; stop_btns(now,sk); int k=sk[t==T_STOPS]; if(k!=ACT_NONE) stop_request(k,now); return; }   /* v6.13 */
     if(t>=T_ACT0&&t<=T_ACT3){ nav_open(PG_GRIND+(t-T_ACT0),now); return; }          /* v6.17: a TAP opens the feature's page (v6.6-v6.16: only a toast "HOLD THE BUTTON TO START"); the HOLD still starts */
     if(t==T_START){ int k=page-PG_GRIND; act_request(k,now); if(act.pending==k) go_page(PG_HOME,-1,now); return; }   /* a feature page's START (a tap): HOME takes over (the live view with STOP); blocked, the guard says why */
+    if(t==T_LB){ lb_start(now); if(lb.st==LB_ARM) go_page(PG_HOME,-1,now); return; }
     if(t==T_PIEND){ pi_end_request(now); return; }
     if(t==T_STEAMH){ const char*g=act_guard(ACT_STEAM,now); toast_show(g?g:TR(TX_T_HOLD_HINT),g?C_WARN:C_TXT,now); return; }   /* a tap on HOME's HOLD · STEAM (v6.20): say what is missing */
     if(t==T_PULL){ nav_open(PG_SYS,now); return; }                                   /* v6.11; v6.17: -> SYSTEM */
@@ -9144,7 +9195,7 @@ static void home_model(ms_t now){
     if(e!=PH_READY&&e!=PH_HEAT) scale_reset();                      /* the scale face starts fresh after an activity */
     if(e==PH_GRIND||e==PH_WATER||e==PH_PRE||e==PH_EXT){
         int wm=e==PH_WATER&&wd.man;                                  /* MANUAL hot water has no target: it runs until STOP */
-        int tgt=(e==PH_GRIND)?sv(S_GRINDW):(e==PH_WATER?(wm?0:sv(S_HOTW)):sv(S_BREWW));
+        int tgt=(e==PH_GRIND)?sv(S_GRINDW):(e==PH_WATER?(wm?0:water_tgt()):sv(S_BREWW));
         int src=wm?39:wsl.src, offset=wm?water_net.offset10:0;
         int w=wdbi(hero_v(ph<<8|src,s16(src)-offset,wm?offset:tgt,now)); if(w<0&&(wm||w>-30))w=0; if(w<-999)w=-999; if(w>9999)w=9999;   /* conditioned, deadband */
         fmt_fix(m->hero,sizeof m->hero,w,1); m->unit=TR(TX_U_G);
@@ -9266,7 +9317,8 @@ static void home_model(ms_t now){
     { int sk_[2]; m->dock=stop_btns(now,sk_)>0; static int ld=-1; if(m->dock!=ld){ ld=m->dock; force_all=1; } }   /* the action dock: the gear makes way (a switch redraws the face) */
     /* pending / hold override the subline. v6.6: steam is "STARTING …" too — display steam starts by
      * itself approx. 0.2 s after the start write, without the wand switch being activated (STEAMLIVE §3 + §6.3) */
-    if(act.pending!=ACT_NONE&&!phase_active(ph)) snprintf(m->sub,sizeof m->sub,TR(TX_H_STARTING),TR(ACT_NAME[act.pending]));
+    if(lb.st==LB_WAIT){ fmt_fix(a,sizeof a,lb.g10,-1); snprintf(m->sub,sizeof m->sub,TR(TX_H_LB_IN),clampi((int)((LB_WAIT_MS-(now-lb.t)+999)/1000),1,LB_WAIT_MS/1000),a); }
+    else if(act.pending!=ACT_NONE&&!phase_active(ph)) snprintf(m->sub,sizeof m->sub,TR(TX_H_STARTING),TR(ACT_NAME[act.pending]));
     else if(tch.down&&!tch.moved&&tch.target>=T_ACT0&&tch.target<=T_ACT3&&!act_guard(tch.target-T_ACT0,now)){
         int k=tch.target-T_ACT0;
         if(k==ACT_GRIND&&grind_by_time()){ fmt_fix(a,sizeof a,sv(S_GRINDTIME),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HOLD_GRIND_S),a); }
@@ -9379,7 +9431,7 @@ static void sr_cap_grind(ms_t t0,ms_t now){
 /* hot water alone: the dispensed weight (the latched source, following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
 static void sr_cap_water(ms_t t0,ms_t now){
     sr_new(SRK_WATER,now); sres.dur_ms=(int)(now-t0);
-    sres.man=wd.man; sres.tgt10=wd.man?0:sv(S_HOTW); sres.boil10=reg[40];
+    sres.man=wd.man; sres.tgt10=wd.man?0:water_tgt(); sres.boil10=reg[40];
     sres.src=sres.man?39:wsl.src; sres.water_offset10=sres.man?water_net.offset10:0;
     sres.yield10=sr_weight(sres.src,sres.water_offset10,now); sres.settle=1;
     sr_curve(t0,now,SRM_SHOT);
@@ -9443,6 +9495,53 @@ static void sr_track(ms_t now,int p){
         }
     }
 }
+/* ---- LONG BLACK: from the shot to the hot water (the state and what it is: at lb) ---- */
+static void lb_end(int tx,ms_t now){ lb.st=LB_IDLE; toast_show(TR(tx),C_WARN,now); }
+static void lb_halt(int tx,ms_t now){ lb.st=LB_STOP; lb.why=(short)tx; stop_request(ACT_WATER,now); }
+static void lb_step(ms_t now,int p){
+    int brew=p==PH_PRE||p==PH_EXT, w=(int)(int16_t)reg[39];
+    if(lb.st!=LB_IDLE&&lb.st<LB_POUR&&lb.vn!=ver_n){ lb_end(TX_T_LB_OFF,now); return; }   /* the controller has restarted */
+    switch(lb.st){
+    case LB_IDLE:
+        if(lb.dirty&&!phase_active(p)&&act.pending==ACT_NONE&&link_up(now)&&!wq_busy()&&!sav.active&&!ro_mode&&!clean_busy(now)){   /* word 17 = HOT WATER again */
+            uint16_t v=(uint16_t)sv(S_HOTW); if(wq_push(17,&v,1)) lb.dirty=0; }
+        break;
+    case LB_ARM:
+        if(brew) lb.st=LB_SHOT; else if(act.pending!=ACT_BREW) lb.st=LB_IDLE;       /* no start: the toast is there */
+        break;
+    case LB_SHOT:
+        if(brew) break;
+        if(p!=PH_READY&&p!=PH_HEAT){ lb_end(TX_T_LB_OFF,now); break; }
+        if(brew_by_time()?act.done_ms<sv(S_BREWTIME)*100-1000:w*100<sv(S_BREWW)*85){ lb_end(TX_T_LB_SHORT,now); break; }   /* the lever, the 60 s limit */
+        lb.st=LB_WAIT; lb.t=now; lb.w0=lb.w=w;
+        break;
+    case LB_WAIT: {
+        if((p!=PH_READY&&p!=PH_HEAT)||act.pending!=ACT_NONE||pw.state!=PW_ON||view!=V_MAIN){ lb_end(TX_T_LB_OFF,now); break; }
+        if(w>lb.w) lb.w=w;
+        if(w<lb.w-LB_LIFT10||w>lb.w0+LB_PUSH10){ lb_end(TX_T_LB_CUP,now); break; }
+        if(page!=PG_HOME&&!ui_moving()) go_page(PG_HOME,-1,now);                      /* where STOP WATER is */
+        if(now-lb.t<LB_WAIT_MS) break;
+        const char*g=act_guard(ACT_WATER,now);
+        if(g==TR(TX_G_WAIT)&&now-lb.t<LB_WAIT_MS+LB_QUEUE_MS) break;
+        if(g||page!=PG_HOME||!wd_dosing()){ lb_end(TX_T_LB_OFF,now); break; }
+        lb.st=LB_POUR; lb.run=0; act_request(ACT_WATER,now);
+        if(act.pending!=ACT_WATER) lb.st=LB_IDLE; else { lb.dirty=1; lb.n++; }
+        break; }
+    case LB_POUR:                                                                    /* the controller stops at the weight; these two stops are for a cup that is gone */
+        if(p==PH_OFFLINE) break;
+        if(p!=PH_WATER){ if(lb.run||act.pending!=ACT_WATER) lb.st=LB_IDLE; break; }
+        if(!lb.run){ lb.run=1; lb.t=now; lb.w=0; }
+        if(now-lb.t<LB_TARE_MS) break;
+        if(w>lb.w) lb.w=w;
+        if(w<lb.w-LB_LIFT10) lb_halt(TX_T_LB_LIFT,now);
+        else if(now-lb.t>10000+(ms_t)lb.g10*25) lb_halt(TX_T_LB_LONG,now);            /* 10 s + 4 g/s (it pours about 6) */
+        break;
+    case LB_STOP:
+        if(p==PH_OFFLINE) break;
+        if(p!=PH_WATER) lb_end(lb.why,now); else if(!stp.active&&!wq_busy()) stop_request(ACT_WATER,now);   /* until it has stopped */
+        break;
+    }
+}
 static void pn_step(int dir,int mult); static void kb_bs(void); static void wv_send(ms_t now); static void pe_frame(ms_t now); static int kb_hit(int x,int y);
 static void ui_update(ms_t now){
     if(ui_start<0){ ui_start=now; ui_last=now; }
@@ -9471,6 +9570,7 @@ static void ui_update(ms_t now){
     }
     stop_step(now);                                                  /* manual STOP: confirmation / failure */
     pi_end_step(now,p);                                              /* MANUAL pre-infusion: END confirmed / failed */
+    lb_step(now,p);                                                  /* long black: the hot water after the shot */
     tm_step(now,p);                                                  /* stop by time: the STOP at the set time, then the words put back */
     clr_step(now); clean_step(now);                                  /* issue #25: the back-flush view's state + nothing stays armed */
     save_step(now);
@@ -9594,7 +9694,7 @@ static void overlays_draw(ms_t now){
 }
 
 /* ================= page: HOME ================= */
-enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2, W_SVZ, W_DRST };   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
+enum { W_CHIP=1, W_LABEL, W_HERO, W_SUB, W_CHART, W_STATS, W_ACT, W_FOOT, W_LIST, W_SCROLL, W_DHERO, W_DCHG, W_MINUS, W_PLUS, W_CANCEL, W_SAVE, W_DIAG, W_SPL, W_XNOTE, W_XFOOT, W_BYE, W_PULL, W_GRAB, W_BACKCH, W_OFF, W_CLOCK, W_LIVE, W_START, W_LB, W_LOG, W_LOGB, W_PC_TAG, W_PC_NAME, W_PC_DET, W_PC_TILES, W_PC_SPACE, W_PC_BTNW, W_PC_BTNA, W_PC_MORE, W_PM0, W_PM1, W_PM2, W_SVZ, W_DRST };   /* W_PC_*: the preset card, W_PM*: its MORE menu */   /* v6.16: W_CLOCK = HOME's top line (clock / wordmark); v6.17: W_LIVE / W_START (a page's live line, START) */
 /* latest chart scale (state JSON "chart" + selftest) */
 static struct { int mode,active,full,top,raw_max,disp_max,ticks,bticks,n,clip,na,wmax,wtop,pre_x; } cst;   /* wmax/wtop: weight line, mode 0; pre_x: the pre-infusion tick (-1 = none) */
 static int cmp_int(const void*a,const void*b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
@@ -9844,8 +9944,8 @@ static void draw_home(ms_t now){
         W_end();
     }
     int gc=m->compact, sy=HG_SUB_Y(gc), cy=HG_CH_Y(gc), ch=HG_CH_H(gc), sty=HG_ST_Y(gc);
-    if(W_begin(W_SUB,R(SUB_X0,sy-3,SUB_W,21),hi(hi(hi(hs(H0,m->sub),m->ph),m->res),gc))){
-        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
+    if(W_begin(W_SUB,R(SUB_X0,sy-3,SUB_W,21),hi(hi(hi(hi(hs(H0,m->sub),m->ph),m->res),gc),lb.st==LB_WAIT))){
+        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,lb.st==LB_WAIT?ph_hi(PH_WATER):(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
     if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
     else if(pi_end_shown(now)){                                       /* MANUAL pre-infusion: the button in the chart's place */
@@ -10077,6 +10177,15 @@ static void draw_start(ms_t now){
         float iw=text_wf(ACT_ICON[k],F_IC), tw=text_wf(t,F_S), tx=CX-(iw+10+tw)/2;
         text_at(tx,y+START_H/2-10,ACT_ICON[k],F_IC,heat?hc:(en?ac:C_DIS),255);
         text_at(tx+iw+10,y+START_H/2-7,t,F_S,heat?hc:(en?C_TXT:C_DIS),255);
+        W_end();
+    }
+    if(!lb_shown()) return;
+    int lp=pressed(T_LB); char a[16],b[24]; fmt_fix(a,sizeof a,sv(S_LBW),-1); snprintf(b,sizeof b,"+%s %s",a,TR(TX_U_G));
+    if(W_begin(W_LB,R(CX-LB_HIT_W/2,LB_HIT_Y,LB_HIT_W,LB_HIT_H),hi(hi(hi(hs(H0,b),en),lp),ui_lang))){
+        int x=CX-LB_W/2; float rr=LB_H/2.f, tw=text_wf(TR(TX_B_LB),F_S), aw=text_wf(b,F_XS), tx=CX-(tw+10+aw)/2; ac=ph_hi(PH_WATER);
+        rrect(x,LB_Y,LB_W,LB_H,rr,en?mix(C_SURF3,ac,130):C_SURF3,255);
+        rrect_g(x+2,LB_Y+2,LB_W-4,LB_H-4,rr-2,lp?C_SURF3:C_SURF2,lp?C_SURF2:C_SURF,255);
+        text_at(tx,LB_Y+LB_H/2-7,TR(TX_B_LB),F_S,en?C_TXT:C_DIS,255); text_at(tx+tw+10,LB_Y+(LB_H-(int)FS[F_XS].cap)/2,b,F_XS,en?ac:C_DIS,255);
         W_end();
     }
 }
@@ -12459,7 +12568,7 @@ static const struct { const char*id; int idx; } SIM_PARAM[]={
  {"preheat",S_PREHEAT},{"preheat_at",S_PHAT},{"preheat_repeat",S_PHREP},{"auto_off",S_AUTOOFF},   /* merakiplus's own (schedule file) */
  {"sound",S_SOUND},{"ready_tone",S_SNDRDY},                                                          /* merakiplus's own (sound file) */
  {"nfc_tags",S_NFC},
- {"dial_in",S_DIALIN},{"dial_target",S_DIALTIME},                                                      /* merakiplus's own (dialin file) */
+ {"long_black_water",S_LBW},{"dial_in",S_DIALIN},{"dial_target",S_DIALTIME},                                                      /* merakiplus's own (dialin file) */
  {"clean_reminder",S_CLEANREM},{"screensaver",S_SAVER}};                                                                    /* merakiplus's own (presets file, clean file) */
 #define SIM_NPARAM ((int)(sizeof SIM_PARAM/sizeof SIM_PARAM[0]))
 static int sim_param_idx(const char*id){
@@ -12534,6 +12643,8 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
       jb(&j,",\"pending\":"); if(stp.active) jb(&j,"\"%s\"",ACT_KEY[stp.kind]); else jb(&j,"null");
       jb(&j,",\"last\":"); if(stp.n_req) jb(&j,"\"%s\"",ACT_KEY[stp.kind]); else jb(&j,"null");
       jb(&j,",\"req\":%ld,\"ok\":%ld,\"fail\":%ld}",stp.n_req,stp.n_ok,stp.n_fail); }
+    { static const char*const LK[]={"idle","arm","shot","wait","pour","stop"};   /* long black (addendum) */
+      jb(&j,",\"long_black\":{\"state\":\"%s\",\"pours\":%d}",LK[lb.st],lb.n); }
     /* issue #25 (addendum): the back-flush cleaning cycle — the view's state, what the controller reports, the counters */
     { static const char*const CLK[]={"idle","prep","arming","armed","run","rest","done","stopped"};
       jb(&j,",\"clean\":{\"state\":\"%s\",\"armed\":%s,\"lever\":%s,\"pump\":%s,\"pulses\":%d,\"arms\":%ld,\"runs\":%ld,\"done\":%ld,\"aborted\":%ld,\"disarms\":%ld,\"remind\":%d,\"due\":%s,\"age\":%d,\"last\":%d,\"since\":%d}",
@@ -12844,7 +12955,8 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
     else if(!strcmp(cmd,"action")){
         int kind=-1; for(int k=0;k<4;k++) if(!strcmp(name,ACT_KEY[k])) kind=k;
         int stk=-1; for(int k=0;k<4;k++) if(!strcmp(name,STOP_KEY[k])) stk=k;     /* grind_stop / brew_stop / water_stop (+ steam_stop) */
-        if(!strcmp(name,"preinf_end")){ int n0=wq.n; pi_end_request(now); ui_kick=1; jb(&j,"{\"ok\":%s",wq.n>n0?"true":"false"); }   /* MANUAL pre-infusion: END */
+        if(!strcmp(name,"long_black")){ lb_start(now); ui_kick=1; jb(&j,"{\"ok\":%s",lb.st==LB_ARM?"true":"false"); }   /* BREW: LONG BLACK */
+        else if(!strcmp(name,"preinf_end")){ int n0=wq.n; pi_end_request(now); ui_kick=1; jb(&j,"{\"ok\":%s",wq.n>n0?"true":"false"); }   /* MANUAL pre-infusion: END */
         else if(stk>=0){ int n0=wq.n; stop_request(stk,now); ui_kick=1; jb(&j,"{\"ok\":%s",wq.n>n0?"true":"false"); }
         else if(kind<0) jb(&j,"{\"ok\":false,\"error\":\"unknown activity\"");
         else if((wq_busy()||sav.active)&&act.pending==ACT_NONE){ sim_def_kind=2; sim_def_a=kind; sim_def_until=now+600; jb(&j,"{\"ok\":true,\"deferred\":true"); }
@@ -13041,6 +13153,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
                     LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":"switch_now"))))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
+                if(lb_shown()) LT_R("long_black",CX-LB_HIT_W/2,LB_HIT_Y,LB_HIT_W,LB_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
 #undef LT_C
@@ -13358,6 +13471,7 @@ static void sim_reset(void){
     memset(&wq,0,sizeof wq); wq.sim_ack=1; sim_base(); settings_load();
     memset(&bp,0,sizeof bp); bp.state=BP_DONE; bp.ra=bp.rb=BPR_OK; bp.runs=1; rx_resync=0;   /* normal operation: the boot push has completed */
     memset(&wd,0,sizeof wd);
+    memset(&lb,0,sizeof lb);
     memset(&water_net,0,sizeof water_net); water_net.idle_at=-1;
     memset(&sres,0,sizeof sres); memset(&srt,0,sizeof srt); srt.mk=ACT_NONE; srt.clr=1; srt.st_end=-1; srt.gr_end=-1; srt.gr_shot=-1;   /* issue #15 */
     memset(&stm,0,sizeof stm); memset(&stp,0,sizeof stp); stp.kind=ACT_NONE; memset(&rps,0,sizeof rps); memset(&lt,0,sizeof lt); ver_n=0; rx_n112=0;
@@ -15117,10 +15231,10 @@ static void st_v617(void){
              page_rows(PG_GRIND),page_rows(PG_BREW),page_rows(PG_WATER),page_rows(PG_STEAM),n_sys,NSEC,n_x);
       st_check("row model: every one of the 31 parameters (v6.18: + SOUND, READY TONE) is on exactly ONE page (its SET[].tier), nothing is dropped; the only one that is not a row is the read-only WATER SENSOR (it is the WATER page's live line)",
                ok&&tier_ok&&n_feat+n_sys==NSET-1&&n_x==5&&n_fx==1&&(SET[S_HOTT].flags&SF_SENSOR)&&SET[S_HOTT].tier==2);
-      { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==10&&scroll_max(PG_BREW)<=6*ROW_P;
+      { int kg=SET[S_GRINDMODE].val, kb=SET[S_BREWMODE].val; SET[S_GRINDMODE].val=2; SET[S_BREWMODE].val=2; int g3=page_rows(PG_GRIND)==2&&scroll_max(PG_GRIND)==0, b8=page_rows(PG_BREW)==11&&scroll_max(PG_BREW)<=7*ROW_P;
         SET[S_GRINDMODE].val=kg; SET[S_BREWMODE].val=kb;
-      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 10 (7 + dial-in's card, mode and target, last; in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 6 rows away from fitting without scrolling (4 rows are in view above START)",
-               page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==10&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=6*ROW_P&&g3&&b8); } }
+      st_check("feature pages carry what the feature uses: GRIND 2 rows, BREW 11 (7 + the long black's water + dial-in's card, mode and target, last; in TIME mode GRIND TIME / BREW TIME take the target's row), WATER 2, STEAM 2 — BREW at most 7 rows away from fitting without scrolling (4 rows are in view above START)",
+               page_rows(PG_GRIND)==2&&page_rows(PG_BREW)==11&&page_rows(PG_WATER)==2&&page_rows(PG_STEAM)==2&&scroll_max(PG_GRIND)==0&&scroll_max(PG_WATER)==0&&scroll_max(PG_STEAM)==0&&scroll_max(PG_BREW)<=7*ROW_P&&g3&&b8); } }
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
     { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
@@ -16710,6 +16824,60 @@ static void st_pi(const char*dir){
     ok&=PI_Y0>=HG_CH_Y(1)&&PI_Y0+PI_H<=HG_CH_Y(1)+HG_CH_H(1); st_check("END PRE-INFUSION fits its 248 px pill in every language, inside the chart's field",ok);
     unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); settings_load(); SET[S_PITIME].val=kpt; sim_reset(); sim_tick=NULL;
 }
+/* ============================ LONG BLACK: the shot, the last drips, hot water by weight ============================ */
+static void st_lb_shot(int w10){                                       /* a tap on LONG BLACK and a 28 s shot that ends at w10 */
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); cs_ws=0x0101; cs_p=0; cs_w39=0; cs_pulse=0; cs_glitch=0; sim_tick=tick_cs; sim_run(500);
+    SET[S_HOTMODE].val=2;                                              /* WATER MODE = MANUAL: a long black does not use it */
+    view=V_MAIN; page=PG_BREW; static_dirty=1; sim_run(300); toast.dur=0; wq.n=0; st_hold(CX,LB_Y+LB_H/2,80); sim_run(400);
+    cs_ws=0x1307; sim_run(8000); for(int k=1;k<=20;k++){ cs_w39=w10*k/20; sim_run(1000); }
+    cs_ws=0x0101; sim_run(100);
+}
+static int st_lb_none(int tx){ int pend=act.pending; ms_t t=sim_now; sim_run(12000); return lb.st==LB_IDLE&&lb.n==0&&pend!=ACT_WATER&&reg[16]==0&&sim_now>t&&(!tx||!strcmp(toast.msg,TR(tx))); }   /* no water, also not later */
+static void st_lb(const char*dir){
+    printf("== selftest: LONG BLACK — one tap: the shot, 5 s for the drips, then hot water by weight; anything else than a finished shot with its cup ends it ==\n");
+    char keep[256],a[48],b[96]; snprintf(keep,sizeof keep,"%s",tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s/timing_lb",dir); unlink(tmd_path); int sk[2]; long n0;
+   
+    /* (1) the whole drink */
+    st_lb_shot(344); int a1=lb.st==LB_WAIT&&page==PG_HOME&&reg[22]==1&&reg[16]==0&&sres.on&&sres.kind==SRK_SHOT; reg[22]=0;
+    cs_w39=366; sim_run(1500); home_model(sim_now); snprintf(b,sizeof b,TR(TX_H_LB_IN),4,"150"); int a2=!strcmp(hm.sub,b)&&hm.res&&hm.dock&&stop_btns(sim_now,sk)==1&&sk[0]==ACT_WATER&&hit_test(CX,DOCK_TY,sim_now)==T_STOP&&reg[16]==0;
+    st_check("one tap on LONG BLACK: the ordinary brew; at its end the result, 'HOT WATER IN 4 S · 150 G' and STOP WATER; no water yet",a1&&a2);
+    sim_run(3100); int b0=lb.st==LB_WAIT&&reg[16]==0; sim_run(900); int b1=lb.st==LB_POUR&&reg[16]==1&&reg[17]==1500&&reg[19]==0;
+    cs_ws=0x030B; cs_w39=0; sim_run(2500); cs_w39=300; sim_run(1000); home_model(sim_now); fmt_fix(a,sizeof a,1500,1); snprintf(b,sizeof b,TR(TX_H_AUTOSTOP_G),a); int b2=!strcmp(hm.sub,b)&&stop_btns(sim_now,sk)==1&&sk[0]==ACT_WATER;
+    st_check("5 s after the shot the AUTO water start with 150 g (word 17), also with WATER MODE = MANUAL; HOME: 'STOPS AT 150.0 G' + STOP WATER",b0&&b1&&b2);
+    for(int k=0;k<20;k++){ cs_w39+=60; sim_run(1000); } reg[16]=0; cs_ws=0x0101; n0=stp.n_req; sim_run(1000);
+    int c1=lb.st==LB_IDLE&&!lb.dirty&&reg[17]==(uint16_t)sv(S_HOTW)&&stp.n_req==n0&&lb.n==1; home_model(sim_now);
+    int c2=sres.on&&sres.kind==SRK_SHOT&&sres.yield10==366&&sres.line==SRL_WATER&&sres.n_shot==1;
+    st_check("the controller stops it: one pour, no STOP from Meraki+, word 17 = HOT WATER again; the result is the shot's own 36.6 g with a WATER line",c1&&c2);
+    /* (2) STOP */
+    st_lb_shot(344); reg[22]=0; sim_run(1000); st_hold(CX,DOCK_TY,80); int d1=st_lb_none(0);
+    st_check("STOP WATER during the 5 s: no water",d1);
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); cs_ws=0x0101; cs_w39=0; sim_tick=tick_cs; sim_run(500); lb_start(sim_now); sim_run(300); cs_ws=0x1307; cs_w39=340; sim_run(9000);
+    stop_request(ACT_BREW,sim_now); sim_run(100); cs_ws=0x0101; int d2=st_lb_none(0);
+    st_check("STOP BREW ends all of it, also when the shot was nearly full",d2);
+    /* (3) not a finished shot with its cup */
+    st_lb_shot(290); int e1=st_lb_none(TX_T_LB_SHORT); tmd.brew_mode=2; tmd.brew10=350; tmd_save(); st_lb_shot(344); int e2=st_lb_none(TX_T_LB_SHORT); unlink(tmd_path);
+    st_check("a shot that ended early (under 85 % of BREW WEIGHT; BREW MODE = TIME: over 1 s short): no water, the toast says why",e1&&e2);
+    st_lb_shot(344); sim_run(2000); cs_w39=-900; sim_run(200); int e3=lb.st==LB_IDLE&&!strcmp(toast.msg,TR(TX_T_LB_CUP)); cs_w39=344; e3&=st_lb_none(0);
+    st_lb_shot(344); sim_run(2000); cs_w39=600; sim_run(200); int e4=lb.st==LB_IDLE&&!strcmp(toast.msg,TR(TX_T_LB_CUP))&&st_lb_none(0);
+    st_check("the cup lifted (also when it comes back), or something put on the scale, in the 5 s: no water",e3&&e4);
+    st_lb_shot(344); sim_run(2000); reg[36]=0x8000; sim_run(300); reg[36]=0; int f1=st_lb_none(0); st_lb_shot(344); sim_run(2000); sim_link=0; sim_run(2500); sim_link=1; int f2=st_lb_none(0);
+    st_lb_shot(344); sim_run(2000); reg[35]=0x1000; sim_run(300); reg[35]=0; int f3=st_lb_none(0); st_lb_shot(344); sim_run(2000); ver_n++; int f4=st_lb_none(0);
+    st_check("tank removed, a lost link, a scale fault or a controller restart in the 5 s: no water, also once it is over",f1&&f2&&f3&&f4);
+    st_lb_shot(344); sim_run(2000); cs_ws=0x4121; sim_run(300); cs_ws=0x0101; int g1=st_lb_none(0); st_lb_shot(344); sim_run(2000); sys_open(X_DIAL,sim_now); int g2=st_lb_none(0);
+    st_check("steam from the wand, or another view opened: no water",g1&&g2);
+    /* (4) the cup gone while it pours; a pour that never gets there */
+    st_lb_shot(344); sim_run(5400); cs_ws=0x030B; cs_w39=0; sim_run(3000); cs_w39=200; sim_run(1000); int h0=lb.st==LB_POUR&&reg[16]==1; cs_w39=-700; sim_run(400); int h1=h0&&lb.st==LB_STOP&&reg[16]==0; cs_ws=0x0101; sim_run(300);
+    int h2=lb.st==LB_IDLE&&!strcmp(toast.msg,TR(TX_T_LB_LIFT));
+    st_lb_shot(344); sim_run(5400); cs_ws=0x030B; cs_w39=20; sim_run(47000); int h3=lb.st==LB_POUR&&reg[16]==1; sim_run(1500); int h4=lb.st==LB_STOP&&reg[16]==0; cs_ws=0x0101; sim_run(300); h4&=!strcmp(toast.msg,TR(TX_T_LB_LONG));
+    st_check("the cup lifted while the water runs: STOP at once; 150 g not reached after 47.5 s: STOP; the toast says why",h1&&h2&&h3&&h4);
+    /* (5) where it is, and the setting */
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); page=PG_BREW; int r1=lb_shown()&&row_find(PG_BREW,RK_SET,S_LBW)>=0; pv_mcu_ver("V5.1.2",NULL); int r2=!lb_shown()&&row_find(PG_BREW,RK_SET,S_LBW)<0&&hit_test(CX,LB_Y+LB_H/2,sim_now)==T_NONE; wq.n=0; lb_start(sim_now); r2&=wq.n==0&&lb.st==LB_IDLE;
+    pv_mcu_ver("V5.1.4",NULL); page=PG_HOME; st_check("a controller that cannot stop water by weight (V5.1.2): no button, no row, no start",r1&&r2);
+    int z1=tmd_save(); char fb[128]={0}; int fd=open(tmd_path,O_RDONLY); if(fd>=0){ if(read(fd,fb,sizeof fb-1)<0) fb[0]=0; close(fd); } z1&=!strstr(fb,"long_black"); tmd.lbw10=1200; z1&=tmd_save(); tmd_load(); z1&=tmd.lbw10==1200; tmd.lbw10=1500; tmd_save();
+    st_check("LONG BLACK WATER: 50..200 g, 150 g by default; long_black= is in the timing file only when it is not the default",z1&&SET[S_LBW].min==500&&SET[S_LBW].max==2000&&SET[S_LBW].def==1500);
+    { int ok=1; for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); LAY(text_wf(TR(TX_B_LB),F_S)+10+text_wf("+200 G",F_XS),LB_W-28,"LONG BLACK pill",TR(TX_B_LB)); lang_set(kl); } st_check("LONG BLACK + its water fits its pill, clear of START",ok&&LB_HIT_Y>=START_HIT_Y+START_HIT_H); }
+    unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); tmd_load(); sim_reset(); sim_tick=NULL;
+}
 /* ============================ stop by time: GRIND MODE = TIME, BREW MODE = TIME ============================ */
 static int st_tm_until_stop(int max_ms){ long n0=tm.n_stop; for(int q=0;q*33<max_ms&&tm.n_stop==n0;q++) sim_run(33); return tm.n_stop!=n0?(int)(sim_now-act.t_act0):-1; }
 static void st_tm(const char*dir){
@@ -18018,7 +18186,7 @@ static void st_dial(const char*dir){
     /* (7) the BREW page's rows, the texts' room */
     { unlink(di_path); unlink(pre_path); unlink(lib_path); memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); page=PG_BREW; static_dirty=1; sim_run(400);
       int kx=row_find(PG_BREW,RK_X,X_DIAL), km=row_find(PG_BREW,RK_SET,S_DIALIN), kt=row_find(PG_BREW,RK_SET,S_DIALTIME); const char*lb,*sb,*vl; int lk; xrow_text(X_DIAL,&lb,&sb,&vl,&lk);
-      int rows=kx==7&&km==8&&kt==9&&page_rows(PG_BREW)==10&&!strcmp(lb,TR(TX_X_DIAL))&&!strcmp(sb,TR(TX_DI_S_NONE))&&!lk;
+      int rows=kx==8&&km==9&&kt==10&&page_rows(PG_BREW)==11&&!strcmp(lb,TR(TX_X_DIAL))&&!strcmp(sb,TR(TX_DI_S_NONE))&&!lk;
       activate(T_ROW0+kx,sim_now); sim_run(500); int op=view==V_SYS&&xsel==X_DIAL&&!dc_taste_on()&&hit_test(CX-158+DC_TW/2,DC_TY+10,sim_now)==T_NONE; sys_close(sim_now); sim_run(300);
       int s2=st_own_save(S_DIALTIME,31,sim_now); sim_run(300); DI_RD(); int tg=s2&&di.target==31&&st_has(rb,"target=31\n")&&dc_ref()==310; st_own_save(S_DIALTIME,28,sim_now); sim_run(300);
       st_check("BREW page: the last three rows are DIAL-IN (the bean's standing; a tap = the card, also without a shot — the taste row is then off), DIAL-IN MODE and TARGET TIME (20..40 s, the dial-in file)",rows&&op&&tg&&SET[S_DIALTIME].min==20&&SET[S_DIALTIME].max==40&&!SET[S_DIALIN].key&&SET[S_DIALIN].mcu==M_NONE);
@@ -18795,6 +18963,7 @@ static int selftest(const char*cfgsrc){
     st_v4pre(); st_preblip();
     st_tm(dir);
     st_pi(dir);
+    st_lb(dir);
     st_v622();
     st_v624();
     st_bean();                         /* bean container (work_sta bit 8) */

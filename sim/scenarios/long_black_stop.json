@@ -1,0 +1,61 @@
+{
+  "name": "long_black_stop",
+  "description": "LONG BLACK: STOP WATER (a tap) during the 5 s after the shot: no water, the shot result stays",
+  "duration_s": 46,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "brew",
+      "ms": 90
+    },
+    {
+      "t": 3.07,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "long_black",
+      "ms": 80
+    },
+    {
+      "t": 33.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "water_stop",
+      "ms": 90
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t": 32.8,
+      "window": 0.6,
+      "equals": "wait"
+    },
+    {
+      "kind": "state",
+      "path": "result.kind",
+      "t": 45,
+      "window": 1.0,
+      "equals": "shot"
+    },
+    {
+      "kind": "word_hold",
+      "word": 16,
+      "t0": 34.8,
+      "t1": 45.5,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t0": 34.8,
+      "t1": 45.5,
+      "equals": "idle",
+      "mode": "all"
+    }
+  ]
+}

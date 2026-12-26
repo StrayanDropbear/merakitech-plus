@@ -1,0 +1,60 @@
+{
+  "name": "long_black_cup",
+  "description": "LONG BLACK: the cup is taken off the scale during the 5 s after the shot: no water",
+  "duration_s": 46,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "brew",
+      "ms": 90
+    },
+    {
+      "t": 3.07,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "long_black",
+      "ms": 80
+    },
+    {
+      "t": 35,
+      "target": "sim",
+      "event": {
+        "type": "cup_removed"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t": 32.8,
+      "window": 0.6,
+      "equals": "wait"
+    },
+    {
+      "kind": "toast",
+      "t": 35.6,
+      "window": 0.8,
+      "contains": "KOP FLYTTET"
+    },
+    {
+      "kind": "word_hold",
+      "word": 16,
+      "t0": 35.4,
+      "t1": 45.5,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t0": 35.4,
+      "t1": 45.5,
+      "equals": "idle",
+      "mode": "all"
+    }
+  ]
+}

@@ -728,3 +728,10 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **Expect kind `file`** (`run_e2e.py`): `{"kind":"file","path":"customer/demo.sh","exists":true,"text":"…"}` — a sandbox
   file at the end of the run; `exists` defaults to true, `text` (optional) is its exact content.
 * **Scenario** `remove_merakiplus` (17 s).
+
+## Long black (docs/ui-guide.md §35)
+
+* **merakiplus SIM build:** param `long_black_water` (500..2000, 0.1 g). ctrl `action long_black` = a tap on LONG BLACK (`ok:false` when no brew was
+  asked for); layout name `long_black`.
+* **State `long_black`:** `state` (`idle` | `arm` | `shot` | `wait` | `pour` | `stop`), `pours` (water starts since the UI started).
+* **Simulator:** `cup_removed` on word 39 while hot water runs: the weight goes on from the new value.

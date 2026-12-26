@@ -1,0 +1,63 @@
+{
+  "name": "long_black_link_lost",
+  "description": "LONG BLACK: the controller goes silent during the 5 s after the shot: no water, also once it answers again",
+  "duration_s": 52,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "brew",
+      "ms": 90
+    },
+    {
+      "t": 3.07,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "long_black",
+      "ms": 80
+    },
+    {
+      "t": 33.5,
+      "target": "sim",
+      "event": {
+        "type": "link",
+        "state": "silent"
+      }
+    },
+    {
+      "t": 38,
+      "target": "sim",
+      "event": {
+        "type": "link",
+        "state": "up"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t": 32.8,
+      "window": 0.6,
+      "equals": "wait"
+    },
+    {
+      "kind": "word_hold",
+      "word": 16,
+      "t0": 36.5,
+      "t1": 51.5,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t0": 36.5,
+      "t1": 51.5,
+      "equals": "idle",
+      "mode": "all"
+    }
+  ]
+}

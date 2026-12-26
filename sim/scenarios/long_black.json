@@ -1,0 +1,163 @@
+{
+  "name": "long_black",
+  "description": "LONG BLACK: BREW page, one tap; the shot stops by weight, 5 s for the drips (STOP WATER is there, no water yet), then 150 g of hot water by itself; the shot keeps its own weight and gets a WATER line, word 17 is HOT WATER again",
+  "duration_s": 72,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "brew",
+      "ms": 90
+    },
+    {
+      "t": 3.07,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "long_black",
+      "ms": 80
+    },
+    {
+      "t": 2.8,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "brew-page"
+    },
+    {
+      "t": 20,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "shot"
+    },
+    {
+      "t": 33,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "wait"
+    },
+    {
+      "t": 50,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "water"
+    },
+    {
+      "t": 70,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "result"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t": 10,
+      "window": 1.0,
+      "equals": "shot"
+    },
+    {
+      "kind": "state",
+      "path": "stop.btns",
+      "t": 33,
+      "window": 1.0,
+      "equals": [
+        "water"
+      ]
+    },
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t": 33,
+      "window": 1.0,
+      "equals": "wait"
+    },
+    {
+      "kind": "word_hold",
+      "word": 16,
+      "t0": 5,
+      "t1": 35.5,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "water",
+      "t0": 35.8,
+      "t1": 37.5
+    },
+    {
+      "kind": "word_hold",
+      "word": 17,
+      "t0": 38,
+      "t1": 55,
+      "min": 1500,
+      "max": 1500
+    },
+    {
+      "kind": "phase",
+      "t": 50,
+      "window": 1.5,
+      "value": "WATER"
+    },
+    {
+      "kind": "word_min_seen",
+      "word": 39,
+      "min": 1480,
+      "t0": 60,
+      "t1": 70
+    },
+    {
+      "kind": "state",
+      "path": "result.kind",
+      "t": 70,
+      "window": 1.0,
+      "equals": "shot"
+    },
+    {
+      "kind": "state",
+      "path": "result.line",
+      "t": 70,
+      "window": 1.0,
+      "equals": "water"
+    },
+    {
+      "kind": "state",
+      "path": "result.shots",
+      "t": 70,
+      "window": 1.0,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "result.yield",
+      "t": 70,
+      "window": 1.0,
+      "min": 340,
+      "max": 380
+    },
+    {
+      "kind": "state",
+      "path": "long_black.pours",
+      "t": 70,
+      "window": 1.0,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "long_black.state",
+      "t": 70,
+      "window": 1.0,
+      "equals": "idle"
+    },
+    {
+      "kind": "word",
+      "word": 17,
+      "t": 70,
+      "window": 1,
+      "value": 400
+    }
+  ]
+}

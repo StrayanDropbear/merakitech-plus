@@ -1035,9 +1035,9 @@ class McuSim:
             r[50] = 1556 if el < 0.15 else 1050 + self.rng.randint(-30, 30)
             r[52] = min(610, int(el * 1300)) + self.rng.randint(-15, 15)
             r[51] = 1300 + self.rng.randint(-20, 20)
-            w = int(el * a["rate"])
+            w = int(el * a["rate"]) + a.get("lifted", 0)
             r[39] = w & 0xFFFF
-            r[55] = self.wraw_base[55] + w // 50
+            r[55] = self.wraw_base[55] + max(0, w) // 50
             # A manual stop (word16/19=0) is handled at the top of the tick, also in
             # auto mode, and stops at the CURRENT weight (r[39]=w), not at the target.
             # The auto-stop snaps to target+overshoot. MANUAL (word19) has no weight
@@ -2241,6 +2241,8 @@ class McuSim:
             return True
         if typ == "cup_removed":
             w = 38 if ev.get("scale") == "grind" else 39
+            if w == 39 and self.act and self.act["kind"] == "water":   # the pour goes on without the cup
+                self.act["lifted"] = s16(int(ev.get("value", 64607)) & 0xFFFF) - s16(r[w])
             r[w] = int(ev.get("value", 64607)) & 0xFFFF
             self.alog.log(self.t, "cup_removed", word=w, value=r[w])
             return True
