@@ -1,0 +1,29 @@
+{
+  "name": "dial_in_auto_preinfusion",
+  "ui_only": true,
+  "duration_s": 58,
+  "description": "Dial-in with PRE-INFUSION = AUTO (docs/dial-in.md 3a): coffee drips from ~10 s, END goes out by itself at 1 g, and the extraction alone is judged against EXTRACTION TARGET (20 s). At dial 16 the grind model makes it run fast although the whole shot takes about 28 s, which TARGET TIME would call ON TARGET. The verdict is on HOME (EXTRACT in place of DROPS), a tap opens the card.",
+  "events": [
+    {"t": 1, "target": "sim", "event": {"type": "pre_weight", "points": [[0, -9], [10, -9], [30, 71]], "noise": 3}},
+    {"t": 1, "target": "sim", "event": {"type": "grind_model", "dial": 14, "dose": 185, "s_per_step": 3.0, "s_per_g": 4.0}},
+    {"t": 1, "target": "sim", "event": {"type": "set_reg", "word": 37, "value": 16}},
+    {"t": 2, "target": "ui", "cmd": "save", "param": "preinfusion_switch", "value": 3},
+    {"t": 4, "target": "ui", "cmd": "action", "name": "brew"},
+    {"t": 46, "target": "runner", "op": "snapshot", "label": "verdict-on-result"},
+    {"t": 47, "target": "ui", "cmd": "touch", "layout": "dial", "ms": 90},
+    {"t": 49, "target": "runner", "op": "snapshot", "label": "card"}
+  ],
+  "expect": [
+    {"kind": "state", "path": "dial.extraction", "t": 3.5, "window": 1.0, "equals": true},
+    {"kind": "state", "path": "dial.ref", "t": 3.5, "window": 1.0, "equals": 200},
+    {"kind": "phase_seq", "values": ["READY", "PRE", "EXT", "READY"]},
+    {"kind": "state", "path": "dial.last.on", "t": 45, "window": 1.0, "equals": true},
+    {"kind": "state", "path": "dial.last.verdict", "t": 45, "window": 1.0, "equals": "fast"},
+    {"kind": "state", "path": "dial.last.move", "t": 45, "window": 1.0, "equals": "dial"},
+    {"kind": "state", "path": "dial.last.time", "t": 45, "window": 1.0, "min": 100, "max": 160},
+    {"kind": "state", "path": "result.time_ms", "t": 45, "window": 1.0, "min": 24000, "max": 32000},
+    {"kind": "state", "path": "shown.x", "t": 48.5, "window": 1.0, "equals": "dial"},
+    {"kind": "sim_log", "assert": "no_write_word", "word": 37, "t0": 0, "t1": 58},
+    {"kind": "state", "path": "dial.pushes", "t0": 1, "t1": 57, "mode": "all", "equals": 0}
+  ]
+}

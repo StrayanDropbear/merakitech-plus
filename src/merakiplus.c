@@ -1834,6 +1834,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_HOLD_STEAM, KSUB, "HOLD · STEAM TO %s°", "HOLD · DAMP TIL %s°") \
  X(TX_ST_TIME, K0, "TIME", "TID") \
  X(TX_ST_FIRST, K0, "DROPS", "DRÅBER") \
+ X(TX_ST_EXT, K0, "EXTRACT", "EKSTR.") \
  X(TX_ST_FLOW, K0, "FLOW", "FLOW") \
  X(TX_ST_CURRENT, K0, "CURRENT", "STRØM") \
  X(TX_ST_GRINDSTEP, K0, "SIZE", "GRAD") \
@@ -2396,6 +2397,9 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DI_SKIP, K0, "NOT COUNTED", "TÆLLER IKKE") \
  X(TX_DI_NOSHOT, K0, "NO SHOT YET", "INTET SHOT ENDNU") \
  X(TX_DI_OFF, KXSUB, "DIAL-IN IS OFF", "FINJUSTERING ER FRA") \
+ X(TX_SL_DIALEXT, K0, "EXTRACTION TARGET", "ØNSKET EKSTRAKTION") \
+ X(TX_SN_DIALEXT, KNOTE, "THE SECONDS AFTER PRE-INFUSION", "SEKUNDERNE EFTER PRE-INFUSION") \
+ X(TX_DI_SUBX, KST, "EXTRACTION %s S \xC2\xB7 TARGET %s S", "EKSTRAKTION %s S \xC2\xB7 MÅL %s S") \
  X(TX_DI_SUB, KST, "%s S \xC2\xB7 TARGET %s S", "%s S \xC2\xB7 MÅL %s S") \
  X(TX_DI_TGT, KST, "TARGET %s S", "MÅL %s S") \
  X(TX_DI_FAST, K0, "FAST", "HURTIGT") \
@@ -3283,7 +3287,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA && TX_UL_DE==TX_UL_EN+LANG_DE && sizeo
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_PIWT, S_SAVER, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_PIWT, S_SAVER, S_DIALIN, S_DIALTIME, S_DIALEXT, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -3345,6 +3349,7 @@ static Setting SET[NSET]={
  /* ---- dial-in — merakiplus's OWN file (/new_customer/merakiplus/dialin, di_save), no config key, no controller word of their own ---- */
  [S_DIALIN]   ={0,                    TX_SL_DIALIN,    TX_NONE,  1,0,    0,   2,  1, 0,K_ENUM,OPT_DIAL,  M_NONE,SF_DIAL,                  1,   2,TX_SN_DIALIN,0,0,0,0,0},
  [S_DIALTIME] ={0,                    TX_SL_DIALTIME,  TX_U_S,   1,0,   20,  40,  1, 0,K_NUM, 0,         M_NONE,SF_DIAL,                 28,  40,TX_SN_DIALTIME,0,0,0,0,0},
+ [S_DIALEXT]  ={0,                    TX_SL_DIALEXT,   TX_U_S,   1,0,   10,  35,  1, 0,K_NUM, 0,         M_NONE,SF_DIAL,                 20,  35,TX_SN_DIALEXT,0,0,0,0,0},   /* PRE-INFUSION = AUTO */
 };
 static const short TIER_NAME[5]={TX_A_GRIND,TX_A_BREW,TX_A_WATER,TX_A_STEAM,TX_PG_SYSTEM};   /* the list pages' titles (page = SET[].tier) */
 static int sv(int i){ return SET[i].val; }
@@ -4037,6 +4042,8 @@ static int lib_ontags(void){ int n=0; for(int i=0;i<lib.n;i++) n+=lib.b[i].nt>0;
 #define DI_REF_STEP 30                /* a taste answer moves the target time 3 s */
 #define DI_REF_LO 150
 #define DI_REF_HI 450
+#define DI_REFX_LO 100                /* PRE-INFUSION = AUTO: the time judged is the extraction alone, so the target may be shorter */
+#define DI_LO(x_) ((x_)?DI_REFX_LO:DI_REF_LO)
 enum { DIM_OFF=0, DIM_ASK, DIM_AUTO };
 enum { DT_NONE=0, DT_SOUR, DT_GOOD, DT_BITTER };
 enum { DV_NONE=0, DV_ON, DV_FAST, DV_SLOW, DV_SETTLE, DV_SKIP };                    /* the verdict on the shot time */
@@ -4046,14 +4053,15 @@ __attribute__((unused)) static const char*const DI_MODE_KEY[3]={"off","ask","aut
 __attribute__((unused)) static const char*const DI_TASTE_KEY[4]={"none","sour","good","bitter"};
 __attribute__((unused)) static const char*const DI_V_KEY[6]={"none","on","fast","slow","settle","skip"};
 __attribute__((unused)) static const char*const DI_M_KEY[7]={"none","dial","dose","yield","temp","hold","limit"};
-typedef struct { int t10, y10, d10, g, taste; } DiShot;          /* shot time, yield, dose (0.1 units), the dial (0 = not read), DT_* */
+typedef struct { int t10, y10, d10, g, taste, x; } DiShot;       /* shot time (x = 1: AUTO pre-infusion, the extraction time alone), yield, dose (0.1 units), the dial (0 = not read), DT_* */
 typedef struct { int ref10, lock, rec, gps10, tk, trim[NTF]; } DiP;   /* a bean's dial-in: target (0 = the TARGET TIME row), GOOD given, dial hint (0 = none), learned 0.1 s per dial step, next taste lever, trims in SET units (TAG_SI order) */
-typedef struct { char id[12]; DiP p; int n; DiShot s[DI_NS]; unsigned seq; } DiBean;
-typedef struct { int target10, glo, ghi, dose_ok, under[NTF], lo[NTF], hi[NTF]; } DiCfg;   /* what the advice may use: the dial's range, the three rows under the layer and their intervals */
+typedef struct { char id[12]; DiP p, q; int n; DiShot s[DI_NS]; unsigned seq; } DiBean;
+typedef struct { int x, target10, glo, ghi, dose_ok, under[NTF], lo[NTF], hi[NTF]; } DiCfg;   /* what the advice may use: the dial's range, the three rows under the layer and their intervals */
 typedef struct { int v, why, e10, ref10, fin, mv, first; DiP np; } DiAdv;   /* fin: dial steps finer (< 0 coarser); np: the bean's state once all of it is applied */
 static char di_path[256]="/new_customer/merakiplus/dialin";
 static struct {
-    int mode, target, src;                 /* DIAL-IN MODE, TARGET TIME (s) */
+    int mode, target, target_x, src;       /* DIAL-IN MODE, TARGET TIME, EXTRACTION TARGET (s) */
+    int x;                                 /* 1 = PRE-INFUSION is AUTO: every bean's p is its state for AUTO and q the one for the other modes; 0 = the other way round */
     int n; DiBean b[DI_NB]; unsigned seq;
     char cur[12];                          /* the active bean's key */
     int app[NTF], dirty[NTF];              /* the layer: the trim inside SET[].val / the controller has not been told yet */
@@ -4063,7 +4071,8 @@ static struct {
     struct { int on, applied, taste, has_prev; char id[12]; DiShot s, prev; DiP pre; DiAdv a; DiCfg c; } last;   /* the latest shot's advice (RAM) */
     int arm; ms_t t_arm;                   /* RESET: the first of two taps */
     long n_eval, n_push;
-} di={.mode=DIM_ASK,.target=28,.gr_end=-1,.n_seen=-1};
+} di={.mode=DIM_ASK,.target=28,.target_x=20,.gr_end=-1,.n_seen=-1};
+static int di_target10(void){ return (di.x?di.target_x:di.target)*10; }
 static int di_room(const DiCfg*c,int k,int t){ int v=c->under[k]+t; return v>=c->lo[k]&&v<=c->hi[k]; }
 static int di_dial(const DiCfg*c,int g,int fin){ return g>0?clampi(g-fin,c->glo,c->ghi):0; }   /* finer = a lower number */
 /* the dial has to move by a.fin steps: the hint; the dose goes back to the recipe (it trimmed the old step) */
@@ -4084,7 +4093,7 @@ static DiAdv di_eval(const DiP*p,const DiShot*s,const DiShot*prev,int taste,int 
     }
     int gps=a.np.gps10?a.np.gps10:DI_GPS, band=DI_BAND, win=(c->dose_ok?DI_WIN:DI_BAND)+(a.first?DI_FIRST:0);   /* no dose to trim (grind by time): the dial is the only lever */
     a.v=ae<=band?DV_ON:(e>0?DV_FAST:DV_SLOW); a.np.rec=0;
-    if(taste==DT_GOOD){ a.np.lock=1; a.np.ref10=clampi(s->t10,DI_REF_LO,DI_REF_HI); a.mv=DM_HOLD; return a; }   /* this shot is the target now */
+    if(taste==DT_GOOD){ a.np.lock=1; a.np.ref10=clampi(s->t10,DI_LO(c->x),DI_REF_HI); a.mv=DM_HOLD; return a; }   /* this shot is the target now */
     if(ae>win){ int n=clampi((ae+gps/2)/gps,1,4); a.fin=e>0?n:-n; di_adv_dial(&a,p,s,c); }
     else if(ae>band){
         int pe=prev?a.ref10-prev->t10:0;                      /* one shot is not a trend: the dose moves when the shot before missed the same way */
@@ -4101,7 +4110,7 @@ static DiAdv di_eval(const DiP*p,const DiShot*s,const DiShot*prev,int taste,int 
         if(m==0){ int t=p->trim[2]+dir*DI_YIELD_STEP, y=c->under[2]+t, d=c->under[0]+a.np.trim[0];
             if(abs(t)<=DI_YIELD_MAX&&di_room(c,2,t)&&(dir>0?y*10<=d*30:y*10>=d*15)){ a.np.trim[2]=t; a.mv=DM_YIELD; done=1; } }
         else if(m==1){ int r=a.ref10+dir*DI_REF_STEP;
-            if(r>=DI_REF_LO&&r<=DI_REF_HI&&(s->g<=0||di_dial(c,s->g,dir)!=s->g)){
+            if(r>=DI_LO(c->x)&&r<=DI_REF_HI&&(s->g<=0||di_dial(c,s->g,dir)!=s->g)){
                 int n=clampi((abs(r-s->t10)+gps/2)/gps,1,4); a.np.ref10=r; a.fin=dir*n; a.np.trim[0]=p->trim[0]; di_adv_dial(&a,p,s,c); done=1; } }
         else { int t=p->trim[1]+dir*DI_TEMP_STEP;
             if(abs(t)<=DI_TEMP_MAX&&di_room(c,1,t)){ a.np.trim[1]=t; a.mv=DM_TEMP; done=1; } }
@@ -4117,15 +4126,18 @@ static DiBean* di_get(const char*id){
             memset(b,0,sizeof *b); snprintf(b->id,sizeof b->id,"%s",id); }
     b->seq=++di.seq; return b;
 }
+static const DiShot* di_prev(const DiBean*b){ for(int i=b->n-1;i>=0;i--) if(b->s[i].x==di.x) return &b->s[i]; return NULL; }   /* the last shot timed the way shots are timed now */
 static void di_drop(DiBean*b){ int i=(int)(b-di.b); memmove(b,b+1,(size_t)(di.n-1-i)*sizeof *b); di.n--; }
 /* the active bean's key: the preset the tag layer came from, "-" without one */
 static void di_key(char*o,size_t n){ snprintf(o,n,"%s",tagl.on&&tagl.card.lib[0]?tagl.card.lib:"-"); }
 /* ---- the dial-in file. Text: mode=off|ask|auto, target=<s>, then per bean "[bean]", id=<key>,
  * p=<target 0.1 s>,<lock>,<dial hint>,<0.1 s per step>,<lever>,<dose trim>,<temp trim>,<weight trim>,<use counter> and up to DI_NS
+ * x= is the same as p= for shots with PRE-INFUSION = AUTO (the line is there only when there is something in it, like target_x=, the
+ * EXTRACTION TARGET); their shots have the extraction time with a minus, which a version without this drops as out of range.
  * s=<time 0.1 s>,<yield 0.1 g>,<dose 0.1 g>,<dial>,<taste>. A value outside its range is dropped (0 / the default). Atomic like tmd_save. */
 static int di_trim_ok(int k,int t){ return k==0?abs(t)<=DI_DOSE_MAX&&t%DI_DOSE_STEP==0:(abs(t)<=(k==1?DI_TEMP_MAX:DI_YIELD_MAX)&&t%10==0); }
 static void di_load(void){
-    di.mode=DIM_ASK; di.target=28; di.src=SCS_DEFAULT; di.n=0; di.seq=0; di.last.on=0; di.arm=0; di.pend=0; di.wait=0; di.tries=0;
+    di.mode=DIM_ASK; di.target=28; di.target_x=20; di.x=0; di.src=SCS_DEFAULT; di.n=0; di.seq=0; di.last.on=0; di.arm=0; di.pend=0; di.wait=0; di.tries=0;
     static char b[8192]; int fd=open(di_path,O_RDONLY); if(fd<0) return;
     int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; di.src=SCS_FILE;
     DiBean*cb=NULL; int in=0;
@@ -4135,24 +4147,28 @@ static void di_load(void){
         if(!in){ char*q; long v=strtol(e,&q,10);
             if(!strcmp(l,"mode")){ for(int k=0;k<3;k++) if(!strcmp(e,DI_MODE_KEY[k])) di.mode=k; }
             else if(!strcmp(l,"target")&&q!=e&&!*q&&v>=20&&v<=40) di.target=(int)v;
+            else if(!strcmp(l,"target_x")&&q!=e&&!*q&&v>=10&&v<=35) di.target_x=(int)v;
         } else if(!cb) continue;
         else if(!strcmp(l,"id")){ size_t m=0; for(const char*q=e;*q&&m<sizeof cb->id-1;q++) if(isalnum((unsigned char)*q)||*q=='-') cb->id[m++]=*q; cb->id[m]=0; }
-        else if(!strcmp(l,"p")){ int v[8]; unsigned u=0;
+        else if(!strcmp(l,"p")||!strcmp(l,"x")){ int v[8], x=*l=='x'; unsigned u=0;
             if(sscanf(e,"%d,%d,%d,%d,%d,%d,%d,%d,%u",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6],&v[7],&u)==9){
-                DiP*p=&cb->p; p->ref10=v[0]>=DI_REF_LO&&v[0]<=DI_REF_HI?v[0]:0; p->lock=v[1]==1; p->rec=v[2]>=1&&v[2]<=40?v[2]:0;
+                DiP*p=x?&cb->q:&cb->p; p->ref10=v[0]>=DI_LO(x)&&v[0]<=DI_REF_HI?v[0]:0; p->lock=v[1]==1; p->rec=v[2]>=1&&v[2]<=40?v[2]:0;
                 p->gps10=v[3]>=15&&v[3]<=60?v[3]:0; p->tk=v[4]>=0&&v[4]<3?v[4]:0;
                 for(int k=0;k<NTF;k++) p->trim[k]=di_trim_ok(k,v[5+k])?v[5+k]:0;
                 cb->seq=u; if(u>di.seq) di.seq=u; } }
         else if(!strcmp(l,"s")&&cb->n<DI_NS){ DiShot s;
-            if(sscanf(e,"%d,%d,%d,%d,%d",&s.t10,&s.y10,&s.d10,&s.g,&s.taste)==5&&s.t10>=50&&s.t10<=1200&&s.y10>=0&&s.y10<=9999&&s.d10>=0&&s.d10<=400&&s.g>=0&&s.g<=40&&s.taste>=0&&s.taste<=3) cb->s[cb->n++]=s; }
+            int k=sscanf(e,"%d,%d,%d,%d,%d",&s.t10,&s.y10,&s.d10,&s.g,&s.taste); s.x=k>0&&s.t10<0; if(s.x) s.t10=-s.t10;
+            if(k==5&&s.t10>=50&&s.t10<=1200&&s.y10>=0&&s.y10<=9999&&s.d10>=0&&s.d10<=400&&s.g>=0&&s.g<=40&&s.taste>=0&&s.taste<=3) cb->s[cb->n++]=s; }
     }
     for(int i=di.n-1;i>=0;i--){ int dup=!di.b[i].id[0]; for(int j=0;j<i&&!dup;j++) dup=!strcmp(di.b[j].id,di.b[i].id); if(dup) di_drop(&di.b[i]); }   /* no key / the same key twice */
 }
 static int di_save(void){
     static char d[8192],chk[8192]; char tmp[280]; int n=snprintf(d,sizeof d,"mode=%s\ntarget=%d\n",DI_MODE_KEY[di.mode],di.target);
-    for(int i=0;i<di.n;i++){ const DiBean*b=&di.b[i]; const DiP*p=&b->p;
+    if(di.target_x!=20) n+=snprintf(d+n,sizeof d-(size_t)n,"target_x=%d\n",di.target_x);
+    for(int i=0;i<di.n;i++){ const DiBean*b=&di.b[i]; const DiP*p=di.x?&b->q:&b->p, *x=di.x?&b->p:&b->q; static const DiP none;
         n+=snprintf(d+n,sizeof d-(size_t)n,"[bean]\nid=%s\np=%d,%d,%d,%d,%d,%d,%d,%d,%u\n",b->id,p->ref10,p->lock,p->rec,p->gps10,p->tk,p->trim[0],p->trim[1],p->trim[2],b->seq);
-        for(int k=0;k<b->n;k++) n+=snprintf(d+n,sizeof d-(size_t)n,"s=%d,%d,%d,%d,%d\n",b->s[k].t10,b->s[k].y10,b->s[k].d10,b->s[k].g,b->s[k].taste); }
+        if(memcmp(x,&none,sizeof none)) n+=snprintf(d+n,sizeof d-(size_t)n,"x=%d,%d,%d,%d,%d,%d,%d,%d,%u\n",x->ref10,x->lock,x->rec,x->gps10,x->tk,x->trim[0],x->trim[1],x->trim[2],b->seq);
+        for(int k=0;k<b->n;k++) n+=snprintf(d+n,sizeof d-(size_t)n,"s=%d,%d,%d,%d,%d\n",b->s[k].x?-b->s[k].t10:b->s[k].t10,b->s[k].y10,b->s[k].d10,b->s[k].g,b->s[k].taste); }
     snprintf(tmp,sizeof tmp,"%s.tmp",di_path);
     if(!write_all(tmp,d,n,0)){ unlink(tmp); di.src=SCS_SESSION; return 0; }
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
@@ -4168,7 +4184,16 @@ static int di_want(int k,int under){
     while(t&&(under+t<s->lo||under+t>s->hi)) t+=t>0?-st:st;
     return t;
 }
+/* PRE-INFUSION went to or from AUTO. AUTO shots are judged by their extraction time, the others by the whole shot time, so a bean has a target,
+ * hint and trims for each: p is always the one in use */
+static int pi_auto(void);
+static void di_basis(void){
+    if(pi_auto()==di.x) return;
+    for(int i=0;i<di.n;i++){ DiP t=di.b[i].p; di.b[i].p=di.b[i].q; di.b[i].q=t; }
+    di.x=!di.x; di.last.on=0; di.arm=0; static_dirty=1;
+}
 static void di_layer(void){
+    di_basis();
     char k0[12]; di_key(k0,sizeof k0); if(strcmp(k0,di.cur)){ snprintf(di.cur,sizeof di.cur,"%s",k0); di.last.on=0; di.arm=0; }   /* another bean: its own state */
     for(int k=0;k<NTF;k++){ Setting*s=&SET[TAG_SI[k]]; int under=s->val-di.app[k], w=di_want(k,under);
         if(w!=di.app[k]){ s->val=under+w; di.app[k]=w; di.dirty[k]=1; } }
@@ -4181,7 +4206,7 @@ static void di_overlay(void){ memset(di.app,0,sizeof di.app); di_layer(); }
 static void di_user_saved(int si){
     for(int k=0;k<NTF;k++) if(TAG_SI[k]==si){ DiBean*b=di_find(di.cur); di.app[k]=0;
         if(di.last.on){ di.last.pre.trim[k]=di.last.a.np.trim[k]=0; }
-        if(b&&b->p.trim[k]){ b->p.trim[k]=0; di_save(); } }
+        if(b&&(b->p.trim[k]||b->q.trim[k])){ b->p.trim[k]=b->q.trim[k]=0; di_save(); } }
 }
 /* the PRESETS list and card (defined after the tag layer) */
 #define LIB_DEL_MS 4000
@@ -4288,7 +4313,7 @@ static void settings_load(void){
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* the sound file (snd_cfg_load) */
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
         if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:i==S_PIWT?tmd.pi_w10:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
-        if(s->flags&SF_DIAL){ s->val=i==S_DIALIN?di.mode:di.target; s->loaded=1; continue; }                 /* dial-in: the dialin file (di_load) */
+        if(s->flags&SF_DIAL){ s->val=i==S_DIALIN?di.mode:(i==S_DIALEXT?di.target_x:di.target); s->loaded=1; continue; }                 /* dial-in: the dialin file (di_load) */
         if(cfg_get_int(s->key,&v)){ s->val=i==S_PISW&&v==1?1+tmd.pi_man:v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
         if(s->flags&SF_LOCK){ s->lo=s->hi=s->val; continue; }
@@ -4557,7 +4582,7 @@ static int clean_busy(ms_t now){ return clean_live()||(link_up(now)&&clean_mask(
 #define BP_HOLD_MS 1000
 static ms_t bp_t0=-1, bp_t9=-1;                               /* when the brew bits / bit 9 came up (-1 = no brew / not set) */
 static int bp_ext;                                            /* this brew has reached EXTRACTION */
-static struct { int active; ms_t t_req, t_ext; long seq, n_req, n_ok, n_fail; } pie;   /* END PRE-INFUSION (pi_end_request) */
+static struct { int active; ms_t t_req, t_ext, t_tap; long seq, n_req, n_ok, n_fail; } pie={.t_tap=-1};   /* END PRE-INFUSION (pi_end_request); t_tap: the last END that was not AUTO's own */
 static int mcu_no_ext_bit(void){ char b[20]; int v[3]; return mcu_ver_read(b,sizeof b,v)==MV_OK&&v[0]<5; }
 static int mcu_defaults_sig(void);
 static int brew_phase(uint16_t ws,ms_t now){
@@ -6038,7 +6063,7 @@ enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: flow + weight (
 static struct {
     int on,kind,vis,xcx;                     /* vis = HOME shows it right now (home_model); xcx = the ✕'s centre x */
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
-    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
+    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms, pi_tap;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
     int tm10;                                /* stop by time: the set GRIND / BREW TIME (0.1 s) the run stopped at; 0 = by weight */
     int settle;                              /* still following the post-drip / the post-stop rise */
@@ -6116,9 +6141,9 @@ enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
-static const signed char FEAT_ROWS[4][13]={
+static const signed char FEAT_ROWS[4][14]={
  {S_GRINDW,S_GRINDTIME,S_GRINDMODE,-1},                           /* GRIND DOSE or GRIND TIME, by GRIND MODE (one of the two is a row) */
- {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIWT,S_PIPRESS,S_HEADT,RX(X_DIAL),S_DIALIN,S_DIALTIME,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE; last: dial-in (its card, its mode, its target) */
+ {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIWT,S_PIPRESS,S_HEADT,RX(X_DIAL),S_DIALIN,S_DIALTIME,S_DIALEXT,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE; last: dial-in (its card, its mode, its target) */
  {S_HOTW,S_HOTMODE,-1},
  {S_STEAMT,S_STEAMG,-1} };
 static const signed char SEC_ROWS[NSEC][10]={
@@ -6140,7 +6165,8 @@ static int rows_get(int pg,Row*r){
         if(pg==PG_WATER&&!wd_dosing()) break;          /* no dosing -> the WATER page is manual-only (stock legacy page): no rows */
         if(*p==(grind_by_time()?S_GRINDW:S_GRINDTIME)||*p==(brew_by_time()?S_BREWW:S_BREWTIME)) continue;   /* TIME mode: the stop time takes the target's row (the GRIND page has room for two rows above its size ruler) */
         if(*p==S_PITIME&&pi_manual()) continue;        /* MANUAL, AUTO: the time is not used */
-        if(*p==S_PIWT&&!pi_auto()) continue;
+        if((*p==S_PIWT||*p==S_DIALEXT)&&!pi_auto()) continue;
+        if(*p==S_DIALTIME&&pi_auto()) continue;        /* AUTO: dial-in has its own target */
         if(*p<-1){ r[n].kind=RK_X; r[n++].a=(signed char)(-2-*p); continue; }   /* an action row (BREW: the dial-in card) */
         r[n].kind=RK_SET; r[n++].a=*p; } }
     else if(pg==PG_SYS){
@@ -6347,7 +6373,7 @@ static void save_begin(ms_t now){
         detail_close(now); return;
     }
     if(s->flags&SF_DIAL){    /* dial-in — merakiplus's own file; no config.json, no word of its own (the layer follows in di_step) */
-        s->val=edit_val; if(sel==S_DIALIN) di.mode=edit_val; else di.target=edit_val;
+        s->val=edit_val; if(sel==S_DIALIN) di.mode=edit_val; else if(sel==S_DIALEXT) di.target_x=edit_val; else di.target=edit_val;
         int ok=di_save(); static_dirty=1;
         toast_show(TR(ok?TX_T_TMD_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
         detail_close(now); return;
@@ -7107,7 +7133,7 @@ static void pi_end_request(ms_t now){
     if(!pi_end_shown(now)||(pie.active&&wq_busy())) return;
     uint16_t w=pack113(PI_MANUAL_S,clampi((int)((now-act.t_act0)/1000)-1,0,PI_MANUAL_S));
     if(!wq_push(113,&w,1)){ pie.n_fail++; toast_show(TR(TX_T_PI_FAIL),C_ERR,now); return; }
-    pie.active=1; pie.t_req=now; pie.t_ext=-1; pie.seq=wq.seq; pie.n_req++;
+    pie.active=1; pie.t_req=pie.t_tap=now; pie.t_ext=-1; pie.seq=wq.seq; pie.n_req++;
     toast_show(TR(TX_T_PI_END),C_TXT,now);
 }
 static void pi_end_step(ms_t now,int p){
@@ -7133,7 +7159,7 @@ static void pi_auto_step(ms_t now,int p){
     if(now-pia.t_zero<2*PA_SETTLE_MS){ pia.sum+=w; pia.n++; return; }
     if(w*pia.n-pia.sum<sv(S_PIWT)*pia.n){ pia.t_cand=-1; return; }
     if(pia.t_cand<0) pia.t_cand=now;
-    if(now-pia.t_cand>=FD_HOLD_MS) pi_end_request(now);
+    if(now-pia.t_cand>=FD_HOLD_MS){ ms_t tap=pie.t_tap; pi_end_request(now); pie.t_tap=tap; }
 }
 /* stop by time: the STOP at the set time, and afterwards the controller words put back to what stock leaves there (word 5 / 13 = 60,
  * word 23 = BREW WEIGHT) — so a grind or brew started on the machine, or by the stock UI, never meets a short backstop or a 99 g target */
@@ -7717,7 +7743,7 @@ static const char* tag_guard(ms_t now){             /* NULL = a tag may be appli
 static void pe_from_current(NfcCard*c,ms_t now);
 static void di_cfg(DiCfg*c,ms_t now){
     GSize g=gsize(now); memset(c,0,sizeof *c);
-    c->target10=di.target*10; c->glo=g.lo<1?1:g.lo; c->ghi=g.hi; c->dose_ok=!grind_by_time();
+    c->x=di.x; c->target10=di_target10(); c->glo=g.lo<1?1:g.lo; c->ghi=g.hi; c->dose_ok=!grind_by_time();
     for(int k=0;k<NTF;k++){ const Setting*s=&SET[TAG_SI[k]]; c->under[k]=s->val-di.app[k]; c->lo[k]=s->loaded?s->lo:c->under[k]; c->hi[k]=s->loaded?s->hi:c->under[k]; }
 }
 static int di_changes(void){ return di.last.on&&memcmp(di.last.a.np.trim,di.last.pre.trim,sizeof di.last.pre.trim)!=0; }   /* the advice changes the recipe */
@@ -7730,11 +7756,12 @@ static void di_commit(DiBean*b,int trims){
 /* a brew has ended and its weight has settled (di.ps): judge it, keep it, advise */
 static void di_shot_done(ms_t now){
     di.pend=0; di.last.on=0; di.arm=0;
-    if(di.mode==DIM_OFF||di.pwhy==DW_TIME) return;                    /* a brew by time stops at its time: nothing to judge; MANUAL or AUTO pre-infusion: its length differs from shot to shot */
+    if(di.mode==DIM_OFF||di.pwhy==DW_TIME) return;                    /* a brew by time stops at its time: nothing to judge; MANUAL pre-infusion: its length is the person's choice every time */
     if(!tagap.active&&!sav.active&&view!=V_DETAIL) di_layer();        /* not while SET[] is being replaced / saved / edited: the shot is the bean's it was pulled with */
-    DiBean*b=di_get(di.cur); memset(&di.last,0,sizeof di.last);
+    if(di.ps.x!=di.x) return;                                         /* PRE-INFUSION was changed to or from AUTO after the shot */
+    DiBean*b=di_get(di.cur); const DiShot*pv=di_prev(b); memset(&di.last,0,sizeof di.last);
     di.last.on=1; snprintf(di.last.id,sizeof di.last.id,"%s",di.cur); di.last.s=di.ps; di.last.pre=b->p; di_cfg(&di.last.c,now);
-    if(b->n){ di.last.has_prev=1; di.last.prev=b->s[b->n-1]; }
+    if(pv){ di.last.has_prev=1; di.last.prev=*pv; }
     di.last.a=di_eval(&di.last.pre,&di.last.s,di.last.has_prev?&di.last.prev:NULL,DT_NONE,di.pwhy,&di.last.c);
     if(di.last.a.v!=DV_SKIP){ if(b->n==DI_NS){ memmove(b->s,b->s+1,(DI_NS-1)*sizeof b->s[0]); b->n--; } b->s[b->n++]=di.last.s; }
     di_commit(b,di.mode==DIM_AUTO); di.n_eval++; di_save();
@@ -7745,10 +7772,11 @@ static void di_track(ms_t now){
     int cur=sres.on&&sres.kind==SRK_SHOT&&(sres.n_shot!=di.n_seen||sres.t_end!=di.t_seen);
     if(cur){
         if(di.pend&&(di.pn!=sres.n_shot||di.pt!=sres.t_end)) di_shot_done(now);
-        if(!di.pend){ di.pend=1; di.pn=sres.n_shot; di.pt=sres.t_end; memset(&di.ps,0,sizeof di.ps);
+        if(!di.pend){ di.pend=1; di.pn=sres.n_shot; di.pt=sres.t_end; memset(&di.ps,0,sizeof di.ps); di.ps.x=pi_auto();
             di.ps.g=sres.dose_meas&&di.gg_shot==sres.n_shot-1&&di.gg>0?di.gg:(link_up(now)&&reg_seen[37]&&s16(37)>0?s16(37):0); }
-        di.ps.t10=sres.dur_ms/100; di.ps.y10=sres.yield10; di.ps.d10=sres.dose10;
-        di.pwhy=sres.tm10>0||pi_manual()?DW_TIME:(sres.dur_ms<10000?DW_SHORT:(sres.tgt10>0&&sres.yield10*100<sres.tgt10*85?DW_EARLY:DW_NONE));
+        int ext=sres.ext_ms>=0&&!sres.pi_tap?sres.dur_ms-sres.ext_ms:0;   /* AUTO: the extraction time; an END tapped by hand can come at any moment, so it does not count */
+        di.ps.t10=(di.ps.x?ext:sres.dur_ms)/100; di.ps.y10=sres.yield10; di.ps.d10=sres.dose10;
+        di.pwhy=sres.tm10>0||(di.ps.x?!ext:pi_manual())?DW_TIME:(sres.dur_ms<10000||di.ps.t10<50?DW_SHORT:(sres.tgt10>0&&sres.yield10*100<sres.tgt10*85?DW_EARLY:DW_NONE));
         if(!sres.settle){ di.n_seen=di.pn; di.t_seen=di.pt; di_shot_done(now); }
     } else if(di.pend){ di.n_seen=di.pn; di.t_seen=di.pt; di_shot_done(now); }
 }
@@ -7821,7 +7849,7 @@ static void di_preset_save(ms_t now){
         if(!tagl.has[k]) tagl.base[k]=SET[si].val-di.app[k];
         tagl.has[k]=1; tagl.val[k]=SET[si].val; di.app[k]=0; }
     tagl.card.pw=c.pw; tagl.card.bt=c.bt; tagl.card.bw=c.bw; tagl.card.gs=c.gs; ok&=pre_save();
-    DiBean*b=di_find(di.cur); if(b){ for(int k=0;k<NTF;k++) if(tag_ok(&c,k)) b->p.trim[k]=0; b->p.rec=0; }
+    DiBean*b=di_find(di.cur); if(b){ for(int k=0;k<NTF;k++) if(tag_ok(&c,k)) b->p.trim[k]=b->q.trim[k]=0; b->p.rec=0; }
     if(di.last.on) for(int k=0;k<NTF;k++) if(tag_ok(&c,k)) di.last.pre.trim[k]=di.last.a.np.trim[k]=0;
     ok&=di_save(); static_dirty=1;
     toast_show(TR(ok?TX_DI_T_PRESET:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
@@ -7887,12 +7915,13 @@ static uint32_t di_status(char*o,size_t n,ms_t now){
     if(di.mode==DIM_OFF){ snprintf(o,n,"%s",TR(TX_DI_OFF)); return C_TXT3; }
     if(h){ snprintf(o,n,TR(TX_DI_H_SET),h); return C_ACC; }
     if(b&&b->p.lock){ snprintf(o,n,"%s",TR(TX_DI_LOCKED)); return C_OK; }
-    if(b&&b->n){ char t[16]; fmt_fix(t,sizeof t,b->s[b->n-1].t10,1); snprintf(o,n,TR(TX_DI_S_LAST),t); return C_TXT2; }
+    const DiShot*l=b?di_prev(b):NULL;
+    if(l){ char t[16]; fmt_fix(t,sizeof t,l->t10,1); snprintf(o,n,TR(TX_DI_S_LAST),t); return C_TXT2; }
     snprintf(o,n,"%s",TR(TX_DI_S_NONE)); return C_TXT3;
 }
 static uint32_t di_sig(uint32_t h,ms_t now){                           /* everything the card / the row / HOME's lines draw from */
     const DiBean*b=di_find(di.cur);
-    h=hi(hi(hi(hi(hs(h,di.cur),di.mode),di.target),di.arm),di_hint(now));
+    h=hi(hi(hi(hi(hs(h,di.cur),di.mode),di_target10()),di.arm),di_hint(now));
     for(int k=0;k<NTF;k++) h=hi(h,di.app[k]);
     if(b){ h=hi(hi(hi(hi(h,b->p.ref10),b->p.lock),b->p.rec),b->n); for(int k=0;k<b->n;k++) h=hi(hi(h,b->s[k].t10),b->s[k].taste); }
     if(di.last.on){ const DiAdv*a=&di.last.a; h=hi(hi(hi(hi(hi(hi(hi(h,a->v),a->mv),a->fin),a->why),di.last.taste),di.last.applied),di.last.s.t10); for(int k=0;k<NTF;k++) h=hi(h,a->np.trim[k]); }
@@ -9099,6 +9128,7 @@ static void sr_model(HomeM*m,ms_t now){
         m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(TX_ST_FIRST); m->sl[2]=TR(TX_ST_BREWT);
         fmt_fix(a,sizeof a,sres.yield10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
         fmt_fd(m->svv[1],16,sres.fd_ms);
+        if(di_shown()&&di.last.s.x){ m->sl[1]=TR(TX_ST_EXT); fmt_fix(a,sizeof a,di.last.s.t10,1); snprintf(m->svv[1],16,"%s %s",a,TR(TX_U_S)); }   /* AUTO pre-infusion: the time the verdict is about */
         fmt_t10(a,sizeof a,sres.brewt10+BREW_SHOW_OFS10,1); snprintf(m->svv[2],16,"%s°",a);   /* brewt10 = word 11 as captured */
     } else if(wg){                                                     /* grind / hot water: the weight as the hero, TIME · TARGET · SIZE|BOILER */
         snprintf(m->label,sizeof m->label,"%s",TR(k==SRK_GRIND?TX_H_DOSE:TX_H_CUP));
@@ -9393,7 +9423,7 @@ static void sr_cap_shot(ms_t t0,ms_t now){
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
     else sres.dose10=sv(S_GRINDW);
     sr_curve(t0,now,SRM_SHOT);
-    sres.fd_ms=fdr.ms; sres.ext_ms=fdr.t_ext>=t0?(int)(fdr.t_ext-t0):-1;   /* this brew's first drops and end of pre-infusion */
+    sres.fd_ms=fdr.ms; sres.ext_ms=fdr.t_ext>=t0?(int)(fdr.t_ext-t0):-1; sres.pi_tap=pie.t_tap>=t0;   /* this brew's first drops and end of pre-infusion */
     if(srt.st_end>=t0&&srt.st_ms>0){ sres.line=SRL_STEAM; sres.line_ms=srt.st_ms; sres.n_line++; }   /* steam that ended during the brew */
     srt.st_end=-1; srt.st_ms=0;
 }
@@ -10190,7 +10220,7 @@ static int dial_hit(int x,int y){
     if(di_find(di.cur)&&in_r(x,y,CX-110,DC_FY-10,220,36)) return T_DRESET;
     return T_NONE;
 }
-static int dc_ref(void){ const DiBean*b=di_find(di.cur); return b&&b->p.ref10?b->p.ref10:di.target*10; }
+static int dc_ref(void){ const DiBean*b=di_find(di.cur); return b&&b->p.ref10?b->p.ref10:di_target10(); }
 static float dc_x(int ref,int t10){ return DC_X0+(DC_X1-DC_X0)*clampf((t10-(ref-DC_SPAN/2))/(float)DC_SPAN,0,1); }
 static void dc_title(char*o,size_t n){
     char nm[NFC_TXT*2]=""; if(tagl.on) tag_display(tagl.card.t[CT_N1],nm,sizeof nm-4);
@@ -10199,7 +10229,7 @@ static void dc_title(char*o,size_t n){
 static void draw_dial(ms_t now){
     const DiBean*b=di_find(di.cur); uint32_t sg=di_sig(H0,now), hc; char tt[NFC_TXT*2+32],hd[64],sb[64],x1[16],x2[16]; int ar=0, ref=dc_ref();
     dc_title(tt,sizeof tt-4); fmt_fix(x2,sizeof x2,ref,1);
-    if(di.last.on){ hc=di_head(hd,sizeof hd,&ar); fmt_fix(x1,sizeof x1,di.last.s.t10,1); snprintf(sb,sizeof sb,TR(TX_DI_SUB),x1,x2); }
+    if(di.last.on){ hc=di_head(hd,sizeof hd,&ar); fmt_fix(x1,sizeof x1,di.last.s.t10,1); snprintf(sb,sizeof sb,TR(di.x?TX_DI_SUBX:TX_DI_SUB),x1,x2); }
     else { hc=di_status(hd,sizeof hd,now); snprintf(sb,sizeof sb,TR(TX_DI_TGT),x2); }
     if(W_begin(W_DHERO,R(60,68,360,74),hi(hi(hs(hs(hs(sg,tt),hd),sb),ar),(int)hc))){
         fit_text(tt,F_XS,288); text_c(CX,71,tt,F_XS,C_TXT3,255);
@@ -10220,7 +10250,7 @@ static void draw_dial(ms_t now){
             if(maj){ char l[8]; snprintf(l,sizeof l,"%d",s); text_c((int)lroundf(x),by+9,l,F_XS,C_TXT2,255); } }
         capsule(xr,by-21,xr,by+5,1.4f,C_OK,255);                                                     /* the target */
         int nh=b?b->n:0, cur=di.last.on&&di.last.a.v!=DV_SKIP; if(cur&&nh) nh--;                       /* the judged shot is the marker, not a dot */
-        for(int k=0;k<nh;k++){ float x=dc_x(ref,b->s[k].t10); disc(x,by,4.5f,C_SURF,255); disc(x,by,3.0f,b->s[k].taste==DT_GOOD?C_OK:C_TXT2,255); }
+        for(int k=0;k<nh;k++){ if(b->s[k].x!=di.x) continue; float x=dc_x(ref,b->s[k].t10); disc(x,by,4.5f,C_SURF,255); disc(x,by,3.0f,b->s[k].taste==DT_GOOD?C_OK:C_TXT2,255); }
         if(cur){ int t=di.last.s.t10; float px=dc_x(ref,t); uint32_t c=abs(ref-t)<=DI_BAND?C_OK:C_ACC; char num[16]; fmt_fix(num,sizeof num,t,1);
             int bw=text_w(num,F_S)+20, bx=(int)lroundf(px)-bw/2, bt=by-50; if(bx<DC_X0-14) bx=DC_X0-14; if(bx+bw>DC_X1+14) bx=DC_X1+14-bw;
             capsule(px,bt+24,px,by,1.6f,c,255); disc(px,by,6.5f,C_SURF,255); disc(px,by,5.2f,c,255); disc(px,by,2.5f,C_TXT,255);
@@ -12488,7 +12518,7 @@ static const struct { const char*id; int idx; } SIM_PARAM[]={
  {"preheat",S_PREHEAT},{"preheat_at",S_PHAT},{"preheat_repeat",S_PHREP},{"auto_off",S_AUTOOFF},   /* merakiplus's own (schedule file) */
  {"sound",S_SOUND},{"ready_tone",S_SNDRDY},                                                          /* merakiplus's own (sound file) */
  {"nfc_tags",S_NFC},
- {"dial_in",S_DIALIN},{"dial_target",S_DIALTIME},                                                      /* merakiplus's own (dialin file) */
+ {"dial_in",S_DIALIN},{"dial_target",S_DIALTIME},{"dial_target_extraction",S_DIALEXT},                                                      /* merakiplus's own (dialin file) */
  {"clean_reminder",S_CLEANREM},{"screensaver",S_SAVER}};                                                                    /* merakiplus's own (presets file, clean file) */
 #define SIM_NPARAM ((int)(sizeof SIM_PARAM/sizeof SIM_PARAM[0]))
 static int sim_param_idx(const char*id){
@@ -12627,8 +12657,8 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
      * own units in the order dose (0.1 g), brew temperature (0.1 °C), brew weight (0.1 g); hint = the dial number still to set (0 = none) */
     { const DiBean*b=di_find(di.cur); const DiAdv*a=&di.last.a; int lon=di.last.on; char tx[72]="";
       if(lon) di_pill_text(tx,sizeof tx-4);
-      jb(&j,",\"dial\":{\"mode\":\"%s\",\"target\":%d,\"bean\":\"%s\",\"beans\":%d,\"shots\":%d,\"ref\":%d,\"lock\":%s,\"rec\":%d,\"hint\":%d,\"step\":%d,\"trim\":[%d,%d,%d],\"layer\":[%d,%d,%d],\"pushes\":%ld,\"evals\":%ld,\"src\":\"%s\"",
-         DI_MODE_KEY[di.mode],di.target,di.cur,di.n,b?b->n:0,b&&b->p.ref10?b->p.ref10:di.target*10,b&&b->p.lock?"true":"false",b?b->p.rec:0,di_hint(now),b&&b->p.gps10?b->p.gps10:DI_GPS,
+      jb(&j,",\"dial\":{\"mode\":\"%s\",\"extraction\":%s,\"target\":%d,\"bean\":\"%s\",\"beans\":%d,\"shots\":%d,\"ref\":%d,\"lock\":%s,\"rec\":%d,\"hint\":%d,\"step\":%d,\"trim\":[%d,%d,%d],\"layer\":[%d,%d,%d],\"pushes\":%ld,\"evals\":%ld,\"src\":\"%s\"",
+         DI_MODE_KEY[di.mode],di.x?"true":"false",di_target10()/10,di.cur,di.n,b?b->n:0,b&&b->p.ref10?b->p.ref10:di_target10(),b&&b->p.lock?"true":"false",b?b->p.rec:0,di_hint(now),b&&b->p.gps10?b->p.gps10:DI_GPS,
          b?b->p.trim[0]:0,b?b->p.trim[1]:0,b?b->p.trim[2]:0,di.app[0],di.app[1],di.app[2],di.n_push,di.n_eval,di.src==SCS_FILE?"file":(di.src==SCS_SESSION?"session":"default"));
       jb(&j,",\"last\":{\"on\":%s,\"shown\":%s,\"verdict\":\"%s\",\"move\":\"%s\",\"error\":%d,\"finer\":%d,\"time\":%d,\"grind\":%d,\"first\":%s,\"taste\":\"%s\",\"changes\":%s,\"applied\":%s,\"why\":%d,\"text\":",
          lon?"true":"false",dial_res_shown()?"true":"false",DI_V_KEY[lon?a->v:0],DI_M_KEY[lon?a->mv:0],lon?a->e10:0,lon?a->fin:0,lon?di.last.s.t10:0,lon?di.last.s.g:0,lon&&a->first?"true":"false",
@@ -15154,7 +15184,7 @@ static void st_v617(void){
     { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
           st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier, kgm=SET[S_GRINDMODE].val, kbm=SET[S_BREWMODE].val, kpm=SET[S_PISW].val;
-          if(i==S_GRINDTIME) SET[S_GRINDMODE].val=2; if(i==S_BREWTIME) SET[S_BREWMODE].val=2; if(i==S_PIWT) SET[S_PISW].val=3;   /* a stop time is a row only in its TIME mode (in the target's place) */
+          if(i==S_GRINDTIME) SET[S_GRINDMODE].val=2; if(i==S_BREWTIME) SET[S_BREWMODE].val=2; if(i==S_PIWT||i==S_DIALEXT) SET[S_PISW].val=3; if(i==S_DIALTIME) SET[S_PISW].val=1;   /* a stop time is a row only in its TIME mode (in the target's place) */
           if(pg_feat(pg)){ tap(ACT_X[pg-PG_GRIND],ACT_Y); taps++; st_settle(); }
           else { tap(CX,PULL_Y+8); taps++; st_settle(); tap(240,row_y0(PG_SYS,sec_of_set(i))+25); taps++; st_settle(); }
           int k=row_find(page,RK_SET,i);
@@ -18083,6 +18113,25 @@ static void st_dial(const char*dir){
       sys_close(sim_now); sim_run(300); bean_exit(sim_now); sim_run(1500);
       int ex=!tagl.on&&!strcmp(di.cur,"-")&&sv(S_GRINDW)==d0+2&&di.app[0]==2&&sv(S_BREWW)==y0&&di_find(id)!=NULL;
       st_check("leaving the bean: config.json's recipe is back and the no-preset state's own trim with it (18.7 G); the preset's state waits for its next APPLY",ex); }
+    /* (6b) PRE-INFUSION = AUTO: the extraction time is judged, against its own target, with its own state (pre-infusion ends at 6.95 s in tick_dial) */
+    { unlink(di_path); unlink(pre_path); unlink(lib_path); memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); pv_mcu_ver("V5.1.4",NULL); sim_run(400);
+      pv_dial_shot(28700); int o1=di.last.on&&!di.last.s.x&&di.last.a.v==DV_ON; di_taste(DT_GOOD); int tr=di_find("-")->p.ref10;
+      SET[S_PISW].val=3; sim_run(400); int o2=di.x&&!di.last.on&&dc_ref()==200&&!di_find("-")->p.lock&&di_find("-")->q.ref10==tr;
+      pv_dial_shot(20950+300); const DiAdv*a=&di.last.a; home_model(sim_now);
+      int o3=di.last.on&&di.last.s.x&&abs(di.last.s.t10-143)<=4&&!di.last.has_prev&&a->ref10==200&&a->v==DV_FAST&&a->mv==DM_DIAL&&a->fin==2&&hm.sl[1]==TR(TX_ST_EXT);
+      printf("       AUTO: %d.%d s after pre-infusion against %d s: %d finer\n",di.last.s.t10/10,di.last.s.t10%10,a->ref10/10,a->fin);
+      st_check("PRE-INFUSION = AUTO: the extraction alone is judged against EXTRACTION TARGET (20 s), HOME shows it in place of DROPS; the target GOOD set in TIMED and that shot stay out of it",o1&&o2&&o3);
+      pv_dial_shot(26950); di_taste(DT_GOOD); DiBean*b=di_find("-"); int ar=b->p.ref10, o4=a->mv==DM_HOLD&&b->p.lock&&abs(ar-200)<=4&&b->n==3;
+      DI_RD(); char xl[40]; snprintf(xl,sizeof xl,"\nx=%d,1,",ar); int o5=st_has(rb,xl)&&st_has(rb,"\ns=-"); di_load(); int o6=!di.x&&di_find("-")->p.ref10==tr&&di_find("-")->q.ref10==ar;
+      sim_run(400); o6=o6&&di.x&&dc_ref()==ar&&di_find("-")->s[2].x&&!di_find("-")->s[0].x; SET[S_PISW].val=1; sim_run(400); o6=o6&&!di.x&&dc_ref()==tr;
+      st_check("GOOD in AUTO is AUTO's own target; the file keeps both (x=, shots with a minus) and a restart or another PRE-INFUSION brings back the right one",o4&&o5&&o6);
+      SET[S_PISW].val=3; sim_run(400); long e0=di.n_eval; di_tb=26950; sim_tick=tick_dial; sim_t0=sim_now; sim_run(5000); pie.t_tap=sim_now; sim_run(29000); sim_tick=NULL; int o7=di.n_eval==e0&&!di.last.on&&di_find("-")->n==3;
+      SET[S_PISW].val=2; sim_run(400); pv_dial_shot(26950); int o8=di.n_eval==e0; SET[S_PISW].val=3; sim_run(400); pv_dial_shot(26950); int o9=di.n_eval==e0+1&&di.last.s.x;
+      st_check("an END tapped by hand, in AUTO or MANUAL, is not judged; the next AUTO shot is",o7&&o8&&o9);
+      b=di_find("-"); b->p.trim[0]=2; b->q.trim[0]=-2; di_user_saved(S_GRINDW); int p1=!b->p.trim[0]&&!b->q.trim[0]; SET[S_PISW].val=3; page=PG_BREW; static_dirty=1;
+      int r1=row_find(PG_BREW,RK_SET,S_DIALEXT)>=0&&row_find(PG_BREW,RK_SET,S_DIALTIME)<0; int r2=st_own_save(S_DIALEXT,18,sim_now); sim_run(300); DI_RD(); r2=r2&&di.target_x==18&&di.target==28&&st_has(rb,"target_x=18\n")&&(di_load(),di.target_x==18);
+      SET[S_PISW].val=1; int r3=row_find(PG_BREW,RK_SET,S_DIALEXT)<0&&row_find(PG_BREW,RK_SET,S_DIALTIME)>=0;
+      st_check("EXTRACTION TARGET takes TARGET TIME's row in AUTO and is saved as target_x=; saving GRIND DOSE drops the trim of both states",p1&&r1&&r2&&r3); }
     /* (7) the BREW page's rows, the texts' room */
     { unlink(di_path); unlink(pre_path); unlink(lib_path); memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); page=PG_BREW; static_dirty=1; sim_run(400);
       int kx=row_find(PG_BREW,RK_X,X_DIAL), km=row_find(PG_BREW,RK_SET,S_DIALIN), kt=row_find(PG_BREW,RK_SET,S_DIALTIME); const char*lb,*sb,*vl; int lk; xrow_text(X_DIAL,&lb,&sb,&vl,&lk);
@@ -18093,6 +18142,8 @@ static void st_dial(const char*dir){
       int ok=1, kl=ui_lang;
       for(int lg=0;lg<NLANG;lg++){ lang_set(lg); char t[96];
           static const short MV[]={TX_GR_FINER,TX_GR_COARSER}; for(int v=0;v<2;v++) for(int m=0;m<2;m++){ char h[48]; snprintf(h,sizeof h,TR(MV[m]),4); snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(v?TX_DI_SLOW:TX_DI_FAST),h); if(text_w(t,F_XS)>212){ ok=0; printf("     [%s] '%s' is %d px (212)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
+          if(text_w(TR(TX_ST_EXT),F_XS)>82){ ok=0; printf("     [%s] '%s' is %d px (82)\n",LANG_CODE[lg],TR(TX_ST_EXT),text_w(TR(TX_ST_EXT),F_XS)); }
+          snprintf(t,sizeof t,TR(TX_DI_SUBX),"45.0","35.0"); if(text_w(t,F_XS)>330){ ok=0; printf("     [%s] '%s' is %d px (330)\n",LANG_CODE[lg],t,text_w(t,F_XS)); }
           { char h[48]; snprintf(h,sizeof h,TR(TX_DI_DOSE),"+0.2"); snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_SLOW),h); if(text_w(t,F_XS)>212){ ok=0; printf("     [%s] '%s' is %d px (212)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_ON),TR(TX_DI_R_TASTE)); if(text_w(t,F_XS)>212) ok=0;
           static const short HD[]={TX_DI_ON,TX_DI_LOCKED,TX_DI_SETTLE,TX_DI_LIMIT,TX_DI_SKIP,TX_DI_NOSHOT}; for(unsigned k=0;k<sizeof HD/sizeof HD[0];k++) if(text_w(TR(HD[k]),F_M)>310){ ok=0; printf("     [%s] headline '%s'\n",LANG_CODE[lg],TR(HD[k])); }

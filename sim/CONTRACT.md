@@ -682,10 +682,10 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 ## Dial-in (docs/dial-in.md)
 
 * **Environment:** `MERAKIPLUS_DIALFILE` overrides the dial-in file (default `<sandbox>/new_customer/merakiplus/dialin`).
-* **ctrl `save`:** `dial_in` (0 off, 1 ask first, 2 auto) and `dial_target` (s, 20..40) — Meraki+'s own file, no frame.
+* **ctrl `save`:** `dial_in` (0 off, 1 ask first, 2 auto) and `dial_target` (s, 20..40; with PRE-INFUSION = AUTO `dial_target_extraction`, 10..35) — Meraki+'s own file, no frame.
 * **ctrl `dial`:** `{"cmd":"dial","op":"open|taste|apply|undo|reset|preset","taste":"sour|good|bitter"}` — the card's
   own code paths (`reset` is both taps at once). Reply: `ok`.
-* **State JSON `dial`:** `mode` (`off|ask|auto`), `target` (s), `bean` (the active bean's key: a library id or `-`),
+* **State JSON `dial`:** `mode` (`off|ask|auto`), `extraction` (true with PRE-INFUSION = AUTO: the extraction time is judged), `target` (s, the one in use), `bean` (the active bean's key: a library id or `-`),
   `beans`, `shots` (the active bean's counted shots), `ref` (its target, 0.1 s), `lock` (dialled in), `rec` (the
   grinder hint, 0 = none), `hint` (`rec` while the dial is elsewhere, else 0), `step` (0.1 s per dial step), `trim`
   and `layer` (`[dose, temp, weight]` in row units: what the bean wants / what lies in the rows now), `pushes`
@@ -707,7 +707,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   target; nothing pushed), `dial_in_auto_dose` (146 s: the first 3 s miss changes nothing, the second makes AUTO send
   word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste` (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it
   back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
-  `pw` 190 into the library without a frame). Each checks that word 37 is
+  `pw` 190 into the library without a frame), `dial_in_auto_preinfusion` (58 s: a 28 s shot whose extraction ran fast). Each checks that word 37 is
   never written and that `config.json` is unchanged.
 
 ## Manual and automatic pre-infusion (docs/ui-guide.md §33)

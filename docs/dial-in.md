@@ -60,7 +60,7 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 | Shot | Verdict | Advice |
 |---|---|---|
 | under 10 s, or under 85 % of the brew weight | NOT COUNTED | none; the shot is not stored |
-| brew by time (BREW MODE = TIME), or PRE-INFUSION = MANUAL or AUTO | — | not judged at all |
+| brew by time (BREW MODE = TIME), PRE-INFUSION = MANUAL, or an END tapped by hand in AUTO | — | not judged at all |
 | \|e\| ≤ 2.5 s | ON TARGET | none; the result asks *TASTE?* |
 | 2.5 s < \|e\| ≤ 4.0 s, and the shot before missed the same way | FAST / SLOW | dose ± 0.2 g (more coffee = a slower shot); at the dose limit: 1 dial step |
 | same, but the first miss (no shot before, it was on target, or it missed the other way) | PULL ONE MORE | none; *ONE MORE LIKE THIS MOVES THE DOSE* |
@@ -86,6 +86,22 @@ BITTER leave the time advice as it is and add *GET THE TIME RIGHT FIRST*):
 
 Limits: dose trim ± 0.4 g in 0.2 g steps, brew weight trim ± 4 g, temperature trim ± 2 °C — always inside the
 setting rows' own intervals (10–30.9 g, 80–91 °C raw, 10–99 g).
+
+### 3a. PRE-INFUSION = AUTO: the extraction is judged, not the whole shot
+
+**In the simulator only.** In AUTO ([ui-guide.md](ui-guide.md) §33) the coffee decides how long pre-infusion lasts, up to 30 s, so
+the whole shot time can say ON TARGET for a shot that ran much too fast after a long pre-infusion. Dial-in then looks at the seconds
+**from the end of pre-infusion to the end of the shot**, and everything in §3 works on that time.
+
+* **EXTRACTION TARGET** takes the place of TARGET TIME: 10..35 s, default **20 s**. In the three brews in the UART recordings (24.5 to 28.8 s
+  long) 18.2 to 20.5 s passed between 1 g in the cup and the end, which is where AUTO ends pre-infusion. That makes 20 s about the same shot as 28 s
+  in the other modes. A calculation, not a measured AUTO shot; GOOD replaces it with the bean's own (10..45 s).
+* **AUTO has its own state per bean:** target, GOOD, grinder hint, seconds per step and trims. Changing PRE-INFUSION to or from AUTO swaps them,
+  and shots of the other kind are left out of the ruler and the comparison with the shot before. RESET DIAL-IN clears both.
+* **Not judged:** an END tapped by hand, because it can come at any moment. A shot where the controller ended pre-infusion after 30 s is
+  judged: it is a slow one, and COARSER is the right answer.
+* **Keep PRE-INF. WEIGHT the same while dialling in.** More weight in the cup before the extraction starts makes it shorter.
+* HOME shows EXTRACT (that time) in place of DROPS on such a shot, and the card says *EXTRACTION 17.3 S · TARGET 20.0 S*.
 
 ## 4. The trims are a layer
 
@@ -130,12 +146,17 @@ rename, directory sync) after every judged shot and every tap:
 ```
 mode=ask                 off | ask | auto
 target=28                TARGET TIME, s (20..40)
+target_x=18              EXTRACTION TARGET, s (10..35); only there when it is not 20
 [bean]
 id=-                     the preset's library id, or - without one
 p=0,0,13,30,0,2,0,0,7    target 0.1 s (0 = TARGET TIME), locked, dial hint (0 = none), 0.1 s per step, next lever,
                          dose trim (0.1 g), temp trim (0.1 °C), weight trim (0.1 g), use counter
+x=195,1,0,30,0,0,0,0,7   the same as p= for PRE-INFUSION = AUTO; only there when there is something in it
 s=259,366,185,14,0       up to 6 shots: time 0.1 s, yield 0.1 g, dose 0.1 g, dial, taste (0 none 1 sour 2 good 3 bitter)
 ```
+
+A shot with AUTO pre-infusion has its extraction time with a minus (`s=-195,…`): an older version drops it as out of range instead of taking it
+for a whole shot time.
 
 A value outside its range is dropped on load (0 / the default). A missing or unreadable file means the defaults: ASK
 FIRST, 28 s, no beans.
@@ -143,7 +164,7 @@ FIRST, 28 s, no beans.
 ## 8. Settings
 
 BREW page: **DIAL-IN** (opens the card; the row's second line is the bean's state), **DIAL-IN MODE** (OFF · ASK FIRST ·
-AUTO, default ASK FIRST) and **TARGET TIME** (20..40 s, default 28 s; a bean that is dialled in keeps its own). Both
+AUTO, default ASK FIRST) and **TARGET TIME** (20..40 s, default 28 s; a bean that is dialled in keeps its own); with PRE-INFUSION = AUTO, **EXTRACTION TARGET** in its place (§3a). They
 are Meraki+'s own (*SAVED · MERAKI+ ONLY*); no frame.
 
 **What AUTO is for:** it saves the APPLY tap, nothing more. The advice is the same in both modes:
@@ -177,7 +198,8 @@ AUTO suits someone who accepts the advice anyway. ASK FIRST is the default so th
   2.5 s) after comparing with other machines (§10). They are constants (`DI_BAND`, `DI_WIN`).
 * **The simulator's grind model** (`grind_model`, sim/CONTRACT.md) is the same rule of thumb, so the scenarios prove
   the bookkeeping and the frames, not that espresso behaves this way.
-* Shot time is measured from the brew bits, pre-infusion included; a recipe with a long pre-infusion wants a longer
+* **PRE-INFUSION = AUTO (§3a):** whether 20 s is a good start, and what one dial step is worth in extraction time (3 s until learned).
+* Shot time is measured from the brew bits, pre-infusion included (except in AUTO); a recipe with a long pre-infusion wants a longer
   TARGET TIME.
 
 ## 10. How other machines do it

@@ -977,7 +977,7 @@ card opens (UNDO · DONE), and the pill on the result says what was done. So AUT
 the same, the grinder is a hint you follow by hand in both, and you still answer SOUR · GOOD · BITTER.
 
 **Rows.** BREW gets three rows after HEAD TEMP: DIAL-IN (opens the card; second line: the bean's state — *NO SHOTS
-YET*, *LAST SHOT 23.9 S*, *SET GRINDER TO 13*, *DIALLED IN*), DIAL-IN MODE and TARGET TIME.
+YET*, *LAST SHOT 23.9 S*, *SET GRINDER TO 13*, *DIALLED IN*), DIAL-IN MODE and TARGET TIME (EXTRACTION TARGET with PRE-INFUSION = AUTO).
 
 **Why it is laid out this way.** The verdict belongs next to the number it judges, so it sits on the shot time
 instead of in a new place. The card answers three questions top to bottom: what happened (ruler), what did you think
@@ -986,7 +986,7 @@ same way everywhere.
 
 Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
-rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
+rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`, `dial_in_auto_preinfusion`.
 
 ## 33. Manual and automatic pre-infusion (PRE-INFUSION = MANUAL, AUTO)
 
@@ -1015,7 +1015,8 @@ the stock UI then runs its own timed pre-infusion.
   does not heat the steam boiler during pre-infusion ([concurrent-brew-steam.md §3.4](concurrent-brew-steam.md)), so a long
   one draws the steam from what the boiler holds.
 * **Controllers below 5.0** never report the end of pre-infusion, so MANUAL and AUTO cannot be saved there (*NEEDS CONTROLLER 5.0+*).
-* **Dial-in** does not judge a shot in MANUAL or AUTO: the shot time includes a pre-infusion that differs every time.
+* **Dial-in** does not judge a shot in MANUAL: the shot time includes a pre-infusion that differs every time. In AUTO it judges the
+  extraction alone, against EXTRACTION TARGET ([dial-in.md](dial-in.md) §3a).
 
 ### AUTO: until PRE-INF. WEIGHT is in the cup
 
