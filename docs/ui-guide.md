@@ -710,7 +710,7 @@ during steam) and on the persistent result.
 
 ## 28. Cleaning cycle (v6.27, issue #25)
 
-*SYSTEM › CLEANING* (the last row of SYSTEM, below UPDATES; value *BACK-FLUSH*, the age of the last run, or *DUE*) runs the controller's own back-flush
+*SYSTEM › CLEANING* (a row of SYSTEM, below UPDATES; value *BACK-FLUSH*, the age of the last run, or *DUE*) runs the controller's own back-flush
 program — the one the stock UI reaches through its cleaning tutorial. Frames, the controller's behaviour and the evidence:
 [protocol.md §5.3](protocol.md). **Read from the stock display program and the controller firmware; not yet run from
 Meraki+ on a machine** ([safety.md §4](safety.md)).
@@ -832,7 +832,7 @@ preview build reads the files from `$MERAKIPLUS_ILL_DIR` instead, to iterate on 
 
 ## 29. Remote access (v6.28)
 
-*SYSTEM › REMOTE ACCESS* (below CLEANING, above WI-FI) controls the display's root telnet server on port 23.
+*SYSTEM › REMOTE ACCESS* (below DESCALING, above WI-FI) controls the display's root telnet server on port 23.
 While Meraki+ runs, the server is **closed**: Meraki+ stops the vendor's telnetd, though never while a session is
 connected. OPEN starts it for 15 minutes. Why, how, and what it does not cover: [remote-access.md](remote-access.md).
 Verified on a Gen 1 machine (2026-12-13).

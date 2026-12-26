@@ -40,7 +40,7 @@ to the network log (`/tmp/merakiplus_net.log`) as a line starting with `REMOTE`.
 
 ### 2.1 The screen
 
-*SYSTEM › REMOTE ACCESS* is the last row of SYSTEM, below CLEANING. Its value is *CLOSED*, *OPEN 12 MIN* (amber),
+*SYSTEM › REMOTE ACCESS* is a row of SYSTEM, below DESCALING. Its value is *CLOSED*, *OPEN 12 MIN* (amber),
 *IN USE* (amber) or *AS STOCK*.
 
 | State | Screen | Buttons |
