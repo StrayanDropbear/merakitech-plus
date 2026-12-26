@@ -6,6 +6,19 @@ All notable changes to Meraki+. All dates are 2026.
 ### On the machine
 - Fix: a frozen screen restarts
 - Fix: a stuck update trial ends
+- Hidden Wi-Fi: OTHER NETWORK
+- Caps key: 1 tap one, 2 taps stay on
+
+### Added
+- **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
+  network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
+  `wpa_supplicant.conf` now has `scan_ssid=1` (for every network), without which a hidden one is not found; the stock UI
+  does not set it. If Meraki+ takes over a supplicant that has not joined 8 s after the start, it gives it its own conf once.
+  Tried on a Gen 2 (controller V5.1.4), also after a power cut and after a switch from the stock UI.
+
+### Changed
+- **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
+  (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.
 
 ### Fixed
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
