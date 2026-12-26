@@ -1017,15 +1017,17 @@ the stock UI then runs its own timed pre-infusion.
 * **Controllers below 5.0** never report the end of pre-infusion, so MANUAL and AUTO cannot be saved there (*NEEDS CONTROLLER 5.0+*).
 * **Dial-in** does not judge a shot in MANUAL or AUTO: the shot time includes a pre-infusion that differs every time.
 
-### AUTO: until 1 g is in the cup
+### AUTO: until PRE-INF. WEIGHT is in the cup
 
-**Checked in the simulator only, not yet on a machine.** AUTO is MANUAL with Meraki+ tapping END PRE-INFUSION: the same 30 s, the same
-frame, the same confirmation, saved as `preinf=auto`. HOME says *UNTIL 1 G IS IN THE CUP*; the button stays, so you can end it earlier.
+**Tried on a Gen 2 machine (controller V5.1.4) with 1 g; other weights in the simulator only.** AUTO is MANUAL with Meraki+ tapping END PRE-INFUSION: the same 30 s, the same
+frame, the same confirmation, saved as `preinf=auto`. HOME says *UNTIL 1.0 G IS IN THE CUP*; the button stays, so you can end it earlier.
 
-* **The trigger** is 1.0 g more on the brew scale (word 39) than at the start of the brew, held for 0.5 s. The start is not the controller's
+* **PRE-INF. WEIGHT** (0.5 to 4 g in 0.5 g steps, default 1.0) takes the place of PRE-INF. TIME. It is Meraki+'s own: `preinf_w=` in `timing`.
+* **The trigger** is PRE-INF. WEIGHT more on the brew scale (word 39) than at the start of the brew, held for 0.5 s. The start is not the controller's
   zero but the mean of the 2nd second of the brew: in the UART recordings the scale rests as low as −0.9 g during pre-infusion and wobbles
-  by up to ± 0.6 g. With that wobble, 0.5 g would already end some shots without coffee if it were twice as strong; 1 g does not.
-* **The delay:** at 0.3 g/s END goes out about 4 s after the first drop, at about 1.3 g (calculated from the recorded wobble; nobody has
+  by up to ± 0.6 g. With that wobble neither 0.5 g nor 1 g ends a shot without coffee; if it were
+  twice as strong, 0.5 g would in about 1 of 11 shots (calculated), 1 g would not. That is why there is no smaller choice.
+* **The delay:** at 0.3 g/s END goes out about 4 s after the first drop, at about 1.3 g, with 0.5 g after about 2.7 s, at 0.8 g (calculated from the recorded wobble; nobody has
   recorded a pre-infusion with coffee in it).
 * **A cup that is put down, moved or lifted** changes the reading by 3 g or more from one reading to the next (about 0.15 s). That is not
   coffee: AUTO takes a new zero, which takes 2 s. Leaning on the cup with 1 to 3 g for half a second does end pre-infusion.

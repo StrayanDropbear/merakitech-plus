@@ -1,6 +1,6 @@
 {
   "name": "auto_preinfusion",
-  "description": "PRE-INFUSION = AUTO: SAVE sends 30 s; coffee starts to drip ~10 s into the brew (0.4 g/s, on a scale that rests at -0.9 g and wobbles); at 1 g the UI sends END by itself (cmd6 sub113 len1) -> extraction, the brew stops by weight as usual",
+  "description": "PRE-INFUSION = AUTO, PRE-INF. WEIGHT 0.5 g: SAVE sends 30 s; coffee starts to drip ~10 s into the brew (0.4 g/s, on a scale that rests at -0.9 g and wobbles); at 0.5 g the UI sends END by itself (cmd6 sub113 len1) -> extraction, the brew stops by weight as usual",
   "duration_s": 48,
   "ui_only": true,
   "events": [
@@ -32,6 +32,13 @@
       "cmd": "save",
       "param": "preinfusion_switch",
       "value": 3
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "save",
+      "param": "preinfusion_weight",
+      "value": 5
     },
     {
       "t": 4,
@@ -67,13 +74,13 @@
     {
       "kind": "phase_hold",
       "t0": 5.5,
-      "t1": 15.5,
+      "t1": 14.5,
       "value": "PRE",
       "min_ratio": 0.9
     },
     {
       "kind": "phase_hold",
-      "t0": 20,
+      "t0": 18.5,
       "t1": 29,
       "value": "EXT",
       "min_ratio": 0.95
@@ -103,7 +110,7 @@
         1
       ],
       "t0": 5,
-      "t1": 15.5
+      "t1": 14.5
     },
     {
       "kind": "word_min_seen",

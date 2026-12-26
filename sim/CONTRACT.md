@@ -712,7 +712,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 
 ## Manual and automatic pre-infusion (docs/ui-guide.md §33)
 
-* **merakiplus SIM build:** `save preinfusion_switch` takes 0..3 (2 = MANUAL, 3 = AUTO); ctrl `action` `preinf_end` = a tap on END PRE-INFUSION (`ok:false` when
+* **merakiplus SIM build:** `save preinfusion_switch` takes 0..3 (2 = MANUAL, 3 = AUTO), `save preinfusion_weight` 5..40 (0.1 g); ctrl `action` `preinf_end` = a tap on END PRE-INFUSION (`ok:false` when
   it is not shown). State `stop.preinf_end` (shown), `stop.preinf_ok` / `stop.preinf_fail` (counters); layout name `preinf_end`.
 * **`mcu_sim.py`:** a brew start copies word 113 high → low byte (0 with the switch off); during pre-infusion a changed low byte moves its end; the brew
   stops at word 13 + word 113 low byte seconds. This models PARITY §4, which is static evidence: the scenarios do not prove the real controller.

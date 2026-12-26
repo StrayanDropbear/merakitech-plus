@@ -1649,9 +1649,11 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_SL_BREWT, K0, "BREW TEMP", "BRYG-TEMP") \
  X(TX_SN_BREWT, KNOTE, "TARGET FOR THE BREW BOILER", "MÅL FOR BRYGKEDLEN") \
  X(TX_SL_PISW, K0, "PRE-INFUSION", "PRE-INFUSION") \
- X(TX_SN_PISW, KNOTE, "AUTO: ENDS AT 1 G · MANUAL: YOU TAP END", "AUTO: SLUT VED 1 G · MANUEL: DU TRYKKER") \
+ X(TX_SN_PISW, KNOTE, "AUTO: BY WEIGHT · MANUAL: YOU TAP END", "AUTO: EFTER VÆGT · MANUEL: DU TRYKKER") \
  X(TX_SL_PITIME, K0, "PRE-INF. TIME", "PRE-INF. TID") \
  X(TX_SN_PITIME, KNOTE, "SOAK TIME BEFORE FULL PRESSURE", "VÆDE-TID FØR FULDT TRYK") \
+ X(TX_SL_PIWT, K0, "PRE-INF. WEIGHT", "PRE-INF. VÆGT") \
+ X(TX_SN_PIWT, KNOTE, "COFFEE IN THE CUP WHEN IT ENDS", "KAFFE I KOPPEN, NÅR DEN SLUTTER") \
  X(TX_SL_PIPRESS, K0, "PRE-INF. PRESSURE", "PRE-INF. TRYK") \
  X(TX_SN_PIPRESS, KNOTE, "THE MACHINE ONLY KNOWS 3 AND 4", "MASKINEN KENDER KUN 3 OG 4") \
  X(TX_SL_BREAK, K0, "PAUSE TIME", "PAUSE-TID") \
@@ -1812,7 +1814,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_H_DONE_IN, KSUB, "DONE IN %s", "FÆRDIG PÅ %s") \
  X(TX_H_AUTOSTOP_G, KSUB, "STOPS AT %s G", "STOPPER VED %s G") \
  X(TX_H_AUTOSTOP_R, KSUB, "STOPS AT %s G · 1:%s", "STOPPER VED %s G · 1:%s") \
- X(TX_H_PI_AUTO, KSUB, "UNTIL 1 G IS IN THE CUP", "INDTIL 1 G ER I KOPPEN") \
+ X(TX_H_PI_AUTO, KSUB, "UNTIL %s G IS IN THE CUP", "INDTIL %s G ER I KOPPEN") \
  X(TX_H_AUTOSTOP_T, KSUB, "STOPS AT %s°", "STOPPER VED %s°") \
  X(TX_H_AUTOSTOP_S, KSUB, "STOPS AT %s S", "STOPPER VED %s S") \
  X(TX_H_WAND_NOSTOP, KSUB, "RELEASE THE WAND TO STOP", "SLIP WAND FOR AT STOPPE") \
@@ -3248,7 +3250,7 @@ enum { M_NONE=0, M_W4, M_W23, M_W11, M_W112, M_W113, M_W114, M_W25, M_W14, M_W17
 #define SF_HHMM   256 /* minutes after midnight, shown as hh:mm (12/24 h per timemode) */
 #define SF_SND    512 /* own file (sound) */
 #define SF_NFC    1024 /* CoffeeSense NFC: own file (presets, header line nfc=) */
-#define SF_TMD    2048 /* stop by time: own file (timing) — GRIND TIME, BREW MODE, BREW TIME */
+#define SF_TMD    2048 /* stop by time: own file (timing) — GRIND TIME, BREW MODE, BREW TIME, and PRE-INF. WEIGHT */
 #define SF_DIAL   4096 /* dial-in: own file (dialin) — DIAL-IN MODE, TARGET TIME (docs/dial-in.md) */
 typedef struct {
     const char *key; short label, unit;
@@ -3281,7 +3283,7 @@ _Static_assert(TX_UL_DA==TX_UL_EN+LANG_DA && TX_UL_DE==TX_UL_EN+LANG_DE && sizeo
 enum { S_GRINDW=0, S_GRINDMODE, S_BREWW, S_BREWT, S_PISW, S_PITIME, S_PIPRESS, S_BREAK, S_HEADT,
        S_STEAMT, S_STEAMG, S_HOTW, S_HOTMODE, S_HOTT,
        S_UILANG, S_BL, S_VOL, S_TUNIT, S_LANG, S_HOTSC, S_DST, S_CLEARTIP, S_TIMEMODE, S_AUTOTIME, S_TZ,
-       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_SAVER, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
+       S_PREHEAT, S_PHAT, S_PHREP, S_AUTOOFF, S_SOUND, S_SNDRDY, S_NFC, S_CLEANREM, S_GRINDTIME, S_BREWMODE, S_BREWTIME, S_PIWT, S_SAVER, S_DIALIN, S_DIALTIME, NSET };   /* the time rows and sound live in merakiplus's own files */
 static Setting SET[NSET]={
  /*              key                   label            unit    page,spec-tier  min   max step dec kind   opts        mcu    flags                    def hard  note, hint */
  /* page = the list page the row belongs to (0 GRIND, 1 BREW, 2 WATER, 3 STEAM, 4 SYSTEM); the row ORDER on a page and the
@@ -3337,6 +3339,7 @@ static Setting SET[NSET]={
  [S_GRINDTIME]={0,                    TX_SL_GRINDTIME, TX_U_S,   0,0,   20, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 100, 590,TX_SN_GRINDTIME,0,0,0,0,0},
  [S_BREWMODE] ={0,                    TX_SL_BREWMODE,  TX_NONE,  1,0,    1,   2,  1, 0,K_ENUM,OPT_GRINDM,M_NONE,SF_TMD,                   1,   2,TX_SN_BREWMODE,0,0,0,0,0},
  [S_BREWTIME] ={0,                    TX_SL_BREWTIME,  TX_U_S,   1,0,   50, 590,  1, 1,K_NUM, 0,         M_NONE,SF_TMD,                 280, 590,TX_SN_BREWTIME,0,0,0,0,0},
+ [S_PIWT]     ={0,                    TX_SL_PIWT,      TX_U_G,   1,0,    5,  40,  5, 1,K_NUM, 0,         M_NONE,SF_TMD,                  10,  40,TX_SN_PIWT,0,0,0,0,0},   /* PRE-INFUSION = AUTO */
  /* ---- issue #53: the screensaver — merakiplus's OWN schedule file (saver=, sched_save), a SCHEDULE row next to AUTO OFF ---- */
  [S_SAVER]    ={0,                    TX_SL_SAVER,     TX_NONE,  4,0,    0,   4,  1, 0,K_ENUM,OPT_SAVER, M_NONE,SF_OWN,                   3,   4,TX_SN_SAVER,0,0,0,0,0},   /* def 3 = 10 min (SV_DEF) */
  /* ---- dial-in — merakiplus's OWN file (/new_customer/merakiplus/dialin, di_save), no config key, no controller word of their own ---- */
@@ -3672,12 +3675,13 @@ static int snd_cfg_save(void){
 /* ---- the timing file — stop by time, merakiplus's OWN settings (docs/ui-guide.md, "Stop by time") ----
  * Text, one "key=value" per line: grind_time=<0.1 s>, brew_mode=weight|time, brew_time=<0.1 s>. Missing file / a value outside the
  * row's range -> the default (10.0 s, weight, 28.0 s). Written atomically like the sound file.
- * preinf=manual / auto: PRE-INFUSION is MANUAL / AUTO while config's preInfusionSwitch is on (the line is there only then). */
+ * preinf=manual / auto: PRE-INFUSION is MANUAL / AUTO while config's preInfusionSwitch is on (the line is there only then).
+ * preinf_w=<0.1 g>: PRE-INF. WEIGHT, where AUTO ends it (the line is there only when it is not 1.0 g). */
 static char tmd_path[256]="/new_customer/merakiplus/timing";
 static const char*const TMD_MODE_KEY[2]={"weight","time"};
-static struct { int grind10, brew_mode, brew10, pi_man, src; } tmd={100,1,280,0,SCS_DEFAULT};
+static struct { int grind10, brew_mode, brew10, pi_man, pi_w10, src; } tmd={100,1,280,0,10,SCS_DEFAULT};
 static void tmd_load(void){
-    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.pi_man=0; tmd.src=SCS_DEFAULT;
+    tmd.grind10=100; tmd.brew_mode=1; tmd.brew10=280; tmd.pi_man=0; tmd.pi_w10=10; tmd.src=SCS_DEFAULT;
     char b[256]; int fd=open(tmd_path,O_RDONLY); if(fd<0) return;
     int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0; tmd.src=SCS_FILE;
     for(char*l=strtok(b,"\r\n");l;l=strtok(NULL,"\r\n")){
@@ -3686,10 +3690,12 @@ static void tmd_load(void){
         else if(!strcmp(l,"brew_time")&&q!=e&&!*q&&v>=50&&v<=590) tmd.brew10=(int)v;
         else if(!strcmp(l,"brew_mode")){ for(int k=0;k<2;k++) if(!strcmp(e,TMD_MODE_KEY[k])) tmd.brew_mode=k+1; }
         else if(!strcmp(l,"preinf")) tmd.pi_man=!strcmp(e,"manual")?1:!strcmp(e,"auto")?2:0;
+        else if(!strcmp(l,"preinf_w")&&q!=e&&!*q&&v>=5&&v<=40&&v%5==0) tmd.pi_w10=(int)v;
     }
 }
 static int tmd_save(void){
     char d[96],chk[96],tmp[280]; int n=snprintf(d,sizeof d,"grind_time=%d\nbrew_mode=%s\nbrew_time=%d\n%s",tmd.grind10,TMD_MODE_KEY[tmd.brew_mode==2],tmd.brew10,tmd.pi_man==1?"preinf=manual\n":tmd.pi_man==2?"preinf=auto\n":"");
+    if(tmd.pi_w10!=10) n+=snprintf(d+n,sizeof d-n,"preinf_w=%d\n",tmd.pi_w10);
     snprintf(tmp,sizeof tmp,"%s.tmp",tmd_path);
     if(!write_all(tmp,d,n,0)){ unlink(tmp); tmd.src=SCS_SESSION; return 0; }
     int fd=open(tmp,O_RDONLY); int cn=fd>=0?(int)read(fd,chk,sizeof chk):-1; if(fd>=0) close(fd);
@@ -4281,7 +4287,7 @@ static void settings_load(void){
         if(s->flags&SF_OWN){ s->val=sched_val(i); s->loaded=1; continue; }   /* the schedule file (sched_load) */
         if(s->flags&SF_SND){ s->val=i==S_SOUND?sndc.mode:sndc.ready; s->loaded=1; continue; }   /* the sound file (snd_cfg_load) */
         if(s->flags&SF_NFC){ s->val=nfcc.mode; s->loaded=1; continue; }                         /* CoffeeSense NFC: the presets file (pre_load) */
-        if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
+        if(s->flags&SF_TMD){ s->val=i==S_GRINDTIME?tmd.grind10:(i==S_BREWMODE?tmd.brew_mode:i==S_PIWT?tmd.pi_w10:tmd.brew10); s->loaded=1; continue; }   /* stop by time: the timing file */
         if(s->flags&SF_DIAL){ s->val=i==S_DIALIN?di.mode:di.target; s->loaded=1; continue; }                 /* dial-in: the dialin file (di_load) */
         if(cfg_get_int(s->key,&v)){ s->val=i==S_PISW&&v==1?1+tmd.pi_man:v; s->loaded=1; }
         else { s->val=s->def; s->loaded=0; }
@@ -6110,9 +6116,9 @@ enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
-static const signed char FEAT_ROWS[4][12]={
+static const signed char FEAT_ROWS[4][13]={
  {S_GRINDW,S_GRINDTIME,S_GRINDMODE,-1},                           /* GRIND DOSE or GRIND TIME, by GRIND MODE (one of the two is a row) */
- {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIPRESS,S_HEADT,RX(X_DIAL),S_DIALIN,S_DIALTIME,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE; last: dial-in (its card, its mode, its target) */
+ {S_BREWW,S_BREWTIME,S_BREWT,S_BREWMODE,S_PISW,S_PITIME,S_PIWT,S_PIPRESS,S_HEADT,RX(X_DIAL),S_DIALIN,S_DIALTIME,-1},   /* BREW WEIGHT or BREW TIME, by BREW MODE; last: dial-in (its card, its mode, its target) */
  {S_HOTW,S_HOTMODE,-1},
  {S_STEAMT,S_STEAMG,-1} };
 static const signed char SEC_ROWS[NSEC][10]={
@@ -6134,6 +6140,7 @@ static int rows_get(int pg,Row*r){
         if(pg==PG_WATER&&!wd_dosing()) break;          /* no dosing -> the WATER page is manual-only (stock legacy page): no rows */
         if(*p==(grind_by_time()?S_GRINDW:S_GRINDTIME)||*p==(brew_by_time()?S_BREWW:S_BREWTIME)) continue;   /* TIME mode: the stop time takes the target's row (the GRIND page has room for two rows above its size ruler) */
         if(*p==S_PITIME&&pi_manual()) continue;        /* MANUAL, AUTO: the time is not used */
+        if(*p==S_PIWT&&!pi_auto()) continue;
         if(*p<-1){ r[n].kind=RK_X; r[n++].a=(signed char)(-2-*p); continue; }   /* an action row (BREW: the dial-in card) */
         r[n].kind=RK_SET; r[n++].a=*p; } }
     else if(pg==PG_SYS){
@@ -6334,7 +6341,7 @@ static void save_begin(ms_t now){
         detail_close(now); snd_preview(now); return;
     }
     if(s->flags&SF_TMD){     /* stop by time — merakiplus's own file; no MCU write now, no config.json (the start frame carries it) */
-        s->val=edit_val; if(sel==S_GRINDTIME) tmd.grind10=edit_val; else if(sel==S_BREWMODE) tmd.brew_mode=edit_val; else tmd.brew10=edit_val;
+        s->val=edit_val; if(sel==S_GRINDTIME) tmd.grind10=edit_val; else if(sel==S_BREWMODE) tmd.brew_mode=edit_val; else if(sel==S_PIWT) tmd.pi_w10=edit_val; else tmd.brew10=edit_val;
         int ok=tmd_save();
         toast_show(TR(ok?TX_T_TMD_SAVED:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
         detail_close(now); return;
@@ -7110,11 +7117,10 @@ static void pi_end_step(ms_t now,int p){
     if(pie.t_ext>=0&&now-pie.t_ext>=PI_OK_MS){ pie.active=0; pie.n_ok++; bp_ext=1; return; }         /* the chip says EXTRACTION */
     if((wq.seq!=pie.seq&&wq.result==WR_FAIL&&!wq_busy())||now-pie.t_req>=STOP_CONFIRM_MS){ pie.active=0; pie.n_fail++; toast_show(TR(TX_T_PI_FAIL),C_ERR,now); }
 }
-/* PRE-INFUSION = AUTO: END by itself once PA_W10 of coffee is in the cup for FD_HOLD_MS. The zero is our own: in the UART recordings the brew
+/* PRE-INFUSION = AUTO: END by itself once PRE-INF. WEIGHT of coffee is in the cup for FD_HOLD_MS. The zero is our own: in the UART recordings the brew
  * scale rests up to 0.9 g below 0 during pre-infusion and wobbles +-0.6 g, so it is the mean of the 2nd second, when the pump has settled. A step of
  * PA_JUMP10 or more between two readings is a cup that was put down, bumped or lifted, not coffee: a new zero. Whatever goes wrong here
  * (no reading, no coffee), the button and the controller's own PI_MANUAL_S are still there. */
-#define PA_W10 10
 #define PA_JUMP10 30
 #define PA_SETTLE_MS 1000
 static struct { ms_t t0, rx, t_zero, t_cand; int last, n, sum; } pia={-1,-1,-1,-1,0,0,0};
@@ -7125,7 +7131,7 @@ static void pi_auto_step(ms_t now,int p){
     pia.last=w;
     if(now-pia.t_zero<PA_SETTLE_MS) return;
     if(now-pia.t_zero<2*PA_SETTLE_MS){ pia.sum+=w; pia.n++; return; }
-    if(w*pia.n-pia.sum<PA_W10*pia.n){ pia.t_cand=-1; return; }
+    if(w*pia.n-pia.sum<sv(S_PIWT)*pia.n){ pia.t_cand=-1; return; }
     if(pia.t_cand<0) pia.t_cand=now;
     if(now-pia.t_cand>=FD_HOLD_MS) pi_end_request(now);
 }
@@ -9175,7 +9181,7 @@ static void home_model(ms_t now){
         else if(wm) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_WATER_MAN));
         else if((e==PH_PRE||e==PH_EXT)&&shot_dose10(now)>0){ int d=shot_dose10(now); fmt_fix(b,sizeof b,(tgt*10+d/2)/d,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_R),a,b); }   /* + the recipe's ratio */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_G),a);
-        int pau=ph==PH_PRE&&pi_auto(); if(pau) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_PI_AUTO));   /* AUTO: what pre-infusion is waiting for */
+        int pau=ph==PH_PRE&&pi_auto(); if(pau){ fmt_fix(b,sizeof b,sv(S_PIWT),1); snprintf(m->sub,sizeof m->sub,TR(TX_H_PI_AUTO),b); }   /* AUTO: what pre-infusion is waiting for */
         float fr=tgt>0? (float)w/tgt : 0;
         int t10=e==PH_GRIND?(grind_by_time()?sv(S_GRINDTIME):0):((e==PH_PRE||e==PH_EXT)&&brew_by_time()?sv(S_BREWTIME):0);   /* stop by time */
         if(t10>0){ fr=(float)el/((float)t10*100.f); if(ph!=PH_DONE&&!pau){ fmt_fix(a,sizeof a,t10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_AUTOSTOP_S),a); } }   /* the ring = time / set time */
@@ -12474,7 +12480,7 @@ static const char*const STOP_KEY[4]={"grind_stop","brew_stop","water_stop","stea
 /* parity_spec id -> SET[] row (sim_e2e.py checks the table against parity_spec.json + --dump-table) */
 static const struct { const char*id; int idx; } SIM_PARAM[]={
  {"grind_weight",S_GRINDW},{"grind_mode",S_GRINDMODE},{"brew_weight",S_BREWW},{"brew_temp",S_BREWT},
- {"preinfusion_switch",S_PISW},{"preinfusion_time",S_PITIME},{"preinfusion_pressure",S_PIPRESS},{"break_time",S_BREAK},
+ {"preinfusion_switch",S_PISW},{"preinfusion_time",S_PITIME},{"preinfusion_pressure",S_PIPRESS},{"preinfusion_weight",S_PIWT},{"break_time",S_BREAK},
  {"head_temp",S_HEADT},{"steam_milk_target",S_STEAMT},{"steam_gear",S_STEAMG},{"hotwater_weight",S_HOTW},
  {"hotwater_mode",S_HOTMODE},{"hotwater_temp",S_HOTT},{"ui_language",S_UILANG},{"backlight",S_BL},{"volume",S_VOL},
  {"temp_unit",S_TUNIT},{"language",S_LANG},{"hotwater_shortcut",S_HOTSC},{"sumtime",S_DST},{"cleartip",S_CLEARTIP},
@@ -15147,8 +15153,8 @@ static void st_v617(void){
     /* ---- (2) reachability with real taps: every setting in <= 3 taps from HOME, and back with the chevron — no frame on the way ---- */
     { int maxt=0, maxd=0, nst0=nfc.st; ok=1; nfc.st=NST_READY;            /* CoffeeSense NFC: a reader answers, so SYSTEM › NFC TAGS is there */
       for(int i=0;i<NSET;i++){ if(i==S_HOTT) continue;
-          st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier, kgm=SET[S_GRINDMODE].val, kbm=SET[S_BREWMODE].val;
-          if(i==S_GRINDTIME) SET[S_GRINDMODE].val=2; if(i==S_BREWTIME) SET[S_BREWMODE].val=2;   /* a stop time is a row only in its TIME mode (in the target's place) */
+          st_home(); int taps=0, drags=0, pg=PG_T0+SET[i].tier, kgm=SET[S_GRINDMODE].val, kbm=SET[S_BREWMODE].val, kpm=SET[S_PISW].val;
+          if(i==S_GRINDTIME) SET[S_GRINDMODE].val=2; if(i==S_BREWTIME) SET[S_BREWMODE].val=2; if(i==S_PIWT) SET[S_PISW].val=3;   /* a stop time is a row only in its TIME mode (in the target's place) */
           if(pg_feat(pg)){ tap(ACT_X[pg-PG_GRIND],ACT_Y); taps++; st_settle(); }
           else { tap(CX,PULL_Y+8); taps++; st_settle(); tap(240,row_y0(PG_SYS,sec_of_set(i))+25); taps++; st_settle(); }
           int k=row_find(page,RK_SET,i);
@@ -15156,7 +15162,7 @@ static void st_v617(void){
           for(int q=0;q<8;q++){ int y=row_y0(page,k)-(int)scroll[page]; if(y>=LIST_VY0+10&&y+ROW_H<=list_vy1(page)-10) break; int g[]={240,300, 240,280, 240,200}; st_drag(g,3); sim_run(100); drags++; }
           tap(240,row_y0(page,k)-(int)scroll[page]+25); taps++; st_settle();
           if(!(view==V_DETAIL&&sel==i)){ ok=0; printf("     %s: the row tap did not open its editor (view %d sel %d)\n",TR(SET[i].label),view,sel); }
-          SET[S_GRINDMODE].val=kgm; SET[S_BREWMODE].val=kbm;
+          SET[S_GRINDMODE].val=kgm; SET[S_BREWMODE].val=kbm; SET[S_PISW].val=kpm;
           tap(CX,57); st_settle(); if(!(view==V_MAIN&&page==pg)) ok=0;
           tap(CX,PG_TITLE_Y+6); st_settle(); if(page!=PG_HOME) ok=0;
           if(wq.n||txq_len){ ok=0; printf("     %s: navigating queued/sent a frame\n",TR(SET[i].label)); }
@@ -16694,12 +16700,12 @@ static void tick_pa(ms_t t){
     cs_w39=pa_zero+pa_k*N[(t/140)%(ms_t)sizeof N]; tick_cs(t); reg_seen[39]=1;
 }
 static void pa_start(int zero,int k){
-    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=3; reg[113]=0x1E1E; reg[22]=1; cs_ws=0x0101; cs_p=0; cs_pulse=0; cs_glitch=0; pa_zero=zero; pa_k=k; sim_tick=tick_pa; sim_run(1000);
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=3; SET[S_PIWT].val=10; reg[113]=0x1E1E; reg[22]=1; cs_ws=0x0101; cs_p=0; cs_pulse=0; cs_glitch=0; pa_zero=zero; pa_k=k; sim_tick=tick_pa; sim_run(1000);
     cs_ws=0x1107; pa_t0=sim_now; pie.n_req=0;
 }
 static void pa_drip(int g10s,int ms){ int z=pa_zero; for(int q=0;q<ms&&!pie.n_req;q+=33){ pa_zero=z+g10s*q/1000; sim_run(33); } }   /* coffee at g10s (0.1 g/s) until the END goes out */
 static void st_pa(const char*dir){
-    printf("== selftest: PRE-INFUSION = AUTO — END goes out by itself at 1 g in the cup ==\n");
+    printf("== selftest: PRE-INFUSION = AUTO — END goes out by itself at PRE-INF. WEIGHT in the cup ==\n");
     char keep[256]; snprintf(keep,sizeof keep,"%s",tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s/timing_pa",dir); unlink(tmd_path); const WFrame*f;
     pa_start(0,1); sim_run(29500); int a1=!pie.n_req; pa_start(-9,2); sim_run(29500); int a2=!pie.n_req;
     st_check("no coffee: the recorded wobble, also twice as strong and around -0.9 g, never sends an END in 29.5 s",a1&&a2);
@@ -16708,17 +16714,22 @@ static void st_pa(const char*dir){
     st_check("coffee at 0.3 g/s on a scale that rests at -0.9 g: one END (sub113 len1, the whole seconds - 1) at 1.0..1.6 g, as if tapped",pie.n_req==1&&w>=10&&w<=16&&f&&f->len==1&&f->w[0]==pack113(PI_MANUAL_S,(int)((sim_now-pa_t0)/1000)-1)&&!strcmp(toast.msg,TR(TX_T_PI_END)));
     long k0=pie.n_ok; cs_ws=0x1307; sim_run(1500); int c1=pie.n_ok==k0+1&&act.ph==PH_EXT; sim_run(3000);
     st_check("... confirmed by the controller's EXTRACTION, and nothing more is sent",c1&&pie.n_req==1);
+    int wq5[2]; for(int q=0;q<2;q++){ pa_start(-9,1); SET[S_PIWT].val=q?40:5; sim_run(8000); pa_drip(3,20000); wq5[q]=pa_zero+9; } pa_start(-9,1); SET[S_PIWT].val=5; sim_run(29500);
+    st_check("PRE-INF. WEIGHT 0.5 g ends it at 0.5..1.1 g and 4.0 g at 4.0..4.6 g; at 0.5 g the recorded wobble still ends nothing",wq5[0]>=5&&wq5[0]<=11&&wq5[1]>=40&&wq5[1]<=46&&!pie.n_req);
     pa_start(0,1); sim_run(5000); pa_zero=930; sim_run(4000); int d1=!pie.n_req; pa_zero=-1400; sim_run(4000); pa_zero=0; sim_run(4000); int d2=!pie.n_req; pa_drip(5,8000);
     st_check("a cup put down, lifted and put back during pre-infusion is not coffee; coffee after that still ends it",d1&&d2&&pie.n_req==1);
     pa_start(0,0); sim_run(5000); pa_zero=25; sim_run(400); pa_zero=0; sim_run(3000); st_check("a 0.4 s knock of 2.5 g is not coffee",!pie.n_req);
     pa_start(0,1); SET[S_PISW].val=2; sim_run(4000); pa_drip(5,8000); int e1=!pie.n_req; pa_start(0,1); ro_mode=1; sim_run(4000); pa_drip(5,8000); ro_mode=0; int e2=!pie.n_req;
     st_check("MANUAL and read-only: the weight ends nothing",e1&&e2);
-    pa_start(0,1); sim_run(4000); int py=PI_Y0+PI_H/2; int g1=hit_test(CX,py,sim_now)==T_PIEND&&hit_test(160,DOCK_TY,sim_now)==T_STOP; home_model(sim_now); int g2=!strcmp(hm.sub,TR(TX_H_PI_AUTO)); cs_ws=0x1307; sim_run(1500); home_model(sim_now); int g3=strcmp(hm.sub,TR(TX_H_PI_AUTO))!=0&&hit_test(CX,py,sim_now)!=T_PIEND;
+    pa_start(0,1); sim_run(4000); int py=PI_Y0+PI_H/2; int g1=hit_test(CX,py,sim_now)==T_PIEND&&hit_test(160,DOCK_TY,sim_now)==T_STOP; home_model(sim_now); char pt[48]; snprintf(pt,sizeof pt,TR(TX_H_PI_AUTO),"1.0"); int g2=!strcmp(hm.sub,pt); cs_ws=0x1307; sim_run(1500); home_model(sim_now); int g3=strcmp(hm.sub,pt)!=0&&hit_test(CX,py,sim_now)!=T_PIEND;
     st_check("HOME says what it waits for, END PRE-INFUSION and STOP BREW stay; both texts are gone in EXTRACTION",g1&&g2&&g3);
     sim_reset(); pv_mcu_ver("V4.0.6",NULL); SET[S_PISW].val=1; st_own_save(S_PISW,3,sim_now); int h1=SET[S_PISW].val==1&&!sav.active; SET[S_PISW].val=3; int h2=!pi_auto()&&pi_secs()==sv(S_PITIME);
     settings_load(); tmd.pi_man=2; int h3=tmd_save(); tmd.pi_man=0; tmd_load(); settings_load(); int h4=tmd.pi_man==2&&sv(S_PISW)==3; tmd.pi_man=0; int h5=tmd_save(); settings_load(); int h6=sv(S_PISW)==1;
     st_check("V4.0.6: AUTO cannot be saved and a stored one runs as TIMED; preinf=auto survives a restart",h1&&h2&&h3&&h4&&h5&&h6);
-    int ok=1; for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); LAY(text_wf(TR(TX_H_PI_AUTO),F_S),SUB_W-8,"HOME's sub-line in AUTO (F_S)",TR(TX_H_PI_AUTO)); lang_set(kl); } st_check("the AUTO line fits in every language",ok);
+    sim_reset(); pv_mcu_ver("V5.1.4",NULL); SET[S_PISW].val=3; int i1=row_find(PG_BREW,RK_SET,S_PIWT)>=0&&row_find(PG_BREW,RK_SET,S_PITIME)<0; SET[S_PISW].val=2; int i2=row_find(PG_BREW,RK_SET,S_PIWT)<0; SET[S_PISW].val=3;
+    int i3=st_own_save(S_PIWT,5,sim_now); tmd_load(); int i4=tmd.pi_w10==5; put_bytes(tmd_path,"preinf_w=7\n",11); tmd_load(); int i5=tmd.pi_w10==10;
+    st_check("PRE-INF. WEIGHT is a row only in AUTO, is kept in the timing file, and a value off its steps is the default",i1&&i2&&i3&&i4&&i5);
+    int ok=1; for(int lg=0;lg<NLANG;lg++){ int kl=ui_lang; lang_set(lg); snprintf(pt,sizeof pt,TR(TX_H_PI_AUTO),"4.0"); LAY(text_wf(pt,F_S),SUB_W-8,"HOME's sub-line in AUTO (F_S)",pt); lang_set(kl); } st_check("the AUTO line fits in every language",ok);
     unlink(tmd_path); snprintf(tmd_path,sizeof tmd_path,"%s",keep); settings_load(); sim_reset(); sim_tick=NULL;
 }
 static void st_pi(const char*dir){
