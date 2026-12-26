@@ -2,6 +2,18 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+
+### On the machine
+- PRE-INFUSION: AUTO ends at 1 g
+
+### Added
+- **Automatic pre-infusion** ([ui-guide](docs/ui-guide.md) §33): PRE-INFUSION is now OFF · TIMED · MANUAL · AUTO. In AUTO
+  Meraki+ ends pre-infusion by itself once 1 g of coffee is in the cup, with the frame END PRE-INFUSION already sends. The
+  button stays, and so does the controller's own 30 s limit, so a shot without a weight reading still goes on. Needs
+  controller firmware 5.0 or newer. Dial-in does not judge these shots. Checked in the simulator only, not yet on a machine.
+  Simulator: event `pre_weight`, scenarios `auto_preinfusion` and `auto_preinfusion_no_coffee`.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and

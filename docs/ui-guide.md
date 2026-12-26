@@ -142,8 +142,8 @@ reads, and the ways back to it).
 | BREW TEMP | `brewTemper` | 11 | sub11 len1 | 800..910 / 10 | 85.0–96.0 °C (**stored value + 5.0 °C**, see below) | **PROVEN** [0x12bcfc], [0x12c404] |
 | BREW MODE | — (own file `timing`) | 13 + 23 in the start (§30) | — | 1..2 | 1 WEIGHT / 2 TIME | Meraki+ (stock has no brew by time) |
 | BREW TIME | — (own file `timing`) | — | — | 50..590 / 1 | 5.0–59.0 s from the brew start, pre-infusion included; in TIME mode it takes BREW WEIGHT's row | Meraki+ |
-| PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 (+ MANUAL in the file `timing`) | OFF / TIMED / MANUAL (§33) | **PROVEN** [0x103858]; MANUAL: Meraki+ |
-| PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s; not a row in MANUAL (§33) | **ESTIMATE** (max) |
+| PRE-INFUSION | `preInfusionSwitch` | 112 high byte | sub112 len2 | 0..1 (+ MANUAL, AUTO in the file `timing`) | OFF / TIMED / MANUAL / AUTO (§33) | **PROVEN** [0x103858]; MANUAL, AUTO: Meraki+ |
+| PRE-INF. TIME | `preInfusionTime` | 113 high byte | sub113 len1 | 5..15 / 1 (ceiling 60) | 5–15 s; not a row in MANUAL and AUTO (§33) | **ESTIMATE** (max) |
 | PRE-INF. PRESSURE | `preInfusionPressure` | 112 low byte | sub112 len2 | 3..4 / 1 | 3–4 bar | **PROVEN** (MCU 0x1E10 only knows 3 and 4) |
 | PAUSE TIME | `breakTime` | 113 low byte | — (no editor) | — | 5 s | **LOCKED** (no effect, §4.5) |
 | GROUP HEAD | `headTemper` | 114 | sub114 len1 | 30..80 / 10 (ceiling 100) | 30–80 °C | **ESTIMATE** (max) |
@@ -988,7 +988,7 @@ Self-test section *dial-in*: the advice table, the levers' turn order and limits
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
 rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
 
-## 33. Manual pre-infusion (PRE-INFUSION = MANUAL)
+## 33. Manual and automatic pre-infusion (PRE-INFUSION = MANUAL, AUTO)
 
 **Verified on a Gen 2 machine (controller V5.1.4):** END PRE-INFUSION ends pre-infusion early, as
 [PARITY §4](dev/PARITY.md#4-mcu-side-interpretation-of-pre-infusion) predicts; without a tap, extraction starts after 30 s; with steam
@@ -1014,11 +1014,28 @@ the stock UI then runs its own timed pre-infusion.
 * **Steam:** STOP BREW and HOLD·STEAM / STOP STEAM stay where they are, so steam can be started, stopped or left running. The controller
   does not heat the steam boiler during pre-infusion ([concurrent-brew-steam.md §3.4](concurrent-brew-steam.md)), so a long
   one draws the steam from what the boiler holds.
-* **Controllers below 5.0** never report the end of pre-infusion, so MANUAL cannot be saved there (*MANUAL NEEDS CONTROLLER 5.0+*).
-* **Dial-in** does not judge a shot in MANUAL: the shot time includes a pre-infusion that differs every time.
+* **Controllers below 5.0** never report the end of pre-infusion, so MANUAL and AUTO cannot be saved there (*NEEDS CONTROLLER 5.0+*).
+* **Dial-in** does not judge a shot in MANUAL or AUTO: the shot time includes a pre-infusion that differs every time.
+
+### AUTO: until 1 g is in the cup
+
+**Checked in the simulator only, not yet on a machine.** AUTO is MANUAL with Meraki+ tapping END PRE-INFUSION: the same 30 s, the same
+frame, the same confirmation, saved as `preinf=auto`. HOME says *UNTIL 1 G IS IN THE CUP*; the button stays, so you can end it earlier.
+
+* **The trigger** is 1.0 g more on the brew scale (word 39) than at the start of the brew, held for 0.5 s. The start is not the controller's
+  zero but the mean of the 2nd second of the brew: in the UART recordings the scale rests as low as −0.9 g during pre-infusion and wobbles
+  by up to ± 0.6 g. With that wobble, 0.5 g would already end some shots without coffee if it were twice as strong; 1 g does not.
+* **The delay:** at 0.3 g/s END goes out about 4 s after the first drop, at about 1.3 g (calculated from the recorded wobble; nobody has
+  recorded a pre-infusion with coffee in it).
+* **A cup that is put down, moved or lifted** changes the reading by 3 g or more from one reading to the next (about 0.15 s). That is not
+  coffee: AUTO takes a new zero, which takes 2 s. Leaning on the cup with 1 to 3 g for half a second does end pre-infusion.
+* **No coffee, no weight reading, no display:** the controller goes on to extraction after 30 s, as in MANUAL. If END is not confirmed, AUTO
+  sends it again after the 5 s message.
+* **DROPS** keeps its own rule (0.3 g from the controller's zero), so it can differ a little from the moment AUTO reacts to.
 
 SIM: ctrl `action preinf_end`, state `stop.preinf_end` / `preinf_ok` / `preinf_fail`, layout name `preinf_end`; scenarios
-`manual_preinfusion`, `manual_preinfusion_limit` and `manual_preinfusion_steam`. Self-test section *PRE-INFUSION = MANUAL*.
+`manual_preinfusion`, `manual_preinfusion_limit`, `manual_preinfusion_steam`, `auto_preinfusion` and `auto_preinfusion_no_coffee` (`mcu_sim` event
+`pre_weight`). Self-test sections *PRE-INFUSION = MANUAL* and *= AUTO*.
 
 ## 34. Remove Meraki+ (issue #52, v6.30)
 
