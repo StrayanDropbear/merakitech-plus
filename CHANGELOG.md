@@ -2,6 +2,13 @@
 
 All notable changes to Meraki+. All dates are 2026.
 
+## [Unreleased]
+
+### Fixed
+- **Dial-in no longer counts a purge as a shot** ([docs/dial-in.md](docs/dial-in.md) §3). Water run through the group
+  without coffee counted when it took 10 s and reached the brew weight, and gave a wrong grinder hint. The result now says
+  *NOT A SHOT*, and the shot before it keeps its advice and can still be tasted. Not yet verified on a machine.
+
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
 the screen, pre-infusion can be ended by hand, a tap on the weight tares, the display speaks German, a screensaver, and

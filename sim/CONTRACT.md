@@ -689,7 +689,7 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   `beans`, `shots` (the active bean's counted shots), `ref` (its target, 0.1 s), `lock` (dialled in), `rec` (the
   grinder hint, 0 = none), `hint` (`rec` while the dial is elsewhere, else 0), `step` (0.1 s per dial step), `trim`
   and `layer` (`[dose, temp, weight]` in row units: what the bean wants / what lies in the rows now), `pushes`
-  (frames dial-in has sent), `evals` (shots judged), `src` (`default|file|session`) and `last`: `on`, `shown` (the
+  (frames dial-in has sent), `evals` (shots judged), `src` (`default|file|session`), `purge` (the latest brew was water, not a shot) and `last`: `on`, `shown` (the
   verdict is on HOME's result), `verdict` (`none|on|fast|slow|settle|skip`), `move` (`none|dial|dose|yield|temp|hold|
   limit`), `error` (target − time, 0.1 s), `finer` (dial steps, < 0 coarser), `time` (0.1 s), `grind` (the dial the
   dose was ground at), `first` (first shot after a dial change), `taste`, `changes` (dose / weight / temperature would
@@ -703,11 +703,15 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   "s_per_g":4.0}` (or `"off":true`). From then on a brew's ramp time is the stock one plus `(dial − word 37) ×
   s_per_step + (word 4 − dose) / 10 × s_per_g` (at least 4 s). It is dial-in's own rule of thumb, not a measurement:
   the scenarios prove the bookkeeping and the frames, not the coffee.
+* **`mcu_sim` event `puck`** (opt-in): `{"type":"puck","on":false}` = the next brews are purges, with no coffee in the
+  group: the water is in the cup from 1.3 s on, at the flow of the captures (3.6 g/s in pre-infusion, 6 g/s after).
+  `"on":true` = shots again.
 * **Scenarios** (all `ui_only`): `dial_in_hint` (108 s: FAST · 2 FINER, the HOME hint until the dial is there, then on
   target; nothing pushed), `dial_in_auto_dose` (146 s: the first 3 s miss changes nothing, the second makes AUTO send
   word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste` (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it
-  back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
-  `pw` 190 into the library without a frame). Each checks that word 37 is
+  back), `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
+  `pw` 190 into the library without a frame) and `dial_in_purge` (155 s: a 10 s purge is NOT A SHOT and the shot before it
+  can still be tasted; a ground dose stays with the shot after a purge; a real shot in 12 s is FAST · 4 FINER). Each checks that word 37 is
   never written and that `config.json` is unchanged.
 
 ## Manual pre-infusion (docs/ui-guide.md §33)

@@ -1,0 +1,322 @@
+{
+  "name": "dial_in_purge",
+  "ui_only": true,
+  "duration_s": 155,
+  "description": "Dial-in and a purge (docs/dial-in.md, section 3): water run through the group without coffee is not a shot. The sim's opt-in 'puck' event takes the coffee out: the water is in the cup right away, and with 10 s of pre-infusion the brew reaches its weight after more than 10 s, so time and weight alone would count it as a very fast shot. A shot on target, then a purge: the result says NOT A SHOT, nothing is judged or stored, and the card still has the shot before it (GOOD can be answered). A grind, a purge, then the shot: the measured dose stays with the shot. The last brew is a real shot that runs far too fast (dial 20): it is judged as before (FAST, 4 FINER).",
+  "events": [
+    {
+      "t": 1,
+      "target": "sim",
+      "event": {
+        "type": "grind_model",
+        "dial": 14,
+        "dose": 185,
+        "s_per_step": 3.0,
+        "s_per_g": 4.0
+      }
+    },
+    {
+      "t": 1,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 14
+      }
+    },
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 44,
+      "target": "sim",
+      "event": {
+        "type": "puck",
+        "on": false
+      }
+    },
+    {
+      "t": 45,
+      "target": "ui",
+      "cmd": "save",
+      "param": "preinfusion_time",
+      "value": 10
+    },
+    {
+      "t": 48,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 67,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "purge-not-a-shot"
+    },
+    {
+      "t": 68,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "dial",
+      "ms": 90
+    },
+    {
+      "t": 70,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "card-has-the-shot-before"
+    },
+    {
+      "t": 71,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "good",
+      "ms": 90
+    },
+    {
+      "t": 73,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "done",
+      "ms": 90
+    },
+    {
+      "t": 75,
+      "target": "ui",
+      "cmd": "save",
+      "param": "preinfusion_time",
+      "value": 6
+    },
+    {
+      "t": 78,
+      "target": "ui",
+      "cmd": "action",
+      "name": "grind"
+    },
+    {
+      "t": 98,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 114,
+      "target": "sim",
+      "event": {
+        "type": "puck",
+        "on": true
+      }
+    },
+    {
+      "t": 115,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 37,
+        "value": 20
+      }
+    },
+    {
+      "t": 118,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 150,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "real-fast-shot"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "dial.last.verdict",
+      "t": 43,
+      "window": 1.0,
+      "equals": "on"
+    },
+    {
+      "kind": "state",
+      "path": "dial.shots",
+      "t": 43,
+      "window": 1.0,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "dial.purge",
+      "t": 43,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "result.time_ms",
+      "t": 66,
+      "window": 1.0,
+      "min": 10000
+    },
+    {
+      "kind": "state",
+      "path": "result.yield",
+      "t": 66,
+      "window": 1.0,
+      "min": 310
+    },
+    {
+      "kind": "state",
+      "path": "dial.purge",
+      "t": 66,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.shots",
+      "t": 66,
+      "window": 1.0,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "dial.evals",
+      "t": 66,
+      "window": 1.0,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "dial.rec",
+      "t": 66,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.shown",
+      "t": 66,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.verdict",
+      "t": 66,
+      "window": 1.0,
+      "equals": "on"
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 70,
+      "window": 1.0,
+      "equals": "dial"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.taste",
+      "t": 72.5,
+      "window": 1.0,
+      "equals": "good"
+    },
+    {
+      "kind": "state",
+      "path": "dial.lock",
+      "t": 72.5,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.purge",
+      "t": 112,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.evals",
+      "t": 112,
+      "window": 1.0,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "result.dose_measured",
+      "t": 112,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "result.dose_measured",
+      "t": 149,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "dial.purge",
+      "t": 149,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "dial.evals",
+      "t": 149,
+      "window": 1.0,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "dial.shots",
+      "t": 149,
+      "window": 1.0,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.verdict",
+      "t": 149,
+      "window": 1.0,
+      "equals": "fast"
+    },
+    {
+      "kind": "state",
+      "path": "dial.last.finer",
+      "t": 149,
+      "window": 1.0,
+      "equals": 4
+    },
+    {
+      "kind": "state",
+      "path": "dial.pushes",
+      "t0": 1,
+      "t1": 154,
+      "mode": "all",
+      "equals": 0
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_calib"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_reboot"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 37,
+      "t0": 0,
+      "t1": 155
+    }
+  ]
+}

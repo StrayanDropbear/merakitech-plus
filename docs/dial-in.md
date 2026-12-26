@@ -1,7 +1,7 @@
 # Dial-in — the shot adjusts itself (specification)
 
 Status: **implemented; ASK FIRST and AUTO checked on one Gen 2 (§9).** The rules are covered by the
-selftest (`st_dial`) and four simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from,
+selftest (`st_dial`) and five simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from,
 not measurements of this machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in [pull
 request #29](https://github.com/thomasgrastein/merakitech-plus/pull/29) (a design proposal by matzex); this builds on
 it. How it looks is in [ui-guide.md](ui-guide.md) §32.
@@ -59,6 +59,7 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 
 | Shot | Verdict | Advice |
 |---|---|---|
+| a purge (below) | NOT A SHOT | none; not judged, not stored, the shot before it keeps its advice |
 | under 10 s, or under 85 % of the brew weight | NOT COUNTED | none; the shot is not stored |
 | brew by time (BREW MODE = TIME), or PRE-INFUSION = MANUAL | — | not judged at all |
 | \|e\| ≤ 2.5 s | ON TARGET | none; the result asks *TASTE?* |
@@ -67,6 +68,19 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 | same, first shot after a dial change | PULL ONE MORE | none: one more shot |
 | \|e\| > 4.0 s (5.5 s on the first shot after a dial change) | FAST / SLOW | grinder, at once: `round(|e| / s-per-step)` steps, 1..4, finer when fast; the dose trim goes back to 0 |
 | the dial is at the end of its range | — | *THE GRINDER IS AT ITS END* |
+
+**A purge** is water run through the group without coffee, with the lever or from the display. Time and weight do not
+give it away: with a pre-infusion of 9 s or more, or a high brew weight, it runs longer than 10 s and reaches the weight.
+What does is that nothing holds the water back. A brew is a purge when
+
+* there is 3 g more on the brew scale within the first 4 s, for half a second. Dry coffee takes up 15 g of water and more
+  first: the recorded shots have under 0.5 g by then, running water has 3 g about 1 s after it starts. The first second,
+  and any step of 3 g or more between two readings, only set the zero (the start's tare, a cup put down late); or
+* it ran less than 4 s, or less than 10 s with under 5 g in the cup (water that went past the scale).
+
+A shot that gushes holds the water for its first seconds and is judged as before. After a purge the result says *NOT A
+SHOT*; a tap opens the card of the shot before it, so rinsing right after a shot does not take SOUR · GOOD · BITTER away.
+A dose ground before the purge stays with the shot after it.
 
 *Seconds per dial step* starts at **3.0 s** and is learned per bean: when two shots in a row have the same recipe and a
 different dial position, the measured value (1..8 s per step) is averaged in (kept within 1.5..6 s). With GRIND MODE =
@@ -177,6 +191,8 @@ AUTO suits someone who accepts the advice anyway. ASK FIRST is the default so th
   2.5 s) after comparing with other machines (§10). They are constants (`DI_BAND`, `DI_WIN`).
 * **The simulator's grind model** (`grind_model`, sim/CONTRACT.md) is the same rule of thumb, so the scenarios prove
   the bookkeeping and the frames, not that espresso behaves this way.
+* **The purge rule** (§3) rests on recordings of three shots and two hot-water runs; no purge was recorded. Water run
+  through a used puck may still count as a shot.
 * Shot time is measured from the brew bits, pre-infusion included; a recipe with a long pre-infusion wants a longer
   TARGET TIME.
 

@@ -2391,6 +2391,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DI_SETTLE, K0, "PULL ONE MORE", "BRYG EN TIL") \
  X(TX_DI_LIMIT, K0, "AT THE LIMITS", "VED GRÆNSEN") \
  X(TX_DI_SKIP, K0, "NOT COUNTED", "TÆLLER IKKE") \
+ X(TX_DI_PURGE, K0, "NOT A SHOT", "IKKE ET SHOT") \
  X(TX_DI_NOSHOT, K0, "NO SHOT YET", "INTET SHOT ENDNU") \
  X(TX_DI_OFF, KXSUB, "DIAL-IN IS OFF", "FINJUSTERING ER FRA") \
  X(TX_DI_SUB, KST, "%s S \xC2\xB7 TARGET %s S", "%s S \xC2\xB7 MÅL %s S") \
@@ -4030,6 +4031,8 @@ static int lib_ontags(void){ int n=0; for(int i=0;i<lib.n;i++) n+=lib.b[i].nt>0;
 #define DI_REF_STEP 30                /* a taste answer moves the target time 3 s */
 #define DI_REF_LO 150
 #define DI_REF_HI 450
+#define DI_PURGE_MS 4000              /* a brew shorter than this ... */
+#define DI_PURGE_W10 50               /* ... or one under 10 s with less than 5 g in the cup is a purge, as is one with no coffee in the way (sres.free) */
 enum { DIM_OFF=0, DIM_ASK, DIM_AUTO };
 enum { DT_NONE=0, DT_SOUR, DT_GOOD, DT_BITTER };
 enum { DV_NONE=0, DV_ON, DV_FAST, DV_SLOW, DV_SETTLE, DV_SKIP };                    /* the verdict on the shot time */
@@ -4051,7 +4054,7 @@ static struct {
     char cur[12];                          /* the active bean's key */
     int app[NTF], dirty[NTF];              /* the layer: the trim inside SET[].val / the controller has not been told yet */
     int wait, wk, tries; long wseq; ms_t t_try;
-    int pend, pwhy; long pn, n_seen; ms_t pt, t_seen; DiShot ps;   /* the shot that is still settling (pn / pt) and the last one judged */
+    int pend, pwhy, purge; long pn, n_seen; ms_t pt, t_seen; DiShot ps;   /* the shot that is still settling (pn / pt) and the last one judged; purge: that one was water, not a shot */
     ms_t gr_end; int gg; long gg_shot;     /* the dial when the dose was ground */
     struct { int on, applied, taste, has_prev; char id[12]; DiShot s, prev; DiP pre; DiAdv a; DiCfg c; } last;   /* the latest shot's advice (RAM) */
     int arm; ms_t t_arm;                   /* RESET: the first of two taps */
@@ -6030,7 +6033,7 @@ enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: flow + weight (
 static struct {
     int on,kind,vis,xcx;                     /* vis = HOME shows it right now (home_model); xcx = the ✕'s centre x */
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
-    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
+    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms, free;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none), free = no coffee in the way (fdr.free); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
     int tm10;                                /* stop by time: the set GRIND / BREW TIME (0.1 s) the run stopped at; 0 = by weight */
     int settle;                              /* still following the post-drip / the post-stop rise */
@@ -6047,7 +6050,12 @@ static struct { int mk, st_on; ms_t t0, seen, st_end; int st_ms; int gr_w10; ms_
  * when a brew starts; display only (sr_track). */
 #define FD_W10 3
 #define FD_HOLD_MS 500
-static struct { ms_t t0, t_ext, t_cand; int ms; } fdr={-1,-1,-1,-1};
+/* free: water that nothing holds back (a purge: no coffee in the group). FREE_W10 (3 g) more on the brew scale within FREE_MS, held
+ * FD_HOLD_MS. Dry coffee takes up 15 g and more first: the recorded shots have nothing in the cup by then, running water has 3 g after
+ * 1 s. The first second and any step of FREE_W10 or more between two readings (the start's tare, a cup put down) only set the zero (mn). */
+#define FREE_W10 30
+#define FREE_MS 4000
+static struct { ms_t t0, t_ext, t_cand; int ms; ms_t t_free; int free, mn, w; } fdr={-1,-1,-1,-1,-1,0,0,0};
 /* ---- STABLE WEIGHT SOURCE for chart, hero and stat field (word 38 = grind weight, word 39 = brew weight; both signed 0.1 g) ----
  * Choosing the word per sample by phase lets one phase flicker (a single wrong work_sta sample, a link gap, the maintenance
  * pulses 0x0400/0x0800/0x2000/0x0C00/0x2800 at rest) put one sample of the OTHER weight word into the curve (e.g. 18.7 g grind
@@ -7702,7 +7710,10 @@ static void di_commit(DiBean*b,int trims){
 }
 /* a brew has ended and its weight has settled (di.ps): judge it, keep it, advise */
 static void di_shot_done(ms_t now){
-    di.pend=0; di.last.on=0; di.arm=0;
+    di.pend=0;
+    /* a purge is not a shot: the shot before it keeps its advice and can still be tasted, and a dose that is already ground stays the next shot's */
+    if(di.purge){ if(srt.gr_shot==di.pn-1) srt.gr_shot=di.gg_shot=di.pn; static_dirty=1; return; }
+    di.last.on=0; di.arm=0;
     if(di.mode==DIM_OFF||di.pwhy==DW_TIME) return;                    /* a brew by time stops at its time: nothing to judge; MANUAL pre-infusion: its length differs from shot to shot */
     if(!tagap.active&&!sav.active&&view!=V_DETAIL) di_layer();        /* not while SET[] is being replaced / saved / edited: the shot is the bean's it was pulled with */
     DiBean*b=di_get(di.cur); memset(&di.last,0,sizeof di.last);
@@ -7722,6 +7733,7 @@ static void di_track(ms_t now){
             di.ps.g=sres.dose_meas&&di.gg_shot==sres.n_shot-1&&di.gg>0?di.gg:(link_up(now)&&reg_seen[37]&&s16(37)>0?s16(37):0); }
         di.ps.t10=sres.dur_ms/100; di.ps.y10=sres.yield10; di.ps.d10=sres.dose10;
         di.pwhy=sres.tm10>0||pi_manual()?DW_TIME:(sres.dur_ms<10000?DW_SHORT:(sres.tgt10>0&&sres.yield10*100<sres.tgt10*85?DW_EARLY:DW_NONE));
+        di.purge=sres.free||sres.dur_ms<DI_PURGE_MS||(sres.dur_ms<10000&&sres.yield10<DI_PURGE_W10);
         if(!sres.settle){ di.n_seen=di.pn; di.t_seen=di.pt; di_shot_done(now); }
     } else if(di.pend){ di.n_seen=di.pn; di.t_seen=di.pt; di_shot_done(now); }
 }
@@ -7754,7 +7766,8 @@ static int di_hint(ms_t now){
 }
 /* the grinder ruler's recommendation once dial-in has one for the bean: its hint, or the dial as it stands when the bean is dialled in */
 static int di_aim(ms_t now){ const DiBean*b=di_find(di.cur); GSize g=gsize(now); if(di.mode==DIM_OFF||!b) return 0; return b->p.rec>0?b->p.rec:(b->p.lock&&g.ok&&g.g>0?g.g:0); }
-static int di_shown(void){ return di.last.on&&sres.on&&sres.kind==SRK_SHOT&&sres.n_shot==di.n_seen&&sres.t_end==di.t_seen; }   /* the result on HOME is the judged shot */
+static int di_seen(void){ return sres.on&&sres.kind==SRK_SHOT&&sres.n_shot==di.n_seen&&sres.t_end==di.t_seen; }   /* the result on HOME has been looked at ... */
+static int di_shown(void){ return di.last.on&&!di.purge&&di_seen(); }   /* ... and is the judged shot */
 /* ---- the card's actions ---- */
 static void di_taste(int t){
     if(!di.last.on||di.last.a.v==DV_SKIP) return;
@@ -9069,6 +9082,7 @@ static void sr_model(HomeM*m,ms_t now){
         if(sres.dose10>0){ fmt_fix(a,sizeof a,sres.dose10,1); fmt_fix(b,sizeof b,(sres.yield10*10+sres.dose10/2)/sres.dose10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_DOSE_R),a,b); }
         m->gf=sres.tm10>0?clampf(sres.dur_ms/(sres.tm10*100.f)/1.15f,0,1):(sres.tgt10>0?clampf(sres.yield10/(float)sres.tgt10/1.15f,0,1):0); m->gmark=1/1.15f;   /* the ring: yield vs. the target, or time vs. the set time (as during the brew) */
         if(di_shown()) m->dcol=di_pill_text(m->dial,sizeof m->dial-4);                                  /* dial-in: the verdict takes the label's place over the time (a tap = the card) */
+        else if(di.purge&&di.mode!=DIM_OFF&&di_seen()){ snprintf(m->dial,sizeof m->dial,"%s",TR(TX_DI_PURGE)); m->dcol=C_TXT2; }   /* a purge: the card still has the shot before it */
         m->sl[0]=TR(TX_ST_WEIGHT); m->sl[1]=TR(TX_ST_FIRST); m->sl[2]=TR(TX_ST_BREWT);
         fmt_fix(a,sizeof a,sres.yield10,1); snprintf(m->svv[0],16,"%s %s",a,TR(TX_U_G));
         fmt_fd(m->svv[1],16,sres.fd_ms);
@@ -9365,7 +9379,7 @@ static void sr_cap_shot(ms_t t0,ms_t now){
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
     else sres.dose10=sv(S_GRINDW);
     sr_curve(t0,now,SRM_SHOT);
-    sres.fd_ms=fdr.ms; sres.ext_ms=fdr.t_ext>=t0?(int)(fdr.t_ext-t0):-1;   /* this brew's first drops and end of pre-infusion */
+    sres.free=fdr.free; sres.fd_ms=fdr.ms; sres.ext_ms=fdr.t_ext>=t0?(int)(fdr.t_ext-t0):-1;   /* this brew's first drops and end of pre-infusion */
     if(srt.st_end>=t0&&srt.st_ms>0){ sres.line=SRL_STEAM; sres.line_ms=srt.st_ms; sres.n_line++; }   /* steam that ended during the brew */
     srt.st_end=-1; srt.st_ms=0;
 }
@@ -9408,12 +9422,16 @@ static void sr_track(ms_t now,int p){
             else if(srt.mk==ACT_WATER){ if(sres.on&&sres.kind==SRK_SHOT) sr_add_line(SRL_WATER,(int)(now-srt.t0)); else sr_cap_water(srt.t0,now); }   /* after a shot: a line; else its own result */
             else if(srt.mk==ACT_GRIND){ srt.gr_end=now; srt.gr_w10=w_disp(wsl.src,now); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
             srt.mk=mk; srt.t0=now; srt.clr=0;
-            if(mk==ACT_BREW){ fdr.t0=now; fdr.t_ext=fdr.t_cand=-1; fdr.ms=-1; }       /* a new brew: first drops / pre-infusion end from here */
+            if(mk==ACT_BREW){ fdr.t0=now; fdr.t_ext=fdr.t_cand=fdr.t_free=-1; fdr.ms=-1; fdr.free=0; }       /* a new brew: first drops / pre-infusion end from here */
         }
         if(srt.mk==ACT_BREW){                                                           /* the first drops: FD_W10 in the cup, held FD_HOLD_MS */
             if(p==PH_EXT&&fdr.t_ext<0) fdr.t_ext=now;
             if(fdr.ms<0){ int w=(int)(int16_t)reg[wsl.src];                           /* raw: the display filter lags ~0.6 s; the hold rejects noise */
                 if(w>=FD_W10){ if(fdr.t_cand<0) fdr.t_cand=now; if(now-fdr.t_cand>=FD_HOLD_MS) fdr.ms=(int)(fdr.t_cand-fdr.t0); } else fdr.t_cand=-1; }
+            if(!fdr.free&&now-fdr.t0<=FREE_MS){ int w=(int)(int16_t)reg[39];
+                if(now-fdr.t0<1000||abs(w-fdr.w)>=FREE_W10||w<fdr.mn) fdr.mn=w;
+                fdr.w=w;
+                if(w-fdr.mn>=FREE_W10){ if(fdr.t_free<0) fdr.t_free=now; fdr.free=now-fdr.t_free>=FD_HOLD_MS; } else fdr.t_free=-1; }
         }
         if(!srt.clr&&srt.mk!=ACT_NONE&&now-srt.t0>=SR_GLITCH_MS){                       /* a grind / brew that really started clears the result */
             srt.clr=1; if(srt.mk==ACT_GRIND) sr_clear(SRC_GRIND); else if(srt.mk==ACT_BREW) sr_clear(SRC_BREW); }
@@ -12598,9 +12616,9 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
      * own units in the order dose (0.1 g), brew temperature (0.1 °C), brew weight (0.1 g); hint = the dial number still to set (0 = none) */
     { const DiBean*b=di_find(di.cur); const DiAdv*a=&di.last.a; int lon=di.last.on; char tx[72]="";
       if(lon) di_pill_text(tx,sizeof tx-4);
-      jb(&j,",\"dial\":{\"mode\":\"%s\",\"target\":%d,\"bean\":\"%s\",\"beans\":%d,\"shots\":%d,\"ref\":%d,\"lock\":%s,\"rec\":%d,\"hint\":%d,\"step\":%d,\"trim\":[%d,%d,%d],\"layer\":[%d,%d,%d],\"pushes\":%ld,\"evals\":%ld,\"src\":\"%s\"",
+      jb(&j,",\"dial\":{\"mode\":\"%s\",\"target\":%d,\"bean\":\"%s\",\"beans\":%d,\"shots\":%d,\"ref\":%d,\"lock\":%s,\"rec\":%d,\"hint\":%d,\"step\":%d,\"trim\":[%d,%d,%d],\"layer\":[%d,%d,%d],\"pushes\":%ld,\"evals\":%ld,\"src\":\"%s\",\"purge\":%s",
          DI_MODE_KEY[di.mode],di.target,di.cur,di.n,b?b->n:0,b&&b->p.ref10?b->p.ref10:di.target*10,b&&b->p.lock?"true":"false",b?b->p.rec:0,di_hint(now),b&&b->p.gps10?b->p.gps10:DI_GPS,
-         b?b->p.trim[0]:0,b?b->p.trim[1]:0,b?b->p.trim[2]:0,di.app[0],di.app[1],di.app[2],di.n_push,di.n_eval,di.src==SCS_FILE?"file":(di.src==SCS_SESSION?"session":"default"));
+         b?b->p.trim[0]:0,b?b->p.trim[1]:0,b?b->p.trim[2]:0,di.app[0],di.app[1],di.app[2],di.n_push,di.n_eval,di.src==SCS_FILE?"file":(di.src==SCS_SESSION?"session":"default"),di.purge?"true":"false");
       jb(&j,",\"last\":{\"on\":%s,\"shown\":%s,\"verdict\":\"%s\",\"move\":\"%s\",\"error\":%d,\"finer\":%d,\"time\":%d,\"grind\":%d,\"first\":%s,\"taste\":\"%s\",\"changes\":%s,\"applied\":%s,\"why\":%d,\"text\":",
          lon?"true":"false",dial_res_shown()?"true":"false",DI_V_KEY[lon?a->v:0],DI_M_KEY[lon?a->mv:0],lon?a->e10:0,lon?a->fin:0,lon?di.last.s.t10:0,lon?di.last.s.g:0,lon&&a->first?"true":"false",
          DI_TASTE_KEY[lon?di.last.taste:0],di_changes()?"true":"false",lon&&di.last.applied?"true":"false",lon?a->why:0);
@@ -13439,6 +13457,14 @@ static void tick_dial(ms_t t){
     else { reg[33]=0x0101; reg[51]=t<e+700?(int)(1300-(t-e)*1.8):12; reg[52]=0; reg[50]=5; reg[39]=(uint16_t)(344+(t<e+1600?(t-e)*22/1600:22)); }
 }
 static void pv_dial_shot(int end_ms){ di_tb=end_ms; sim_tick=tick_dial; sim_t0=sim_now; sim_run(end_ms+7000); sim_tick=NULL; }   /* ... and its result has settled: judged */
+/* a brew with no coffee in the way: the scale rests at dp_rest until the start's tare, the water runs at dp_flow g/s from dp_t0 ms on, the pump stops at di_tb.
+ * dp_cup: a cup of that weight (0.1 g) is put down 2 s after the start */
+static int dp_t0, dp_flow, dp_rest, dp_cup;
+static void tick_flow(ms_t t){
+    int e=t<di_tb?(int)t:di_tb, w=e>dp_t0?(e-dp_t0)*dp_flow/100:0;
+    reg[33]=t>=300&&t<di_tb?0x1307:0x0101; reg[52]=reg[33]==0x1307?600:0; reg[39]=(uint16_t)(int16_t)(t<300?dp_rest:w+(t>=2000?dp_cup:0));
+}
+static void pv_flow(int t0,int flow,int end,int rest,int cup){ dp_t0=t0; dp_flow=flow; di_tb=end; dp_rest=rest; dp_cup=cup; sim_tick=tick_flow; sim_t0=sim_now; sim_run(end+7000); sim_tick=NULL; }
 static void pv_dial_mode(int m){ di.mode=m; SET[S_DIALIN].val=m; }
 static void pv_dial_scenes(const char*out){
     /* the verdict over the shot time, then the card: a shot that ran 5 s fast (the dial), 3 s fast (once: one more; twice: the dose, ASK FIRST: APPLY) */
@@ -17988,6 +18014,25 @@ static void st_dial(const char*dir){
       sim_run(LIB_DEL_MS+500); int dis=!di.arm; tap(CX,DC_FY+6); sim_run(200); tap(CX,DC_FY+6); sim_run(400); DI_RD();
       st_check("RESET (a new bag) takes two taps within 4 s; then the bean's state is gone from the card and the file",rh&&armed&&dis&&!di_find("-")&&!st_has(rb,"[bean]")&&!strcmp(toast.msg,TR(TX_DI_T_RESET))&&hit_test(CX,DC_FY+6,sim_now)==T_NONE);
       sys_close(sim_now); sim_run(300); }
+    /* (5a) a purge is not a shot, however long it runs; a real shot that runs far too fast still is */
+    { unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); pv_dial_shot(28700); long ne=di.n_eval; int t0=di.last.s.t10, n0=di_find("-")->n;
+#define PURGED() (di.purge&&di.n_eval==ne&&di_find("-")->n==n0&&!di_find("-")->p.rec&&di.last.on&&di.last.s.t10==t0&&di.last.a.v==DV_ON&&!di_shown())
+      pv_flow(1600,3,12300,0,0); int a=sres.dur_ms>=10000&&sres.yield10*100>=sres.tgt10*85&&sres.free&&PURGED();   /* 32 g in 12 s: time and weight alone would count it */
+      home_model(sim_now); int pl=!strcmp(hm.dial,TR(TX_DI_PURGE))&&hm.dcol==C_TXT2&&hit_test(240,150,sim_now)==T_DIAL;
+      pv_flow(900,6,3000,0,0); int s1=sres.dur_ms<DI_PURGE_MS&&PURGED();
+      pv_flow(900,0,7000,0,0); int s2=!sres.free&&sres.yield10==0&&PURGED();                                       /* past the scale */
+      home_model(sim_now); tap(240,150); sim_run(500); int op=view==V_SYS&&xsel==X_DIAL&&dc_taste_on(); di_taste(DT_GOOD); int gd=di_find("-")->p.lock&&di_find("-")->p.ref10==t0; sys_close(sim_now); sim_run(300);
+      if(!(a&&pl&&s1&&s2&&op&&gd)) printf("     long %d pill %d short %d past the scale %d card %d good %d\n",a,pl,s1,s2,op,gd);
+      st_check("a purge (water in the cup at once for 12 s and 32 g; 3 s; 7 s past the scale) is NOT A SHOT: nothing is judged, stored or advised, and its pill opens the card of the shot before it, which can still be tasted",a&&pl&&s1&&s2&&op&&gd);
+#undef PURGED
+      srt.gr_end=sim_now; srt.gr_w10=186; srt.gr_shot=sres.n_shot; pv_flow(900,6,3000,0,0); pv_dial_shot(28700);
+      st_check("grind, purge, brew: the measured dose stays with the shot, not with the purge",!di.purge&&sres.dose_meas&&sres.dose10==186&&di.last.s.d10==186);
+      ne=di.n_eval; pv_flow(3200,5,10800,0,0); int f=!di.purge&&di.n_eval==ne+1&&di.last.a.v==DV_FAST&&di.last.a.fin==4;            /* the puck holds the water 3 s, then 5 g/s */
+      pv_flow(9000,2,27000,-80,0); int r=!di.purge&&di.n_eval==ne+2;                                                               /* the start's tare lifts the reading 8 g */
+      pv_flow(9000,2,27000,0,60); int c1=!di.purge&&di.n_eval==ne+3; pv_flow(9000,2,27000,0,900); int c2=!di.purge&&di.n_eval==ne+4;
+      if(!(f&&r&&c1&&c2)) printf("     fast %d tare %d cup %d %d\n",f,r,c1,c2);
+      st_check("still a shot: one that gushes (36 g in 10.5 s: FAST, 4 FINER), a scale that did not rest at 0 before the start's tare, a cup put down after the start",f&&r&&c1&&c2);
+      sr_dismiss(sim_now); sim_run(300); }
     /* (5b) ASK FIRST: SOUR / BITTER on a shot off its time leave an APPLIED change applied (the time advice stands, nothing is sent back) */
     { unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); int d0=sv(S_GRINDW); pv_dial_shot(25300); pv_dial_shot(25300);
       int adv=di.last.on&&di_changes()&&!di.last.applied&&sv(S_GRINDW)==d0; di_apply(1); sim_run(400); int ap=di.last.applied&&sv(S_GRINDW)==d0+2;
@@ -18027,7 +18072,7 @@ static void st_dial(const char*dir){
           static const short MV[]={TX_GR_FINER,TX_GR_COARSER}; for(int v=0;v<2;v++) for(int m=0;m<2;m++){ char h[48]; snprintf(h,sizeof h,TR(MV[m]),4); snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(v?TX_DI_SLOW:TX_DI_FAST),h); if(text_w(t,F_XS)>212){ ok=0; printf("     [%s] '%s' is %d px (212)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           { char h[48]; snprintf(h,sizeof h,TR(TX_DI_DOSE),"+0.2"); snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_SLOW),h); if(text_w(t,F_XS)>212){ ok=0; printf("     [%s] '%s' is %d px (212)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_ON),TR(TX_DI_R_TASTE)); if(text_w(t,F_XS)>212) ok=0;
-          static const short HD[]={TX_DI_ON,TX_DI_LOCKED,TX_DI_SETTLE,TX_DI_LIMIT,TX_DI_SKIP,TX_DI_NOSHOT}; for(unsigned k=0;k<sizeof HD/sizeof HD[0];k++) if(text_w(TR(HD[k]),F_M)>310){ ok=0; printf("     [%s] headline '%s'\n",LANG_CODE[lg],TR(HD[k])); }
+          static const short HD[]={TX_DI_ON,TX_DI_LOCKED,TX_DI_SETTLE,TX_DI_LIMIT,TX_DI_SKIP,TX_DI_PURGE,TX_DI_NOSHOT}; for(unsigned k=0;k<sizeof HD/sizeof HD[0];k++) if(text_w(TR(HD[k]),F_M)>310){ ok=0; printf("     [%s] headline '%s'\n",LANG_CODE[lg],TR(HD[k])); }
           snprintf(t,sizeof t,TR(TX_DI_H_SET),40); if(text_w(t,F_M)>310||text_w(t,F_XS)+72>HINT_W+40) ok=0;
           { char a[48],b[48],c[48]; di_chg(a,sizeof a,0,185,187); di_chg(b,sizeof b,2,360,380); snprintf(c,sizeof c,TR(TX_DI_C_GRIND),30,29); if(lg==LANG_DE) snprintf(t,sizeof t,"%s",a); else snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356||text_w(c,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,TR(TX_DI_REC),40); if(text_w(t,F_S)+22>130) ok=0; }

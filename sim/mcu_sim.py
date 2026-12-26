@@ -166,6 +166,7 @@ class McuSim:
         #     milk auto-stop (even >650); stops on wand release. Can run
         #     CONCURRENTLY with a primary activity (work_sta = union, e.g. 0x5327).
         self.steam_ch = None          # {"latch","t0","milk0","target","src"}
+        self.no_puck = False          # opt-in (event "puck"): a purge, no coffee in the group: the water runs straight into the cup
         self.grind_model = None       # opt-in (event "grind_model"): the shot time follows the dial (word 37) and the dose (word 4)
         self.pending_steam = None     # delayed display start (write → bits)
         self.steam_clear_at = None    # MCU's delayed word24 reset
@@ -1017,7 +1018,9 @@ class McuSim:
                     r[52] = (637 if ee < 1.0 else
                              int(85 + 143 * min(1.0, ee / 21.0)) + self.rng.randint(-30, 30))
                 r[50] = 1046 + self.rng.randint(-40, 40)
-                if el >= a["drip_t"]:
+                if self.no_puck:
+                    pass                  # below
+                elif el >= a["drip_t"]:
                     x = el - a["drip_t"]
                     if a.get("quad"):
                         w0, b, ac = a["quad"]   # seeded pre-capture brew (fit)
@@ -1030,6 +1033,14 @@ class McuSim:
                         self._stop_activity("weight target (predictive)")
                 elif el > 180:
                     self._stop_activity("safety")
+            if self.no_puck:
+                # Word 52 / 100 = g/s in the hot-water capture; the same reading at the recorded
+                # pre-infusion flow (360) and at free flow (606), from 1.3 s after the start on.
+                w = int(36 * max(0.0, min(el, pre + 0.55) - 1.3) + 60.6 * max(0.0, el - pre - 0.55))
+                r[39] = min(a["stop_w"], w) & 0xFFFF
+                r[55] = self.wraw_base[55] + w // 45
+                if r[39] >= a["stop_w"]:
+                    self._stop_activity("weight target (predictive)")
         elif kind == "water":
             r[33] = WS_WATER
             r[50] = 1556 if el < 0.15 else 1050 + self.rng.randint(-30, 30)
@@ -2136,6 +2147,11 @@ class McuSim:
                                     "s_per_step": float(ev.get("s_per_step", 3.0)),
                                     "s_per_g": float(ev.get("s_per_g", 4.0))}
             self.alog.log(self.t, "grind_model", **(self.grind_model or {"off": True}))
+            return True
+        if typ == "puck":
+            # {"type":"puck","on":false} = the next brews are purges (no coffee in the group), true = shots again
+            self.no_puck = not bool(ev.get("on", True))
+            self.alog.log(self.t, "puck", on=not self.no_puck)
             return True
         if typ == "bean_tank":
             # The bean container switch (work_sta bit 8). Removed = bit 8 clear while awake
