@@ -3,11 +3,58 @@
 All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
+### On the machine
+- Fix: a frozen screen restarts
+- Fix: a stuck update trial ends
+- Hidden Wi-Fi: OTHER NETWORK
+- Caps key: 1 tap one, 2 taps stay on
+- Dial-in: a purge is not a shot
+
+### Added
+- **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
+  network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
+  `wpa_supplicant.conf` now has `scan_ssid=1` (for every network), without which a hidden one is not found; the stock UI
+  does not set it. If Meraki+ takes over a supplicant that has not joined 8 s after the start, it gives it its own conf once.
+  Tried on a Gen 2 (controller V5.1.4), also after a power cut and after a switch from the stock UI.
+
+### Changed
+- **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
+  (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.
 
 ### Fixed
 - **Dial-in no longer counts a purge as a shot** ([docs/dial-in.md](docs/dial-in.md) §3). Water run through the group
   without coffee counted when it took 10 s and reached the brew weight, and gave a wrong grinder hint. The result now says
-  *NOT A SHOT*, and the shot before it keeps its advice and can still be tasted. Not yet verified on a machine.
+  *NOT A SHOT*, and the shot before it keeps its advice and can still be tasted. Tried on a Gen 2
+  (controller V5.1.4) with the portafilter off.
+- **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
+  watchdog only restarts a UI that is gone, and the launcher only falls back after starts that ended, so a UI that hung
+  (alive, main loop stalled) was neither restarted nor replaced; with `--persist` and a build that hung at every boot there
+  was no screen, no Wi-Fi and no telnet. The main loop now re-arms a timer on every pass (`alarm()`); after 20 s without
+  one, plus 5 s of grace so that a stopped-and-continued process survives, Meraki+ ends itself. The launcher then counts a
+  failed start: three in a row bring the previous release, three more the stock UI with telnet. One line goes to
+  `/tmp/merakiplus_hang.log`; a cleaning cycle that was armed is disarmed like at an orderly exit (best effort). The timer is
+  cancelled before the exec-reload, so it never follows the process into the launcher or a stock UI.
+  `MERAKIPLUS_NOHANG=1` switches it off. Tests: `tests/test_hang.py` (new, in CI), simulator ctrl `hang`.
+  Not yet run on a machine.
+- **A trial whose try cannot be counted is not started** (launcher, [ota-plan](docs/ota-plan.md) §5.4). The launcher writes
+  `tries` to flash before it starts a release on trial and rolls back after three. It did not look at the result of that
+  write: with the flash full or read-only the counter stayed where it was, and a new build that crashed at every start was
+  started for ever, in front of a current release that worked (the crash-storm check leaves a trial alone). The launcher now
+  starts the current release instead and tries the pending one again once the state can be written. Test:
+  `tests/launcher_watchdog.sh`, a new case. Not rebuilt in `bin/` (release PR).
+- **`revert.sh` no longer restores a damaged backup of slot B's program.** The backup was checked only against its own md5,
+  so one that had been damaged on the flash went into slot B, and on a display that booted slot B before Meraki+ the boot
+  flag was kept on it. The installer now records the backup's md5 when it takes it (`bak_b_md5` in `merakiplus.state`);
+  revert restores the backup only if it still has that md5, starts with an ELF header and is not a Meraki+ build (the last
+  two as the on-display REMOVE MERAKI+ checks them; they also cover installs made before the record). Otherwise slot B is
+  left empty, the flag is removed and the stock UI in slot A boots; the file is kept and the output says why. Tests:
+  `tests/test_installer.py`, three new scenarios.
+- **`revert.sh` removes the boot flag before it touches slot B.** On an install with `--persist` where slot B had no vendor
+  program, the revert deleted Meraki+ from slot B first and the flag second: a power cut or a dropped connection between the
+  two left the flag pointing at an empty slot B, which boots to nothing (no stock UI, so no Wi-Fi and no telnet). The order is
+  now the one [boot.md](docs/boot.md) §5.1 describes and the on-display REMOVE MERAKI+ already used; the flag is set again only
+  after a vendor program is back in slot B. Test: `tests/test_installer.py`, a new scenario in which the mock display checks
+  the flag / slot B pair at every `sync`.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on

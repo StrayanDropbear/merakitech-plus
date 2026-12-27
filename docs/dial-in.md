@@ -191,8 +191,9 @@ AUTO suits someone who accepts the advice anyway. ASK FIRST is the default so th
   2.5 s) after comparing with other machines (§10). They are constants (`DI_BAND`, `DI_WIN`).
 * **The simulator's grind model** (`grind_model`, sim/CONTRACT.md) is the same rule of thumb, so the scenarios prove
   the bookkeeping and the frames, not that espresso behaves this way.
-* **The purge rule** (§3) rests on recordings of three shots and two hot-water runs; no purge was recorded. Water run
-  through a used puck may still count as a shot.
+* **The purge rule** (§3) rests on recordings of three shots and two hot-water runs. Purges with the lever and the
+  portafilter off were tried on one Gen 2 (2026-12-27) and are told apart; water run through a used puck may still count
+  as a shot.
 * Shot time is measured from the brew bits, pre-infusion included; a recipe with a long pre-infusion wants a longer
   TARGET TIME.
 
