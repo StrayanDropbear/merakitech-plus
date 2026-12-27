@@ -216,7 +216,7 @@ Manifest (illustrative of the format 1 shape; the authoritative definition is [s
 /new_customer/demo_v9                 launcher (was: the UI itself)
 /new_customer/merakiplus/
   rel/27-6.21/                        one directory per installed release (complete set)
-    demo_v9  merakiplus_snd  merakiplus_upd  audio/*.wav  manifest.json  manifest.sig
+    demo_v9  merakiplus_snd  merakiplus_upd  merakiplus_nfc  merakiplus_mqtt  audio/*.wav  manifest.json  manifest.sig
   rel/26-6.20/                        previous release (kept for rollback)
   ota/state                           the commit point (see 5.3)
   ota/stage/                          downloads in progress (*.part), removed after use

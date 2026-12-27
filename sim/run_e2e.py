@@ -266,6 +266,8 @@ class ScenarioRun:
         sb = self.sandbox
         (sb / "customer").mkdir(parents=True, exist_ok=True)
         (sb / "new_customer" / "merakiplus" / "boot").mkdir(parents=True, exist_ok=True)
+        for rel in ("mqtt.conf", "journal/counters.json"):      # left by an earlier run with the same --run-name
+            (sb / "new_customer" / "merakiplus" / rel).unlink(missing_ok=True)
         # NFC TAGS · BETA has been read (the one-time sheet before the first write to a tag; its own checks are in the UI selftest)
         if not self.scen.get("nfc_beta_unseen"):
             (sb / "new_customer" / "merakiplus" / "nfc-beta").write_text("1\n")

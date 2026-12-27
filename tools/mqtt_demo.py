@@ -12,7 +12,7 @@ merakiplus/<id>/shot, and "offline" is published when the demo ends — exactly 
 
 The broker must be on your local network (the helper refuses anything else, as on the display). The demo uses its own
 device id (default "demo0001"), so it does not mix with a real machine's entities; delete the device in Home
-Assistant afterwards, or clear the retained topics (see docs/integrations.md §16).
+Assistant afterwards, or clear the retained topics (see docs/integrations.md §10.2).
 """
 import argparse
 import json

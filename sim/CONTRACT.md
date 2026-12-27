@@ -739,3 +739,16 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **ctrl `hang`:** `{"cmd":"hang","ms":N}` stalls the main loop for N ms, then replies `{ok, stalled_ms}`. Without `ms`
   the loop stalls for good and there is no reply: with the watchdog armed the process ends with SIGALRM after interval +
   grace and appends one line to `<root>/tmp/merakiplus_hang.log`. Used by `tests/test_hang.py` only.
+
+## MQTT / Home Assistant (docs/integrations.md, docs/ui-guide.md §35)
+
+* **Environment (SIM build):** `MERAKIPLUS_SIM_MQTT_HELPER=<path>` names the helper to start; without it there is none.
+  `MERAKIPLUS_SIM_FEED_LOG=<file>` appends every feed line (`<topic>\t<JSON>`), also with MQTT off.
+* **Scenario key `mqtt`:** `{"broker": true, "conf": {…} | null, "helper": true, "feed_log": true}`. The runner starts the mock broker
+  `sim/mqtt_broker.py` and writes `mqtt.conf`: the defaults plus `conf` (`null` as a value removes that key, `"conf": null` = no file). Needs
+  `build/merakiplus_mqtt_host` from `./build.sh host`.
+* **Event `op: "mqtt"`:** `action` = `outage_on` | `outage_off` | `inject_publish` (a PUBLISH sent to the helper, which must hang up).
+* **Expect kinds:** `mqtt` (messages on a topic: `min` / `max`, `qos`, `retain`, `where`, `json`, `present`, `absent`, `payload`), `mqtt_packets`
+  (packet types, connections, last will, `no_secret`) and `feed` (the UI's own lines). In `json` and `where`, `[a, b]` is a range.
+* **ctrl `page`:** `mqtt` opens *SYSTEM › MQTT*; **`layout`:** the row is `mqtt`, the buttons `cancel` / `save`.
+* **Scenarios:** `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`.

@@ -307,6 +307,9 @@ def ui_remove(srv, root):
     before = files_of(root)
     rc, out = run(srv, root, "install", "--gesture", "--persist")
     check("install exits 0", rc == 0)
+    (root / "new_customer/merakiplus/journal").mkdir(exist_ok=True)      # MQTT was used: the file with the broker password goes too
+    (root / "new_customer/merakiplus/journal/counters.json").write_text("{}\n")
+    (root / "new_customer/merakiplus/mqtt.conf").write_text("enabled = 1\npass = secret\n")
     twin = root.parent / "twin"
     shutil.copytree(root, twin, symlinks=True)
     # what a display has and the mock root lacks: the mount, the stock UI's x bit
