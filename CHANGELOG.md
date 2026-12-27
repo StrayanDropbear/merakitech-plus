@@ -4,6 +4,7 @@ All notable changes to Meraki+. All dates are 2026.
 
 ## [Unreleased]
 ### On the machine
+- PRE-INFUSION: AUTO ends by weight
 - Fix: a frozen screen restarts
 - Fix: a stuck update trial ends
 - Hidden Wi-Fi: OTHER NETWORK
@@ -17,6 +18,11 @@ All notable changes to Meraki+. All dates are 2026.
   A network picked from the list does not get that line, as it makes the machine send the network's name when it scans.
   If Meraki+ takes over a supplicant that has not joined a hidden network 8 s after the start, it gives it its own conf once.
   Tried on a Gen 2 (controller V5.1.4), also after a power cut and after a switch from the stock UI.
+- **Automatic pre-infusion** ([ui-guide](docs/ui-guide.md) §33): PRE-INFUSION is now OFF · TIMED · MANUAL · AUTO. In AUTO
+  Meraki+ ends pre-infusion by itself once PRE-INF. WEIGHT is in the cup (0.5 to 4 g, default 1 g), with the frame END PRE-INFUSION already sends. The
+  button stays, and so does the controller's own 30 s limit, so a shot without a weight reading still goes on. Needs
+  controller firmware 5.0 or newer. Dial-in does not judge these shots. Tried on a Gen 2 machine
+  (controller V5.1.4) at 1 g; other weights in the simulator only. Simulator: event `pre_weight`, scenarios `auto_preinfusion` and `auto_preinfusion_no_coffee`.
 
 ### Changed
 - **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
