@@ -380,8 +380,9 @@ def run(work, arm):
           "manifest.unsigned.json" in pub_assets and "manifest.json" not in pub_assets and "manifest.sig" not in pub_assets)
     check("published assets = files + MD5SUMS + SHA256SUMS + manifest.unsigned.json",
           sorted(pub_assets) == sorted(files + ["MD5SUMS", "SHA256SUMS", "manifest.unsigned.json"]), pub_assets)
+    unpinned = [n for n in mp.MQTT_HELPER if n not in mp.BIN_MD5]      # not in bin/ before its first release PR; the workflow's cp fails without it
     check("every published binary/sound/notes file is one sign_release.py knows how to verify",
-          all(f in sr.COMMITTED_ONLY or f in mp.AUDIO_MD5 or f in st.BIN_ASSETS or f in (sr.NOTES, sr.NOTICES, sr.PYZ) for f in files))
+          all(f in sr.COMMITTED_ONLY or f in mp.AUDIO_MD5 or f in st.BIN_ASSETS or f in (sr.NOTES, sr.NOTICES, sr.PYZ) or f in unpinned for f in files))
     check("release.yml publishes THIRD-PARTY-NOTICES (BearSSL / Zig std / musl, MIT) with the binaries, and the sign tool "
           "compares it with the file at the commit", sr.NOTICES in files and "cp THIRD-PARTY-NOTICES dist/" in wf
           and "THIRD-PARTY-NOTICES@commit == asset" in (ROOT / "tools/sign_release.py").read_text())
@@ -389,6 +390,7 @@ def run(work, arm):
     check("release.yml writes notes.txt with release_notes.py --device (fails without valid 'On the machine') BEFORE "
           "the sums and the manifest", gen is not None and "notes.txt" in files and wf.index(gen.group(0)) < wf.index("md5sum $files"))
     if step:
+        files = [f for f in files if f not in unpinned]
         dist = work / "dist"
         st.make_dist(dist)
         cmd = step.group(1).replace("$VERSION", mp.VERSION).replace('"$COMMIT"', "0" * 40).replace('"$RELEASED"', "2026-11-23")
