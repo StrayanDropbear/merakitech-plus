@@ -55,7 +55,10 @@
 #include <time.h>
 #include <unistd.h>
 
-#define LAUNCHER_VERSION "2"                      /* 2: telnet back before a stock fallback (docs/remote-access.md) */
+/* Raise it with every change to this program: a signed release names the oldest launcher it works with (docs/ota-plan.md
+ * §5.6, LAUNCHERS in tools/sign_release.py). 2: telnet back before a stock fallback (docs/remote-access.md); 3: a trial
+ * whose try cannot be counted is not started */
+#define LAUNCHER_VERSION "3"
 /* "@(#)merakiplus " = the marker every Meraki+ binary carries (installer, UI BOOT row, older UIs);
  * "@(#)merakiplus-launcher " tells the installer this is the launcher, not a UI. */
 static const char MARK[] = "@(#)merakiplus launcher\n@(#)merakiplus-launcher " LAUNCHER_VERSION;
