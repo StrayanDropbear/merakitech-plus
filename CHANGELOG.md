@@ -5,20 +5,24 @@ All notable changes to Meraki+. All dates are 2026.
 ## [Unreleased]
 **Hardware status:** simulator only, not yet run on a machine.
 ### On the machine
+- MAINTENANCE in SYSTEM: cleaning and descaling
 - Descale reminder, 1 to 6 months
 - Descale guide for the brew side
 ### Added
+- **SYSTEM › MAINTENANCE** holds *CLEANING*, *CLEANING REMINDER* (before: *SCHEDULE*), *DESCALING* and *DESCALE REMINDER*. Closed, it
+  says *DUE* or *RINSE* when something needs doing. *DIAGNOSTICS* is now one short scroll down.
 - **A descaling reminder.** Some months after the last descaling HOME shows a pill, *DESCALING IS DUE*. A tap opens
-  *DESCALING*, which shows the last date and the days left; *DONE* records today and restarts the count. *SYSTEM ›
-  SCHEDULE › DESCALE REMINDER* sets the months (OFF, 1–6, default 3). The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
+  *DESCALING*, which shows the last date and the days left; *DONE* records today and restarts the count. *DESCALE REMINDER* sets the
+  months (OFF, 1–6, default 3). The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
   day with a set clock.
-- **A descaling guide for the brew side** (*SYSTEM › DESCALING › GUIDE*, below *CLEANING*), in four steps after the manufacturer's video tutorial,
-  each with an animated picture in the cleaning guide's style. It starts only
-  with enough water in the tank and both boilers full. It runs
-  the descaler and the rinse as ordinary hot water by weight, 400 g at a time. From the first descaler until *DONE*, also
-  after the machine was switched off, HOME says *RINSE THE MACHINE* and Meraki+ starts no coffee, water or steam. It needs hot
-  water by weight (controller above 5.1.2) and does not descale the steam boiler.
-- Self-test section *descaling reminder* (with the guide); scenarios `descale_reminder`, `descale_guide` and `descale_rinse`.
+- **A descaling guide for the brew side** (*DESCALING › GUIDE*), in four steps after the manufacturer's video tutorial, each with an
+  animated picture in the cleaning guide's style. It starts only with enough water in the tank and both boilers full. The descaler and
+  the rinse run through the group head with the extraction lever: Meraki+ says when to move it, counts to 400 g on a *DESCALING* screen
+  and says when to move it back. Between the runs it holds the steam boiler (word 20 = 1), so no descaler gets there. The 30-minute
+  soak runs on the machine with both boilers off (word 1 = 1, new intent `I_SOAK`). From the first descaler until *DONE*, also after
+  the machine was switched off, HOME says *RINSE THE MACHINE* and Meraki+ starts no coffee, water or steam.
+- Self-test section *descaling reminder* (with the guide); scenarios `descale_reminder`, `descale_guide` and `descale_rinse`; `mcu_sim.py`
+  models a brew started with the lever.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on

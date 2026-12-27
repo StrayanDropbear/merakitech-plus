@@ -1,6 +1,6 @@
 {
   "name": "ia_navigation",
-  "description": "v6.17 IA with REAL taps (layout targets): HOME icon tap → that feature's page (title/rows/live line) → row → editor → CANCEL → header chevron → HOME; gear → SYSTEM (closed: 4 sections + DIAGNOSTICS + UPDATES, OTA phase 3, + CLEANING, issue #25, + DESCALING, + REMOTE ACCESS + WI-FI, issue #52) → section opens/closes → row → editor; DIAGNOSTICS row → DIAGNOSTICS → back to SYSTEM → HOME. Navigation sends no frame and changes no config",
+  "description": "v6.17 IA with REAL taps (layout targets): HOME icon tap → that feature's page (title/rows/live line) → row → editor → CANCEL → header chevron → HOME; gear → SYSTEM (closed: 5 sections + DIAGNOSTICS + UPDATES, OTA phase 3, + REMOTE ACCESS + WI-FI, issue #52) → section opens/closes → row → editor; MAINTENANCE opens on CLEANING and DESCALING with their reminders; DIAGNOSTICS (its row is one scroll down: self-test) → back to SYSTEM → HOME. Navigation sends no frame and changes no config",
   "duration_s": 34,
   "ui_only": true,
   "events": [
@@ -112,11 +112,23 @@
       "ms": 90
     },
     {
-      "t": 24,
+      "t": 22.7,
       "target": "ui",
       "cmd": "touch",
-      "layout": "diag",
+      "layout": "sec_maintenance",
       "ms": 90
+    },
+    {
+      "t": 23.4,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "system-maintenance"
+    },
+    {
+      "t": 24,
+      "target": "ui",
+      "cmd": "page",
+      "name": "diag"
     },
     {
       "t": 25,
@@ -250,7 +262,7 @@
       "path": "shown.rows",
       "t": 15,
       "window": 0.8,
-      "equals": 10
+      "equals": 9
     },
     {
       "kind": "state",
@@ -271,7 +283,7 @@
       "path": "shown.rows",
       "t": 17,
       "window": 0.8,
-      "equals": 17
+      "equals": 14
     },
     {
       "kind": "page",
@@ -296,16 +308,30 @@
     {
       "kind": "state",
       "path": "shown.section",
-      "t": 23,
-      "window": 0.8,
+      "t": 22.4,
+      "window": 0.3,
       "equals": null
     },
     {
       "kind": "state",
       "path": "shown.rows",
-      "t": 23,
-      "window": 0.8,
-      "equals": 10
+      "t": 22.4,
+      "window": 0.3,
+      "equals": 9
+    },
+    {
+      "kind": "state",
+      "path": "shown.section",
+      "t": 23.5,
+      "window": 0.4,
+      "equals": "maintenance"
+    },
+    {
+      "kind": "state",
+      "path": "shown.rows",
+      "t": 23.5,
+      "window": 0.4,
+      "equals": 13
     },
     {
       "kind": "page",

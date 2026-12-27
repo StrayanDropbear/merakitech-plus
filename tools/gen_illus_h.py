@@ -14,7 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "illus"
 OUT = ROOT / "src" / "merakiplus_illus.h"
-ILL_NAMES = ["basket", "detergent", "lock", "lever", "flush", "rinse", "brush", "machine", "tank", "jug", "power"]
+ILL_NAMES = ["basket", "detergent", "lock", "lever", "flush", "rinse", "brush", "machine", "tank", "jug"]
 OPS = ("box ", "g ", "f ", "s ", "x ")
 
 

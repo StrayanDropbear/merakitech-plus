@@ -193,7 +193,7 @@ Supported by display call sites + MCU defaults + `config.json`. Values are typic
 | Word | Field | Default (MCU) | config.json | Source |
 |---|---|---|---|---|
 | 0 | **power** (1=on, 0=off) | 1 | — | `PowerOn/PowerOff` (cmd6 sub0) |
-| 1 | **sleep/drain** (1=sleep/drain, 0=awake) | — | sleepMode | `MachSleep/MachAwaken` (cmd6 sub1). Active captures have word1 = 0; the sleep capture has word1 = 1 plus the drain task. **A keep-awake write must send 0** (writing 1 sends the MCU to sleep). |
+| 1 | **sleep/drain** (1=sleep/drain, 0=awake) | — | sleepMode | `MachSleep/MachAwaken` (cmd6 sub1). Active captures have word1 = 0; the sleep capture has word1 = 1 plus the drain task. **A keep-awake write must send 0** (writing 1 sends the MCU to sleep). Meraki+ writes 1 only for the descaling guide's soak. |
 | 2 | **grind mode** | 1 | grindMode | `grinderScaleUpdate` (cmd6 sub2 len2) |
 | 4 | **grind auto_weight** (0.1 g) | 180 | autoGrindWeight=185 | MCU default `[8]=180`; "grind: mode,auto_weight" |
 | 5 | grind over_time | 60 | — | MCU default `[0xA]=60` |
@@ -265,9 +265,10 @@ to 99 while bit 12 is set, 100 % and "Completed" when bit 12 clears, then "Pull 
 button — the lever is the stop. (When it sees bit 12 the stock page also rewrites word 14, the steam gear, with its unchanged mirror
 value; that write has no effect and Meraki+ does not send it.)
 
-**Meraki+** (*SYSTEM › CLEANING*) sends exactly the two frames in the table: word 20 = 1 only from the START / AGAIN button of that
+**Meraki+** (*SYSTEM › MAINTENANCE › CLEANING*) sends exactly the two frames in the table: word 20 = 1 only from the START / AGAIN button of that
 view (frame-policy intent `I_CLEAN`), word 20 = 0 for CANCEL, STOP, the 15 s timeout, leaving the view, and whenever word 20 reads
-≠ 0 while that view has nothing armed. See [safety.md §2](safety.md) and [ui-guide.md](ui-guide.md).
+≠ 0 while that view has nothing armed. The descaling guide sends the same two frames to hold steam and the boiler refill between its
+steps ([ui-guide.md §28](ui-guide.md)). See [safety.md §2](safety.md) and [ui-guide.md](ui-guide.md).
 
 ---
 

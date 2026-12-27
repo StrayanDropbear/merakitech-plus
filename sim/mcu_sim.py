@@ -966,7 +966,11 @@ class McuSim:
         if kind == "grind" and r[6] == 0:
             self._stop_activity("manual stop word6=0", manual=True)
             return
-        if kind == "brew" and r[22] == 0:
+        if a.get("lever"):
+            if r[45] == 0:
+                self._stop_activity("lever back")
+                return
+        elif kind == "brew" and r[22] == 0:
             self._stop_activity("manual stop word22=0")
             return
         if kind == "water" and r[16] == 0 and r[19] == 0:
@@ -991,7 +995,7 @@ class McuSim:
                 a["drip_t"] = a["pre"] + 2.75
             pre = a["pre"]
             # 0x1FD4: the brew time limit, timer >= word13 + word113 lo
-            if "pre_lo" in a and r[13] and int(el) >= r[13] + lo:
+            if "pre_lo" in a and not a.get("lever") and r[13] and int(el) >= r[13] + lo:
                 self._stop_activity("time limit word13")
                 return
             if el < pre + 0.55:
@@ -1024,9 +1028,9 @@ class McuSim:
                         w = int(w0 + b * x + ac * x * x)
                     else:
                         w = int(x * a["rate"])
-                    r[39] = min(a["stop_w"], w) & 0xFFFF
+                    r[39] = (w if a.get("lever") else min(a["stop_w"], w)) & 0xFFFF
                     r[55] = self.wraw_base[55] + w // 45
-                    if r[39] >= a["stop_w"]:
+                    if r[39] >= a["stop_w"] and not a.get("lever"):
                         self._stop_activity("weight target (predictive)")
                 elif el > 180:
                     self._stop_activity("safety")
@@ -2166,16 +2170,20 @@ class McuSim:
             return True
         if typ in ("lever", "lever_on", "lever_off"):
             # issue #25: the extraction lever (the "e" switch, PA.15). Word 45 is its debounced
-            # state as brew-ctl writes it (0x1ECE) — 0/1, NOT a flow meter. Only its role in the cleaning program is modelled: a lever moved while
-            # word 20 = 0 would start a manual brew on the machine; the sim logs it and does nothing.
+            # state as brew-ctl writes it (0x1ECE) — 0/1, NOT a flow meter. With word 20 != 0 it runs the cleaning program (_tick_clean); with
+            # word 20 = 0 it brews until it goes back: word 22 stays 0, so neither the weight, the time limit nor a display STOP ends it
+            # (weight: confirmed on a machine; the rest read from the firmware). Free flow: no portafilter in.
             on = (typ == "lever_on") or (typ == "lever" and bool(ev.get("on", True)))
             if typ == "lever_off":
                 on = False
             if on == bool(r[45]):
                 return True               # idempotent (no edge)
             r[45] = 1 if on else 0
-            self.alog.log(self.t, "lever", on=on, armed=bool(r[20]),
-                          modelled=bool(r[20]) or not on)
+            self.alog.log(self.t, "lever", on=on, armed=bool(r[20]))
+            if (on and r[20] == 0 and r[0] == 1 and r[1] == 0 and self.act is None
+                    and not (r[34] or r[35] or r[36])):
+                self._start_activity("brew")
+                self.act.update(lever=True, rate=63.0, drip_t=self.act["pre"] + 1.0)
             return True
         if typ == "power_key":
             # Simulated power button (PC.8 / k62091). value=1 down,

@@ -165,7 +165,7 @@ Confidence: **H**=high (unambiguous code + live), **M**=medium (code, not live-v
 These exist in the original UI as service/factory pages and are included in the write atlas (§3.8) and `parity_spec.json` (tier 3, `persist:"mcu"`). **They are dangerous or service-only and should not be exposed in merakiplus v1:**
 | Control | Page | word(s) | write | Hazard |
 |---|---|---|---|---|
-| Back-flush clean (~30 s) | page_clear / clear_run | 20 | (20,1) | cleaning cycle — **exposed as *SYSTEM › CLEANING*:** (20,1) only arms, the extraction lever (word 45) starts it; see [protocol.md §5.3](../protocol.md) |
+| Back-flush clean (~30 s) | page_clear / clear_run | 20 | (20,1) | cleaning cycle — **exposed as *SYSTEM › MAINTENANCE › CLEANING*:** (20,1) only arms, the extraction lever (word 45) starts it; see [protocol.md §5.3](../protocol.md) |
 | Drain Mode / Drain Valve | page_drain_value | 28, 29 | (28,1)+(29,1) | draining |
 | Grind scale calibration | page_test_scale | 26 | (26,1) | writes MCU flash (grind_k) |
 | Extract scale calibration | page_test_scale | 27 | (27,1) | writes MCU flash (extract_k) |

@@ -35,9 +35,9 @@
     {
       "t": 12.5,
       "target": "ui",
-      "cmd": "touch",
-      "layout": "sec_nfc",
-      "ms": 90
+      "cmd": "page",
+      "name": "system",
+      "section": "nfc"
     },
     {
       "t": 13.2,

@@ -403,6 +403,26 @@ def t6_autostop():
     sim.advance(sim.t + 3.0)                      # milk 630→650 in ~1.6 s → auto-stop
     check("concurrent: milk auto-stop → 0x1307 (brew continues), word24=0",
           sim.regs[33] == 0x1307 and sim.regs[24] == 0)
+    # the lever's own brew (word 20 = 0): word 22 stays 0; only the lever ends it
+    sim = fresh_sim()
+    sim.inject({"type": "lever_on"})
+    sim.advance(75.0)
+    sim.handle_write(22, [0])
+    sim.advance(80.0)
+    check("lever brew: runs past the brew weight, 60 s and a display STOP, word22=0",
+          sim.regs[33] == 0x1307 and s16(sim.regs[39]) > 4000 and sim.regs[22] == 0)
+    sim.inject({"type": "lever_off"})
+    sim.advance(80.1)
+    check("lever brew: lever back → stopped", not sim.regs[33] & 0x1202)
+    sim = fresh_sim()
+    sim.handle_write(20, [1])
+    sim.inject({"type": "wand_down"})
+    sim.inject({"type": "lever_on"})
+    sim.advance(5.0)
+    sim.handle_write(20, [0])
+    sim.advance(10.0)
+    check("word20=1 holds steam and the lever's brew; a lever still on when it clears starts nothing",
+          sim.act is None and sim.steam_ch is None)
     # thermal overshoot: peak ~stop+39 (~689) ~11 s after auto-stop
     sim = fresh_sim()
     sim.handle_write(24, [1, 650, 0, 0, 0, 0, 0, 0])

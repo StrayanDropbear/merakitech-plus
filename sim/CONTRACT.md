@@ -589,12 +589,15 @@ Everything is additive. Background: [docs/protocol.md §5.3](../docs/protocol.md
   while it is shown). ctrl `save` accepts `clean_reminder` (0 / 1; the own file, no frame, no config write).
   `MERAKIPLUS_CLEANFILE` overrides the record file (default `<sandbox>/new_customer/merakiplus/clean`).
 * **The descaling reminder:** state `descale` has `remind` (months, 0 = off), `due`, `age`, `last` and `since`, as above.
-  `clean_hint` is also HOME's *DESCALING IS DUE* pill; SYSTEM row `descale`; `shown.x` = `descale` is its view (`save` = GUIDE / NEXT / START,
-  `cancel` = DONE / BACK / CLOSE, `back` = the single CLOSE). The guide: `step` (1 = descaler inside), `guide` (0 = closed, 1–4) and `got` (0.1 g run in this step).
+  `clean_hint` is also HOME's *DESCALING IS DUE* pill; MAINTENANCE row `descale` (section `sec_maintenance`, also with `clean`); `shown.x` = `descale` is its view (`save` = GUIDE / NEXT / START,
+  `cancel` = DONE / BACK / SOAK / CLOSE, `back` = the single CANCEL / END SOAK; none while the lever's water runs). The guide: `step` (1 = descaler inside), `guide` (0 = closed, 1–4),
+  `got` (0.1 g run in this step), `run` (1 = waiting for the lever, 2 = its water runs), `w` (0.1 g of this run), `lock` (word 20 = 1 is the guide's) and `soak` (seconds left).
+* **`mcu_sim.py`, the lever with word 20 = 0:** `lever` on starts a brew (word 22 stays 0, free flow about 6.3 g/s) that only the lever going back or a fault ends;
+  the weight, the time limit and a display STOP do not. A lever still on when word 20 clears starts nothing.
   ctrl `save` accepts `descale_reminder` (0–6). The record is `<sandbox>/new_customer/merakiplus/descale`.
 * **Scenarios** (all `ui_only`): `backflush_clean` (53 s, 68 checks), `backflush_stop` (47 s, 45 checks),
   `backflush_reminder` (50 s, 41 checks), `descale_reminder` (20 s, 33 checks),
-  `descale_guide` (124 s, 37 checks), `descale_rinse` (205 s, 32 checks).
+  `descale_guide` (128 s, 65 checks), `descale_rinse` (200 s, 42 checks).
 
 ## ADDENDUM v6.27 — CHANGELOG page (`page log`, page key `log`, `changelog` target, 12 notes)
 

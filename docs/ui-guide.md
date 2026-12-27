@@ -23,10 +23,10 @@ readable from a metre away).
 HOME ─ icon, tap ─► GRIND / BREW / WATER / STEAM   (live line · that feature's settings · START, a tap)
      ─ icon, hold ► starts the activity (650 ms)
      ─ weight on the scale, tap ► tare (§27)
-     ─ pull down ─► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · STOCK UI (sections, one open at a time)
+     ─ pull down ─► SYSTEM ─ DISPLAY · SOUND · CLOCK · SCHEDULE · MAINTENANCE · STOCK UI (sections, one open at a time)
      │                     ├ DIAGNOSTICS ─► DIAGNOSTICS
      │                     ├ UPDATES ─► CHECK NOW ─► the install view (OTA, §25)
-     │                     └ CLEANING ─► START ─► move the lever ─► the back-flush cycle (§28)
+     │                     └ MAINTENANCE ─► CLEANING ─► START ─► move the lever ─► the back-flush cycle; DESCALING ─► the guide (§28)
      └ error / offline hint, tap ─► DIAGNOSTICS
 ```
 
@@ -40,7 +40,7 @@ whole header is the target), or swipe right. There are no page dots, no edge zon
 | **BREW** | tap the cup icon | live line *BOILER 92.4° · GROUP 70°* · BREW WEIGHT (BREW TIME in TIME mode, §30), BREW TEMP, BREW MODE, PRE-INFUSION, PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD (4 in view, the list scrolls) · START |
 | **WATER** | tap the drop icon | live line *WATER 99.9°* (word 40 — the "water sensor") · HOT WATER, WATER MODE · START. On a controller that cannot dose (≤ 5.1.2, version unknown, scale fault) there are no rows — *MANUAL HOT WATER · RUNS UNTIL YOU TAP STOP* + the reason (§21) |
 | **STEAM** | tap the steam icon | live line *BOILER 130° · MILK 22.6°* · MILK TEMP, STEAM LEVEL · START |
-| **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.30* · four section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (§25). Closed: 6 rows, with UPDATES (and CLEANING) one short scroll below. A tap on a header opens it (and closes the other) |
+| **SYSTEM** | pull down on HOME, or tap the handle at its top edge | *MERAKI+ V6.30* · five section headers with a summary (**DISPLAY · SOUND** *ENGLISH* · **CLOCK** *16:35* · **SCHEDULE** *06:30 / OFF* · **MAINTENANCE** *DUE / RINSE*, amber, only when something needs doing · **STOCK UI**) + the **DIAGNOSTICS** row (*OK* / the error code / *DOWN*) + the **UPDATES** row (§25). Closed: the five headers, with DIAGNOSTICS and the rows after it one short scroll below. A tap on a header opens it (and closes the other) |
 | **DIAGNOSTICS** | SYSTEM's last row, or a tap on HOME's error / offline hint | STATUS, BOOT · SLOT · SWITCHER, NET, GRAPH (smooth / raw), POWER · WORD 51, RAW COUNTERS, POWER BUTTON, TIME · SCHEDULE, SOUND, ABOUT — scrolls vertically. Its chevron returns to where it was opened from |
 
 A feature page's live line turns **amber and names the reason** when a start is not possible (*NO
@@ -128,7 +128,7 @@ PRE-INF. TIME, PRE-INF. PRESSURE, GROUP HEAD → **BREW** · HOT WATER, WATER MO
 is that page's live line, not a row) · MILK TEMP, STEAM LEVEL → **STEAM** · UI LANGUAGE, BRIGHTNESS, TEMP UNIT,
 SOUND, READY TONE, VOLUME → **SYSTEM › DISPLAY · SOUND** (VOLUME sits here, not under STOCK UI, because it also sets
 Meraki+'s sounds) · TIME FORMAT, DAYLIGHT SAVING, TIME ZONE → **SYSTEM › CLOCK** ·
-PRE-HEAT, PRE-HEAT AT, REPEAT, AUTO OFF, SCREENSAVER, CLEANING REMINDER, DESCALE REMINDER, DESCALING → **SYSTEM › SCHEDULE** · BOOT UI, SWITCH TO ORIGINAL NOW, STOCK LANG.,
+PRE-HEAT, PRE-HEAT AT, REPEAT, AUTO OFF, SCREENSAVER → **SYSTEM › SCHEDULE** · CLEANING, CLEANING REMINDER, DESCALING, DESCALE REMINDER → **SYSTEM › MAINTENANCE** · BOOT UI, SWITCH TO ORIGINAL NOW, STOCK LANG.,
 WATER SHORTCUT, HIDE CLEAN GUIDE, AUTO TIME, PAUSE TIME, REMOVE MERAKI+ → **SYSTEM › STOCK UI** (what only the stock UI
 reads, and the ways back to it).
 
@@ -179,8 +179,8 @@ reported as *CONFIG OUT OF SPEC*, and 92.0–96.0 in Meraki+ sent 920..960, whic
 | WATER SHORTCUT | `hotWaterShortcut` | 0..1 | OFF / ON | 2 | **PROVEN** |
 | DAYLIGHT SAVING | `sumtime` | 0..1 | OFF / ON | 2 | **PROVEN** |
 | HIDE CLEAN GUIDE | `clearTip` | 0..1 | OFF / ON | 2 | **PROVEN** — the stock cleaning tutorial's "don't show next time" box, not a reminder (§28) |
-| **CLEANING REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/clean`, `remind=`)* | 0..1 | OFF / ON | — | merakiplus's own setting, under SCHEDULE: the monthly *CLEANING IS DUE* line on HOME |
-| **DESCALE REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/descale`, `remind=`)* | 0..6 | OFF / 1..6 months | — | merakiplus's own setting, under SCHEDULE: the *DESCALING IS DUE* line on HOME |
+| **CLEANING REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/clean`, `remind=`)* | 0..1 | OFF / ON | — | merakiplus's own setting, under MAINTENANCE: the monthly *CLEANING IS DUE* line on HOME |
+| **DESCALE REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/descale`, `remind=`)* | 0..6 | OFF / 1..6 months | — | merakiplus's own setting, under MAINTENANCE: the *DESCALING IS DUE* line on HOME |
 | TIME FORMAT | `timemode` | 0..1 | **0 = 12-HOUR / 1 = 24-HOUR** | 3 | **PROVEN** [`update_time` 0xD5944: `model[0x59]` is XORed with 1 at 0xD5970] |
 | AUTO TIME | `Automatically` | 0..1 | OFF / ON | 3 | **PROVEN** |
 | TIME ZONE | `timeZone` | — | `UTC+01:00` + place names | 3 | **LOCKED** (set in the stock UI) |
@@ -216,7 +216,8 @@ in the stock UI, and correct `max` in the two SF_EST rows.
 | Wi-Fi (`ssid`, `password`, `wifionoff`) | *SYSTEM › WI-FI* (§31), not a settings row | a network is set in one step, not field by field; the same keys the stock UI writes |
 | `init`, `patch`, version fields | not exposed | must not be touched / not user settings |
 | calibration (words 26/27), reboot (word 30), drain (28/29), self-test (8) | not exposed **and** impossible to send | §7a |
-| back-flush (word 20) | *SYSTEM › CLEANING*: the arm word only, with its own intent, only from that view | §28 |
+| back-flush (word 20) | *MAINTENANCE › CLEANING*: the arm word only, with its own intent, only from that view; the descaling guide sends it to hold the steam boiler | §28 |
+| standby (word 1 = 1) | the descaling guide's soak only, with its own intent | §28 |
 
 ### 4.6 Range guard (three layers)
 1. **The stepper** clamps to the range and snaps to the step grid.
@@ -710,7 +711,7 @@ during steam) and on the persistent result.
 
 ## 28. Cleaning cycle (v6.27, issue #25)
 
-*SYSTEM › CLEANING* (a row of SYSTEM, below UPDATES; value *BACK-FLUSH*, the age of the last run, or *DUE*) runs the controller's own back-flush
+*SYSTEM › MAINTENANCE › CLEANING* (value *BACK-FLUSH*, the age of the last run, or *DUE*) runs the controller's own back-flush
 program — the one the stock UI reaches through its cleaning tutorial. Frames, the controller's behaviour and the evidence:
 [protocol.md §5.3](protocol.md). **Read from the stock display program and the controller firmware; not yet run from
 Meraki+ on a machine** ([safety.md §4](safety.md)).
@@ -771,7 +772,7 @@ a cycle is *due*:
   reminded a month later, not at once. A cycle that was stopped, and one run from the stock UI, is not recorded.
 - **Without a set clock** nothing is due. A record dated after today (the clock was wrong when it was written) restarts
   the count.
-- ***SYSTEM › SCHEDULE › CLEANING REMINDER*** (OFF / ON, default ON) turns the line and the *DUE* value off; the last run
+- ***SYSTEM › MAINTENANCE › CLEANING REMINDER*** (OFF / ON, default ON) turns the line and the *DUE* value off; the last run
   is still recorded and shown.
 
 The stock UI's config flag `clearTip` is **not** a reminder: it is its cleaning tutorial's "don't show next time" box. Its row
@@ -779,7 +780,7 @@ under STOCK UI is therefore called *HIDE CLEAN GUIDE*, so the name is not confus
 
 **The descaling reminder** works the same way with a file of its own, `/new_customer/merakiplus/descale` (same format,
 `remind` = 0 for OFF or the months, 1–6, default 3; a month counts as 30 days). When it is due, HOME's pill says *DESCALING
-IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row in *SYSTEM* below *CLEANING*
+IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row in *SYSTEM › MAINTENANCE*
 (value: *RINSE* while descaler is inside, *DUE*, the last time, or *GUIDE*), open a view
 with the last date and the days left. *DONE* in that view records the day, for an owner who descales their own way; no frame is
 sent. The interval is the owner's choice because it depends on the water: the manufacturer
@@ -792,21 +793,32 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 | Step | The owner | Meraki+ |
 |---|---|---|
 | *GUIDE* | has plain water in the tank | refuses while the tank is low or missing (*TANK TOO LOW · FILL IT FIRST*), a boiler heats or fills up, or anything runs, so both boilers are full before descaler goes in |
-| 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | waits for *NEXT* |
-| 2 *PLACE A JUG* | 500 ml or more under the group head, no portafilter | *START*: 400 g of hot water, shown on HOME with STOP |
-| 3 *SWITCH OFF* | switches off, cleans the tank, 1–2 L fresh water, switches on | if the pour was stopped early, *START* runs the rest first |
-| 4 *RINSE* | empties the jug each time, until the tank is empty | *START*: 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
+| 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | locks the steam boiler (*STEAM IS LOCKED*), waits for *NEXT* |
+| 2 *PLACE A JUG* | 500 ml or more under the group head, no portafilter; *START*, then moves the extraction lever, and back at 400 g | *MOVE THE LEVER*, then *DESCALING* with the weight up to 400 g, a tone, *MOVE THE LEVER BACK* |
+| 3 *SOAKING* | cleans the tank meanwhile, 1 L of fresh water | both boilers off, 30:00 counting down; then switches them on again by itself. *END SOAK* (two taps) ends it early |
+| 4 *RINSE* | empties the jug each time, until the tank is empty | *HEATING* until the boiler is hot; *START*: the lever as before, under the title *RINSING*, 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
 
 - **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): the
-  tank's lid comes off and a bottle tips descaler in; a jug goes under the group; in turn the machine going dark, a tap filling
-  the tank and the machine lighting up again; the rinse running into the jug. The tank is drawn after a product photo (long, round
-  ends, clear with ridges, a flat dark lid); the power symbol is only a symbol, not the button's look or place.
-- **The pours are ordinary hot water by weight** (cmd 6 sub 9, word 17 = the pour), also when *WATER MODE* is MANUAL: every start
-  guard applies and the controller stops at the weight. Without hot water by weight (controller up to 5.1.2) there is no guide.
+  tank's lid comes off and a bottle tips descaler in; a jug goes under the group; the lever; the water running into the jug, beside its
+  weight; a tap filling the tank, beside the time left. The tank is drawn after a product photo (long, round ends, clear with ridges, a flat dark lid).
+- **The water is the machine's own lever brew,** through the group head. Meraki+ sends no start for it. A brew from the display ends at
+  99 g or 60 s; the lever's runs with word 22 = 0 and ends when the lever goes back (the weight: confirmed by an owner; the time limit:
+  read from the firmware). So Meraki+ cannot stop it either, and shows no button while it runs. If the water stops early, the count
+  stays and *START* runs the rest; *SOAK* goes on without it. It is not a shot: no result, no dial-in, no stop by time.
+- **The steam boiler is locked** between the runs: word 20 = 1, the back-flush arm frame, makes the controller hold steam, hot water and
+  the boiler refill ([protocol.md §5.3](protocol.md)). The steam boiler fills from the same tank, and only its refill could take
+  descaler there. The lock goes on only with the machine at rest and no refill running (work_sta bits 4 + 9), off at *START* and
+  whenever the guide is not on the screen. While the lever's water runs the lock cannot be on; the controller holds the refill during a
+  brew, but the steam lever works, so *LEAVE THE STEAM LEVER ALONE*, and if it is moved: *MOVE BOTH LEVERS BACK*.
+- **The soak is the controller's standby,** word 1 = 1: both boilers off, the display on. A recording of the stock UI shows 12 minutes
+  of it (0 W, both boilers cooling). The keep-awake (word 1 = 0) pauses for it and ends it; auto off waits. Its start is saved
+  (`soak=`, UTC seconds), so after a power cut or a switch-off the guide goes on with the minutes that are left, or with the rinse.
+  Without a set clock it asks for the 30 minutes instead (*ONLY AFTER 30 MIN OF SOAKING*).
 - **`step=1` is written once descaler runs** and removed by *DONE*. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
-  that is due, and brew, hot water and steam starts from Meraki+ are refused (*DESCALER INSIDE · RINSE FIRST*). The extraction
-  lever and the steam wand are the controller's own and still work; the stock UI knows nothing of it.
-- **The steam boiler is left out.** The manufacturer's deep method empties it through plugs under the machine.
+  that is due, and brew, hot water and steam starts from Meraki+ are refused (*DESCALER INSIDE · RINSE FIRST*). The stock UI knows nothing of it.
+- **The steam boiler is not descaled.** The manufacturer's deep method empties it through plugs under the machine.
+- **What to check first, with plain water:** that no steam comes with the lock on, that the lever's water runs past 60 s, what the
+  levers do in standby, and that the boilers heat again after it.
 - **Not yet run on a machine.**
 
 **Not included:** a counter of shots since the last cleaning, and other intervals than a month.
@@ -818,8 +830,8 @@ HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, 
 
 ### 28.1 The illustrations' format
 
-Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the descaling guide's `tank`, `jug`, `power`; the splash's
-`machine`, also in the descaling guide), one drawing operation per line: `box 200 130` (the splash's machine: `box 240 190`, shown at scale 1.3); `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
+Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the descaling guide's `tank`, `jug`; the splash's
+`machine`), one drawing operation per line: `box 200 130` (the splash's machine: `box 240 190`, shown at scale 1.3); `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
 starts animation group N with its pivot. Paths use `M`/`L`/`Q`/`C`/`Z` and elliptical arcs `E`/`e` (`cx,cy,rx,ry,a0,a1`).
 Parts that turn in depth are not flat paths: `x ID OX OY K TH0` draws part ID from a small 3D model of the set, seen from the
 pictures' one camera (30° to the right, 21° down), at `TH0` + its group's rotation (and with its group's alpha) — 1 the
@@ -832,7 +844,7 @@ preview build reads the files from `$MERAKIPLUS_ILL_DIR` instead, to iterate on 
 
 ## 29. Remote access (v6.28)
 
-*SYSTEM › REMOTE ACCESS* (below DESCALING, above WI-FI) controls the display's root telnet server on port 23.
+*SYSTEM › REMOTE ACCESS* (below UPDATES, above WI-FI) controls the display's root telnet server on port 23.
 While Meraki+ runs, the server is **closed**: Meraki+ stops the vendor's telnetd, though never while a session is
 connected. OPEN starts it for 15 minutes. Why, how, and what it does not cover: [remote-access.md](remote-access.md).
 Verified on a Gen 1 machine (2026-12-13).
