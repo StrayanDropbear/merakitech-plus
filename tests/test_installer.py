@@ -1184,6 +1184,70 @@ def remote_access(srv, root):
           rc == 1 and "refuses telnet" in out and "SYSTEM > REMOTE ACCESS" in out and "OPEN" in out, out[-400:])
 
 
+def mqtt_setup(srv, root):
+    """`mqtt` writes mqtt.conf (mode 0600, never config.json), keeps the id, refuses a public broker and never shows the password;
+    the MQTT helper is installed as soon as the tables list it."""
+    import shutil
+    helper = mp.MQTT_HELPER[0]
+    conf, cfg = root / mp.MQTT_CONF.lstrip("/"), root / "customer/config.json"
+    in_rel = lambda: [p for p in (root / mp.REL_DIR.lstrip("/")).glob("*/" + helper)]
+    pw = root.parent / "pw.txt"
+    pw.write_text("PWMARK-inst-42\n")
+    login = ("--user", "merakiplus", "--password-file", str(pw))
+    keep = (dict(mp.BIN_MD5), dict(mp.BIN_SHA256))
+    d = pathlib.Path(tempfile.mkdtemp(prefix="merakiplus-mq-"))
+    try:
+        for n in mp.BIN_MD5:
+            shutil.copy(ROOT / "bin" / n, d / n)
+        for t in (mp.BIN_MD5, mp.BIN_SHA256):
+            t.pop(helper, None)
+        rc, out = run(srv, root, "install")
+        check("MQTT: a release without the helper installs as before", rc == 0 and not in_rel())
+        rc, out = run(srv, root, "mqtt", "--host", "192.168.1.50", *login)
+        check("MQTT: setting it up there says that Meraki+ has to be updated first", rc == 0 and "no MQTT helper" in out, out[-500:])
+        rc, out = run(srv, root, "revert")
+        check("MQTT: revert removes mqtt.conf (it holds the broker password)", rc == 0 and not conf.exists())
+        b = (ROOT / "bin/merakiplus_nfc").read_bytes() + b"\0a stand-in for the helper"          # an ARM program; the mock display never runs it
+        (d / helper).write_bytes(b)
+        mp.BIN_MD5[helper], mp.BIN_SHA256[helper] = hashlib.md5(b).hexdigest(), hashlib.sha256(b).hexdigest()
+        rc, out = run(srv, root, "install", "--bin-dir", str(d))
+        check("MQTT: a release with the helper: it is in the release directory (checked, executable); MQTT stays off (no mqtt.conf)",
+              rc == 0 and [md5f(p) for p in in_rel()] == [mp.BIN_MD5[helper]] and in_rel()[0].stat().st_mode & 0o111 and not conf.exists())
+    finally:
+        mp.BIN_MD5.clear(); mp.BIN_MD5.update(keep[0]); mp.BIN_SHA256.clear(); mp.BIN_SHA256.update(keep[1])
+        shutil.rmtree(d, ignore_errors=True)
+    cfg0, before = md5f(cfg), tree_digest(root)
+    rc, out = run(srv, root, "mqtt", "--dry-run", "--host", "192.168.1.50", *login)
+    check("MQTT: mqtt --dry-run changes nothing", rc == 0 and tree_digest(root) == before, out[-300:])
+    rc, out = run(srv, root, "mqtt", "--host", "8.8.8.8", *login)
+    check("MQTT: a public broker address is refused, nothing written", rc == 1 and "not on your local network" in out and not conf.exists())
+    (root / "events").write_text("")
+    rc, out = run(srv, root, "mqtt", "--verbose", "--host", "192.168.1.50", *login)
+    c = mp.mqtt_parse(conf.read_text()) if conf.exists() else {}
+    check("MQTT: mqtt writes mqtt.conf with mode 0600, also while it is uploaded", rc == 0 and (conf.stat().st_mode & 0o777) == 0o600
+          and (root / "events").read_text().splitlines()[0].startswith("chmod 600"), (root / "events").read_text()[:200])
+    check("MQTT: enabled, host, port 1883, user, password, a random 8-digit id, base, discovery and live",
+          (c.get("enabled"), c.get("host"), c.get("port"), c.get("user"), c.get("pass"), c.get("base"), c.get("discovery"), c.get("live"))
+          == ("1", "192.168.1.50", "1883", "merakiplus", "PWMARK-inst-42", "merakiplus", "1", "1") and len(c.get("id", "")) == 8, c)
+    rc, out2 = run(srv, root, "mqtt", "--verbose", "--host", "192.168.1.100", "--broker-port", "1884", *login)
+    c2 = mp.mqtt_parse(conf.read_text())
+    check("MQTT: a second setup keeps the device id, so Home Assistant keeps its entities", rc == 0 and c2["id"] == c["id"] and (c2["host"], c2["port"]) == ("192.168.1.100", "1884"))
+    b64 = [ln.strip() for ln in out2.splitlines() if ln.strip().startswith("H4sI")]
+    check("MQTT: the password is never shown, not even with --verbose (no file content, no checksum of it); the broker rule is; config.json untouched",
+          "PWMARK" not in out + out2 and not b64 and md5f(conf) not in out2 and "(set)" in out and "topic write merakiplus/#" in out and md5f(cfg) == cfg0, b64)
+    rc, out = run(srv, root, "mqtt", "--disable")
+    c3 = mp.mqtt_parse(conf.read_text())
+    check("MQTT: --disable changes only enabled", rc == 0 and c3 == dict(c2, enabled="0"))
+    rc, out = run(srv, root, "mqtt", "--show")
+    check("MQTT: --show hides the password", rc == 0 and "(set)" in out and "PWMARK" not in out and "helper:" in out, out[-300:])
+    pw.write_text("bad#pw\n")
+    for args, why in ((("--host", "192.168.1.50", *login), "password"), (("--host", "192.168.1.50", "--no-password", "--base", "x/#"), "--base"), (("--host", "a b"), "--host")):
+        rc, out = run(srv, root, "mqtt", *args)
+        check(f"MQTT: a bad value for {why} is refused, the file is unchanged", rc == 1 and why in out and mp.mqtt_parse(conf.read_text()) == c3, out[-300:])
+    rc, out = run(srv, root, "revert")
+    check("MQTT: revert removes the settings and the helper", rc == 0 and not conf.exists() and not in_rel())
+
+
 if __name__ == "__main__":
     install_sh_bootstrap()
     scenario("fresh machine running stock from slot A", "stock_a", stock_a)
@@ -1217,6 +1281,7 @@ if __name__ == "__main__":
     scenario("unsigned install after healthy signed OTA", "stock_a", unsigned_after_signed_ota)
     scenario("2b: development builds (--allow-unsigned) and --ref validation", "stock_a", dev_build_and_refs)
     scenario("remote access: close request after install, a refused port explains REMOTE ACCESS", "stock_a", remote_access)
+    scenario("MQTT: the helper in the release and the mqtt command", "stock_a", mqtt_setup)
     scenario("guided mode (no arguments: double-click)", "stock_a", guided_mode)
     scenario("one-file installer (merakiplus-installer.pyz)", "stock_a", pyz)
     install_sh_guided()

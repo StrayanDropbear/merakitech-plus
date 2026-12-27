@@ -20243,9 +20243,9 @@ int main(int argc,char**argv){
     { unlink(mq_path); sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(600); dump(out,"235_system_mqtt_row"); sys_open(X_MQTT,sim_now); sim_run(600); dump(out,"236_mqtt_not_set_up"); sys_close(sim_now);
       static const struct { const char*st,*row,*f; } M[]={{NULL,NULL,"237_mqtt_off"},{"connected","238_system_mqtt_connected","239_mqtt_connected"},{"waiting",NULL,"240_mqtt_no_contact"},{"auth","241_system_mqtt_check","242_mqtt_login_refused"}};
       for(unsigned k=0;k<sizeof M/sizeof M[0];k++){ char c[120],l[100],sp[420]; snprintf(c,sizeof c,"enabled = %d\nhost = 192.168.1.50\nid = 3fa9c2d1\n",M[k].st!=NULL); write_all(mq_path,c,(int)strlen(c),0); mk_p(pvr,"/tmp/x"); snprintf(sp,sizeof sp,"%s/tmp",pvr); mkdir(sp,0755); snprintf(sp,sizeof sp,"%s",rp(MQ_STATUS));
-          sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; mq_service(sim_now); fe.exists=1; fe.t_stat=sim_now+1000000; fe.t_next=sim_now+1000000;
-          if(M[k].st){ snprintf(l,sizeof l,"mqtt1 %s 418 0 0 %.1f -\n",M[k].st,mono_raw_s()-3.2); write_all(sp,l,(int)strlen(l),0); mq_status_read(); unlink(sp); }
-          if(M[k].row){ sim_run(600); dump(out,M[k].row); } sys_open(X_MQTT,sim_now); sim_run(600); dump(out,M[k].f); }
+          sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; mq_service(sim_now); fe.t_next=sim_now+1000000; setenv("MERAKIPLUS_SIM_MQTT_HELPER","/bin/sh",1);   /* it is there, and never started */
+          if(M[k].st){ snprintf(l,sizeof l,"mqtt1 %s 418 0 0 %.1f -\n",M[k].st,mono_raw_s()-3.2); write_all(sp,l,(int)strlen(l),0); fe.t_stat=-100000; }
+          if(M[k].row){ sim_run(600); dump(out,M[k].row); } sys_open(X_MQTT,sim_now); sim_run(600); dump(out,M[k].f); unlink(sp); unsetenv("MERAKIPLUS_SIM_MQTT_HELPER"); }
       unlink(mq_path); sim_reset(); view=V_MAIN; page=PG_HOME; xsel=-1; }
 #undef PV_UPD12
     return 0;
