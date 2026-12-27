@@ -9,6 +9,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Fix: a stuck update trial ends
 - Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
+- Internal: update screen text fix
 
 ### Added
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
@@ -57,6 +58,10 @@ All notable changes to Meraki+. All dates are 2026.
   now the one [boot.md](docs/boot.md) §5.1 describes and the on-display REMOVE MERAKI+ already used; the flag is set again only
   after a vendor program is back in slot B. Test: `tests/test_installer.py`, a new scenario in which the mock display checks
   the flag / slot B pair at every `sync`.
+- **The update install view no longer keeps a pointer to a local buffer.** The view's version text pointed to a buffer that was
+  gone when the function returned (since the on-device updates of 2026-11-26). The display never draws this text, as it shows
+  the release notes there, but the simulator writes it to its state log: with garbage bytes in it those lines could not be
+  read, and the scenarios `ota_update_consent` and `ota_update_declined` failed or passed depending on the build.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
