@@ -663,14 +663,14 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **The one config write outside the settings rows:** CONNECT on SYSTEM › WI-FI writes `ssid`, `password` and
   `wifionoff`=1 to `config.json` in one save (same backups, tmp → verify → rename and log as `cfg_set_int`; the log has
   lengths only). Every other path still leaves these keys alone.
-* **State JSON `shown`** (view `sys`): `x` adds `wifi` (the view) and `wifi_connect` (CONNECT TO). `shown.kbd` gains
-  `caps` (bool) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
-  (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password and `text` is one `*`
+* **State JSON `shown`** (view `sys`): `x` adds `wifi` (the view), `wifi_hidden` (OTHER NETWORK's notice) and `wifi_connect` (CONNECT TO). `shown.kbd` gains
+  `caps` (bool: the letters are capitals), `caps_lock` (bool: they stay so) and, for the password, `reveal` (bool: the eye shows the text on screen); `num` is now the layer number
+  (0 letters, 1 `123`, 2 `#+=`) instead of a bool; `field` is `wifi_password` for the password (`wifi_name` for OTHER NETWORK's name, in plain text) and `text` is one `*`
   per character, never the password.
 * **State JSON `wifi`, the `net` ctrl and the model's scan neighbourhood:** documented in `docs/dev/UI_v6.md` (ctrl
   table, `net`). The state never holds the saved name or any password; `wizard.ssid` is the name picked from the list
-  until CONNECT, then empty.
-* **Scenarios:** `wifi_setup`, `wifi_first_setup` and `wifi_wrong_password`.
+  (or typed: `wizard.typed`) until CONNECT, then empty.
+* **Scenarios:** `wifi_setup`, `wifi_hidden`, `wifi_first_setup` and `wifi_wrong_password`.
 
 ## ADDENDUM issue #65 — tare on HOME (state.scale, layout `scale`)
 
@@ -730,3 +730,12 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **Expect kind `file`** (`run_e2e.py`): `{"kind":"file","path":"customer/demo.sh","exists":true,"text":"…"}` — a sandbox
   file at the end of the run; `exists` defaults to true, `text` (optional) is its exact content.
 * **Scenario** `remove_merakiplus` (17 s).
+
+## ADDENDUM — the hang watchdog (env `MERAKIPLUS_SIM_HANG_S`, ctrl `hang`)
+
+* **Env `MERAKIPLUS_SIM_HANG_S=N`** (1..3600): arms the UI's hang watchdog in the SIM build with an interval of N s and a
+  grace period of min(N, 5) s. Not set (every scenario): nothing is armed. On the device it is always armed (20 s + 5 s;
+  `MERAKIPLUS_NOHANG=1` switches it off for a run under a debugger).
+* **ctrl `hang`:** `{"cmd":"hang","ms":N}` stalls the main loop for N ms, then replies `{ok, stalled_ms}`. Without `ms`
+  the loop stalls for good and there is no reply: with the watchdog armed the process ends with SIGALRM after interval +
+  grace and appends one line to `<root>/tmp/merakiplus_hang.log`. Used by `tests/test_hang.py` only.
