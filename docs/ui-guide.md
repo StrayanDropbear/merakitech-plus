@@ -548,7 +548,7 @@ number, or *42 %*). **Nothing is contacted until you tap CHECK NOW.** Details an
 |---|---|
 | UPDATES | title, the SYSTEM line (version · TRIAL / FAILED / FALLBACK), hero = the installed version / *CHECKING* / *UP TO DATE* / *NEW* with the release number, *LAST CHECK 14:32 · …*, the consent note *ONLY WHEN YOU TAP · DOWNLOADS NOTHING*, BACK + **CHECK NOW** (*SHOW* once a release is known), and under them **CHANGELOG** (also when the view is locked) |
 | install view | *V6.26 AVAILABLE* · *INSTALLED V6.25* · the release's ultrashort notes (CHANGELOG `### On the machine`: up to 4 lines, or three lines and *+9 MORE · CHANGELOG* when the release has up to 12 notes; a tap opens the CHANGELOG) · *DOWNLOADS ONLY AFTER YOUR CHOICE* / *DOWNLOADING 42 %* / *DOWNLOADED · STARTS AT NEXT START* · **AT NEXT START** / **INSTALL NOW**; the chevron or a swipe = no |
-| locks | only BACK + the reason: *UPDATER MISSING · USE A COMPUTER*, *NEEDS AN INSTALL FROM A COMPUTER* (another launcher), *THIS VERSION IS ON TRIAL · TRY LATER* |
+| locks | only BACK + the reason: *UPDATER MISSING · USE A COMPUTER*, *NEEDS AN INSTALL FROM A COMPUTER* (launcher unknown or too old), *THIS VERSION IS ON TRIAL · TRY LATER* |
 
 Toasts: *V6.26 AVAILABLE*, *UP TO DATE*, *NO SIGNED RELEASE FOUND*, *NO CONNECTION TO GITHUB*, *SECURE CONNECTION
 FAILED*, *UPDATE REJECTED: SIGNATURE*, *OLDER VERSION REFUSED*, *DOWNLOAD DAMAGED · TRY AGAIN*, *NOT ENOUGH SPACE*,

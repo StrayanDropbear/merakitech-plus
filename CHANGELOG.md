@@ -11,6 +11,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
 - MQTT / Home Assistant, off by default
+- Updates: fewer computer installs
 
 ### Added
 - **MQTT and Home Assistant** ([ui-guide](docs/ui-guide.md) §35, [data format](docs/integrations.md)): Meraki+ can send the machine's
@@ -34,6 +35,13 @@ All notable changes to Meraki+. All dates are 2026.
 ### Changed
 - **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
   (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.
+- **A changed launcher no longer sends every later on-screen update to a computer** ([ota-plan](docs/ota-plan.md) §5.6). The
+  updater accepted only the exact launcher a release was built with. The signed manifest now names the lowest launcher
+  version the release needs and the checksums of the launchers earlier signed releases shipped; a genuine one that is new
+  enough is accepted, an unknown, damaged or too old one still needs a computer. An on-screen update never replaces the
+  launcher. The updaters in v6.28 to v6.30 keep the old rule, so this release itself is installed from a computer. The
+  launcher is now version 3 (the trial fix below). CI and the signing tool ask what a changed launcher means for updates.
+  Not yet run on a machine.
 
 ### Fixed
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
