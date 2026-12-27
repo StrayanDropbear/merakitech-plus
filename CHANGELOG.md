@@ -19,7 +19,7 @@ All notable changes to Meraki+. All dates are 2026.
   network. Off by default, and send only: there is no command topic and nothing can control the machine. Set up once with
   `tools/merakiplus.py mqtt`; *SYSTEM › MQTT* shows the state and switches it on and off. Home Assistant finds the machine by itself.
   A small separate program, `merakiplus_mqtt`, does the network part and refuses a broker outside your network. Tested in the
-  simulator and against a real Mosquitto broker, not yet on a machine or in a real Home Assistant.
+  simulator with a real Mosquitto broker and Home Assistant 2026.12.3, not yet on a machine.
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
   network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
   For such a network `wpa_supplicant.conf` has `scan_ssid=1`, without which it is not found; the stock UI does not set it.

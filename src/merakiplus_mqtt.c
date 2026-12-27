@@ -215,45 +215,46 @@ static void json_pick(const char*line,const char*key,char*o,size_t on){
     while(*p&&*p!='"'&&k+1<on){ char c=*p++; if((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='.'||c=='-'||c=='_'||c==' ') o[k++]=c; }
     o[k]=0;
 }
-typedef struct { const char*key,*uid,*platform,*name,*topic,*tpl,*dev_class,*unit,*state_class,*extra; int diag, off; } Ent;
+typedef struct { const char*key,*uid,*platform,*name,*topic,*tpl,*dev_class,*unit,*state_class,*extra; int diag, off, prec; } Ent;
 #define ACT_OPTS "[\"idle\",\"grind\",\"brew\",\"water\",\"steam\",\"brew_steam\"]"
 #define EV_TYPES "[\"shot_start\",\"shot_end\",\"shot_finished\",\"grind_end\",\"steam_end\",\"water_end\",\"brew_ready\",\"steam_ready\"," \
                  "\"water_low\",\"water_ok\",\"fault\",\"fault_cleared\"]"
 /* A key that is missing from a record means "not reported" (§5.1). Home Assistant ignores an EMPTY numeric value and would keep showing the
  * previous one (the last shot's ratio, say), so every template turns a missing key into None = "unknown". */
+/* prec: the decimals Home Assistant shows (it rounds a weight to whole grams by itself); -1 = not a number */
 #define V_(k) "{{ value_json." k " | default(none) }}"
 #define B_(k) "{{ none if value_json." k " is not defined else ('ON' if value_json." k " else 'OFF') }}"
 static const Ent ENTS[]={
- {"brew_boiler",NULL,"sensor","Brew boiler","state",V_("brew_boiler_c"),"temperature","°C","measurement",NULL,0,0},
- {"group",NULL,"sensor","Group head","state",V_("group_c"),"temperature","°C","measurement",NULL,0,0},
- {"steam_boiler",NULL,"sensor","Steam boiler","state",V_("steam_boiler_c"),"temperature","°C","measurement",NULL,0,0},
- {"milk",NULL,"sensor","Milk temperature","state",V_("milk_c"),"temperature","°C","measurement",NULL,0,0},
- {"activity",NULL,"sensor","Activity","state",V_("activity"),"enum",NULL,NULL,"\"options\":" ACT_OPTS,0,0},
- {"brew_ready",NULL,"binary_sensor","Brew ready","state",B_("brew_ready"),NULL,NULL,NULL,NULL,0,0},
- {"steam_ready",NULL,"binary_sensor","Steam ready","state",B_("steam_ready"),NULL,NULL,NULL,NULL,0,0},
- {"water_low",NULL,"binary_sensor","Water low","state",B_("water_low"),"problem",NULL,NULL,NULL,0,0},
- {"fault",NULL,"binary_sensor","Fault","state",B_("faults"),"problem",NULL,NULL,NULL,0,0},
- {"faults",NULL,"sensor","Faults","state","{{ none if value_json.faults is not defined else (value_json.faults | join(', ') or 'none') }}",NULL,NULL,NULL,"\"icon\":\"mdi:alert-circle-outline\"",0,0},
- {"mains_v",NULL,"sensor","Mains voltage","state",V_("mains_v"),"voltage","V","measurement",NULL,1,0},
- {"mains_hz",NULL,"sensor","Mains frequency","state",V_("mains_hz"),"frequency","Hz","measurement",NULL,1,0},
- {"controller_fw",NULL,"sensor","Controller firmware","info",V_("controller_fw"),NULL,NULL,NULL,"\"icon\":\"mdi:chip\"",1,0},
- {"last_shot",NULL,"sensor","Last shot","shot","{{ value_json.start_utc if value_json.clock_ok | default(false) and value_json.start_utc is defined else none }}","timestamp",NULL,NULL,"@ATTR",0,0},
- {"shot_yield",NULL,"sensor","Last shot yield","shot",V_("settled_yield_g"),"weight","g","measurement",NULL,0,0},
- {"shot_time",NULL,"sensor","Last shot time","shot",V_("duration_estimate_s"),"duration","s","measurement",NULL,0,0},
- {"shot_dose",NULL,"sensor","Last shot dose","shot",V_("dose_g"),"weight","g","measurement",NULL,0,0},
- {"shot_ratio",NULL,"sensor","Last shot ratio","shot",V_("ratio"),NULL,NULL,"measurement","\"icon\":\"mdi:scale-balance\"",0,0},
- {"shots_total",NULL,"sensor","Shots","maintenance",V_("shots_total"),NULL,NULL,"total_increasing","\"icon\":\"mdi:coffee\"",0,0},
- {"grinds_total",NULL,"sensor","Grinds","maintenance",V_("grinds_total"),NULL,NULL,"total_increasing","\"icon\":\"mdi:grain\"",0,0},
- {"ground_total",NULL,"sensor","Coffee ground","maintenance",V_("ground_g_total"),"weight","g","total_increasing",NULL,0,0},
- {"hot_water_total",NULL,"sensor","Hot water","maintenance",V_("hot_water_g_total"),"weight","g","total_increasing",NULL,0,0},
- {"steam_time_total",NULL,"sensor","Steam time","maintenance",V_("steam_s_total"),"duration","s","total_increasing",NULL,0,0},
- {"pump_time_total",NULL,"sensor","Pump time","maintenance",V_("pump_s_total"),"duration","s","total_increasing",NULL,0,0},
- {"machine_event","event","event","Machine event","event",NULL,NULL,NULL,NULL,"\"event_types\":" EV_TYPES,0,0},
- {"live_weight",NULL,"sensor","Live cup weight","live",V_("brew_weight_g"),"weight","g","measurement",NULL,0,1},
- {"live_flow",NULL,"sensor","Live cup flow","live",V_("cup_flow_gs"),NULL,"g/s","measurement","\"icon\":\"mdi:water\"",0,1},
- {"power",NULL,"sensor","Machine power","live",V_("power_w"),"power","W","measurement",NULL,1,1},
- {"pump_raw",NULL,"sensor","Pump (raw)","live",V_("pump_raw"),NULL,NULL,"measurement",NULL,1,1},
- {"flow_raw",NULL,"sensor","Flow (raw)","live",V_("flow_raw"),NULL,NULL,"measurement",NULL,1,1},
+ {"brew_boiler",NULL,"sensor","Brew boiler","state",V_("brew_boiler_c"),"temperature","°C","measurement",NULL,0,0,1},
+ {"group",NULL,"sensor","Group head","state",V_("group_c"),"temperature","°C","measurement",NULL,0,0,1},
+ {"steam_boiler",NULL,"sensor","Steam boiler","state",V_("steam_boiler_c"),"temperature","°C","measurement",NULL,0,0,1},
+ {"milk",NULL,"sensor","Milk temperature","state",V_("milk_c"),"temperature","°C","measurement",NULL,0,0,1},
+ {"activity",NULL,"sensor","Activity","state",V_("activity"),"enum",NULL,NULL,"\"options\":" ACT_OPTS,0,0,-1},
+ {"brew_ready",NULL,"binary_sensor","Brew ready","state",B_("brew_ready"),NULL,NULL,NULL,NULL,0,0,-1},
+ {"steam_ready",NULL,"binary_sensor","Steam ready","state",B_("steam_ready"),NULL,NULL,NULL,NULL,0,0,-1},
+ {"water_low",NULL,"binary_sensor","Water low","state",B_("water_low"),"problem",NULL,NULL,NULL,0,0,-1},
+ {"fault",NULL,"binary_sensor","Fault","state",B_("faults"),"problem",NULL,NULL,NULL,0,0,-1},
+ {"faults",NULL,"sensor","Faults","state","{{ none if value_json.faults is not defined else (value_json.faults | join(', ') or 'none') }}",NULL,NULL,NULL,"\"icon\":\"mdi:alert-circle-outline\"",0,0,-1},
+ {"mains_v",NULL,"sensor","Mains voltage","state",V_("mains_v"),"voltage","V","measurement",NULL,1,0,0},
+ {"mains_hz",NULL,"sensor","Mains frequency","state",V_("mains_hz"),"frequency","Hz","measurement",NULL,1,0,0},
+ {"controller_fw",NULL,"sensor","Controller firmware","info",V_("controller_fw"),NULL,NULL,NULL,"\"icon\":\"mdi:chip\"",1,0,-1},
+ {"last_shot",NULL,"sensor","Last shot","shot","{{ value_json.start_utc if value_json.clock_ok | default(false) and value_json.start_utc is defined else none }}","timestamp",NULL,NULL,"@ATTR",0,0,-1},
+ {"shot_yield",NULL,"sensor","Last shot yield","shot",V_("settled_yield_g"),"weight","g","measurement",NULL,0,0,1},
+ {"shot_time",NULL,"sensor","Last shot time","shot",V_("duration_estimate_s"),"duration","s","measurement",NULL,0,0,1},
+ {"shot_dose",NULL,"sensor","Last shot dose","shot",V_("dose_g"),"weight","g","measurement",NULL,0,0,1},
+ {"shot_ratio",NULL,"sensor","Last shot ratio","shot",V_("ratio"),NULL,NULL,"measurement","\"icon\":\"mdi:scale-balance\"",0,0,2},
+ {"shots_total",NULL,"sensor","Shots","maintenance",V_("shots_total"),NULL,NULL,"total_increasing","\"icon\":\"mdi:coffee\"",0,0,0},
+ {"grinds_total",NULL,"sensor","Grinds","maintenance",V_("grinds_total"),NULL,NULL,"total_increasing","\"icon\":\"mdi:grain\"",0,0,0},
+ {"ground_total",NULL,"sensor","Coffee ground","maintenance",V_("ground_g_total"),"weight","g","total_increasing",NULL,0,0,1},
+ {"hot_water_total",NULL,"sensor","Hot water","maintenance",V_("hot_water_g_total"),"weight","g","total_increasing",NULL,0,0,1},
+ {"steam_time_total",NULL,"sensor","Steam time","maintenance",V_("steam_s_total"),"duration","s","total_increasing",NULL,0,0,0},
+ {"pump_time_total",NULL,"sensor","Pump time","maintenance",V_("pump_s_total"),"duration","s","total_increasing",NULL,0,0,0},
+ {"machine_event","event","event","Machine event","event",NULL,NULL,NULL,NULL,"\"event_types\":" EV_TYPES,0,0,-1},
+ {"live_weight",NULL,"sensor","Live cup weight","live",V_("brew_weight_g"),"weight","g","measurement",NULL,0,1,1},
+ {"live_flow",NULL,"sensor","Live cup flow","live",V_("cup_flow_gs"),NULL,"g/s","measurement","\"icon\":\"mdi:water\"",0,1,2},
+ {"power",NULL,"sensor","Machine power","live",V_("power_w"),"power","W","measurement",NULL,1,1,1},
+ {"pump_raw",NULL,"sensor","Pump (raw)","live",V_("pump_raw"),NULL,NULL,"measurement",NULL,1,1,0},
+ {"flow_raw",NULL,"sensor","Flow (raw)","live",V_("flow_raw"),NULL,NULL,"measurement",NULL,1,1,0},
 };
 static void topic_of(char*o,size_t n,const char*sub){ snprintf(o,n,"%s/%s/%s",cf.base,cf.id,sub); }
 /* JSON-escape a template (only " and \ occur) */
@@ -274,6 +275,7 @@ static int discovery_build(char*o,size_t n){
         if(e->dev_class) AP(",\"device_class\":\"%s\"",e->dev_class);
         if(e->unit) AP(",\"unit_of_measurement\":\"%s\"",e->unit);
         if(e->state_class) AP(",\"state_class\":\"%s\"",e->state_class);
+        if(e->prec>=0) AP(",\"suggested_display_precision\":%d",e->prec);
         if(e->diag) AP(",\"entity_category\":\"diagnostic\"");
         if(e->off) AP(",\"enabled_by_default\":false");
         if(e->extra){ if(!strcmp(e->extra,"@ATTR")) AP(",\"json_attributes_topic\":\"%s\"",t); else AP(",%s",e->extra); }
@@ -299,6 +301,9 @@ static char s_maint[1024]; static int n_maint=0;
 static struct { const char*topic; char*b; int cap, qos, *n, dirty; } SLOT[]={
     {"info",s_info,sizeof s_info,1,&n_info,0},{"state",s_state,sizeof s_state,0,&n_state,0},{"recipe",s_recipe,sizeof s_recipe,1,&n_recipe,0},
     {"maintenance",s_maint,sizeof s_maint,1,&n_maint,0},{"shot",s_shot,sizeof s_shot,1,&n_shot,0},{"shot/full",s_full,sizeof s_full,1,&n_full,0}};
+/* the closing live record (no samples, so no t_s): sent again on every connect while it is the latest one, as a value cut off by an outage
+ * would stay in Home Assistant */
+static char s_lend[256]; static int n_lend=0;
 #define NSLOT ((int)(sizeof SLOT/sizeof SLOT[0]))
 static struct { char d[EV_MAX_B]; int n; uint16_t pid; int sent; } evq[EV_RING]; static int ev_h=0, ev_n=0;
 
@@ -393,6 +398,7 @@ static void try_connect(int64_t now){
     for(int k=0;k<NSLOT;k++) SLOT[k].dirty=1;
     if(!n_info&&!publish_discovery(now)) return;                       /* with info, discovery follows info (sw/hw versions) */
     flush_pending(now);
+    if(connected&&n_lend) publish("live",0,s_lend,n_lend,0,0,0,0,now);
 }
 /* incoming bytes from the broker: CONNACK (only during connect), PUBACK, PINGRESP. ANYTHING else ends the connection. */
 static void on_rx(int64_t now){
@@ -422,7 +428,9 @@ static void on_line(char*l,int n,int64_t now){
         memcpy(SLOT[k].b,pl,(size_t)pn); SLOT[k].b[pn]=0; *SLOT[k].n=pn; SLOT[k].dirty=1;
         if(!k){ json_pick(s_info,"ui_version",info_ui,sizeof info_ui); json_pick(s_info,"controller_fw",info_fw,sizeof info_fw); }
         return; }
-    if(!strcmp(ch,"live")){ if(connected&&cf.live) publish("live",0,pl,pn,0,0,0,0,now); else st.n_drop++; }
+    if(!strcmp(ch,"live")){
+        n_lend=0; if(cf.live&&pn<(int)sizeof s_lend){ memcpy(s_lend,pl,(size_t)pn); s_lend[pn]=0; if(!strstr(s_lend,"\"t_s\":")) n_lend=pn; }
+        if(connected&&cf.live) publish("live",0,pl,pn,0,0,0,0,now); else st.n_drop++; }
     else if(!strcmp(ch,"event")){
         if(pn>=EV_MAX_B){ st.n_drop++; return; }
         if(ev_n==EV_RING){ ev_h=(ev_h+1)%EV_RING; ev_n--; st.n_drop++; }   /* full: the oldest goes */

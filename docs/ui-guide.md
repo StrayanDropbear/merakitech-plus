@@ -1091,7 +1091,7 @@ stopped, a restart afterwards starts the stock UI. A power cut during the remova
 Meraki+ can send what the machine does to an MQTT broker on your own network: temperatures, readiness, faults, counters, and a
 record of every shot. Home Assistant then shows the machine as a device by itself. **It is off until you set it up, it only
 sends, and nothing on the network can control the machine through it.** Topics and records: [integrations.md](integrations.md)
-§5 and §6. Tested in the simulator and against a real Mosquitto broker; not yet on a machine or in a real Home Assistant.
+§5 and §6. Tested in the simulator with a real Mosquitto broker and Home Assistant 2026.12.3; not yet on a machine.
 
 **Set it up once from a computer** (the round screen is no place to type a broker password):
 
@@ -1133,6 +1133,7 @@ second during an activity, `--no-discovery` leaves out Home Assistant's own docu
   the stop. A brew under 15 s or 2 g is kept as `short`.
 * **The dose** is the weighed one if the grind ended at most 5 min before the brew. Otherwise the target is sent, marked as such. HOME
   accepts a grind up to 30 min old, so the two can differ after a long pause.
+* **The live values** (power, cup weight and flow, off by default in Home Assistant) are *unknown* while nothing runs.
 * **The counters** (shots, grinds, coffee, hot water, steam time) start at the first use and count only while MQTT is on.
 * **When the broker is away**, brewing goes on as usual. Up to 32 events are kept and sent later; of the shot records only the newest.
 * **The password** is stored on the display and crosses your network unencrypted, so do not reuse one. `./revert.sh` and

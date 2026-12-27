@@ -208,8 +208,12 @@ def test_records(lines):
     check("units are in the key names (counts, codes and the ratio excepted)", not bad, str(bad[:6]))
     keys = {k for _, k, _ in allk}
     check("power_w (word 51 / 10) in the live record; no pressure value anywhere (pressure_choice is the pre-infusion setting)",
-          "power_w" in recs["live"][0] and not {k for k in keys if "pressure" in k or k.endswith("_bar")} - {"pressure_choice"}
-          and all(abs(r["power_w"] - r["pump_raw"] / 10) < 0.051 for r in recs["live"]))
+          all("power_w" in r for r in recs["live"] if "t_s" in r) and not {k for k in keys if "pressure" in k or k.endswith("_bar")} - {"pressure_choice"}
+          and all(abs(r["power_w"] - r["pump_raw"] / 10) < 0.051 for r in recs["live"] if "t_s" in r))
+    end = [i for i, r in enumerate(recs["live"]) if "t_s" not in r]
+    check("live: a closing record without samples at the start and after each activity, never two in a row, and it is the last one",
+          len(end) == 5 and end[-1] == len(recs["live"]) - 1 and all(b - a > 1 for a, b in zip(end, end[1:]))
+          and all(set(recs["live"][i]) == {"schema", "uptime_s", "activity"} and recs["live"][i]["activity"] == "idle" for i in end), str(end))
     ev = [r["event_type"] for r in recs["event"]]
     check("events in order", ev == ["grind_end", "shot_start", "shot_end", "shot_finished", "steam_end", "water_end", "fault", "fault_cleared"], str(ev))
     schema = json.loads((SCHEMA / "merakiplus-shot-v1.schema.json").read_text())
@@ -276,6 +280,15 @@ def test_discovery(lines):
     check("the live values (2 a second) are off by default, mains and raw values are diagnostics",
           all(c.get("enabled_by_default") is False for c in comps.values() if c["state_topic"].endswith("/live"))
           and all(comps[k].get("entity_category") == "diagnostic" for k in ("mains_v", "mains_hz", "controller_fw", "power", "pump_raw", "flow_raw")))
+    dec = {}                                            # key -> the most decimals the display writes for it
+    for _, js in lines:
+        for k, v in re.findall(r'"(\w+)":-?\d+(?:\.(\d+))?', js):
+            dec[k] = max(dec.get(k, 0), len(v))
+    num = {k: c for k, c in comps.items() if "state_class" in c}
+    bad = {k: c.get("suggested_display_precision") for k, c in num.items()
+           if c.get("suggested_display_precision") != dec[re.search(r"value_json\.(\w+)", c["value_template"]).group(1)]}
+    check("every number shows the decimals the display sends (a dose of 18.5 g is not 19 g), and nothing else has a precision",
+          len(num) == 21 and not bad and not [k for k, c in comps.items() if k not in num and "suggested_display_precision" in c], str(bad))
     try:
         import jinja2
     except ImportError:
@@ -286,9 +299,12 @@ def test_discovery(lines):
     def show(key, js):
         return env.from_string(comps[key]["value_template"]).render(value_json=json.loads(js))
 
-    ok = {k: show(k, of(lines, c["state_topic"].removeprefix(BASE + "/"))[-1]) for k, c in comps.items() if c["platform"] != "event"}
-    # the last live line is hot water: it has a weight but no cup flow
-    check("rendered with the demo's records every entity has a value", [k for k, v in ok.items() if v == "None"] in ([], ["live_flow"]), str(ok))
+    last = {t: of(lines, t)[-1] for t in TOPICS}
+    closing, last["live"] = last["live"], [js for js in of(lines, "live") if '"cup_flow_gs"' in js][-1]
+    ok = {k: show(k, last[c["state_topic"].removeprefix(BASE + "/")]) for k, c in comps.items() if c["platform"] != "event"}
+    check("rendered with the demo's records every entity has a value", "None" not in ok.values(), str(ok))
+    live = [k for k, c in comps.items() if c["state_topic"].endswith("/live")]
+    check("after the closing live record all live values are unknown, not frozen", len(live) == 5 and {show(k, closing) for k in live} == {"None"})
     gone = {k: show(k, "{}") for k in ok}
     check("rendered with a record that lacks the key every entity is None, which Home Assistant shows as unknown", set(gone.values()) == {"None"}, str(gone))
     ex = {p.name: p.read_text() for p in sorted((SCHEMA / "examples").glob("shot-*.json"))}
@@ -367,7 +383,8 @@ def test_outage(lines):
         gone = h.wait("waiting", 6)
         for shot in three_shots(lines):
             h.send(shot)
-        h.send([("live", js) for js in of(lines, "live")[:20]])
+        closing = of(lines, "live")[-1]
+        h.send([("live", js) for js in of(lines, "live")[1:20]] + [("live", closing)])     # the activity ends during the outage
         time.sleep(1.0)
         check("nothing reaches the broker during the outage; the status says waiting", gone and not b.pubs(f"{BASE}/event") and h.st()[1] in ("waiting", "connecting"), str(h.st()))
         b.outage(False)
@@ -382,7 +399,16 @@ def test_outage(lines):
         for t in ("shot", "shot/full"):
             check(f"{t}: the latest of the three (420), the two before it are not sent later (catch-up is a later phase)",
                   [json.loads(p["payload"])["seq"] for p in b.pubs(f"{BASE}/{t}")] == [420])
-        check("live samples of the outage are dropped, not kept", not b.pubs(f"{BASE}/live"))
+        live = b.pubs(f"{BASE}/live")
+        check("live samples of the outage are dropped; only the closing record is sent, so no old value stays (not retained)",
+              [p["payload"] for p in live] == [closing] and not live[0]["retain"], str(live)[:200])
+        h.send([("live", of(lines, "live")[1])])
+        b.wait(lambda: len(b.pubs(f"{BASE}/live")) >= 2, 5)
+        n = len(b.pubs(f"{BASE}/availability"))
+        b.inject_publish("merakiplus/cmd", b"x")
+        b.wait(lambda: len(b.pubs(f"{BASE}/availability")) > n, 10)
+        time.sleep(0.5)
+        check("a reconnect while something runs does not close the live values", len(b.pubs(f"{BASE}/live")) == 2)
         order = [p["topic"] for p in b.pubs() if p["topic"] in (f"{BASE}/shot", f"{BASE}/event")]
         check("the retained shot is there before its shot_finished", order[0] == f"{BASE}/shot")
     finally:

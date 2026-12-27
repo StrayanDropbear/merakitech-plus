@@ -160,6 +160,23 @@
     },
     {
       "kind": "mqtt",
+      "topic": "{base}/live",
+      "min": 1,
+      "max": 1,
+      "retain": false,
+      "qos": 0,
+      "where": {
+        "activity": "idle"
+      },
+      "absent": [
+        "t_s",
+        "power_w",
+        "brew_weight_g",
+        "cup_flow_gs"
+      ]
+    },
+    {
+      "kind": "mqtt",
       "topic": "{base}/event",
       "min": 1,
       "max": 1,

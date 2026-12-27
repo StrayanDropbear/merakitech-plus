@@ -1,7 +1,7 @@
 # Integrations: one read-only data interface
 
 Status: **the feed, MQTT and Home Assistant discovery are built** (phase 1 in §12, without the journal files), in the
-simulator and against a real Mosquitto broker. Not tried yet on a machine or in a real Home Assistant. Setting it up:
+simulator, against a real Mosquitto broker and in Home Assistant 2026.12.3. Not tried yet on a machine. Setting it up:
 [ui-guide §35](ui-guide.md#35-mqtt-and-home-assistant). §5 and §6 are the contract for other programs: names and units there
 do not change within a schema version (§11). The journal (§8), the bridges (§9) and phases 2 and 3 are still a design.
 
@@ -291,7 +291,7 @@ loses lines, it does not slow the UI. This binding is built only if somebody wil
 | Local-only check | The broker name is resolved, and the connection is refused unless the address is private, link-local or unique-local. There is no override in the first version (R3). |
 | Session | Clean session, keep-alive 30 s, a last-will message `offline` on the availability topic. Reconnect with a delay from 2 s up to 60 s, with jitter. |
 | On connect | Publishes the discovery document (§7), `info`, `online`, and the latest `state`, `recipe`, `maintenance` and `shot`. Because the helper cannot subscribe, it does not wait for Home Assistant's birth message; the retained discovery document and the republish on every connect cover that case. The display cold-boots every time the machine is switched on ([power.md](power.md)), so "every connect" is at least once per session. |
-| Memory | One slot per retained topic (latest value wins) and a ring of 32 events. Live samples are dropped while disconnected. No spooling to flash or to `/tmp`. Static buffers of about 150 KB. A broker outage therefore loses all but the newest shot record; the events of the others are kept. |
+| Memory | One slot per retained topic (latest value wins) and a ring of 32 events. Live samples are dropped while disconnected, apart from the closing record (§5.4). No spooling to flash or to `/tmp`. Static buffers of about 150 KB. A broker outage therefore loses all but the newest shot record; the events of the others are kept. |
 | Log | `/tmp/merakiplus_mqtt.log` (RAM-backed, two files of about 8 KB). The password is never logged. |
 | Status | *SYSTEM › MQTT* on the display: off, connecting, connected, or what is wrong. `tools/merakiplus.py mqtt --show` adds the counters for published, dropped and reconnects. |
 
@@ -402,7 +402,15 @@ No serial number, no network name, no address, no host name (R6).
 | `pump_raw` | word 51 | Raw value, kept for continuity |
 | `power_w` | word 51 ÷ 10 | The controller's metered electrical power for the **whole machine** (heaters, pump, grinder) in W. Not a pressure ([issue #22](https://github.com/thomasgrastein/merakitech-plus/issues/22)); no pressure figure is published. |
 
-Sent only while something runs, and only if `live = 1`.
+Sent only while something runs, and only if `live = 1`. When nothing runs any more, one closing record follows, so that the last
+values do not stay on a dashboard:
+
+```json
+{"schema": "merakiplus.live/1", "uptime_s": 549.1, "activity": "idle"}
+```
+
+It has no `t_s` and no measurements: a missing key means there is no value now (§5.1). It is also sent when the feed starts,
+and once after a reconnect if nothing runs. `activity` is missing too when the controller is silent.
 
 ### 5.5 `event` — things that happened (not retained, delivered at least once)
 
@@ -627,7 +635,7 @@ its one discovery topic (§10.2).
 ## 7. Home Assistant discovery
 
 One *device discovery* document describes all entities [S2]. It needs a Home Assistant version with device-based
-MQTT discovery (the 2024.11 line or newer; to be confirmed in the first test). Shortened example (the helper prints the whole document with
+MQTT discovery (the 2024.11 line or newer; tried with 2026.12.3). Shortened example (the helper prints the whole document with
 `merakiplus_mqtt --discovery <mqtt.conf>`):
 
 ```json
@@ -656,7 +664,8 @@ MQTT discovery (the 2024.11 line or newer; to be confirmed in the first test). S
 }
 ```
 
-A key that is missing from a record makes its entity *unknown* in Home Assistant, not 0 and not the previous value.
+A key that is missing from a record makes its entity *unknown* in Home Assistant, not 0 and not the previous value. Numbers carry
+`suggested_display_precision`, because Home Assistant would otherwise show a dose of 18.5 g as 19 g.
 
 Entities:
 

@@ -9109,6 +9109,7 @@ static struct {
     long n_lines, n_drop, n_spawn, n_exit;
     ms_t t_next, t_spawn, t_tick, t_sample, t_state, t_live, t_stat, t_slow;
     char last_state[1200], last_recipe[700], fw[20];
+    int lv;                                                       /* live values are out there: a closing record is due when nothing runs */
     int h_have; char h_st[16]; long h_pub; double h_last;         /* the helper's status file */
     struct { int raw, live; ms_t t0; } a[FA_N];
     CSamp pre[4]; int n_pre;                                      /* the first samples of a brew that is not confirmed yet */
@@ -9218,7 +9219,8 @@ static void fe_state(ms_t now){
     fj(&j,"}"); if(j.k>=j.n||!strcmp(b+k0,fe.last_state)) return;
     snprintf(fe.last_state,sizeof fe.last_state,"%s",b+k0); fe.t_state=now; fj_put(&j,"state");
 }
-/* ---- §5.4 live: 2 per second while something runs; a brew ends with one "done" sample ---- */
+/* ---- §5.4 live: 2 per second while something runs; a brew ends with one "done" sample. When nothing runs any more (and at the feed's start)
+ * one closing record without samples says that there are no live values now ---- */
 static int fe_cupflow100(int*out){                                 /* the weight's slope over the trailing 2 s, 0.01 g/s */
     if(br.n<2) return 0;
     const CSamp*l=&br.c[br.n-1]; int k=br.n-1; while(k>0&&l->t-br.c[k-1].t<=2000) k--;
@@ -9236,7 +9238,13 @@ static void fe_live(ms_t now,int done){
     if(brew&&fe_cupflow100(&cf)) fj(&j,",\"cup_flow_gs\":%.2f",(double)cf/100.0);
     fj_u(&j,"flow_raw",52); fj_u(&j,"pump_raw",51);
     if(reg_seen[51]) fj(&j,",\"power_w\":%u.%u",reg[51]/10u,reg[51]%10u);
-    fj_r10(&j,"group_c",42); fj(&j,"}"); fj_put(&j,"live"); fe.t_live=now;
+    fj_r10(&j,"group_c",42); fj(&j,"}"); fj_put(&j,"live"); fe.t_live=now; fe.lv=1;
+}
+static void fe_live_end(ms_t now){
+    fe.lv=0; if(!mqc.live&&!fe.cap) return;
+    char b[120]; FJ j={b,sizeof b,0}; fj(&j,"{\"schema\":\"merakiplus.live/1\""); fj_s(&j,"uptime_s",now);
+    if(link_up(now)&&reg_seen[33]) fj(&j,",\"activity\":\"%s\"",fe_activity(now));
+    fj(&j,"}"); fj_put(&j,"live");
 }
 /* ---- §5.5 event ---- */
 static void fe_event(const char*type,const char*extra,ms_t now){
@@ -9447,7 +9455,7 @@ static const char* mq_helper(void){
 }
 static int mq_setup(void){ return mqc.host[0]&&mqc.has_id; }
 static int mq_want(void){ return mqc.enabled&&mq_setup(); }
-static void feed_reset(void){ fe.init=0; memset(fe.a,0,sizeof fe.a); fe.n_pre=0; br.st=br.lost=0; memset(&gd,0,sizeof gd); fe.last_state[0]=fe.last_recipe[0]=0; fe.t_state=-FEED_STATE_MS; fe.t_slow=0; fe.fw[0]=1; }
+static void feed_reset(void){ fe.init=0; memset(fe.a,0,sizeof fe.a); fe.n_pre=0; br.st=br.lost=0; memset(&gd,0,sizeof gd); fe.last_state[0]=fe.last_recipe[0]=0; fe.t_state=-FEED_STATE_MS; fe.t_slow=0; fe.fw[0]=1; fe.lv=1; }
 static int mq_spawn(ms_t now){
     char h[360], sp[420], lp[420]; snprintf(h,sizeof h,"%s",mq_helper()); if(!h[0]||access(h,X_OK)!=0) return 0;
     snprintf(sp,sizeof sp,"%s",rp(MQ_STATUS)); snprintf(lp,sizeof lp,"%s",rp(MQ_LOG));
@@ -9532,7 +9540,9 @@ static void feed_tick(ms_t now){
         if(strcmp(fe_fw(),fe.fw)){ int boot=fe.fw[0]==1; fe_info(); if(boot) fe_maint(0); }
         if(now-fe.t_slow>=1000){ fe.t_slow=now; fe_recipe(); }
         if(now-fe.t_state>=FEED_STATE_MS) fe_state(now);
-        if(up&&phase_active(phase_main(now))&&now-fe.t_live>=FEED_LIVE_MS&&(fe.a[FA_GRIND].live||fe.a[FA_BREW].live||fe.a[FA_WATER].live||fe.a[FA_STEAM].live)) fe_live(now,0);
+        int run_=fe.a[FA_GRIND].live||fe.a[FA_BREW].live||fe.a[FA_WATER].live||fe.a[FA_STEAM].live;
+        if(up&&run_&&phase_active(phase_main(now))&&now-fe.t_live>=FEED_LIVE_MS) fe_live(now,0);
+        if(!run_&&fe.lv) fe_live_end(now);
     }
     feed_flush();
 }
@@ -18941,8 +18951,11 @@ static void st_mqtt(const char*dir){
     st_line("event",-1,e,sizeof e);
     st_check("shot_finished carries seq, the shot id, complete, yield_settled and yield_settle_reason next to time, yield, dose and ratio",st_jstr(e,"event_type","shot_finished")&&st_jnum(e,"seq")==1&&st_jhas(e,"client_shot_id")&&strstr(e,"\"complete\":true")
              &&strstr(e,"\"yield_settled\":true")&&st_jstr(e,"yield_settle_reason","stable")&&st_near(e,"settled_yield_g",36.6,0.01)&&st_near(e,"dose_g",18.6,0.01)&&st_near(e,"ratio",1.97,0.001)&&st_near(e,"duration_estimate_s",28.6,0.11));
-    { int nl=st_line("live",60,e,sizeof e); int up=st_near(e,"power_w",st_jnum(e,"pump_raw")/10.0,0.01)&&st_jstr(e,"phase","extraction")&&st_jhas(e,"cup_flow_gs"); st_line("live",-1,b,sizeof b);
-      st_check("live: about 2 a second while something runs, power_w = word 51 / 10, the last sample of a brew is 'done'; nothing in the feed is called a pressure (pressure_choice is the setting)",nl>=70&&nl<=82&&up&&st_jstr(b,"phase","done")
+    { int nl=st_line("live",60,e,sizeof e); int up=st_near(e,"power_w",st_jnum(e,"pump_raw")/10.0,0.01)&&st_jstr(e,"phase","extraction")&&st_jhas(e,"cup_flow_gs"); st_line("live",nl-2,b,sizeof b); int quiet=1, nc=0, n9; char q[300];
+      for(int i=0;i<nl;i++){ st_line("live",i,q,sizeof q); if(!st_jhas(q,"t_s")){ nc++; quiet&=st_jstr(q,"activity","idle")&&!st_jhas(q,"power_w")&&!st_jhas(q,"brew_weight_g")&&!st_jhas(q,"cup_flow_gs")&&!st_jhas(q,"flow_raw"); } }
+      st_line("live",0,q,sizeof q); quiet&=!st_jhas(q,"t_s"); st_line("live",-1,q,sizeof q); quiet&=!st_jhas(q,"t_s"); sim_run(8000); n9=st_line("live",-1,NULL,0);
+      st_check("live values do not stay: one closing record without samples at the feed's start, after the grind and after the brew, then nothing more while the machine is idle",quiet&&nc==3&&n9==nl);
+      st_check("live: about 2 a second while something runs, power_w = word 51 / 10, the last sample of a brew is 'done'; nothing in the feed is called a pressure (pressure_choice is the setting)",nl>=73&&nl<=85&&up&&st_jstr(b,"phase","done")
                &&!strstr(st_cap,"_bar")&&!strstr(st_cap,"pressure_est")&&!strstr(st_cap,"\"pressure\"")); }
     { int n=st_line("state",0,b,sizeof b); int ni=st_line("info",0,e,sizeof e);
       st_check("state: only on a change (idle, grind, idle, brew, idle); info once: version, controller firmware, what this machine reports",n==5&&st_jstr(b,"activity","idle")&&strstr(b,"\"brew_ready\":true")&&strstr(b,"\"water_low\":false,\"faults\":[],\"e1\":0")&&st_near(b,"brew_boiler_c",99.9,0.3)
@@ -18975,7 +18988,8 @@ static void st_mqtt(const char*dir){
     st_check("the cup is lifted 2 s after the stop: the record ends at once with the peak before the lift, cup_removed, not settled, still complete",st_near(rec,"settled_yield_g",36.6,0.25)&&strstr(rec,"\"yield_settled\":false")&&st_jstr(rec,"yield_settle_reason","cup_removed")&&strstr(rec,"\"complete\":true")&&st_jstr(e,"yield_settle_reason","cup_removed")&&strstr(e,"\"yield_settled\":false"));
     st_brew(31000+28900+8000,tick_twice); sim_tick=NULL; { int n=st_line("shot",0,rec,sizeof rec); st_line("shot",1,b,sizeof b);
       st_check("the next brew starts before the weight has settled: two shots, the first one 'interrupted' with its own weight",n==2&&st_jstr(rec,"yield_settle_reason","interrupted")&&st_jnum(rec,"settled_yield_g")>=34.4&&st_jnum(b,"seq")==st_jnum(rec,"seq")+1&&st_jstr(b,"yield_settle_reason","stable")); }
-    st_brew(15000,tick_brew); sim_link=0; sim_run(6000); { int n0=st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e); sim_link=1; sim_run(20000); sim_tick=NULL; int n1=st_line("shot",0,NULL,0);
+    st_brew(15000,tick_brew); sim_link=0; sim_run(6000); { int n0=st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e); st_line("live",-1,b,sizeof b); sim_link=1; sim_run(20000); sim_tick=NULL; int n1=st_line("shot",0,NULL,0);
+      st_check("and its live values are closed: the last live record has no samples and no activity",st_jhas(b,"uptime_s")&&!st_jhas(b,"t_s")&&!st_jhas(b,"power_w")&&!st_jhas(b,"activity"));
       st_check("the controller goes silent during a brew: one record, link_lost, not complete, reason unknown; the rest of that brew is not a second shot",n0==1&&n1==1&&st_jstr(rec,"yield_settle_reason","link_lost")&&strstr(rec,"\"complete\":false")&&st_jstr(rec,"completion_reason","unknown")&&strstr(e,"\"complete\":false")); }
     st_home(); sim_tick=tick_brew; sim_t0=sim_now; sim_run(12000); st_feed(1); sim_run(16900+8000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
     st_check("switched on in the middle of a brew: the record is not complete and has no pre-infusion time; no shot_start",strstr(rec,"\"complete\":false")&&!st_jhas(rec,"preinfusion_s")&&!strncmp(st_events(),"shot_end,",9));
