@@ -885,12 +885,15 @@ SYSTEM, not to the list).
 
 **A hidden network** (one that does not broadcast its name) is not in the list; OTHER NETWORK says what to expect of the stock UI (below), then takes its name. A hidden name
 with characters outside printable ASCII cannot be typed. No password means an open network. `wpa_supplicant` only finds a
-hidden network when it asks for it by name, so Meraki+ writes `scan_ssid=1` into the conf, for every network: the machine
-only ever has one, and nothing has to remember which kind it is.
+hidden network when it asks for it by name, so for a network entered through OTHER NETWORK, and only for that one, Meraki+
+writes `scan_ssid=1` into the conf. With that line the machine sends the network's name each time it scans, where anyone
+nearby can read it; a visible network does not need it. The name is kept in Meraki+'s own file
+`/new_customer/merakiplus/wifi-hidden` and counts only while it is the name of the saved network. Without the file the
+network is not hidden; picking a network from the list deletes it.
 **The stock UI does not reconnect to a hidden network** (seen on a Gen 2: it shows the name as remembered but stays
 offline). It adds its network block without `scan_ssid` (seen in a trace of it). A machine that starts in the original UI is therefore off the
 network until Meraki+ runs. When Meraki+ then finds a supplicant that was already running and has not joined 8 s after the
-start, it writes its own conf and sends one `RECONFIGURE`.
+start, and the saved network is a hidden one, it writes its own conf and sends one `RECONFIGURE`.
 
 The keyboard's Wi-Fi layout types all 95 printable ASCII characters and keeps spaces as typed (no
 trimming). Names keep lower case, with a dotted zero so `0` and `O` differ; a character the font lacks shows as one `?`
