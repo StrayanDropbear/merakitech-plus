@@ -11628,7 +11628,7 @@ static void sys_text(SysT*t){
         t->note=TR(lk?lk:TX_UPD_CONSENT); t->c_note=lk?C_WARN:C_TXT2;
         t->l1=TR(TX_UPD_F1); t->l2=TR(TX_UPD_F2);
     } else if(xsel==X_UPDI){                        /* the install view: notes + the user's choice */
-        static char tt[64],pg[96]; char v[24],c[24]; int lk=upd_lock_tx(1);
+        static char tt[64],pg[96],v[24]; char c[24]; int lk=upd_lock_tx(1);
         if(upd_avail()) snprintf(v,sizeof v,"V%s",upd.version); else ota_ver(ota.pend,v,sizeof v);
         snprintf(tt,sizeof tt,TR(TX_UPD_I_TITLE),v); t->title=tt;
         snprintf(c,sizeof c,"%s",MERAKIPLUS_VERSION); snprintf(sb,sizeof sb,TR(TX_UPD_I_SUB),c); t->sub=sb;
