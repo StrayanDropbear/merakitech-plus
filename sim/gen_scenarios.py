@@ -98,20 +98,24 @@ SCENARIOS.append(base(
 
 # ---------------------------------------------------------------- sleep→wake
 SCENARIOS.append(base(
-    "sleep_wake", "Sleep/drain (word1=1) → wake (word1=0) → heat-up → ready", 28,
+    "sleep_wake", "Sleep/drain (word1=1); word1=0 does not wake the controller, a restart does → heat-up → ready", 34,
     [ev(1.5, "sim", cmd="expect_keepawake", value=False),
      ui(2, "raw_write", sub=1, words=[1]),
      sim_ev(2.5, {"type": "set_reg", "word": 40, "value": 800}),
      snap(5, "sleep"),
      ui(12, "raw_write", sub=1, words=[0]),
      ev(12, "sim", cmd="expect_keepawake", value=True),
-     snap(15, "heating"), snap(25, "ready")],
+     snap(15, "not-awake"),
+     sim_ev(17, {"type": "power_off"}), sim_ev(17.2, {"type": "power_on"}),
+     sim_ev(17.5, {"type": "boilers", "e": 800, "e_rate": 20}),
+     snap(20, "heating"), snap(31, "ready")],
     [{"kind": "phase_hold", "t0": 3, "t1": 11, "value": "SLEEP", "min_ratio": 0.9},
      {"kind": "word", "word": 1, "t": 5, "window": 2, "value": 1},
      {"kind": "work_sta_seen", "t0": 3, "t1": 11, "value": "0x0001"},
      {"kind": "word", "word": 1, "t": 13.5, "window": 1, "value": 0},
-     {"kind": "phase_hold", "t0": 13.5, "t1": 20, "value": "HEAT", "min_ratio": 0.8},
-     {"kind": "phase", "t": 24.5, "window": 2, "value": "READY"},
+     {"kind": "phase_hold", "t0": 13.5, "t1": 16.5, "value": "BEAN", "min_ratio": 0.9},
+     {"kind": "phase", "t": 20, "window": 1, "value": "HEAT"},
+     {"kind": "phase", "t": 31, "window": 2, "value": "READY"},
      {"kind": "sim_log", "assert": "sleep_write_seen"},
      {"kind": "sim_log", "assert": "awake_write_seen"}]))
 

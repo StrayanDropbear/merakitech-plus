@@ -411,8 +411,16 @@ def t6_autostop():
     sim.advance(80.0)
     check("lever brew: runs past the brew weight, 60 s and a display STOP, word22=0",
           sim.regs[33] == 0x1307 and s16(sim.regs[39]) > 4000 and sim.regs[22] == 0)
+    w0 = sim.regs[39]
+    sim.inject({"type": "dry"})
+    sim.advance(90.0)
+    dry = sim.regs[33] == 0x1307 and abs(s16(sim.regs[39]) - s16(w0)) < 20
+    sim.inject({"type": "dry", "on": False})
+    sim.advance(92.0)
+    check("lever brew: a dry tank → runs on without water or an error; filled: goes on",
+          dry and s16(sim.regs[39]) > s16(w0) + 60 and not (sim.regs[34] or sim.regs[35] or sim.regs[36]))
     sim.inject({"type": "lever_off"})
-    sim.advance(80.1)
+    sim.advance(92.1)
     check("lever brew: lever back → stopped", not sim.regs[33] & 0x1202)
     sim = fresh_sim()
     sim.handle_write(20, [1])
@@ -446,7 +454,16 @@ def t6_autostop():
           sim.regs[47] < s0 - 8)
     sim.handle_write(1, [0])
     sim.advance(sim.t + 1.0)
-    check("wake: word1=0 → work_sta=0x0101", sim.regs[33] == 0x0101)
+    s1 = sim.regs[47]
+    sim.handle_write(24, [1, 650, 0, 0, 0, 0, 0, 0])
+    sim.inject({"type": "lever_on"})
+    sim.advance(sim.t + 20.0)
+    check("word1=0 does not end a standby: work_sta=0x0001, boilers off, no start",
+          sim.regs[33] == 0x0001 and sim.regs[47] < s1 and sim.act is None and sim.steam_ch is None)
+    sim.do_reboot(factory=True)
+    sim.next_pulse = 1e9
+    sim.advance(sim.t + 1.0)
+    check("a restart does: work_sta=0x0101", sim.regs[33] == 0x0101)
     sim.handle_write(0, [0])
     sim.advance(sim.t + 1.0)
     check("power off: word0=0 → work_sta=0x0000 (sleep task)", sim.regs[33] == 0x0000)

@@ -155,6 +155,8 @@ class McuSim:
             self.regs[w] = v
         # ---- phase machine ----
         self.t = 0.0
+        self.dry = False              # event "dry": no more water in the tank, not reported
+        self.drained = False          # standby (word 1 = 1) was entered: only a reboot brings the controller back
         self.mode = "idle"            # idle|grind|brew|water|steam|sleep|off
         self.act = None               # active phase data (primary: grind/brew/water)
         self.pending = None           # delayed start (trigger → actuator)
@@ -726,8 +728,16 @@ class McuSim:
             self._power_wake("alarm")
 
     def ws_idle(self):
-        """Idle work_sta: bit 8 = bean container present (stock shows lackBeenTank.png when it is clear)."""
-        return WS_IDLE if self.bean_tank else WS_IDLE & ~0x0100
+        """Idle work_sta: bit 8 = bean container present (stock shows lackBeenTank.png when it is clear). It also stays
+        clear after a standby, see awake()."""
+        return WS_IDLE if self.bean_tank and not self.drained else WS_IDLE & ~0x0100
+
+    def awake(self):
+        """Word 1 = 1 starts the controller's drain task, which stops the others; word 1 = 0 does not bring them back
+        (a V5.1.4 after the descaling soak: bean container "missing", every start refused, until it was switched off
+        and on). So a standby lasts until the next reboot."""
+        r = self.regs
+        return r[0] == 1 and r[1] == 0 and not self.drained
 
     def do_reboot(self, factory=False, cause="ctrl"):
         self.stats["reboots"] += 1
@@ -768,6 +778,7 @@ class McuSim:
         self.steam_ch = self.pending_steam = self.steam_clear_at = None
         self.steam_post = None
         self.wand_state = bool(self.regs[44] & 1)
+        self.drained = False
         self.clean = None             # back-flush (issue #25): RAM is gone; word 20 = 0, and word 45 stays 0 until the lever is moved again (boot latch)
         self.steam_consumed = False
         self.version_received = False
@@ -790,7 +801,7 @@ class McuSim:
 
     def _tick_triggers(self):
         r = self.regs
-        awake = r[0] == 1 and r[1] == 0
+        awake = self.awake()
         if r[20] != 0 and awake:
             # Back-flush (issue #25): while word 20 != 0 (armed / running) brew-ctl (0x1EF2) and
             # steam-ctl (0x2138) return before they look at their start words, and hot water
@@ -875,7 +886,7 @@ class McuSim:
             if c:
                 self._clean_end("word20=0")
             return
-        if r[0] != 1 or r[1] != 0 or self.act or self.post or self.steam_ch:
+        if not self.awake() or self.act or self.post or self.steam_ch:
             return                        # armed during an activity / asleep: not modelled
         if r[45] == 0:
             if c:                         # lever back: abort (or the rest cut short)
@@ -1023,6 +1034,11 @@ class McuSim:
                 r[50] = 1046 + self.rng.randint(-40, 40)
                 if el >= a["drip_t"]:
                     x = el - a["drip_t"]
+                    if self.dry and a.get("lever"):   # the tank ran empty: the pump runs on, no water, no error (seen on a V5.1.4)
+                        x = a.setdefault("dry_x", x)
+                        a["drip_t"] = el - x
+                    else:
+                        a.pop("dry_x", None)
                     if a.get("quad"):
                         w0, b, ac = a["quad"]   # seeded pre-capture brew (fit)
                         w = int(w0 + b * x + ac * x * x)
@@ -1304,7 +1320,7 @@ class McuSim:
     def _tick_idle_sensors(self, dt):
         r = self.regs
         self._sync_ft()
-        awake = r[0] == 1 and r[1] == 0
+        awake = self.awake()
         # The steam channel is independent of primary activity
         steam_act = self.steam_ch is not None
         # During after-steam, _tick_post owns word48: the idle noise (±1) must not
@@ -1411,6 +1427,10 @@ class McuSim:
             self.mode = "off"
         elif r[1] == 1:
             r[33] = WS_SLEEP              # drain-task
+            self.mode = "sleep"
+            self.drained = True
+        elif self.drained:                # word 1 = 0 again: awake(), but nothing runs
+            r[33] = self.ws_idle()
             self.mode = "sleep"
         else:
             self.mode = "steam" if steam_act else "idle"
@@ -2100,6 +2120,11 @@ class McuSim:
                     r[w] = int(ev[key]) & 0xFFFF
                     self.alog.log(self.t, "fault_set", word=w, value=r[w], dur=dur)
             return True
+        if typ == "dry":
+            # {"type": "dry", "on": true|false}: a lever brew goes on without water
+            self.dry = bool(ev.get("on", True))
+            self.alog.log(self.t, "dry", on=self.dry)
+            return True
         if typ == "fault_clear":
             for w in (34, 35, 36):
                 self.faults.pop(w, None)
@@ -2162,7 +2187,7 @@ class McuSim:
             r[46] = 1 if on else 0
             self.alog.log(self.t, "wand", on=on, input_bits=r[44], ord46=r[46])
             if on:
-                if (self.steam_ch is None and r[0] == 1 and r[1] == 0 and r[20] == 0
+                if (self.steam_ch is None and self.awake() and r[20] == 0
                         and r[63] == 100 and not (r[34] or r[35] or r[36])):
                     self._start_steam(latch=0, src="wand")   # issue #25: steam-ctl is held while word 20 != 0
             elif self.steam_ch is not None and not self.steam_ch["latch"]:
@@ -2180,7 +2205,7 @@ class McuSim:
                 return True               # idempotent (no edge)
             r[45] = 1 if on else 0
             self.alog.log(self.t, "lever", on=on, armed=bool(r[20]))
-            if (on and r[20] == 0 and r[0] == 1 and r[1] == 0 and self.act is None
+            if (on and r[20] == 0 and self.awake() and self.act is None
                     and not (r[34] or r[35] or r[36])):
                 self._start_activity("brew")
                 self.act.update(lever=True, rate=63.0, drip_t=self.act["pre"] + 1.0)

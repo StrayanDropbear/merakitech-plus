@@ -1,7 +1,7 @@
 {
   "name": "descale_reminder",
-  "description": "The descaling reminder. The record file says the count started 95 days ago and the reminder is at its default of 3 months: HOME shows the DESCALING IS DUE pill (descale.due). A tap on it opens DESCALING from HOME; the chevron changes nothing; DONE records the day (last = since = today, age 0) and the pill is gone. SCHEDULE > DESCALE REMINDER = 1 month and OFF are saved in the same file. Throughout: Meraki+ only reminds, so no cleaning or start word is sent and the phase stays READY",
-  "duration_s": 20,
+  "description": "The descaling reminder. The record file says the count started 95 days ago and the reminder is at its default of 3 months: HOME shows the DESCALING IS DUE pill (descale.due). A tap on it opens DESCALING from HOME; the chevron and BACK change nothing. SYSTEM > MAINTENANCE > RESET REMINDER: the first tap asks, the second records the day (last = since = today, age 0) and the pill is gone. DESCALE REMINDER = 1 month and OFF are saved in the same file. Throughout: no cleaning or start word is sent and the phase stays READY",
+  "duration_s": 25,
   "ui_only": true,
   "ui_env": {
     "MERAKIPLUS_SIM_CLOCK": "2026-11-18T15:35:00Z"
@@ -54,19 +54,53 @@
     },
     {
       "t": 12,
+      "target": "ui",
+      "cmd": "page",
+      "name": "system",
+      "section": "maintenance",
+      "row": 3
+    },
+    {
+      "t": 12.8,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "maintenance"
+    },
+    {
+      "t": 13,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "descale_reset",
+      "ms": 90
+    },
+    {
+      "t": 14.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "descale_reset",
+      "ms": 90
+    },
+    {
+      "t": 16,
+      "target": "ui",
+      "cmd": "page",
+      "name": "home"
+    },
+    {
+      "t": 17,
       "target": "runner",
       "op": "snapshot",
       "label": "home-no-reminder"
     },
     {
-      "t": 14,
+      "t": 19,
       "target": "ui",
       "cmd": "save",
       "param": "descale_reminder",
       "value": 1
     },
     {
-      "t": 17,
+      "t": 22,
       "target": "ui",
       "cmd": "save",
       "param": "descale_reminder",
@@ -150,57 +184,78 @@
       "equals": 0
     },
     {
+      "kind": "state",
+      "path": "descale.due",
+      "t": 11.5,
+      "window": 0.4,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 14,
+      "window": 0.4,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 14,
+      "window": 0.4,
+      "equals": "TX_DI_RESET2"
+    },
+    {
       "kind": "page",
-      "t": 12,
+      "t": 17,
       "window": 0.8,
       "value": "home"
     },
     {
       "kind": "state",
       "path": "descale.due",
-      "t": 12,
+      "t": 17,
       "window": 0.8,
       "equals": false
     },
     {
       "kind": "state",
       "path": "descale.last",
-      "t": 12,
+      "t": 17,
       "window": 0.8,
       "equals": 20775
     },
     {
       "kind": "state",
       "path": "descale.since",
-      "t": 12,
+      "t": 17,
       "window": 0.8,
       "equals": 20775
     },
     {
       "kind": "state",
       "path": "descale.age",
-      "t": 12,
+      "t": 17,
       "window": 0.8,
       "equals": 0
     },
     {
       "kind": "state",
       "path": "descale.remind",
-      "t": 15,
+      "t": 20,
       "window": 0.4,
       "equals": 1
     },
     {
       "kind": "state",
       "path": "descale.remind",
-      "t": 18,
+      "t": 23,
       "window": 0.4,
       "equals": 0
     },
     {
       "kind": "state",
       "path": "descale.last",
-      "t": 19,
+      "t": 24,
       "window": 0.8,
       "equals": 20775
     },
@@ -209,19 +264,19 @@
       "assert": "no_write_word",
       "word": 20,
       "t0": 2,
-      "t1": 20
+      "t1": 25
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 22,
       "t0": 0,
-      "t1": 20
+      "t1": 25
     },
     {
       "kind": "phase_hold",
       "t0": 1.5,
-      "t1": 20,
+      "t1": 25,
       "value": "READY"
     }
   ]

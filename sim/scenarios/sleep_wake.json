@@ -1,7 +1,7 @@
 {
   "name": "sleep_wake",
-  "description": "Sleep/drain (word1=1) → wake (word1=0) → heat-up → ready",
-  "duration_s": 28,
+  "description": "Sleep/drain (word1=1); word1=0 does not wake the controller, a restart does → heat-up → ready",
+  "duration_s": 34,
   "events": [
     {
       "t": 1.5,
@@ -52,10 +52,39 @@
       "t": 15,
       "target": "runner",
       "op": "snapshot",
+      "label": "not-awake"
+    },
+    {
+      "t": 17,
+      "target": "sim",
+      "event": {
+        "type": "power_off"
+      }
+    },
+    {
+      "t": 17.2,
+      "target": "sim",
+      "event": {
+        "type": "power_on"
+      }
+    },
+    {
+      "t": 17.5,
+      "target": "sim",
+      "event": {
+        "type": "boilers",
+        "e": 800,
+        "e_rate": 20
+      }
+    },
+    {
+      "t": 20,
+      "target": "runner",
+      "op": "snapshot",
       "label": "heating"
     },
     {
-      "t": 25,
+      "t": 31,
       "target": "runner",
       "op": "snapshot",
       "label": "ready"
@@ -92,13 +121,19 @@
     {
       "kind": "phase_hold",
       "t0": 13.5,
-      "t1": 20,
-      "value": "HEAT",
-      "min_ratio": 0.8
+      "t1": 16.5,
+      "value": "BEAN",
+      "min_ratio": 0.9
     },
     {
       "kind": "phase",
-      "t": 24.5,
+      "t": 20,
+      "window": 1,
+      "value": "HEAT"
+    },
+    {
+      "kind": "phase",
+      "t": 31,
       "window": 2,
       "value": "READY"
     },

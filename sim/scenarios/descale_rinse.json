@@ -1,6 +1,6 @@
 {
   "name": "descale_rinse",
-  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so HOME shows RINSE THE MACHINE (before a cleaning that is due as well) and a tap goes on with the 20 seconds that are left, in standby. At 0:00 word 1 = 0, and the rinse once the boiler is hot. The lever brought back early counts what ran; DONE appears from 700 g on, records the day (step and soak gone) and coffee may be started again. None of it is a shot",
+  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so HOME shows RINSE THE MACHINE (before a cleaning that is due as well) and a tap goes on with the 20 seconds that are left, in standby. At 0:00 SWITCH THE MACHINE OFF AND ON; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. The lever brought back early counts what ran; DONE appears from 700 g on, records the day (step and soak gone), puts the pre-infusion back as set and coffee may be started again. None of it is a shot",
   "duration_s": 200,
   "ui_only": true,
   "ui_env": {
@@ -37,7 +37,27 @@
       "label": "soak-goes-on"
     },
     {
+      "t": 23,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "off-and-on"
+    },
+    {
       "t": 24,
+      "target": "sim",
+      "event": {
+        "type": "power_off"
+      }
+    },
+    {
+      "t": 24.2,
+      "target": "sim",
+      "event": {
+        "type": "power_on"
+      }
+    },
+    {
+      "t": 27,
       "target": "runner",
       "op": "snapshot",
       "label": "rinse-heating"
@@ -197,13 +217,38 @@
     },
     {
       "kind": "sim_log",
-      "assert": "write_words",
-      "sub": 1,
-      "words": [
-        0
-      ],
-      "t0": 18,
-      "t1": 27
+      "assert": "event",
+      "event": "write",
+      "t0": 8,
+      "t1": 23.9,
+      "where": {
+        "sub": 1,
+        "words": [
+          0
+        ]
+      },
+      "count": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 22.5,
+      "window": 0.8,
+      "equals": 6
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 22.5,
+      "window": 0.8,
+      "equals": 2
+    },
+    {
+      "kind": "sim_log",
+      "assert": "reboot_seen",
+      "factory": true,
+      "t0": 23,
+      "t1": 25
     },
     {
       "kind": "state",
@@ -289,7 +334,7 @@
       "path": "descale.step",
       "t": 182,
       "window": 0.8,
-      "equals": 1
+      "equals": 2
     },
     {
       "kind": "state",
@@ -352,6 +397,13 @@
       "t": 193,
       "window": 2.0,
       "equals": "PRE"
+    },
+    {
+      "kind": "word",
+      "word": 112,
+      "t": 188.5,
+      "window": 0.8,
+      "value": "0x0104"
     }
   ]
 }

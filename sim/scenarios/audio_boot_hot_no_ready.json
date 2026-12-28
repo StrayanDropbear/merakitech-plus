@@ -1,6 +1,6 @@
 {
   "name": "audio_boot_hot_no_ready",
-  "description": "v6.19: cold display boot (uptime 20 s) with BOTH boilers already hot (stage 100) -> ONLY the start jingle, no ready tone (latches initialised as fired); sleep (heating off: stages 0) -> wake while still hot -> the jingle again, no ready-tone spam; then the extract boiler really cools (65 °C, stage 30 = re-arm) and heats back up -> its tone once (cold -> hot during the session); the steam boiler never sounds; no UART write from the sound engine",
+  "description": "v6.19: cold display boot (uptime 20 s) with BOTH boilers already hot (stage 100) -> ONLY the start jingle, no ready tone (latches initialised as fired); sleep (heating off: stages 0) -> a restart (only that ends a standby) while still hot -> the jingle again, no ready-tone spam; then the extract boiler really cools (65 °C, stage 30 = re-arm) and heats back up -> its tone once (cold -> hot during the session); the steam boiler never sounds; no UART write from the sound engine",
   "duration_s": 42,
   "ui_only": true,
   "sandbox_files": {
@@ -41,6 +41,20 @@
       "words": [
         0
       ]
+    },
+    {
+      "t": 16.6,
+      "target": "sim",
+      "event": {
+        "type": "power_off"
+      }
+    },
+    {
+      "t": 16.7,
+      "target": "sim",
+      "event": {
+        "type": "power_on"
+      }
     },
     {
       "t": 22,

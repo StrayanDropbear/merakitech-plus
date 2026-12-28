@@ -1,7 +1,7 @@
 {
   "name": "descale_guide",
-  "description": "The descaling guide up to the rinse. The reminder is due: its pill > GUIDE is refused while the tank is low (TANK TOO LOW). ADD DESCALER locks the steam boiler (word 20 = 1): the steam lever does nothing. START takes the lock off and asks for the lever; the lever's water (no start frame, past the 99 g and 60 s of a brew) shows as DESCALING with its weight, a steam lever moved meanwhile asks for both back, and at 400 g for the lever. Then the soak: word 1 = 1 (standby, both boilers off), the screen stays; END SOAK needs two taps, word 1 = 0, the rinse, locked again",
-  "duration_s": 128,
+  "description": "The descaling guide from the reminder's pill to the rinse. GUIDE is refused while the tank is low (TANK TOO LOW), then opens with the steam warning, which has to be confirmed, and switches pre-infusion off (sub112 len2). ADD DESCALER locks the steam boiler (word 20 = 1): the steam lever does nothing. START takes the lock off and asks for the lever; the lever's water (no start frame, past the 99 g and 60 s of a brew) shows as DESCALING with its weight; a steam lever moved meanwhile asks for both back until both are; what has run counts. In the second run no more water arrives for 6 s: MOVE THE LEVER BACK until it does; at 400 g again. Then the soak: word 1 = 1 (standby, both boilers off), the screen stays; END SOAK needs two taps, then SWITCH THE MACHINE OFF AND ON, never word 1 = 0; after the restart HOME says RINSE THE MACHINE, a tap opens the rinse, with pre-infusion off again and steam locked. The reminder is still due",
+  "duration_s": 172,
   "ui_only": true,
   "ui_env": {
     "MERAKIPLUS_SIM_CLOCK": "2026-11-18T15:35:00Z"
@@ -57,10 +57,23 @@
       "t": 8.6,
       "target": "runner",
       "op": "snapshot",
-      "label": "step-1-descaler"
+      "label": "steam-warning"
     },
     {
       "t": 9,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 10.6,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "step-1-descaler"
+    },
+    {
+      "t": 11,
       "target": "sim",
       "event": {
         "type": "wand",
@@ -68,7 +81,7 @@
       }
     },
     {
-      "t": 10,
+      "t": 12,
       "target": "sim",
       "event": {
         "type": "wand",
@@ -76,33 +89,33 @@
       }
     },
     {
-      "t": 11,
+      "t": 13,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 11.8,
+      "t": 13.8,
       "target": "runner",
       "op": "snapshot",
       "label": "step-2-jug"
     },
     {
-      "t": 12,
+      "t": 14,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 13,
+      "t": 15,
       "target": "runner",
       "op": "snapshot",
       "label": "move-the-lever"
     },
     {
-      "t": 14,
+      "t": 16,
       "target": "sim",
       "event": {
         "type": "lever_on"
@@ -137,44 +150,86 @@
       }
     },
     {
-      "t": 50,
-      "target": "ui",
-      "cmd": "touch",
-      "layout": "close",
-      "ms": 90
-    },
-    {
-      "t": 96,
-      "target": "runner",
-      "op": "snapshot",
-      "label": "lever-back"
-    },
-    {
-      "t": 98,
+      "t": 46,
       "target": "sim",
       "event": {
         "type": "lever_off"
       }
     },
     {
-      "t": 103,
+      "t": 48,
       "target": "runner",
       "op": "snapshot",
-      "label": "soaking"
+      "label": "not-all-has-run"
+    },
+    {
+      "t": 50,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 52,
+      "target": "sim",
+      "event": {
+        "type": "lever_on"
+      }
+    },
+    {
+      "t": 60,
+      "target": "ui",
+      "cmd": "touch",
+      "x": 240,
+      "y": 57,
+      "ms": 90
+    },
+    {
+      "t": 62,
+      "target": "sim",
+      "event": {
+        "type": "dry",
+        "on": true
+      }
+    },
+    {
+      "t": 70,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "no-more-water"
+    },
+    {
+      "t": 71,
+      "target": "sim",
+      "event": {
+        "type": "dry",
+        "on": false
+      }
+    },
+    {
+      "t": 104,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "lever-back"
     },
     {
       "t": 106,
-      "target": "ui",
-      "cmd": "touch",
-      "layout": "back",
-      "ms": 90
+      "target": "sim",
+      "event": {
+        "type": "lever_off"
+      }
     },
     {
-      "t": 112,
-      "target": "ui",
-      "cmd": "touch",
-      "layout": "back",
-      "ms": 90
+      "t": 107.5,
+      "target": "sim",
+      "cmd": "expect_keepawake",
+      "value": false
+    },
+    {
+      "t": 111,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "soaking"
     },
     {
       "t": 114,
@@ -184,7 +239,86 @@
       "ms": 90
     },
     {
-      "t": 116,
+      "t": 120,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "back",
+      "ms": 90
+    },
+    {
+      "t": 122,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "back",
+      "ms": 90
+    },
+    {
+      "t": 125,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "off-and-on"
+    },
+    {
+      "t": 135,
+      "target": "ui",
+      "cmd": "key",
+      "value": 1
+    },
+    {
+      "t": 136.6,
+      "target": "ui",
+      "cmd": "key",
+      "value": 0
+    },
+    {
+      "t": 142,
+      "target": "sim",
+      "event": {
+        "type": "power_key",
+        "value": 1
+      }
+    },
+    {
+      "t": 142,
+      "target": "ui",
+      "cmd": "key",
+      "value": 1
+    },
+    {
+      "t": 143.6,
+      "target": "sim",
+      "event": {
+        "type": "power_key",
+        "value": 0
+      }
+    },
+    {
+      "t": 143.6,
+      "target": "ui",
+      "cmd": "key",
+      "value": 0
+    },
+    {
+      "t": 144.5,
+      "target": "sim",
+      "cmd": "expect_keepawake",
+      "value": true
+    },
+    {
+      "t": 154,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-rinse-the-machine"
+    },
+    {
+      "t": 155,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 170,
       "target": "runner",
       "op": "snapshot",
       "label": "rinse"
@@ -231,12 +365,33 @@
       "assert": "no_write_word",
       "word": 20,
       "t0": 0,
-      "t1": 6.9
+      "t1": 8.9
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 7.8,
+      "t": 8,
+      "window": 0.4,
+      "equals": 5
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 8,
+      "window": 0.4,
+      "equals": "DON'T TOUCH THE STEAM LEVER"
+    },
+    {
+      "kind": "word",
+      "word": 112,
+      "t": 8.8,
+      "window": 0.4,
+      "value": "0x0004"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 9.8,
       "window": 0.4,
       "equals": 1
     },
@@ -247,13 +402,13 @@
       "words": [
         1
       ],
-      "t0": 7,
-      "t1": 8.8
+      "t0": 9,
+      "t1": 10.8
     },
     {
       "kind": "state",
       "path": "descale.lock",
-      "t": 8.7,
+      "t": 10.7,
       "window": 0.4,
       "equals": 1
     },
@@ -261,33 +416,47 @@
       "kind": "sim_log",
       "assert": "event",
       "event": "wand",
-      "t0": 8.9,
-      "t1": 9.2,
+      "t0": 10.9,
+      "t1": 11.2,
       "where": {
         "on": true
       },
       "count": 1
     },
     {
+      "kind": "state",
+      "path": "descale.steam",
+      "t": 11.6,
+      "window": 0.4,
+      "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "descale.steam",
+      "t": 12.7,
+      "window": 0.4,
+      "equals": 0
+    },
+    {
       "kind": "sim_log",
       "assert": "event",
       "event": "activity_start",
       "t0": 0,
-      "t1": 13.9,
+      "t1": 15.9,
       "where": {},
       "count": 0
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 11.7,
+      "t": 13.7,
       "window": 0.4,
       "equals": 2
     },
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 11.7,
+      "t": 13.7,
       "window": 0.4,
       "equals": 0
     },
@@ -298,43 +467,36 @@
       "words": [
         0
       ],
-      "t0": 12,
-      "t1": 12.6
+      "t0": 14,
+      "t1": 14.6
     },
     {
       "kind": "state",
       "path": "descale.run",
-      "t": 13,
+      "t": 15,
       "window": 0.8,
       "equals": 1
     },
     {
       "kind": "word",
       "word": 20,
-      "t": 13,
+      "t": 15,
       "window": 0.8,
       "value": 0
     },
     {
       "kind": "state",
       "path": "descale.run",
-      "t": 16,
+      "t": 18,
       "window": 0.8,
       "equals": 2
     },
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 16,
+      "t": 18,
       "window": 0.8,
       "equals": 1
-    },
-    {
-      "kind": "state",
-      "path": "phase",
-      "t": 16,
-      "window": 0.8,
-      "equals": "PRE"
     },
     {
       "kind": "state",
@@ -352,11 +514,18 @@
     },
     {
       "kind": "state",
+      "path": "shown.note",
+      "t": 30,
+      "window": 0.8,
+      "equals": "DON'T TOUCH THE STEAM LEVER"
+    },
+    {
+      "kind": "state",
       "path": "descale.w",
       "t": 30,
       "window": 0.8,
-      "min": 300,
-      "max": 1000
+      "min": 500,
+      "max": 1200
     },
     {
       "kind": "state",
@@ -368,94 +537,157 @@
     {
       "kind": "state",
       "path": "shown.hero",
-      "t": 46,
+      "t": 45,
       "window": 0.8,
-      "equals": "RUNS TO 400 G"
+      "equals": "MOVE BOTH LEVERS BACK"
     },
     {
       "kind": "state",
-      "path": "shown.x",
-      "t": 51.5,
+      "path": "descale.steam",
+      "t": 45,
       "window": 0.8,
-      "equals": "descale"
-    },
-    {
-      "kind": "state",
-      "path": "toast.id",
-      "t": 51,
-      "window": 0.8,
-      "equals": "TX_CL_G_LEVER"
+      "equals": 1
     },
     {
       "kind": "state",
       "path": "descale.run",
-      "t": 80,
+      "t": 48,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.steam",
+      "t": 48,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 48,
       "window": 0.8,
       "equals": 2
     },
     {
       "kind": "state",
-      "path": "descale.w",
-      "t": 80,
+      "path": "descale.got",
+      "t": 48,
       "window": 0.8,
-      "min": 3300,
-      "max": 3990
+      "min": 1500,
+      "max": 2100
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 61.5,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.run",
+      "t": 61.5,
+      "window": 0.8,
+      "equals": 2
     },
     {
       "kind": "state",
       "path": "shown.hero",
-      "t": 96,
+      "t": 70,
       "window": 0.8,
       "equals": "MOVE THE LEVER BACK"
+    },
+    {
+      "kind": "state",
+      "path": "shown.status",
+      "t": 70,
+      "window": 0.8,
+      "equals": "NO MORE WATER · CHECK THE TANK"
+    },
+    {
+      "kind": "state",
+      "path": "descale.back",
+      "t": 70,
+      "window": 0.8,
+      "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "descale.back",
+      "t": 74,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.run",
+      "t": 74,
+      "window": 0.8,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 104,
+      "window": 0.8,
+      "equals": "MOVE THE LEVER BACK"
+    },
+    {
+      "kind": "state",
+      "path": "descale.back",
+      "t": 104,
+      "window": 0.8,
+      "equals": 1
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 22,
       "t0": 0,
-      "t1": 127
+      "t1": 171
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 16,
       "t0": 0,
-      "t1": 127
+      "t1": 171
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 24,
       "t0": 0,
-      "t1": 127
+      "t1": 171
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 9,
       "t0": 0,
-      "t1": 127
+      "t1": 171
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 28,
       "t0": 0,
-      "t1": 127
+      "t1": 171
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 29,
       "t0": 0,
-      "t1": 127
+      "t1": 171
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 1,
       "t0": 2,
-      "t1": 97.9
+      "t1": 105.9
     },
     {
       "kind": "sim_log",
@@ -464,41 +696,41 @@
       "words": [
         1
       ],
-      "t0": 98,
-      "t1": 100
+      "t0": 106,
+      "t1": 108
     },
     {
       "kind": "word",
       "word": 1,
-      "t": 103,
+      "t": 111,
       "window": 0.8,
       "value": 1
     },
     {
       "kind": "word",
       "word": 33,
-      "t": 103,
+      "t": 111,
       "window": 0.8,
       "value": "0x0001"
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 103,
+      "t": 111,
       "window": 0.8,
       "equals": 3
     },
     {
       "kind": "state",
       "path": "shown.hero",
-      "t": 103,
+      "t": 111,
       "window": 0.8,
       "equals": "SOAKING"
     },
     {
       "kind": "state",
       "path": "descale.soak",
-      "t": 103,
+      "t": 111,
       "window": 0.8,
       "min": 1790,
       "max": 1797
@@ -506,30 +738,51 @@
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 107,
+      "t": 115,
       "window": 0.8,
       "equals": 3
     },
     {
       "kind": "state",
       "path": "toast.id",
-      "t": 107,
+      "t": 115,
       "window": 0.8,
       "equals": "TX_DS_T_END"
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 112.8,
+      "t": 120.8,
       "window": 0.4,
       "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 124,
+      "window": 0.8,
+      "equals": 6
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 124,
+      "window": 0.8,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 124,
+      "window": 0.8,
+      "equals": "SWITCH THE MACHINE OFF AND ON"
     },
     {
       "kind": "sim_log",
       "assert": "event",
       "event": "write",
-      "t0": 100,
-      "t1": 114,
+      "t0": 108,
+      "t1": 136,
       "where": {
         "sub": 1,
         "words": [
@@ -539,63 +792,101 @@
       "count": 0
     },
     {
-      "kind": "sim_log",
-      "assert": "write_words",
-      "sub": 1,
-      "words": [
-        0
-      ],
-      "t0": 114,
-      "t1": 115
-    },
-    {
       "kind": "word",
       "word": 1,
-      "t": 116.5,
+      "t": 134,
       "window": 0.8,
-      "value": 0
+      "value": 1
+    },
+    {
+      "kind": "sim_log",
+      "assert": "reboot_seen",
+      "factory": true,
+      "t0": 143,
+      "t1": 145
+    },
+    {
+      "kind": "page",
+      "t": 153,
+      "window": 0.8,
+      "value": "home"
     },
     {
       "kind": "state",
-      "path": "descale.guide",
-      "t": 116,
+      "path": "descale.step",
+      "t": 153,
       "window": 0.8,
-      "equals": 4
+      "equals": 2
+    },
+    {
+      "kind": "word",
+      "word": 112,
+      "t": 153,
+      "window": 0.8,
+      "value": "0x0104"
     },
     {
       "kind": "state",
       "path": "shown.x",
-      "t": 116,
+      "t": 157,
       "window": 0.8,
       "equals": "descale"
     },
     {
       "kind": "state",
+      "path": "descale.guide",
+      "t": 157,
+      "window": 0.8,
+      "equals": 4
+    },
+    {
+      "kind": "state",
+      "path": "shown.title",
+      "t": 157,
+      "window": 0.8,
+      "equals": "RINSING"
+    },
+    {
+      "kind": "state",
+      "path": "descale.lock",
+      "t": 170,
+      "window": 0.8,
+      "equals": 1
+    },
+    {
+      "kind": "word",
+      "word": 112,
+      "t": 170,
+      "window": 0.8,
+      "value": "0x0004"
+    },
+    {
+      "kind": "state",
       "path": "result.on",
-      "t": 127,
+      "t": 170,
       "window": 0.8,
       "equals": false
     },
     {
       "kind": "state",
       "path": "descale.last",
-      "t": 127,
+      "t": 170,
       "window": 0.8,
       "equals": 0
     },
     {
       "kind": "state",
-      "path": "descale.lock",
-      "t": 127,
+      "path": "descale.due",
+      "t": 170,
       "window": 0.8,
-      "equals": 1
+      "equals": true
     },
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 127,
+      "t": 170,
       "window": 0.8,
-      "equals": 1
+      "equals": 2
     }
   ]
 }

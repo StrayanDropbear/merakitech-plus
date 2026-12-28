@@ -2,8 +2,8 @@
  * The illustrations (merakiplus.c, ILLUSTRATIONS): the cleaning and descaling guides' steps and the boot splash's machine; one op per line. */
 #ifndef MERAKIPLUS_ILLUS_H
 #define MERAKIPLUS_ILLUS_H
-#define ILL_N 10
-static const char*const ILL_NAME[ILL_N]={"basket","detergent","lock","lever","flush","rinse","brush","machine","tank","jug"};
+#define ILL_N 11
+static const char*const ILL_NAME[ILL_N]={"basket","detergent","lock","lever","flush","rinse","brush","machine","tank","jug","power"};
 static const char*const ILL_SRC[ILL_N]={
   /* basket */
   "box 200 130\n"
@@ -466,6 +466,12 @@ static const char*const ILL_SRC[ILL_N]={
   "f surf 255 M40,1 L40,16.5 L140,16.5 L140,1 Z\n"
   "s ink 2 255 M40,1 L40,16.5 M140,1 L140,16.5\n"
   "f ink 200 E115,2.47,1.5,1.5,0,360 E115,7.14,1.5,1.5,0,360 E115,11.8,1.5,1.5,0,360\n"
+  ,
+  /* power */
+  "box 40 40\n"
+  "f surf2 255 E20,20,18,18,0,360\n"
+  "s acc 2 255 E20,20,18,18,0,360\n"
+  "s acc 2.8 255 E20,21,8,8,-52,232 M20,10.5 L20,20\n"
   ,
 };
 #endif

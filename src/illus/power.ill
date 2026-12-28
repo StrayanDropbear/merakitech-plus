@@ -1,0 +1,6 @@
+# THE POWER SYMBOL (the descaling guide, step 3) - beside the machine (machine.ill, drawn by the UI at a smaller scale); not the button's
+#   look or place, which the pictures' sources do not show. Its size and alpha are the UI's.
+box 40 40
+f surf2 255 E20,20,18,18,0,360
+s acc 2 255 E20,20,18,18,0,360
+s acc 2.8 255 E20,21,8,8,-52,232 M20,10.5 L20,20

@@ -32,7 +32,7 @@ before it reaches the serial link; a rejected write is not sent and is counted u
 | Write settings | Only inside the stock UI's range for that setting. |
 | Switch the machine on and off | Off only from the power button or the optional auto off. |
 | Arm the back-flush cleaning cycle | Only from the START / AGAIN button of *SYSTEM → MAINTENANCE → CLEANING* — the same single word the stock UI writes on its "pull the lever" step. Arming does not run the pump: the **extraction lever** starts the controller's own 29-second program, and moving it back stops it ([protocol.md §5.3](protocol.md)). Meraki+ disarms again after 15 seconds without the lever, when you leave the view, and whenever the controller reports the cycle armed while that view is not showing it. The descaling guide sends the same word for another reason: to hold the steam boiler (steam and refill) between its steps. It takes it off before it asks for the lever, and when the guide is left. |
-| Put the controller in standby (both boilers off) | Only for the 30-minute soak of the descaling guide (word 1 = 1, a one-word frame with its own intent). The next keep-awake ends it. The drain valves (words 28 and 29) are never opened. |
+| Put the controller in standby (both boilers off) | Only for the 30-minute soak of the descaling guide (word 1 = 1, a one-word frame with its own intent). The controller does not come back from it by itself, so the guide then asks you to switch the machine off and on. The drain valves (words 28 and 29) are never opened. |
 | Hand the controller a wake time (pre-heat) | The same alarm frame the stock UI sends ([time-scheduling.md](time-scheduling.md)). |
 
 **It never sends**, and the write check rejects them even if a future bug tried:
@@ -72,9 +72,10 @@ pressure in the machine is safe.
   stock display program and the controller firmware (V5.1.4), and the view is tested against a simulator built from that reading.
   No capture of a real cleaning cycle exists yet. Until one does, treat the first run as a test: stay at the machine, and use the
   lever (or pull the plug) if anything is not as described.
-- **The descaling guide (*SYSTEM → MAINTENANCE → DESCALING*): not yet run on a machine.** The steam lock, the lever's water past 60 s and the way
-  back from standby come from the same reading of the firmware and one recording. Try it with plain water first and stay at the machine:
-  while the lever's water runs, only the lever stops it.
+- **The descaling guide (*SYSTEM → MAINTENANCE → DESCALING*): an earlier version was tried with plain water on a Gen 2 (V5.1.4), this one has
+  not run on a machine yet.** Try it with plain water first and stay at the machine: while the lever's water runs, only the lever stops it,
+  and the pump runs on when the tank is empty. **Do not move the steam lever while descaler is in the machine:** the steam boiler then
+  refills from the tank, and the guide can't rinse it. The steam lever is locked between the runs, not during them.
 - **Releases are not always checked on a machine before they are published.** Every release passes the
   automated tests (the UI self-test and the simulator). Whether a given build has also run on the reference machine is
   stated per version in [bin/README.md](../bin/README.md) and [CHANGELOG.md](../CHANGELOG.md) — read it
