@@ -4602,6 +4602,8 @@ static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
  * started from the display needs that probe (it stops at the milk temperature), so only that stays blocked — in act_guard(). The
  * stock UI does the same (issue #88). HOME still says MILK SENSOR FAULT. */
 #define E2_MILK 0x0010
+#define MILK_ERR "ERR"                                        /* shown for the milk temperature: the reading means nothing then */
+static int milk_bad(void){ return (reg[35]&E2_MILK)!=0; }
 static int err_blocks(void){ return reg[34]||(reg[35]&~E2_MILK)||reg[36]; }
 static int phase_raw(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
@@ -4887,7 +4889,7 @@ static void graph_push(ms_t t,int p,int src){
     int manual=pm==PH_WATER&&water_net.man;
     if(manual) src=39;
     int offset=manual?water_net.offset10:0, last=(g_head+GN-1)%GN;
-    int w=(int)(int16_t)reg[src], m=reg[48], key=(phase_active(pm)?pm:0)<<8|src;
+    int w=(int)(int16_t)reg[src], m=milk_bad()?0:reg[48], key=(phase_active(pm)?pm:0)<<8|src;
     if(GR_ON&&phase_active(pm)){
         if(!g_prim){ graph_clear(); gr.t0=t; gr.resets++; }                  /* idle -> active: the curve starts from the tare */
         else if(g_n>0&&t>=gr.t0&&t-gr.t0<G_REANCHOR_MS&&(src!=g_lsrc||offset!=g_water_offset[last]||(float)w<(float)g_w[last]-CD_W_JUMP)){
@@ -6319,7 +6321,7 @@ static const char* act_guard(int kind,ms_t now){
     if(phase_active(p)&&!(kind==ACT_STEAM&&steam_brew_ok(now))) return TR(TX_G_BUSY);
     if(clean_busy(now)) return TR(TX_G_BUSY);                   /* back-flush armed / running: a start word latched now would fire when word 20 clears */
     if(err_blocks()) return TR(TX_G_ERROR);                        /* phase_raw puts a running brew before the error words */
-    if(kind==ACT_STEAM&&(reg[35]&E2_MILK)) return TR(TX_ER_E2_MILK);   /* no milk temperature: it would not know when to stop */
+    if(kind==ACT_STEAM&&milk_bad()) return TR(TX_ER_E2_MILK);   /* no milk temperature: it would not know when to stop */
     if(wq_busy()||act.pending!=ACT_NONE||sav.active) return TR(TX_G_WAIT);
     /* all config values that go into a cmd6 frame must be loaded and within spec */
     for(int i=0;i<NSET;i++){
@@ -9164,6 +9166,7 @@ static void sr_model(HomeM*m,ms_t now){
         fmt_t10(a,sizeof a,sres.mtgt10,1);
         if(sres.sk==SK_WAND) snprintf(m->label,sizeof m->label,"%s",TR(TX_H_MILK_PROBE)); else snprintf(m->label,sizeof m->label,TR(TX_H_MILK_TGT),a);
         fmt_t10(m->hero,sizeof m->hero,sres.milk10,1); m->unit=t_unit();
+        if(sres.milk10<0){ snprintf(m->hero,sizeof m->hero,MILK_ERR); m->unit=""; }
         if(sres.sk==SK_AUTO&&sres.settle){ fmt_fix(b,sizeof b,use_c()?MILK_RISE10:MILK_RISE10*9/5,-1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_RISE),tb,b); }   /* only while it still rises */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
         m->gf=clampf((sres.milk10-200)/600.f,0,1); m->gmark=sres.sk==SK_WAND?-1:clampf((sres.mtgt10-200)/600.f,0,1);
@@ -9255,13 +9258,14 @@ static void home_model(ms_t now){
         }
         /* steam CONCURRENT with the main activity (e.g. flush during brew, work_sta 5327): weight and gauge
          * stay, the steam marker is shown, and the 3rd stat field becomes the milk temperature */
-        if(stm.kind!=SK_NONE&&phase_active(ph)){ m->conc=1; m->sk=stm.kind; ss+=SS_BREW_M-SS_BREW; fmt_t10(b,sizeof b,reg[48],1); snprintf(m->svv[2],16,"%s°",b); }
+        if(stm.kind!=SK_NONE&&phase_active(ph)){ m->conc=1; m->sk=stm.kind; ss+=SS_BREW_M-SS_BREW; fmt_t10(b,sizeof b,reg[48],1); snprintf(m->svv[2],16,"%s°",b); if(milk_bad()) snprintf(m->svv[2],16,MILK_ERR); }
     } else if(e==PH_STEAM){
         int sk=(ph==PH_DONE)?stm.last_kind:stm.kind, tgt=steam_target(); m->sk=sk;
         int mk=hero_v(ph<<8|48,reg[48],tgt*4+sk,now);              /* conditioned milk temperature */
         fmt_t10(m->hero,sizeof m->hero,mk,1); m->unit=t_unit(); ss=SS_STEAM;
         fmt_t10(a,sizeof a,tgt,1);
         m->gf=clampf((mk-200)/600.f,0,1);
+        if(milk_bad()){ snprintf(m->hero,sizeof m->hero,MILK_ERR); m->unit=""; m->gf=0; }   /* issue #88 */
         if(sk==SK_WAND){            /* momentary wand/flush: no target, no auto-stop expectation — not even above the target */
             snprintf(m->label,sizeof m->label,"%s",TR(TX_H_MILK_PROBE));
             if(ph==PH_DONE) snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
@@ -9303,7 +9307,7 @@ static void home_model(ms_t now){
         case PH_HEAT:    fmt_t10(b,sizeof b,set+BREW_BOIL_OFS10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HEATING_TO),b,a); break;   /* where the boiler is heading + what the coffee gets */
         default:         snprintf(m->sub,sizeof m->sub,TR(TX_H_SET_TO),a); break;
         }
-        if((ph==PH_READY||ph==PH_HEAT)&&(reg[35]&E2_MILK)) snprintf(m->sub,sizeof m->sub,"%s",err_text());   /* issue #88: usable, but say why steam is not */
+        if((ph==PH_READY||ph==PH_HEAT)&&milk_bad()) snprintf(m->sub,sizeof m->sub,"%s",err_text());   /* issue #88: usable, but say why steam is not */
         if(m->scale) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_TARE));   /* issue #65 */
         fmt_t10(b,sizeof b,reg[42],0); snprintf(m->svv[0],16,"%s°",b);                    /* group · brew boiler · steam boiler */
         fmt_t10(b,sizeof b,reg[40],0); snprintf(m->svv[1],16,"%s°",b);
@@ -9413,7 +9417,7 @@ static void sr_clear(int why){ if(sres.on){ sres.on=0; sres.vis=0; sres.n_clear+
 static void sr_stamp(ms_t now){
     struct tm lt; sres.t_end=now; sres.clk=clk_now(&lt); sres.hh=sres.clk?lt.tm_hour:0; sres.mm=sres.clk?lt.tm_min:0;
 }
-static int sr_milk_now(void){ return reg[48]; }
+static int sr_milk_now(void){ return milk_bad()?-1:reg[48]; }   /* -1 = the probe is faulty: the result says ERR */
 /* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = flow + weight, grind = cp is the weight,
  * milk = cp is the milk temperature; cw is unused for the last two) */
 static void sr_curve(ms_t t0,ms_t t1,int mode){
@@ -17111,6 +17115,12 @@ static void st_milk_fault(void){
     ms_t t=st_home(); reg[22]=1; reg[35]=0x0010; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t);
     int b1=phase_raw(t)==PH_EXT&&stop_btns(t,sk)==1&&act_guard(ACT_STEAM,t)==TR(TX_ER_E2_MILK); reg[22]=0;
     st_check("during a brew: STOP BREW stays, HOLD STEAM is refused with the same text",b1);
+    for(int bad=0;bad<2;bad++){ static const uint16_t MT[2]={0,6000}; char e1[16],e2[16],e3[16]; int g; t=st_home(); reg[48]=MT[bad]; reg[35]=0x0010;   /* whatever the probe reads */
+        for(int q=0;q<60;q++){ st_s0(0x4121,0,0x000D,1,MT[bad],t+=100); reg[35]=0x0010; ui_frame(t); } graph_push(t,0,39); home_model(t); snprintf(e1,16,"%s",hm.hero); g=hm.gf==0&&!hm.unit[0]&&g_n>0&&g_m[(g_head+GN-1)%GN]==0;
+        st_s0(0x0101,0,0x000C,0,MT[bad],t+=100); ui_frame(t); home_model(t); g&=!strcmp(hm.hero,"ERR"); for(int q=0;q<100;q++){ st_s0(0x0101,0,0x000C,0,MT[bad],t+=100); ui_frame(t); } home_model(t); snprintf(e2,16,"%s",hm.hero); g&=hm.res&&!hm.unit[0];
+        t=st_home(); reg[35]=0x0010; st_s0(0x5327,0,0x000D,1,MT[bad],t+=100); ui_frame(t); home_model(t); snprintf(e3,16,"%s",hm.svv[2]);
+        if(!g||strcmp(e1,"ERR")||strcmp(e2,"ERR")||strcmp(e3,"ERR")){ ok=0; printf("     probe %d: live '%s' result '%s' during a brew '%s' g %d\n",MT[bad],e1,e2,e3,g); } }
+    st_check("steam with the lever: ERR instead of the milk temperature (live, in the result and during a brew), no ring and a flat curve, whatever the probe reads",ok);
     static const uint16_t X[][3]={{0x0001,0x0010,0},{0,0x0011,0},{0,0x0012,0},{0,0x0018,0},{0,0x1010,0},{0,0x8010,0},{0,0x0030,0},{0,0x0010,0x0001},{0,0x0010,0x0010}}; ok=1;
     for(unsigned q=0;q<sizeof X/sizeof X[0];q++){ st_home(); reg[34]=X[q][0]; reg[35]=X[q][1]; reg[36]=X[q][2]; sim_run(400); int o=act.ph==PH_ERROR&&clean_guard(sim_now)==TR(TX_G_ERROR);
         for(int k=0;k<4;k++) o&=act_guard(k,sim_now)==TR(TX_G_ERROR);

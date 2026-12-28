@@ -746,4 +746,5 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   Grind, brew, hot water and the wand run. Any other error bit stops everything, as before.
 * **State:** `phase` is not `ERROR` for that bit alone; `err` still reports `TX_ER_E2_MILK` / `E2`.
 * **`fault_e2`** now starts steam from the display without the wand (with the wand on, the start was refused and the
-  scenario only saw the wand's steam) and expects READY after the stop. **`fault_milk_sensor`** (`ui_only`, 32 s) is new.
+  scenario only saw the wand's steam) and expects READY after the stop. **`fault_milk_sensor`** (`ui_only`, 39 s) is new.
+* **`shown.hero`** is `ERR` while steaming, and in the steam result, with that bit set.

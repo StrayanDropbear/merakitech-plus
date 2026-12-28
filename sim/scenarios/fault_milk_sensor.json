@@ -1,8 +1,8 @@
 {
   "name": "fault_milk_sensor",
   "ui_only": true,
-  "description": "Issue #88: word 35 0x0010 (milk NTC) alone -> HOME stays READY and names the fault; steam from the display is refused (toast TX_ER_E2_MILK, word 24 never written); grind, brew and hot water start and stop as usual. With a second fault (0x0011) everything is blocked again (ERROR, TX_G_ERROR).",
-  "duration_s": 32,
+  "description": "Issue #88: word 35 0x0010 (milk NTC) alone -> HOME stays READY and names the fault; steam from the display is refused (toast TX_ER_E2_MILK, word 24 never written); grind, brew and hot water start and stop as usual; steam with the lever runs and shows ERR instead of the milk temperature. With a second fault (0x0011) everything is blocked again (ERROR, TX_G_ERROR).",
+  "duration_s": 39,
   "events": [
     {
       "t": 1,
@@ -73,7 +73,29 @@
       "name": "water_stop"
     },
     {
-      "t": 24,
+      "t": 23,
+      "target": "sim",
+      "event": {
+        "type": "wand",
+        "on": true
+      }
+    },
+    {
+      "t": 26,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "lever-steam"
+    },
+    {
+      "t": 28,
+      "target": "sim",
+      "event": {
+        "type": "wand",
+        "on": false
+      }
+    },
+    {
+      "t": 31,
       "target": "sim",
       "event": {
         "type": "fault",
@@ -81,19 +103,19 @@
       }
     },
     {
-      "t": 25.5,
+      "t": 32.5,
       "target": "ui",
       "cmd": "action",
       "name": "brew"
     },
     {
-      "t": 26,
+      "t": 33,
       "target": "runner",
       "op": "snapshot",
       "label": "second-fault"
     },
     {
-      "t": 28,
+      "t": 35,
       "target": "sim",
       "event": {
         "type": "fault_clear"
@@ -140,7 +162,7 @@
       "assert": "no_write_word",
       "word": 24,
       "t0": 1.5,
-      "t1": 32
+      "t1": 39
     },
     {
       "kind": "sim_log",
@@ -208,28 +230,41 @@
     {
       "kind": "phase",
       "t": 26,
+      "window": 1,
+      "value": "STEAM"
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 26,
+      "window": 1,
+      "equals": "ERR"
+    },
+    {
+      "kind": "phase",
+      "t": 33,
       "window": 0.8,
       "value": "ERROR"
     },
     {
       "kind": "state",
       "path": "err.id",
-      "t": 26,
+      "t": 33,
       "window": 0.8,
       "equals": "TX_ER_E2_BREW"
     },
     {
       "kind": "state",
       "path": "toast.id",
-      "t": 26,
+      "t": 33,
       "window": 0.4,
       "equals": "TX_G_ERROR"
     },
     {
       "kind": "sim_log",
       "assert": "no_writes_between",
-      "t0": 25.2,
-      "t1": 27.8,
+      "t0": 32.2,
+      "t1": 34.8,
       "except_subs": [
         0,
         1,
@@ -238,14 +273,14 @@
     },
     {
       "kind": "phase",
-      "t": 30.5,
+      "t": 37.5,
       "window": 1,
       "value": "READY"
     },
     {
       "kind": "state",
       "path": "err",
-      "t": 30.5,
+      "t": 37.5,
       "window": 1,
       "equals": null
     }

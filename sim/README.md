@@ -147,7 +147,7 @@ The table lists the main scenarios; `python3 sim/run_e2e.py --list` shows all of
 | `audio_power_cycle` | 46 s | hot boilers at a cold boot → jingle + tones; button OFF → silent; wake → jingle + tones again; READY TONE = steam only (sound file via `sandbox_files`) |
 | `audio_sound_off` | 40 s | ctrl SAVE `sound` = 0 → both boiler events logged `off`; SOUND on + READY TONE = brew → only the extract tone after the next cool-down |
 | `fault_e1/e2/e3` | 12–16 s | error bits words 34/35/36 → error UI + safety stop of the activity |
-| `fault_milk_sensor` | 32 s | only word 35 `0x0010` → READY, `err.id` = `TX_ER_E2_MILK`; display steam refused, grind / brew / hot water run; with a second bit (`0x0011`) → ERROR, starts refused (issue #88) |
+| `fault_milk_sensor` | 39 s | only word 35 `0x0010` → READY, `err.id` = `TX_ER_E2_MILK`; display steam refused, grind / brew / hot water run, the wand steams with `shown.hero` = ERR; with a second bit (`0x0011`) → ERROR, starts refused (issue #88) |
 | `fault_water_tank` | 22 s | word 36 `0x8000` (tank missing) → `err.id` = `TX_ER_E3_TANK` / E3, sub-line names the tank (not UNKNOWN FAULT), brew start refused (`TX_G_ERROR`, no frame), clears → READY; word 36 `0x0001` → `TX_ER_E3_LOW` / E3; word 35 `0x8000` → `TX_ER_E2_NOFLOW` / E2 (issue #1; 35 checks) |
 | `crc_garbage` | 12 s | garbage stream + CRC corruption → resync, the link is kept |
 | `no_ack` | 12 s | **SAVE is blocked** (retransmit→FAIL, config unchanged) → recovery with the normal profile |

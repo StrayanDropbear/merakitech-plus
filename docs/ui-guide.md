@@ -1095,7 +1095,7 @@ error bit, the machine stays usable:
 |---|---|
 | Grind, brew, hot water, cleaning cycle | start as usual |
 | Steam from the display (HOME, the STEAM page, HOLD STEAM during a brew) | refused with *MILK SENSOR FAULT*: it stops at the milk temperature, which is not known |
-| Steam with the lever | not controlled by Meraki+, unchanged; the milk temperature on the screen can be wrong |
+| Steam with the lever | not controlled by Meraki+, unchanged; the screen and the result show *ERR* instead of the milk temperature, with an empty ring and a flat curve |
 | HOME | *READY* / *HEATING UP* as usual, with *MILK SENSOR FAULT* in amber in the sub-line (a shot result, an activity or a weight on the scale takes that line while it is shown); DIAGNOSTICS shows E2 |
 
 * **Any other bit** in words 34 / 35 / 36, alone or together with this one, is still ERROR and blocks every start.
