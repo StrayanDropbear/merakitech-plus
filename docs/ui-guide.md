@@ -512,10 +512,12 @@ drops · brew temp; a grind and hot water show the weight and the time; steam sh
 * **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). DROPS = the time from
   the brew start to the first 0.3 g that stays in the cup for 0.5 s (*--* if none came). BREW TEMP = the brew setpoint
   (word 11). DOSE = the grind measured since the previous shot (≤ 30 min old), otherwise the grind dose setting. The
-  yield follows the post-drip for 5 s as a running maximum (the weight stop is predictive, the cup keeps gaining a
-  little; lifting the cup does not lower it); the steam result's milk temperature likewise for 12 s (it keeps rising
-  ~4 °C after an auto-stop). A grind's weight follows the settling grounds for 5 s the same way (this is also the
-  measured dose of the next shot), hot water's weight the post-drip. Grind size (word 37) and the boiler temperature
+  yield follows the post-drip until the scale is steady, 5 to 15 s after the stop (the weight stop is predictive, the
+  cup keeps gaining a little). A hand that presses on the cup does not count: a jump of more than 0.5 g has to hold for
+  1 s (two readings in the first second, while the flow still runs out). When the cup is lifted, the last weight before that
+  stays. The MQTT shot record and dial-in take the same weight. A grind's weight follows the settling grounds the same way
+  (this is also the measured dose of the next shot), hot water's weight the post-drip. The steam result's milk temperature
+  follows as a running maximum for 12 s (it keeps rising ~4 °C after an auto-stop). Grind size (word 37) and the boiler temperature
   are taken at the end. The curve is copied out of the history ring at the end (the live chart keeps only 40 s). A
   grind / brew / water phase shorter than 0.6 s is a status glitch: it neither clears nor captures anything.
 * **Persistent** — no timeout. It goes away when you tap **✕**, when a **grind or a brew starts**, or when the machine

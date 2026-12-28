@@ -6075,13 +6075,11 @@ static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_r
  *  - A steam or hot-water run that ends while a SHOT result exists ADDS its duration as a line (the third stat field) — it never replaces
  *    the shot. Steam that ends DURING the brew is attached when the shot is captured. Otherwise (no result, or a grind / water / steam
  *    result) the run gets its own result when it ends (it replaces the previous one; a purge leaves it alone).
- *  - The weight follows the post-drip / the settling grounds for SR_SETTLE_MS (the stop by weight is predictive: the cup keeps gaining a
- *    little after the pump stops) as a running MAXIMUM, so lifting the cup does not lower it; the milk temperature likewise (it keeps rising
- *    ~4 °C after an auto-stop). Everything else is frozen at the end. */
+ *  - The weight follows the post-drip / the settling grounds until it is steady (Follow below: the stop by weight is predictive, the cup
+ *    keeps gaining a little after the pump stops); a hand on the cup or a lift does not change it. The milk temperature follows as a running
+ *    maximum (it keeps rising ~4 °C after an auto-stop). Everything else is frozen at the end. */
 #define SR_CN 640              /* frozen curve samples (= the history ring: 64 s at 10 Hz) */
-#define SR_SETTLE_MS 5000      /* shot: the yield follows the post-drip (running max) */
 #define SR_MSETTLE_MS 12000    /* steam alone: the milk temperature follows the post-stop rise (running max) */
-#define SR_LIFT10 30           /* a weight drop (0.1 g) below the max during the settle window = the cup was lifted: stop following */
 #define SR_PURGE_MS 5000       /* a wand/unknown steam run shorter than this is a purge — it does not touch the result */
 #define SR_GLITCH_MS 600       /* a grind / brew / water phase shorter than this is a status glitch (one bit-6 sample): no clear, no capture */
 #define SR_DOSE_MAXAGE 1800000 /* a measured grind dose is used for the next shot if it is at most 30 min old */
@@ -6096,7 +6094,7 @@ enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: flow + weight (
 static struct {
     int on,kind,vis,xcx;                     /* vis = HOME shows it right now (home_model); xcx = the ✕'s centre x */
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
-    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
+    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, fd_ms, ext_ms;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
     int tm10;                                /* stop by time: the set GRIND / BREW TIME (0.1 s) the run stopped at; 0 = by weight */
     int settle;                              /* still following the post-drip / the post-stop rise */
@@ -6108,6 +6106,36 @@ static struct {
 /* the tracking behind it: mk = the main activity (ACT_*; steam is tracked separately), its start + the last time it was seen;
  * st_* = steam that ended during a brew (attached at capture); gr_* = the measured dose of the latest grind */
 static struct { int mk, st_on; ms_t t0, seen, st_end; int st_ms; int gr_w10; ms_t gr_end; long gr_shot; int clr; } srt={ACT_NONE,0,0,0,-1,0,0,-1,-1,0};   /* clr: the start has cleared the result */
+/* ---- THE WEIGHT AFTER THE STOP, one follower per scale: HOME, dial-in and the MQTT shot record all take it from here ----
+ * A hand that takes the cup presses on the scale first. In the recordings all 7 lifts jump up by 0.3..20 g for one reading (< 0.25 s), while
+ * the drips add 0.5..2.2 g, nearly all of it in the first 2 s. So:
+ *  - a rise of at most FW_RISE10 is a drip and counts at once; a larger one, and any fall, counts once the scale agrees for FW_N samples
+ *    (1 s). In the first second the flow still runs out: there two samples that agree are enough for a rise
+ *  - about zero or less for as long (the cup is tared: without it the scale reads minus its weight) = lifted: the weight stays what it was
+ *  - final = steady (0.2 g) at least FW_SETTLE_MS after the stop, at the latest after FW_WINDOW_MS. The caller stops asking when a run starts. */
+#define FW_MS 250
+#define FW_N 5
+#define FW_RISE10 5
+#define FW_TAIL_MS 1000
+#define FW_STEADY10 2
+#define FW_LIFT10 30
+#define FW_SETTLE_MS 5000
+#define FW_WINDOW_MS 15000
+typedef struct { int src, w, n, r[FW_N]; ms_t t0, t; const char*why; } Follow;   /* w: 0.1 g; why: NULL = still following, else the record's yield_settle_reason */
+static Follow fw_cup={.src=39,.t0=-100000}, fw_dose={.src=38,.t0=-100000};
+static void fw_start(Follow*f,ms_t now){                          /* HOME and the feed both see the stop: the second one changes nothing */
+    if(now-f->t0<SR_GLITCH_MS) return;
+    f->w=(int)(int16_t)reg[f->src]; f->n=0; f->t0=f->t=now; f->why=NULL;
+}
+static void fw_step(Follow*f,ms_t now){
+    if(f->why||now-f->t<FW_MS||last_rx_ms<=f->t) return;
+    int w=(int)(int16_t)reg[f->src], lo=w, hi=w; f->t=now; f->r[f->n++%FW_N]=w;
+    for(int i=0;i<FW_N&&i<f->n;i++){ if(f->r[i]<lo) lo=f->r[i]; if(f->r[i]>hi) hi=f->r[i]; }
+    int held=f->n>=FW_N, steady=held&&hi-lo<=FW_STEADY10, two=f->n>1?f->r[(f->n-2)%FW_N]:f->w; if(w<two) two=w;
+    if(held&&hi<FW_LIFT10&&hi<f->w-FW_LIFT10){ f->why="cup_removed"; return; }
+    if(steady||(w>f->w&&w<=f->w+FW_RISE10)) f->w=w; else if(held&&lo>f->w) f->w=lo; else if(now-f->t0<=FW_TAIL_MS&&two>f->w) f->w=two;
+    if(steady&&now-f->t0>=FW_SETTLE_MS) f->why="stable"; else if(now-f->t0>=FW_WINDOW_MS) f->why="window_elapsed";
+}
 /* time to the first drops — the dial-in number next to the shot time: from the brew start to the first FD_W10 (0.3 g) in the cup that
  * stays for FD_HOLD_MS (a bumped cup or a vibration spike does not count). t_ext = when pre-infusion ended (the chart's tick). Reset
  * when a brew starts; display only (sr_track). */
@@ -9061,9 +9089,6 @@ static int saver_touch(int ev){
 #define FEED_STATE_MS 5000
 #define FEED_LIVE_MS 500
 #define CURVE_N 240                 /* 60 s at four samples per second; a longer capture keeps every other sample */
-#define SHOT_SETTLE_MS 5000
-#define SHOT_WINDOW_MS 15000
-#define SHOT_LIFT_DG 30
 #define SHOT_LOST_MS 3000
 #define DOSE_WINDOW_MS 300000       /* §5.6: a grind within 300 s; the screen accepts an older one (SR_DOSE_MAXAGE) */
 #define MQ_STATUS "/tmp/merakiplus_mqtt.status"
@@ -9132,11 +9157,11 @@ static struct {
     int st;                                                        /* 0 idle, 1 running, 2 settling */
     ms_t t0, tstop, pre_end; int n, step, sub; CSamp c[CURVE_N];
     long grp_sum, grp_n;
-    int w_stop, w_max, ring[4], rn, gap, late, lost, fault0, steam, manual, timed;
+    int w_stop, gap, late, lost, fault0, steam, manual, timed;
     int dose_t, yield_t, brew_set, group_set, grind_set, pi_on, pi_choice, pi_s, w13, boiler0, group0, dose, dose_g, dose_set;
     int gr_ms, gr_set;
 } br;
-static struct { int st; ms_t t0, tstop, done_t; int dose_set, grind_set, w_max, ring[4], rn, dose, valid, dur_ms; } gd;   /* the grind before a shot */
+static struct { int st; ms_t t0, tstop, done_t; int dose_set, grind_set, dose, valid, dur_ms; } gd;   /* the grind before a shot */
 /* the counters (§5.8) + the shot number, one small file: written after an activity, never during one */
 static struct { int loaded; char since[24]; int64_t seq, shots, shorts, grinds, ground10, out10, water10, steam_ms, pump_ms, on_ms; } cnt;
 static int feed_on(void){
@@ -9310,16 +9335,11 @@ static void cnt_save(void){
 }
 static void fe_maint(int save){ char b[700]; FJ j={b,sizeof b,0}; if(save) cnt_save(); cnt_json(&j,0); fj_put(&j,"maintenance"); }
 /* ---- the grind: the dose is the settled weight after the stop ---- */
-static int ring_span(const int*r,int n){ int k=n<4?n:4, mn=r[0], mx=r[0]; for(int i=0;i<k;i++){ int v=r[(n-1-i)&3]; if(v<mn) mn=v; if(v>mx) mx=v; } return n<4?9999:mx-mn; }
 static void gr_finish(void){
-    int w=gd.rn?gd.ring[(gd.rn-1)&3]:s16(38); if(gd.w_max-w>SHOT_LIFT_DG) w=gd.w_max;   /* the portafilter was lifted: the peak was the dose */
+    int w=fw_dose.w;
     gd.st=0; gd.dose=w; gd.valid=w>=10; gd.done_t=gd.tstop; cnt.grinds++; if(w>0) cnt.ground10+=w; fe_maint(1);
 }
-static void gr_sample(ms_t now){
-    if(gd.st!=2) return;
-    int w=s16(38); if(w>gd.w_max) gd.w_max=w; gd.ring[gd.rn++&3]=w;
-    if(gd.w_max-w>SHOT_LIFT_DG||(now-gd.tstop>=1500&&ring_span(gd.ring,gd.rn)<=2)||now-gd.tstop>=8000) gr_finish();
-}
+static void gr_settle(ms_t now){ if(gd.st!=2) return; fw_step(&fw_dose,now); if(fw_dose.why) gr_finish(); }
 /* ---- §5.6 the shot record ---- */
 static CSamp br_samp(ms_t t){ CSamp c={(int32_t)t,(int16_t)s16(39),reg_seen[52]?reg[52]:0,reg_seen[51]?reg[51]:0}; return c; }
 static void br_push(CSamp c){
@@ -9331,7 +9351,6 @@ static void br_sample(ms_t now){
     if(!br.st) return;
     br_push(br_samp(now-br.t0));
     if(br.st==1){ if(reg_seen[42]){ br.grp_sum+=reg[42]; br.grp_n++; } if(steam_bits()) br.steam=1; }
-    else { int w=s16(39); if(w>br.w_max) br.w_max=w; br.ring[br.rn++&3]=w; }
 }
 #define RG(w) (reg_seen[w]?(int)reg[w]:-1)
 static void br_start(ms_t t0,int late,ms_t now){
@@ -9346,7 +9365,7 @@ static void br_start(ms_t t0,int late,ms_t now){
     fe.n_pre=0; if(!late) fe_event("shot_start",NULL,now);
 }
 static void br_stop(ms_t at,ms_t now){
-    br.st=2; br.tstop=at; br.w_stop=br.w_max=s16(39); br.rn=0;
+    br.st=2; br.tstop=at; br.w_stop=s16(39); fw_start(&fw_cup,now);
     br.manual=stp.n_req>0&&stp.kind==ACT_BREW&&stp.t_req>=br.t0; br.timed=!br.manual&&brew_by_time()&&tm.sent&&tm.t0>=br.t0-1000;
     cnt.seq++; if(br.lost) return;
     char x[40]; snprintf(x,sizeof x,",\"seq\":%lld",(long long)cnt.seq); fe_event("shot_end",x,now); fe_live(now,1);
@@ -9363,7 +9382,7 @@ static void fj_arr(FJ*j,const char*key,int what){
 }
 static void br_finish(const char*why,ms_t now){
     static char b[12288]; FJ j={b,sizeof b,0}; char id[40], x[420]; FJ e={x,sizeof x,0};
-    int last=br.rn?br.ring[(br.rn-1)&3]:br.w_stop, yield=!strcmp(why,"cup_removed")?br.w_max:last, settled=!strcmp(why,"stable");
+    int yield=fw_cup.w, settled=!strcmp(why,"stable");
     ms_t dur=br.tstop-br.t0; int complete=!br.late&&!br.gap&&!br.lost, is_short=dur<15000||yield<20;
     int ratio100=br.dose_g&&yield>0?(yield*100+br.dose/2)/br.dose:0, dose=br.dose_g?br.dose:br.dose_t;
     if(!br.dose_g&&dose>0&&yield>0) ratio100=(yield*100+dose/2)/dose;
@@ -9401,17 +9420,11 @@ static void br_finish(const char*why,ms_t now){
     if(is_short) cnt.shorts++; else cnt.shots++; if(yield>0) cnt.out10+=yield;
     br.st=0; if(e.k<e.n) fe_event("shot_finished",x,now); fe_maint(1);
 }
-static void br_settle(ms_t now){
-    if(br.st!=2) return;
-    ms_t d=now-br.tstop; int last=br.rn?br.ring[(br.rn-1)&3]:br.w_stop;
-    if(br.w_max-last>SHOT_LIFT_DG) br_finish("cup_removed",now);
-    else if(d>=SHOT_SETTLE_MS&&ring_span(br.ring,br.rn)<=2) br_finish("stable",now);
-    else if(d>=SHOT_WINDOW_MS) br_finish("window_elapsed",now);
-}
+static void br_settle(ms_t now){ if(br.st!=2) return; fw_step(&fw_cup,now); if(fw_cup.why) br_finish(fw_cup.why,now); }
 /* ---- the activities' edges, every tick ---- */
 static void fe_begin(int a,int late,ms_t now){
     ms_t t0=fe.a[a].t0; fe.a[a].live=1;
-    if(a==FA_GRIND){ memset(&gd,0,sizeof gd); gd.st=late?0:1; gd.t0=t0; gd.dose_set=grind_by_time()?0:(reg_seen[4]?reg[4]:0); gd.grind_set=reg_seen[37]?s16(37):-1; }
+    if(a==FA_GRIND){ if(gd.st==2) gr_finish(); memset(&gd,0,sizeof gd); gd.st=late?0:1; gd.t0=t0; gd.dose_set=grind_by_time()?0:(reg_seen[4]?reg[4]:0); gd.grind_set=reg_seen[37]?s16(37):-1; }
     else if(a==FA_BREW||a==FA_WATER){
         if(br.st==2) br_finish("interrupted",now);                 /* the scale is tared: the last shot's weight is what it was */
         if(a==FA_BREW) br_start(t0,late,now);
@@ -9419,7 +9432,7 @@ static void fe_begin(int a,int late,ms_t now){
 }
 static void fe_end(int a,ms_t now){
     ms_t ms=now-fe.a[a].t0; fe.a[a].live=0;
-    if(a==FA_GRIND){ fe_event("grind_end",NULL,now); if(gd.st==1){ gd.st=2; gd.tstop=now; gd.dur_ms=(int)ms; gd.w_max=s16(38); gd.rn=0; } }
+    if(a==FA_GRIND){ fe_event("grind_end",NULL,now); if(gd.st==1){ gd.st=2; gd.tstop=now; gd.dur_ms=(int)ms; fw_start(&fw_dose,now); } }
     else if(a==FA_BREW){ if(br.st==1) br_stop(now,now); }
     else if(a==FA_WATER){ fe_event("water_end",NULL,now); if(fe.water10>0) cnt.water10+=fe.water10; fe_maint(1); }
     else { fe_event("steam_end",NULL,now); cnt.steam_ms+=ms; fe_maint(1); }
@@ -9546,7 +9559,7 @@ static void feed_tick(ms_t now){
         fe.t_sample=now;
         int next=br.st==2&&(fe.a[FA_BREW].raw||fe.a[FA_WATER].raw);   /* the next run has tared the cup scale: that is no reading of this shot */
         if(up){ if(br.st&&!next) br_sample(now); if((!br.st||next)&&fe.a[FA_BREW].raw&&!fe.a[FA_BREW].live&&fe.n_pre<4&&now>fe.a[FA_BREW].t0) fe.pre[fe.n_pre++]=br_samp(now-fe.a[FA_BREW].t0);
-                if(!next) br_settle(now); gr_sample(now); }
+                if(!next) br_settle(now); gr_settle(now); }
         if(strcmp(fe_fw(),fe.fw)){ int boot=fe.fw[0]==1; fe_info(); if(boot) fe_maint(0); }
         if(now-fe.t_slow>=1000){ fe.t_slow=now; fe_recipe(); }
         if(now-fe.t_state>=FEED_STATE_MS) fe_state(now);
@@ -9983,11 +9996,11 @@ static void sr_new(int k,ms_t now){
     memset(&sres,0,sizeof sres); sres.n_cap=c[0]+1; sres.n_shot=c[1]+(k==SRK_SHOT); sres.n_line=c[2]; sres.n_dismiss=c[3]; sres.n_clear=c[4]; sres.last_clear=lc;
     sres.on=1; sres.kind=k; sres.fd_ms=sres.ext_ms=-1; sr_stamp(now);
 }
-static int sr_weight(int src,int offset,ms_t now){ int w=wdbi(w_disp(src,now)-offset); return w<0?0:(w>9999?9999:w); }
+static int sr_weight(int w10){ int w=wdbi(w10); return w<0?0:(w>9999?9999:w); }
 static void sr_cap_shot(ms_t t0,ms_t now){
     long nshot=sres.n_shot;
     sr_new(SRK_SHOT,now); sres.dur_ms=(int)(now-t0);
-    sres.src=wsl.src; sres.yield10=sr_weight(sres.src,0,now); sres.settle=1;
+    fw_start(&fw_cup,now); sres.yield10=sr_weight(fw_cup.w); sres.settle=1;
     sres.tgt10=sv(S_BREWW); sres.brewt10=reg_seen[11]?reg[11]:sv(S_BREWT); sres.tm10=brew_by_time()?sv(S_BREWTIME):0;
     /* the dose: the grind measured since the previous shot (if it is recent and plausible), else the grind dose setting */
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
@@ -10000,16 +10013,17 @@ static void sr_cap_shot(ms_t t0,ms_t now){
 /* grind alone: the dose on the grind scale (word 38; it follows the settling grounds like srt.gr_w10), the time, the target, the grind size */
 static void sr_cap_grind(ms_t t0,ms_t now){
     sr_new(SRK_GRIND,now); sres.dur_ms=(int)(now-t0);
-    sres.src=38; sres.yield10=srt.gr_w10<0?0:(srt.gr_w10>9999?9999:srt.gr_w10); sres.settle=1;
+    sres.yield10=sr_weight(srt.gr_w10); sres.settle=1;
     sres.tgt10=sv(S_GRINDW); sres.size=s16(37); sres.tm10=grind_by_time()?sv(S_GRINDTIME):0;
     sr_curve(t0,now,SRM_GRIND);
 }
-/* hot water alone: the dispensed weight (the latched source, following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
+/* hot water alone: the dispensed weight (following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
 static void sr_cap_water(ms_t t0,ms_t now){
     sr_new(SRK_WATER,now); sres.dur_ms=(int)(now-t0);
     sres.man=wd.man; sres.tgt10=wd.man?0:sv(S_HOTW); sres.boil10=reg[40];
-    sres.src=sres.man?39:wsl.src; sres.water_offset10=sres.man?water_net.offset10:0;
-    sres.yield10=sr_weight(sres.src,sres.water_offset10,now); sres.settle=1;
+    sres.water_offset10=sres.man?water_net.offset10:0;
+    fw_start(&fw_cup,now); fw_cup.w=w_disp(39,now);   /* filtered: the jet adds up to 2 g to the last reading */
+    sres.yield10=sr_weight(fw_cup.w-sres.water_offset10); sres.settle=1;
     sr_curve(t0,now,SRM_SHOT);
 }
 static void sr_cap_steam(int ms,int kind,ms_t now){
@@ -10034,7 +10048,7 @@ static void sr_track(ms_t now,int p){
             if(now-srt.t0<SR_GLITCH_MS){}                                                   /* a glitch: nothing ended */
             else if(srt.mk==ACT_BREW) sr_cap_shot(srt.t0,now);
             else if(srt.mk==ACT_WATER){ if(sres.on&&sres.kind==SRK_SHOT) sr_add_line(SRL_WATER,(int)(now-srt.t0)); else sr_cap_water(srt.t0,now); }   /* after a shot: a line; else its own result */
-            else if(srt.mk==ACT_GRIND){ srt.gr_end=now; srt.gr_w10=w_disp(wsl.src,now); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
+            else if(srt.mk==ACT_GRIND){ srt.gr_end=now; fw_start(&fw_dose,now); srt.gr_w10=wdbi(fw_dose.w); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
             srt.mk=mk; srt.t0=now; srt.clr=0;
             if(mk==ACT_BREW){ fdr.t0=now; fdr.t_ext=fdr.t_cand=-1; fdr.ms=-1; }       /* a new brew: first drops / pre-infusion end from here */
         }
@@ -10045,7 +10059,7 @@ static void sr_track(ms_t now,int p){
         }
         if(!srt.clr&&srt.mk!=ACT_NONE&&now-srt.t0>=SR_GLITCH_MS){                       /* a grind / brew that really started clears the result */
             srt.clr=1; if(srt.mk==ACT_GRIND) sr_clear(SRC_GRIND); else if(srt.mk==ACT_BREW) sr_clear(SRC_BREW); }
-        if(srt.mk==ACT_NONE&&srt.gr_end>=0&&now-srt.gr_end<SR_SETTLE_MS&&wsl.src==38){ int w=w_disp(38,now); if(w>srt.gr_w10) srt.gr_w10=w; }   /* the grounds settle */
+        if(srt.mk==ACT_NONE&&srt.gr_end>=0){ fw_step(&fw_dose,now); srt.gr_w10=wdbi(fw_dose.w); }   /* the grounds settle */
     }
     if(p==PH_OFFLINE) return;                                  /* steam_track ends steam on a link gap — not a real end either */
     int st=stm.kind!=SK_NONE;
@@ -10060,11 +10074,11 @@ static void sr_track(ms_t now,int p){
     srt.st_on=st;
     if(sres.on&&sres.settle){
         if(sres.kind==SRK_SHOT||sres.kind==SRK_WATER){
-            if(now-sres.t_end>SR_SETTLE_MS||srt.mk!=ACT_NONE||wsl.src!=sres.src) sres.settle=0;
-            else { int w=wdbi(w_disp(sres.src,now)-sres.water_offset10); if(w<sres.yield10-SR_LIFT10) sres.settle=0; else if(w>sres.yield10&&w<=9999) sres.yield10=w; }
-        } else if(sres.kind==SRK_GRIND){                        /* the grounds settle: the same running max as the dose for the next shot */
-            if(now-sres.t_end>SR_SETTLE_MS||srt.mk!=ACT_NONE) sres.settle=0;
-            else if(srt.gr_w10>sres.yield10&&srt.gr_w10<=9999) sres.yield10=srt.gr_w10;
+            if(srt.mk!=ACT_NONE) sres.settle=0;
+            else { fw_step(&fw_cup,now); sres.yield10=sr_weight(fw_cup.w-sres.water_offset10); if(fw_cup.why) sres.settle=0; }
+        } else if(sres.kind==SRK_GRIND){                        /* the grounds settle: the same weight as the dose for the next shot */
+            if(srt.mk!=ACT_NONE) sres.settle=0;
+            else { sres.yield10=sr_weight(srt.gr_w10); if(fw_dose.why) sres.settle=0; }
         } else {
             if(now-sres.t_end>SR_MSETTLE_MS||srt.mk!=ACT_NONE||st) sres.settle=0;
             else { int mt=sr_milk_now(); if(mt>sres.milk10) sres.milk10=mt; }
@@ -17571,7 +17585,7 @@ static void st_tm(const char*dir){
     st_check("GRIND by time 8.5 s: word 5 = 10; the icon says '8.5 S'; half way the ring is half full (time / set time); the STOP (" ST_V_GRIND ") 8.5..8.6 s after the grind bits; word 5 = 60 afterwards",
              gw&&lab&&ring&&el>=8500&&el<=8600&&gs&&reg[5]==60&&!tm.grind_dirty);
     printf("       stop sent %d ms after the grind bits\n",el);
-    { sim_run(SR_SETTLE_MS+500); home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S));
+    { sim_run(FW_SETTLE_MS+500); home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S));
       int res=sres.on&&sres.kind==SRK_GRIND&&sres.tm10==85&&sres.vis&&hm.sl[1]==TR(TX_ST_TARGETR)&&!strcmp(hm.svv[1],b)&&fabsf(hm.gf-clampf(sres.dur_ms/8500.f/1.15f,0,1))<1e-4f;
       printf("       grind result: TARGET '%s' · ring %.3f · %d ms\n",hm.svv[1],hm.gf,sres.dur_ms);
       st_check("GRIND by time, the result: TARGET says the set time ('8.5 S', not the grind dose in g), the ring is time / set time, no weight target line",res); }
@@ -18943,6 +18957,13 @@ static void tick_fault(ms_t t){                                    /* a brew sen
 static void tick_milk0(ms_t t){ tick_fault(t); reg[35]|=0x0010; }                               /* issue #88: the milk sensor was faulty before the brew */
 static void tick_milk1(ms_t t){ tick_brew(t); reg[35]=t>=10000?0x0010:0; }                      /* ... or fails during it: the brew goes on */
 static void tick_lift(ms_t t){ tick_brew(t); if(t>=28900+2000) reg[39]=(uint16_t)(int16_t)-2; }
+/* a hand on the cup lf.at ms after the stop: lf.dw (0.1 g) more for lf.push ms, then off the scale for lf.off ms */
+static struct { int at,push,dw,off; } lf;
+static int lf_hand(ms_t d,int w){ return d<lf.at?w:(d<lf.at+lf.push?w+lf.dw:(d<lf.at+lf.push+lf.off?-932:w)); }
+static void tick_hand(ms_t t){ tick_brew(t); if(t>=28900) reg[39]=(uint16_t)lf_hand(t-28900,s16(39)); }
+static void tick_ghand(ms_t t){ tick_grind(t); if(t>=9900) reg[38]=(uint16_t)lf_hand(t-9900,s16(38)); }
+static void tick_topup(ms_t t){ tick_grind(t<12000?t:t-12000); }     /* a second grind 2 s after the first one's stop */
+static void tick_drip(ms_t t){ tick_brew(t); if(t>=28900) reg[39]=(uint16_t)(344+(t<36900?(t-28900)*52/8000:52)); }   /* it drips for 8 s: 34.4 -> 39.6 g */
 static void tick_twice(ms_t t){ if(t<31000) tick_brew(t); else tick_brew(t-31000+300); }          /* the next brew starts 2.4 s after the stop */
 static void st_brew(ms_t ms,void(*tick)(ms_t)){ st_home(); st_feed(1); sim_run(600); sim_tick=tick; sim_t0=sim_now; sim_run(ms); }
 static int st_wr(const char*path,const char*s,int mode){ unlink(path); int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,mode); if(fd<0) return 0; int ok=write(fd,s,strlen(s))==(ssize_t)strlen(s); close(fd); return ok; }
@@ -19046,7 +19067,25 @@ static void st_mqtt(const char*dir){
     { int m0=st_jstr(rec,"completion_reason","fault"); st_brew(28900+8000,tick_milk1); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
       st_check("a milk sensor fault does not end a brew: with it there from the start, another fault is still the reason; if it appears during the brew, the reason is target_weight",m0&&st_jstr(rec,"completion_reason","target_weight")); }
     st_brew(28900+4000,tick_lift); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e);
-    st_check("the cup is lifted 2 s after the stop: the record ends at once with the peak before the lift, cup_removed, not settled, still complete",st_near(rec,"settled_yield_g",36.6,0.25)&&strstr(rec,"\"yield_settled\":false")&&st_jstr(rec,"yield_settle_reason","cup_removed")&&strstr(rec,"\"complete\":true")&&st_jstr(e,"yield_settle_reason","cup_removed")&&strstr(e,"\"yield_settled\":false"));
+    st_check("the cup is lifted 2 s after the stop: the record ends early with the weight before the lift, cup_removed, not settled, still complete",st_near(rec,"settled_yield_g",36.6,0.25)&&strstr(rec,"\"yield_settled\":false")&&st_jstr(rec,"yield_settle_reason","cup_removed")&&strstr(rec,"\"complete\":true")&&st_jstr(e,"yield_settle_reason","cup_removed")&&strstr(e,"\"yield_settled\":false"));
+    { static const struct { int at,push,dw,off; const char*why,*name; } HD[]={
+          {2000,500,144,99999,"cup_removed","a grab that presses 14.4 g on the cup for 0.5 s, then the lift"},
+          {2000,600,144,0,"stable","a push of 14.4 g for 0.6 s, the cup stays: the record does not end early"},
+          {2000,2000,144,0,"stable","a push that lasts 2 s, the cup stays: its weight goes away with the hand"},
+          {4600,600,144,0,"stable","a push at the moment the weight would have been final"},
+          {2000,0,0,99999,"cup_removed","the cup is lifted, no spike"},
+          {2000,0,0,500,"stable","the cup is moved: off the scale for 0.5 s and back"}};
+      for(unsigned q=0;q<sizeof HD/sizeof HD[0];q++){ lf.at=HD[q].at; lf.push=HD[q].push; lf.dw=HD[q].dw; lf.off=HD[q].off; st_brew(28900+12000,tick_hand); sim_tick=NULL; int n=st_line("shot",0,rec,sizeof rec);
+          int k=n==1&&st_near(rec,"settled_yield_g",36.6,0.01)&&st_near(rec,"yield_at_stop_g",34.4,0.11)&&st_jstr(rec,"yield_settle_reason",HD[q].why)&&sres.yield10==366&&!sres.settle&&di.ps.y10==366;
+          if(!k) printf("     %d record(s), %.1f g %.40s, HOME %d, dial-in %d\n",n,st_jnum(rec,"settled_yield_g"),strstr(rec,"\"yield_settle_reason\"")?strstr(rec,"\"yield_settle_reason\""):"",sres.yield10,di.ps.y10);
+          snprintf(b,sizeof b,"%s: 36.6 g in the record, on HOME and for dial-in, %s",HD[q].name,HD[q].why); st_check(b,k); } }
+    st_brew(28900+14000,tick_drip); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+    if(sres.yield10!=396) printf("     record %.1f g, HOME %d\n",st_jnum(rec,"settled_yield_g"),sres.yield10);
+    st_check("it drips for 8 s after the stop: followed to the end, 39.6 g in the record and on HOME",st_near(rec,"settled_yield_g",39.6,0.01)&&st_jstr(rec,"yield_settle_reason","stable")&&sres.yield10==396);
+    lf.at=1000; lf.push=400; lf.dw=200; lf.off=99999; st_brew(9900+7000,tick_ghand); sim_tick=NULL; st_line("maintenance",-1,b,sizeof b);
+    if(gd.dose!=186||srt.gr_w10!=186) printf("     record %d, HOME %d / %d\n",gd.dose,srt.gr_w10,sres.yield10);
+    st_check("the portafilter is grabbed (20 g for 0.4 s) and lifted 1 s after the grind: the dose is 18.6 g in the record and on HOME",gd.valid&&gd.dose==186&&srt.gr_w10==186&&sres.yield10==186);
+    { int64_t g0=cnt.grinds, w0=cnt.ground10; st_brew(12000+9900+7000,tick_topup); sim_tick=NULL; st_check("a second grind 2 s after the first: both are counted",cnt.grinds==g0+2&&cnt.ground10==w0+2*186); }
     st_brew(31000+28900+8000,tick_twice); sim_tick=NULL; { int n=st_line("shot",0,rec,sizeof rec); st_line("shot",1,b,sizeof b);
       st_check("the next brew starts before the weight has settled: two shots, the first one 'interrupted' with its own weight",n==2&&st_jstr(rec,"yield_settle_reason","interrupted")&&st_jnum(rec,"settled_yield_g")>=34.4&&st_jnum(b,"seq")==st_jnum(rec,"seq")+1&&st_jstr(b,"yield_settle_reason","stable")); }
     st_brew(15000,tick_brew); sim_link=0; sim_run(6000); { int n0=st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e); st_line("live",-1,b,sizeof b); sim_link=1; sim_run(20000); sim_tick=NULL; int n1=st_line("shot",0,NULL,0);
