@@ -305,16 +305,15 @@ SCENARIOS.append(base(
      {"kind": "phase", "t": 9.5, "window": 1.5, "value": "READY"}]))
 
 SCENARIOS.append(base(
-    "fault_e2", "E2 bit4 (milk NTC): steam is safety-stopped", 16,
-    [sim_ev(1, {"type": "wand", "on": True}),
-     ui(2, "action", name="steam"),
+    "fault_e2", "E2 bit4 (milk NTC): display steam is safety-stopped; the machine stays usable (issue #88)", 16,
+    [ui(2, "action", name="steam"),
      sim_ev(5, {"type": "fault", "e2": 16, "dur": 4}),
      snap(6.5, "error")],
     [{"kind": "phase", "t": 3.5, "window": 1, "value": "STEAM"},
-     {"kind": "phase", "t": 6.5, "window": 1.5, "value": "ERROR"},
+     {"kind": "phase", "t": 6.5, "window": 1.5, "value": "READY"},
      {"kind": "word", "word": 35, "t": 6.5, "window": 1.5, "value": 16},
      {"kind": "sim_log", "assert": "activity_stop", "activity": "steam",
-      "reason_contains": "fault", "t0": 4.5, "t1": 7},
+      "reason_contains": "E2 milk NTC", "t0": 4.5, "t1": 7},
      {"kind": "phase", "t": 11, "window": 1.5, "value": "READY"}]))
 
 SCENARIOS.append(base(

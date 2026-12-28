@@ -463,7 +463,7 @@ bits. The bits below have a text. Evidence: static analysis of the Gen 1 control
   flow. Every other unmapped bit still reads *UNKNOWN FAULT* (code `?`) — DIAGNOSTICS shows the raw E1 / E2 / E3
   values in any case.
 * **Display only:** the phase is still ERROR while any of words 34/35/36 ≠ 0, so starts stay blocked (*ERROR ACTIVE ·
-  START BLOCKED*); no frame, frame-policy rule or guard changes for this. Unlike the stock UI, which only
+  START BLOCKED*; the one exception is the milk sensor, §35); no frame, frame-policy rule or guard changes for this. Unlike the stock UI, which only
   shows an icon, Meraki+ therefore also blocks starts while the tank is low.
 * **Tests:** UI self-test section *v6.24 water tank messages* (14 bit combinations × EN/DA, guards unchanged, clear →
   READY, text widths); SIM scenario `fault_water_tank` (SIM state `err.id` / `err.code`).
@@ -1085,3 +1085,22 @@ original files back and the stock UI starts. How it works underneath: [boot.md](
 Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
 with those of `revert --purge` after a real install on the mock display. Tested on a Gen 2 (2026-12-23): removed twice, every original file back, the switcher
 stopped, a restart afterwards starts the stock UI. A power cut during the removal was only simulated.
+
+## 35. Milk sensor fault (issue #88)
+
+The controller reports a broken milk temperature sensor as word 35 bit 4 (`0x0010`, code E2). When that is the **only**
+error bit, the machine stays usable:
+
+| | With only the milk sensor fault |
+|---|---|
+| Grind, brew, hot water, cleaning cycle | start as usual |
+| Steam from the display (HOME, the STEAM page, HOLD STEAM during a brew) | refused with *MILK SENSOR FAULT*: it stops at the milk temperature, which is not known |
+| Steam with the lever | not controlled by Meraki+, unchanged; the milk temperature on the screen can be wrong |
+| HOME | *READY* / *HEATING UP* as usual, with *MILK SENSOR FAULT* in amber in the sub-line (a shot result, an activity or a weight on the scale takes that line while it is shown); DIAGNOSTICS shows E2 |
+
+* **Any other bit** in words 34 / 35 / 36, alone or together with this one, is still ERROR and blocks every start.
+* **Evidence:** issue #88, an owner's machine with this fault: the stock UI brews and grinds and blocks only automatic
+  steam, and the extraction lever still brews in Meraki+. For hot water, the controller's own error masks do not include
+  the bit ([water-dosing-compat.md §1.1](water-dosing-compat.md#11-hot-water-control-0x1b8c-called-every-10-ms-cycle)).
+  Not yet run with this change on a machine with that fault.
+* **Tests:** UI self-test section *milk sensor fault*; scenarios `fault_milk_sensor` and `fault_e2`.

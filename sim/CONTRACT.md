@@ -739,3 +739,11 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **ctrl `hang`:** `{"cmd":"hang","ms":N}` stalls the main loop for N ms, then replies `{ok, stalled_ms}`. Without `ms`
   the loop stalls for good and there is no reply: with the watchdog armed the process ends with SIGALRM after interval +
   grace and appends one line to `<root>/tmp/merakiplus_hang.log`. Used by `tests/test_hang.py` only.
+
+## ADDENDUM issue #88 — the milk sensor fault alone (`mcu_sim.py`, `fault_e2`, `fault_milk_sensor`)
+
+* **`mcu_sim.py`:** word 35 = `0x0010` with words 34 and 36 at 0 stops only latched (display) steam, reason `E2 milk NTC`.
+  Grind, brew, hot water and the wand run. Any other error bit stops everything, as before.
+* **State:** `phase` is not `ERROR` for that bit alone; `err` still reports `TX_ER_E2_MILK` / `E2`.
+* **`fault_e2`** now starts steam from the display without the wand (with the wand on, the start was refused and the
+  scenario only saw the wand's steam) and expects READY after the stop. **`fault_milk_sensor`** (`ui_only`, 32 s) is new.

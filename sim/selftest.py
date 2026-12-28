@@ -486,6 +486,15 @@ def t8_faults():
     sim.inject({"type": "fault_clear"})
     sim.advance(0.1)
     check("fault_clear clears everything", sim.regs[36] == 0)
+    # issue #88: the milk NTC alone (word35 0x10) stops only latched steam
+    sim = fresh_sim()
+    sim.inject({"type": "fault", "e2": 0x10})
+    sim.handle_write(3, [1, 185, 60, 1])
+    sim.advance(sim.t + 1.0)
+    check("milk fault alone: grind runs", sim.regs[33] & 0x0040)
+    sim.inject({"type": "fault", "e2": 0x11})
+    sim.advance(sim.t + 0.1)
+    check("milk fault + another E2 bit: grind is safety-stopped", not sim.regs[33] & 0x0040)
 
 
 # ---------------------------------------------------------------- T9: ACK profiles

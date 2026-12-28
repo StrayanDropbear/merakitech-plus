@@ -1,0 +1,253 @@
+{
+  "name": "fault_milk_sensor",
+  "ui_only": true,
+  "description": "Issue #88: word 35 0x0010 (milk NTC) alone -> HOME stays READY and names the fault; steam from the display is refused (toast TX_ER_E2_MILK, word 24 never written); grind, brew and hot water start and stop as usual. With a second fault (0x0011) everything is blocked again (ERROR, TX_G_ERROR).",
+  "duration_s": 32,
+  "events": [
+    {
+      "t": 1,
+      "target": "sim",
+      "event": {
+        "type": "fault",
+        "e2": 16
+      }
+    },
+    {
+      "t": 2.2,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "milk-fault"
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "action",
+      "name": "steam"
+    },
+    {
+      "t": 3.4,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "steam-refused"
+    },
+    {
+      "t": 5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "grind"
+    },
+    {
+      "t": 8,
+      "target": "ui",
+      "cmd": "action",
+      "name": "grind_stop"
+    },
+    {
+      "t": 11,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 14.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "brew"
+    },
+    {
+      "t": 15,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew_stop"
+    },
+    {
+      "t": 18,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 21,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_stop"
+    },
+    {
+      "t": 24,
+      "target": "sim",
+      "event": {
+        "type": "fault",
+        "e2": 17
+      }
+    },
+    {
+      "t": 25.5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 26,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "second-fault"
+    },
+    {
+      "t": 28,
+      "target": "sim",
+      "event": {
+        "type": "fault_clear"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase",
+      "t": 2.2,
+      "window": 0.6,
+      "value": "READY"
+    },
+    {
+      "kind": "word",
+      "word": 35,
+      "t": 2.2,
+      "window": 0.6,
+      "value": 16
+    },
+    {
+      "kind": "state",
+      "path": "err.id",
+      "t": 2.2,
+      "window": 0.6,
+      "equals": "TX_ER_E2_MILK"
+    },
+    {
+      "kind": "state",
+      "path": "err.code",
+      "t": 2.2,
+      "window": 0.6,
+      "equals": "E2"
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 3.4,
+      "window": 0.4,
+      "equals": "TX_ER_E2_MILK"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 24,
+      "t0": 1.5,
+      "t1": 32
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "grind",
+      "t0": 5,
+      "t1": 6.8
+    },
+    {
+      "kind": "phase",
+      "t": 7,
+      "window": 0.8,
+      "value": "GRIND"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "grind",
+      "reason_contains": "manual stop",
+      "t0": 7.9,
+      "t1": 9
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "brew",
+      "t0": 11,
+      "t1": 12.8
+    },
+    {
+      "kind": "phase",
+      "t": 13.5,
+      "window": 1,
+      "value": "PRE"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "brew",
+      "reason_contains": "manual stop",
+      "t0": 14.9,
+      "t1": 16
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "water",
+      "t0": 18,
+      "t1": 19.8
+    },
+    {
+      "kind": "phase",
+      "t": 20,
+      "window": 0.8,
+      "value": "WATER"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "water",
+      "reason_contains": "manual stop",
+      "t0": 20.9,
+      "t1": 22
+    },
+    {
+      "kind": "phase",
+      "t": 26,
+      "window": 0.8,
+      "value": "ERROR"
+    },
+    {
+      "kind": "state",
+      "path": "err.id",
+      "t": 26,
+      "window": 0.8,
+      "equals": "TX_ER_E2_BREW"
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 26,
+      "window": 0.4,
+      "equals": "TX_G_ERROR"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 25.2,
+      "t1": 27.8,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    },
+    {
+      "kind": "phase",
+      "t": 30.5,
+      "window": 1,
+      "value": "READY"
+    },
+    {
+      "kind": "state",
+      "path": "err",
+      "t": 30.5,
+      "window": 1,
+      "equals": null
+    }
+  ]
+}

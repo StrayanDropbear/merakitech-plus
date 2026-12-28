@@ -10,6 +10,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
+- Milk sensor fault: brewing works
 - Updates: fewer computer installs
 
 ### Added
@@ -37,6 +38,12 @@ All notable changes to Meraki+. All dates are 2026.
   Not yet run on a machine.
 
 ### Fixed
+- **A milk sensor fault no longer blocks the whole machine** ([#88](https://github.com/thomasgrastein/merakitech-plus/issues/88),
+  [ui-guide](docs/ui-guide.md) §35). Meraki+ refused every start while any error bit was set. The milk sensor's (word 35
+  `0x0010`) alone now blocks only steam started from the display, which stops by that sensor; grind, brew, hot water and
+  the cleaning cycle start as usual, as on the stock UI, and HOME says MILK SENSOR FAULT. Any other fault still blocks everything.
+  Simulator: the milk bit alone no longer stops a running activity other than display steam; scenario `fault_milk_sensor`.
+  Not yet run on a machine with that fault.
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
   watchdog only restarts a UI that is gone, and the launcher only falls back after starts that ended, so a UI that hung
   (alive, main loop stalled) was neither restarted nor replaced; with `--persist` and a build that hung at every boot there
