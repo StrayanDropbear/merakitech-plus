@@ -1,8 +1,10 @@
-# Integrations — one read-only data interface (design, not implemented)
+# Integrations: one read-only data interface
 
-Status: **design for review.** v6.26 shows the last shot result on HOME. MQTT is prototyped in
-[PR #3](https://github.com/thomasgrastein/merakitech-plus/pull/3). This document proposes a shared JSON format
-for shots and recipes.
+Status: **the feed, MQTT and Home Assistant discovery are built** (phase 1 in §12, without the journal files), in the
+simulator, against a real Mosquitto broker and in Home Assistant 2026.12.3. Not tried yet on a machine. Setting it up:
+[ui-guide §35](ui-guide.md#35-mqtt-and-home-assistant). §5 and §6 are the contract for other programs: names and units there
+do not change within a schema version (§11). The journal (§8), the bridges (§9) and phases 2 and 3 are still a design.
+
 It is the technical background for [issue #2](https://github.com/thomasgrastein/merakitech-plus/issues/2)
 (shot history, coffee journal, MQTT and Home Assistant). Research date: **2026-11-25**.
 
@@ -10,7 +12,7 @@ The short version:
 
 * Meraki+ gets **one** data interface, the *feed*: a versioned, read-only JSON model of what the machine is doing
   (state, live samples, events, shot records, recipe, maintenance counters).
-* The feed has two outputs: **journal files** on the display's own flash, and **MQTT publishing** to a broker on
+* The feed has two outputs: **MQTT publishing** (built) and **journal files** on the display's own flash (planned). MQTT goes to a broker on
   your own network through a small helper, `merakiplus_mqtt`, with Home Assistant discovery.
 * A shot and a recipe each have a versioned JSON record. Local files, MQTT and a future HTTPS receiver
   use the same record definitions. A bridge can forward them from the user's network (§5.10).
@@ -186,7 +188,7 @@ written independently, so agreement is useful evidence, and the two differences 
 | 37 | grinder dial setting | grinder gear, computed | yes |
 | 38, 39 | grinder and brew scale, signed 0.1 g | the same | yes |
 | 41, 42, 47 | range-checked as temperatures | brew boiler, group, steam boiler, 0.1 °C | yes |
-| 51 | "P1", electrical power, shown only as a diagnostic | raw pump value, used for a pressure *estimate* | both projects decline to call it a measured pressure |
+| 51 | "P1", electrical power, shown only as a diagnostic | electrical power of the whole machine, 0.1 W | yes (J6): published as `power_w`, never as a pressure |
 | 52 | raw flow | flow velocity | yes |
 
 One more observation: a 112-word snapshot includes words 96–111, which hold the machine's serial and product
@@ -201,11 +203,11 @@ on a machine.** At any moment the display runs either the stock UI or Meraki+.
 | Area | Finding |
 |---|---|
 | Run time | Secure Link's data source is the running stock display program, pinned to one build. While Meraki+ is the UI, that program is not running, so Secure Link has nothing to read and no way to apply settings. With the stock UI running, Secure Link works and Meraki+ is idle. |
-| Process name | Meraki+'s launcher and UI run under the stock program's name, because the manufacturer's watchdog only checks the name ([boot.md §1.2](boot.md)). A service that finds the display program by name must check what it found before it reads from it. Companion's client-side build check suggests the service does; this is question J2. |
-| Controller link | Only one program can own the serial link to the controller. Nothing in the client suggests Secure Link opens it, so no conflict is expected. Question J3. |
-| Startup script | Both projects change startup. Meraki+ touches the vendor boot script only with `--gesture` (one marked line) and the boot flag only with `--persist`. Its revert removes only its own line unless the script is otherwise identical to its backup, so it does not undo another tool's edit. What Secure Link changes is not public. Question J1. |
+| Process name | Meraki+'s launcher and UI run under the stock program's name, because the manufacturer's watchdog only checks the name ([boot.md §1.2](boot.md)). A service that finds the display program by name must check what it found before it reads from it. The service does: it compares the program's SHA-256 with the stock builds it supports and sits idle under Meraki+ (J2). |
+| Controller link | Only one program can own the serial link to the controller. Secure Link never opens it (J3). |
+| Startup script | Both projects change startup. Meraki+ touches the vendor boot script only with `--gesture` (one marked line) and the boot flag only with `--persist`. Its revert removes only its own line unless the script is otherwise identical to its backup, so it does not undo another tool's edit. Secure Link changes only the same script and will add and remove only its own marked line (J1). Its older versions put back a whole stock copy on removal, which can also remove the Meraki+ line. |
 | False alarm | Meraki+'s `status` reports "the boot script changed since Meraki+ was installed (vendor update?)" when anything else edits that script. A Secure Link install after Meraki+ would trigger that hint. It is only a hint; the fix is to recognise the other tool's marker. |
-| Slot B | Meraki+ lives in slot B (`/new_customer`). If Secure Link also stores files or a program there, the two installers must agree on names. Question J4. |
+| Slot B | Meraki+ lives in slot B (`/new_customer`). Secure Link keeps nothing there and never reads or changes the boot flag (J4). |
 | Network surface | With the stock UI and Secure Link active the machine has an authenticated TLS port that can change settings. That is the Secure Link user's own choice and exists whether or not Meraki+ is installed. Meraki+ itself still opens no port. |
 | Memory | The display has about 22 MB of free RAM. A TLS server next to a UI is plausible, but the combination has not been measured. |
 | Vendor updates | A manufacturer update can overwrite either project's startup change ([README → Security and OTA](../README.md#security-and-ota)). |
@@ -260,18 +262,17 @@ does no I/O that can block.
 
 The feed adds **no controller traffic**. It reads values the UI polls anyway.
 
-### 4.2 Binding A — a pipe to the helper (phase 1)
+### 4.2 Binding A: a one-way pipe to the helper
 
-The UI starts the helper with the read end of a pipe as its standard input, as it starts the sound helper today.
+The UI starts the helper with one end of a socket pair as its standard input and shuts down its own receiving direction.
 
-* The pipe has one direction. The UI holds only the write end, so there is no descriptor on which the helper —
-  or anything behind it on the network — could send data to the UI. The operating system enforces this, not a
-  convention in the code.
-* The UI writes without blocking. If the pipe is full because the helper is stuck, the line is dropped and a
-  counter goes up. Brewing never waits for the network.
-* The helper exits when its input closes (the UI ended). The UI never signals the helper, as with sounds; a
-  helper that ends is restarted with a growing delay, and after repeated failures not until the next boot or
-  until the setting is toggled.
+* The UI cannot receive anything from the helper, or from anything behind it on the network: the operating system refuses
+  what the helper would write back, and the UI never reads that descriptor.
+* The UI writes without blocking. Lines wait in a 16 KB queue; one that does not fit is dropped and counted. Brewing never
+  waits for the network.
+* The helper exits when its input closes (the UI ended, or MQTT was switched off). The UI never signals it. A helper that dies
+  is restarted after 2, 4, 8 and 16 s; after five short runs in a row it stays off until the switch in *SYSTEM › MQTT* is used
+  or `mqtt.conf` changes.
 
 ### 4.3 Binding B — a local socket for a second reader (optional, phase 3)
 
@@ -284,15 +285,15 @@ loses lines, it does not slow the UI. This binding is built only if somebody wil
 
 | Property | Design |
 |---|---|
-| Build | Static musl ARMv7 binary, no vendor libraries, part of every release and of the signed manifest ([signing.md](signing.md)). Target size about 50 KB without TLS. |
+| Build | Static musl ARMv7 binary, no vendor libraries, part of every release and of the signed manifest ([signing.md](signing.md)). 83 KB, without TLS. |
 | Protocol | MQTT 3.1.1 over TCP. It can send CONNECT, PUBLISH (QoS 0 and 1), PINGREQ and DISCONNECT, and understands CONNACK, PUBACK and PINGRESP. **The binary contains no SUBSCRIBE packet.** Any other packet from the broker ends the connection. |
 | Input | Its standard input (the feed) and its configuration file. Nothing else: no arguments from the network, no environment from the network, no shell. |
 | Local-only check | The broker name is resolved, and the connection is refused unless the address is private, link-local or unique-local. There is no override in the first version (R3). |
 | Session | Clean session, keep-alive 30 s, a last-will message `offline` on the availability topic. Reconnect with a delay from 2 s up to 60 s, with jitter. |
 | On connect | Publishes the discovery document (§7), `info`, `online`, and the latest `state`, `recipe`, `maintenance` and `shot`. Because the helper cannot subscribe, it does not wait for Home Assistant's birth message; the retained discovery document and the republish on every connect cover that case. The display cold-boots every time the machine is switched on ([power.md](power.md)), so "every connect" is at least once per session. |
-| Memory | One slot per retained topic (latest value wins) and a ring of 32 events. Live samples are dropped while disconnected. No spooling to flash or to `/tmp`. Target under 1 MB resident. |
-| Log | A small ring in `/tmp` (RAM-backed, so capped at 16 KB). The password is never logged. |
-| Diagnostics | *SYSTEM → DIAGNOSTICS → INTEGRATIONS*: off / connecting / connected / last error, counters for published, dropped and reconnects. |
+| Memory | One slot per retained topic (latest value wins) and a ring of 32 events. Live samples are dropped while disconnected, apart from the closing record (§5.4). No spooling to flash or to `/tmp`. Static buffers of about 150 KB. A broker outage therefore loses all but the newest shot record; the events of the others are kept. |
+| Log | `/tmp/merakiplus_mqtt.log` (RAM-backed, two files of about 8 KB). The password is never logged. |
+| Status | *SYSTEM › MQTT* on the display: off, connecting, connected, or what is wrong. `tools/merakiplus.py mqtt --show` adds the counters for published, dropped and reconnects. |
 
 ### 4.5 Configuration
 
@@ -313,9 +314,10 @@ live      = 1
 
 * The file is created from your computer with the installer's existing channel:
   `python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus`. It asks for the
-  password without echo, supports `--dry-run`, and never writes the password to its log. The round display has no
-  keyboard, so the screen only shows the status and an on/off switch (*SYSTEM → INTEGRATIONS*).
-* `./revert.sh` removes the file. `mqtt --disable` turns the feature off and keeps the journal.
+  password without echo, supports `--dry-run`, and never writes the password to its log. It refuses a broker that is not on
+  your own network. The screen shows the status and an on/off button (*SYSTEM › MQTT*); it changes only the `enabled` line.
+* `./revert.sh` and *REMOVE MERAKI+* on the display delete the file. `mqtt --disable` turns the feature off and keeps the
+  settings, `mqtt --show` shows them without the password. A second setup keeps the `id`.
 * The stock `config.json` is never read for this and never written (R5).
 
 ### 4.6 Cost on the device
@@ -323,9 +325,9 @@ live      = 1
 | Resource | Budget |
 |---|---|
 | RAM | Helper under 1 MB; feed buffers in the UI under 16 KB |
-| Flash | Helper about 50 KB per release; shot logs capped at 3 MiB plus counters and optional recipe storage (§8) |
+| Flash | Helper 83 KB per release; the counters are one file under 1 KB; shot logs capped at 3 MiB plus counters and optional recipe storage (§8) |
 | CPU | A few lines of text per second; negligible next to drawing the screen |
-| Network | State every 5 s at most (about 400 bytes); live samples at 2 per second only during an activity |
+| Network | State every 5 s at most, and only when a value changed (about 500 bytes); live samples at 2 per second only during an activity |
 
 ## 5. Data model
 
@@ -341,8 +343,7 @@ live      = 1
 * Times: `start_utc` is ISO 8601 in UTC from the display's clock. That clock is set only by the stock UI's time
   sync ([time-scheduling.md](time-scheduling.md)), so every record that carries a time also carries `clock_ok`
   (false when the clock is before the build date). `uptime_s` is seconds since boot and always valid.
-* Estimates are labelled. Nothing derived from word 51 is called a pressure without the word "estimate"
-  ([calibration.md](calibration.md)).
+* Word 51 is electrical power. No pressure is published, not even as an estimate ([calibration.md](calibration.md)).
 
 Word numbers below refer to [registermap.md](registermap.md).
 
@@ -358,7 +359,7 @@ Word numbers below refer to [registermap.md](registermap.md).
 |---|---|---|
 | `controller_fw` | words 80–87 | The version string the controller reports |
 | `mains_set_v` | word 67 | 120 or 220 |
-| `model` | installer fingerprint | `gen1`, or `unknown` |
+| `model` | not known on the display yet | Always `unknown` for now |
 | `caps` | computed | Which optional groups this machine provides (§11) |
 
 No serial number, no network name, no address, no host name (R6).
@@ -379,7 +380,7 @@ No serial number, no network name, no address, no host name (R6).
 | `activity` | word 33 and the UI's phase model | `idle`, `grind`, `brew`, `water`, `steam`, `brew_steam` |
 | `brew_boiler_c`, `group_c`, `steam_boiler_c`, `milk_c` | words 41, 42, 47, 48 | 0.1 °C resolution |
 | `brew_heat_stage`, `steam_heat_stage` | words 62, 63 | 0 / 30 / 60 / 100; `*_ready` is stage 100 |
-| `water_low` | the same rule the UI uses for its own message | |
+| `water_low` | word 36 bit 0 | A low tank is not a fault: it is never in `faults` |
 | `faults` | words 34–36, decoded with the UI's own table | Stable names such as `brew_boiler_sensor`, `steam_boiler_overtemp`, `scale`, `mains`, `water_tank` |
 | `e1`, `e2`, `e3` | words 34, 35, 36 | Always sent raw too, so a consumer can cope with a firmware the table does not know |
 | `mains_v`, `mains_hz` | words 49, 61 | |
@@ -401,7 +402,15 @@ No serial number, no network name, no address, no host name (R6).
 | `pump_raw` | word 51 | Raw value, kept for continuity |
 | `power_w` | word 51 ÷ 10 | The controller's metered electrical power for the **whole machine** (heaters, pump, grinder) in W. Not a pressure ([issue #22](https://github.com/thomasgrastein/merakitech-plus/issues/22)); no pressure figure is published. |
 
-Sent only while something runs, and only if `live = 1`.
+Sent only while something runs, and only if `live = 1`. When nothing runs any more, one closing record follows, so that the last
+values do not stay on a dashboard:
+
+```json
+{"schema": "merakiplus.live/1", "uptime_s": 549.1, "activity": "idle"}
+```
+
+It has no `t_s` and no measurements: a missing key means there is no value now (§5.1). It is also sent when the feed starts,
+and once after a reconnect if nothing runs. `activity` is missing too when the controller is silent.
 
 ### 5.5 `event` — things that happened (not retained, delivered at least once)
 
@@ -410,9 +419,22 @@ Sent only while something runs, and only if `live = 1`.
  "start_utc": "2026-11-25T07:14:31Z", "clock_ok": true, "seq": 418}
 ```
 
-`event_type` is one of: `shot_start`, `shot_end`, `grind_end`, `steam_end`, `water_end`, `brew_ready`,
+`event_type` is one of: `shot_start`, `shot_end`, `shot_finished`, `grind_end`, `steam_end`, `water_end`, `brew_ready`,
 `steam_ready`, `water_low`, `water_ok`, `fault`, `fault_cleared`. A `fault` event carries `faults` and the raw
-codes. The key is named `event_type` because that is what Home Assistant's event entity expects.
+codes. `start_utc` is the time of the event itself.
+
+`shot_end` is sent the moment the brew stops, before the drips have fallen. `shot_finished` follows once the weight in the cup
+has settled, at most 15 s later, right after the `shot` record. It has what an automation needs:
+
+```json
+{"schema": "merakiplus.event/1", "event_type": "shot_finished", "uptime_s": 553.9,
+ "start_utc": "2026-11-25T07:14:36Z", "clock_ok": true, "seq": 418,
+ "client_shot_id": "06cba65b-7ab3-4f4f-860c-4329b744b7ab", "kind": "espresso", "complete": true,
+ "completion_reason": "target_weight", "duration_estimate_s": 28.4, "settled_yield_g": 36.2,
+ "yield_settled": true, "yield_settle_reason": "stable", "dose_g": 18.1, "dose_source": "measured", "ratio": 2.0}
+```
+
+A cleaning cycle (back-flush) is not a shot: it gives no shot event and no record. The key is named `event_type` because that is what Home Assistant's event entity expects.
 
 ### 5.6 `shot` — one record per finished brew (retained; also stored in the journal)
 
@@ -448,19 +470,21 @@ codes. The key is named `event_type` because that is what Home Assistant's event
 | `client_shot_id` | Random UUID generated once when a new shot record is created. Keep it when writing, retrying or projecting a summary. Receivers may assign their own record ID. | Meraki+ |
 | `kind` | `espresso`, or `short` for a brew under 15 s or under 2 g. Keep `short` records. Duration alone cannot tell a fast espresso from a flush. | §3.3 thresholds |
 | `complete` | `true` when the recorder observed both brew start and stop and can account for the brew interval between them. `false` when capture started late, ended early, or a gap prevents determining that interval reliably. Omitted on older records means unknown. | UI phase model |
-| `completion_reason`, `completion_reason_source` | `target_weight`, `manual_stop`, `fault`, `timeout` or `unknown`. Add `confirmed` or `inferred` when the source is known. A final weight near the target only supports an inference. An older `target_weight` with no source has unverified provenance. | UI phase model |
+| `end_utc` | When the brew stopped. Optional: left out while the clock is not set. | word 33 transitions |
+| `completion_reason`, `completion_reason_source` | `target_weight`, `manual_stop`, `fault`, `timeout` or `unknown`. Add `confirmed` or `inferred` when the source is known. A final weight near the target only supports an inference. An older `target_weight` with no source has unverified provenance. `timeout` also covers a brew that was set to stop by time (*BREW MODE = TIME*); it is then `confirmed`. | UI phase model |
 | `duration_estimate_s`, `timing_basis` | Monotonic elapsed time from the detected brew start through the detected brew stop, including pre-infusion and excluding the yield follow-up. New records label this `brew_start_to_stop`. A consumer needs a known timing basis to compare an imported duration with a goal. | word 33 transitions |
 | `preinfusion_s`, `first_drip_s` | Length of the pre-infusion phase; brew start to the first 0.3 g that stays for 0.5 s (the UI's *DROPS*) | words 33, 39 |
 | `settled_yield_g`, `yield_at_stop_g` | Final valid cup reading from the yield follow-up and reading at brew stop. When the cup is lifted early, the follow-up value can be the peak before the lift. `yield_settled` describes its quality. | word 39 |
 | `yield_settled`, `yield_settle_ms`, `yield_settle_reason` | Whether the scale reached the stability rule, how long the follow-up lasted, and why it ended. Proposed reasons are `stable`, `window_elapsed`, `cup_removed`, `interrupted`, and `link_lost`. A missing flag means stability is unknown. | UI result capture |
-| `dose_g`, `dose_source` | Settled weight from the associated grind (`measured`), actual dose entered by the user (`user_confirmed`), or the configured target (`target`). A recent grind within 300 s is a candidate. Do not reuse a measured grind for a second shot. | word 38, user input or word 4 |
-| `dose_target_g`, `yield_target_g` | Targets at the start | words 4, 23 |
-| `brew_set_c` | The controller's brew set temperature, word 11 ÷ 10, **no offset**. Deliberately not named `brew_target_c`: Companion adds 5 °C to the same word (§3.5), and until that is settled the two keys must not be confused. | word 11 |
+| `dose_g`, `dose_source` | Settled weight from the associated grind (`measured`), actual dose entered by the user (`user_confirmed`), or the configured target (`target`). A grind that ended at most 300 s before the brew counts, and only for one shot. The screen accepts one up to 30 min old, so after a long pause it can show a measured dose where the record has the target. Left out when neither is known. | word 38, user input or word 4 |
+| `ratio` | `settled_yield_g` / `dose_g`. Optional: left out without a dose or a yield, never 0. | derived |
+| `dose_target_g`, `yield_target_g` | Targets at the start; left out for a grind or brew that stops by time | words 4, 23 |
+| `brew_set_c` | The controller's brew set temperature, word 11 ÷ 10, **no offset**. Deliberately not named `brew_target_c`: the stock UI, Meraki+'s own screen and Companion all show this value plus 5 °C (J5). Add 5 to get what the screen says. | word 11 |
 | `group_set_c` | Group head set temperature | word 114 |
 | `grind_setting` | Dial position the controller reports at brew start. The dial can have moved since grinding. | word 37 |
 | `grind_workflow.grind_setting`, `grind_workflow.grind_setting_source` | Position used to grind the dose for this shot. Source is `observed` when the machine read the dial during the associated grind, or `user_confirmed` when the user confirmed the actual setting, including for an external grinder. Leave the source absent on older records or when unknown. A recipe's suggested position stays in `grind.grind_setting_target` in §5.7. | word 37 or user input |
 | `pre_infusion` | Switch, pressure choice (3 or 4) and time, Companion's key names | words 112, 113 |
-| `pump` | Mean raw pump value in each phase, and the labelled estimate | word 51 |
+| `pump` | Mean of word 51 in each phase, in 0.1 W (whole machine) | word 51 |
 | `preset` | `{id, name}` of the active bean recipe once the [presets library](presets-spec.md) exists, else null | presets and library files |
 | `bean` | Optional snapshot of the coffee and batch at brew start. See the fields below. | User selection or associated coffee record |
 | `context` | Optional comparison context for the shot, including equipment and concurrent steam. See the fields below. | User selection and observed activities |
@@ -523,6 +547,8 @@ Example optional fields for a shot with a known batch and a partial rating.
 
 The retained `recipe` topic describes the *effective* values ([presets-spec.md §3.2](presets-spec.md)) and names
 the active preset when available. Its inputs are words 2, 4, 23, 11, 114, 112/113, 14, 25, 16/19 and 17.
+`grind.mode` and `brew.mode` are `weight` or `time`; with `time`, `time_target_s` takes the place of the weight target. `preset` is
+always `null` for now.
 
 A local recipe library or an export can use the same object with `recipe_kind: "saved"`, a stable random
 `recipe_id` (UUID), and an integer `revision` starting at 1 and incrementing on each save that changes the
@@ -597,8 +623,8 @@ With `base = merakiplus` and `id = 3fa9c2d1`:
 | `merakiplus/3fa9c2d1/state` | §5.3 | 0 | yes | on change, at most every 5 s |
 | `merakiplus/3fa9c2d1/live` | §5.4 | 0 | no | 2 per second during an activity |
 | `merakiplus/3fa9c2d1/event` | §5.5 | 1 | no | as they happen |
-| `merakiplus/3fa9c2d1/shot` | §5.6 without `curve` | 1 | yes | shot end |
-| `merakiplus/3fa9c2d1/shot/full` | §5.6 with `curve` | 1 | yes | shot end |
+| `merakiplus/3fa9c2d1/shot` | §5.6 without `curve` | 1 | yes | when the cup weight has settled, at most 15 s after the stop |
+| `merakiplus/3fa9c2d1/shot/full` | §5.6 with `curve` | 1 | yes | right after `shot` |
 | `merakiplus/3fa9c2d1/recipe` | §5.7 | 1 | yes | on change |
 | `merakiplus/3fa9c2d1/maintenance` | §5.8 | 1 | yes | after each activity |
 | `homeassistant/device/merakiplus_3fa9c2d1/config` | §7 | 1 | yes | connect, if `discovery = 1` |
@@ -609,38 +635,39 @@ its one discovery topic (§10.2).
 ## 7. Home Assistant discovery
 
 One *device discovery* document describes all entities [S2]. It needs a Home Assistant version with device-based
-MQTT discovery (the 2024.11 line or newer; to be confirmed in the first test). Abbreviated example:
+MQTT discovery (the 2024.11 line or newer; tried with 2026.12.3). Shortened example (the helper prints the whole document with
+`merakiplus_mqtt --discovery <mqtt.conf>`):
 
 ```json
 {
-  "dev": {"ids": ["merakiplus_3fa9c2d1"], "name": "Meraki", "mf": "MerakiTech",
-          "mdl": "Gen 1 with Meraki+", "sw": "6.25", "hw": "controller V5.1.4"},
-  "o": {"name": "merakiplus_mqtt", "sw": "1", "url": "https://github.com/thomasgrastein/merakitech-plus"},
-  "avty_t": "merakiplus/3fa9c2d1/availability",
-  "cmps": {
-    "brew_boiler": {"p": "sensor", "name": "Brew boiler", "uniq_id": "merakiplus_3fa9c2d1_brew_boiler",
-                    "stat_t": "merakiplus/3fa9c2d1/state", "val_tpl": "{{ value_json.brew_boiler_c }}",
-                    "dev_cla": "temperature", "unit_of_meas": "°C", "state_class": "measurement"},
-    "brew_ready": {"p": "binary_sensor", "name": "Brew ready", "uniq_id": "merakiplus_3fa9c2d1_brew_ready",
-                   "stat_t": "merakiplus/3fa9c2d1/state",
-                   "val_tpl": "{{ 'ON' if value_json.brew_ready else 'OFF' }}"},
-    "shots_total": {"p": "sensor", "name": "Shots", "uniq_id": "merakiplus_3fa9c2d1_shots_total",
-                    "stat_t": "merakiplus/3fa9c2d1/maintenance", "val_tpl": "{{ value_json.shots_total }}",
-                    "state_class": "total_increasing"},
-    "last_shot": {"p": "sensor", "name": "Last shot", "uniq_id": "merakiplus_3fa9c2d1_last_shot",
-                  "stat_t": "merakiplus/3fa9c2d1/shot", "dev_cla": "timestamp",
-                  "val_tpl": "{{ value_json.start_utc if value_json.clock_ok else now().isoformat() }}",
+  "device": {"identifiers": ["merakiplus_3fa9c2d1"], "name": "Meraki", "manufacturer": "MerakiTech",
+             "model": "Meraki with Meraki+", "sw_version": "6.30", "hw_version": "controller V5.1.4"},
+  "origin": {"name": "merakiplus_mqtt", "sw_version": "1",
+             "support_url": "https://github.com/thomasgrastein/merakitech-plus"},
+  "availability_topic": "merakiplus/3fa9c2d1/availability",
+  "payload_available": "online", "payload_not_available": "offline",
+  "components": {
+    "brew_boiler": {"platform": "sensor", "name": "Brew boiler", "unique_id": "merakiplus_3fa9c2d1_brew_boiler",
+                    "state_topic": "merakiplus/3fa9c2d1/state",
+                    "value_template": "{{ value_json.brew_boiler_c | default(none) }}",
+                    "device_class": "temperature", "unit_of_measurement": "°C", "state_class": "measurement"},
+    "last_shot": {"platform": "sensor", "name": "Last shot", "unique_id": "merakiplus_3fa9c2d1_last_shot",
+                  "state_topic": "merakiplus/3fa9c2d1/shot", "device_class": "timestamp",
+                  "value_template": "{{ value_json.start_utc if value_json.clock_ok | default(false) and value_json.start_utc is defined else none }}",
                   "json_attributes_topic": "merakiplus/3fa9c2d1/shot"},
-    "machine_event": {"p": "event", "name": "Machine event", "uniq_id": "merakiplus_3fa9c2d1_event",
-                      "stat_t": "merakiplus/3fa9c2d1/event",
-                      "event_types": ["shot_start", "shot_end", "grind_end", "steam_end", "water_end",
-                                      "brew_ready", "steam_ready", "water_low", "water_ok",
+    "machine_event": {"platform": "event", "name": "Machine event", "unique_id": "merakiplus_3fa9c2d1_event",
+                      "state_topic": "merakiplus/3fa9c2d1/event",
+                      "event_types": ["shot_start", "shot_end", "shot_finished", "grind_end", "steam_end",
+                                      "water_end", "brew_ready", "steam_ready", "water_low", "water_ok",
                                       "fault", "fault_cleared"]}
   }
 }
 ```
 
-Planned entities:
+A key that is missing from a record makes its entity *unknown* in Home Assistant, not 0 and not the previous value. Numbers carry
+`suggested_display_precision`, because Home Assistant would otherwise show a dose of 18.5 g as 19 g.
+
+Entities:
 
 | Entity | Type | From | Default |
 |---|---|---|---|
@@ -655,10 +682,11 @@ Planned entities:
 | Machine event | event | `event` | on |
 | Controller firmware, mains voltage, mains frequency | sensors (diagnostic) | `info`, `state` | on |
 | Live cup weight, cup flow | sensors | `live` | **off** — two values per second would fill the recorder |
-| Pressure (estimate), raw pump, raw flow | sensors (diagnostic), named as estimates, no pressure device class | `live` | **off** |
+| Machine power (W), raw pump, raw flow | sensors (diagnostic) | `live` | **off** |
 
 Rules for the discovery document, checked by a test:
 
+* It contains **no pressure entity**.
 * It contains **no command topic** and no entity type that needs one (no switch, button, number, select or text).
 * Entity ids come from the random `id`, never from hardware identifiers.
 * The curve is not attached to any entity (`shot/full` has no entity), so the recorder's attribute size limit is
@@ -670,6 +698,9 @@ Two things that then work with no code on the machine:
 * **Maintenance reminders** — see §5.8: a Home Assistant automation over the counters.
 
 ## 8. Local shot history and journal
+
+**Not built yet, except `counters.json`**, which holds the counters of §5.8 and the shot number `seq`. It counts only while MQTT
+is on. The rest of this section is the design.
 
 The journal works with no network at all and is the base for an on-screen history page.
 
@@ -723,7 +754,7 @@ when they are available.
 | `settled_yield_g` | `settled_yield_g` | `brew.beverageOut` | `brew.brew_beverage_quantity` |
 | `dose_g` (when measured) | `grind_workflow.settled_dose_g` | `brew.doseIn` | `brew.grind_weight` |
 | `dose_target_g`, `yield_target_g` | same keys | note / `imported.params` | `meta` |
-| `brew_set_c` | `brew_target_c` − 5 (open, §3.5) | `brew.temperature` | `meta` |
+| `brew_set_c` | `brew_target_c` − 5 (J5) | `brew.temperature` | `meta` |
 | `grind_setting` | `grind_setting` | `brew.grindSize` | `brew.grind_size` |
 | `pre_infusion` | `pre_infusion` (same keys) | `brew.bloomTime` when on | `meta` |
 | `first_drip_s` | computed by the app | `brew.firstDripTime` | `meta` |
@@ -750,14 +781,14 @@ of what the installer pushes.
 
 | Rule | How the design keeps it | How it is tested |
 |---|---|---|
-| R1 read-only | The UI has only the write end of a pipe. The helper has no SUBSCRIBE and treats an incoming PUBLISH as an error. Discovery has no command topic. The feed sends no controller frames. | A mock broker asserts that no SUBSCRIBE is ever sent and that an injected PUBLISH closes the connection. A test parses the discovery document for command keys. The frame-policy self-test shows an unchanged set of frames with the feed on and off. |
-| R2 outbound-only | The helper never calls bind, listen or accept. Binding B is a UNIX socket with no network address. | Static check of the helper's imports; a port scan of the mock display before and after enabling. |
-| R3 local | The broker address must be private, link-local or unique-local. No cloud endpoint exists in the code. | Unit test of the address check with public, private and mapped addresses. |
-| R4 opt-in | No file, or `enabled = 0`, means the helper is not started. | Installer test: a default install has no helper process and no outbound connection. |
-| R5 own file | `mqtt.conf` under `/new_customer/merakiplus/`; `config.json` untouched. | The existing "config.json unchanged" md5 checks, run with the feature on. |
-| R6 no secrets | Payloads are built from a fixed list of fields. The id is random. | A test feeds a configuration with marker strings and asserts none of them, and no serial block content, appears in any payload or log. |
-| R7 helper isolation | Separate process, non-blocking writes, no signals, restart with back-off. | Simulator scenario: the helper hangs or the broker blackholes traffic during a brew; the brew timeline is unchanged. |
-| R8 resources | Budgets in §4.6. | Measured on the ARM build in the 32-bit container, then on a machine. |
+| R1 read-only | The UI has shut down its receiving direction (§4.2). The helper has no SUBSCRIBE and treats an incoming PUBLISH as an error. Discovery has no command topic. The feed sends no controller frames. | A mock broker asserts that no SUBSCRIBE is ever sent and that an injected PUBLISH closes the connection. A test parses the discovery document for command keys. The frame-policy self-test shows an unchanged set of frames with the feed on and off. |
+| R2 outbound-only | The helper never calls bind, listen or accept. Binding B is a UNIX socket with no network address. | By reading the source: it has no bind, listen or accept. |
+| R3 local | The broker address must be private, link-local or unique-local. No cloud endpoint exists in the code. | Self-test of the address check with public, private and mapped addresses; the helper and the setup command refuse a public broker. |
+| R4 opt-in | No file, or `enabled = 0`, means the helper is not started. | Scenario `mqtt_off_default`: no helper process, no connection to a running broker, the same frames. |
+| R5 own file | `mqtt.conf` under `/new_customer/merakiplus/`; `config.json` untouched. | Scenario `mqtt_toggle`: `config.json` is never written. |
+| R6 no secrets | Payloads are built from a fixed list of fields. The id is random. | A marker password must appear in no payload, status file or log. |
+| R7 helper isolation | Separate process, non-blocking writes, no signals, restart with back-off. | Scenario `mqtt_broker_outage`: the broker is gone during a brew; the brew timeline is unchanged. |
+| R8 resources | Budgets in §4.6. | Not measured on a machine yet. |
 
 ### 10.2 What remains, stated plainly
 
@@ -766,11 +797,11 @@ of what the installer pushes.
 | **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. Meraki+ closes telnet while it runs ([remote-access.md](remote-access.md)), but the stock UI opens it again, and anyone who got in once may have read the file. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
 | **Plain MQTT** | In phase 1 the password and data cross your network unencrypted, because the device has no TLS a helper can rely on. | Same as above; do not reuse a password. Phase 3 adds TLS with a pinned broker certificate, using the TLS client planned for the updater ([ota-plan.md](ota-plan.md)), with no dependence on the clock. |
 | **Setup channel** | The configuration is pushed over the same unencrypted channel the installer uses. | Nothing new; stated in the tool's output. |
-| **Data on the broker** | Retained records show when coffee is made. Home Assistant keeps history. | Local only; documented. `mqtt --disable --clear` publishes empty retained messages to remove them. |
+| **Data on the broker** | Retained records show when coffee is made. Home Assistant keeps history. | Local only. Switching MQTT off leaves them there. To remove one, publish an empty retained message with a user that may write it: `mosquitto_pub -h <broker> -r -n -t merakiplus/<id>/shot`. |
 | **A hostile or broken broker** | It can only send bytes to the helper. | Fixed-size parser for three packet types; anything else disconnects. The helper has no path to the UI. |
 | **A fake machine** | Someone with the password could publish false states. | Consequence limited to wrong data. Do not let safety depend on these values; the README already says this about pressure and weight. |
 | **Wrong clock** | Timestamps can be wrong after a power cut. | `clock_ok`, `seq` and `uptime_s`; consumers may stamp on arrival. |
-| **Flash wear or a full flash** | Journal writes. | Caps in §8; a failed write disables the journal for the session and shows a diagnostics line; brewing is unaffected. |
+| **Flash wear or a full flash** | `counters.json` after each activity; later the journal. | Caps in §8; a failed write disables the journal for the session and shows a diagnostics line; brewing is unaffected. |
 
 Out of scope: the manufacturer's telnet (Meraki+ closes it while it runs, [remote-access.md](remote-access.md)), and the
 security of Secure Link, which belongs to its authors.
@@ -791,12 +822,13 @@ still awaits Gen 2 values for the water-tank error bits). The schema below is bu
 * **Raw values stay raw.** `flow_raw` and `pump_raw` are published without a unit, so a later calibration adds new
   keys instead of changing the meaning of old ones.
 * **Machine-readable definitions.** The [shot schema and synthetic reference records](schema/README.md) under
-  `docs/schema/` let consumers check the record without a machine. Compare simulator output with these
-  definitions when implementing the feed.
+  `docs/schema/` let consumers check the record without a machine. `tests/test_mqtt.py` checks the feed's shot
+  records against the schema's fields.
 
 ## 12. Phases
 
-Ordered by the reach ranking in §2. Each phase is a separate, approved release; none is scheduled.
+Ordered by the reach ranking in §2. **Built so far:** phase 1 without the journal files, plus `shot/full` with its curve from phase 2.
+The rest is not scheduled.
 
 | Phase | Serves | Content | On the machine |
 |---|---|---|---|
@@ -823,20 +855,23 @@ Ordered by the reach ranking in §2. Each phase is a separate, approved release;
 Who exposes what: Meraki+ exposes read-only data when Meraki+ is the UI. Secure Link exposes data and settings
 when the stock UI is. Neither needs to run the other's code.
 
-### 13.2 Questions for Rotary Pumpers
+### 13.2 Questions for Rotary Pumpers, answered
 
-| # | Question |
-|---|---|
-| J1 | What exactly is the "reversible startup change"? Which files are edited, and does the installer keep a whole-file backup that a later removal restores? |
-| J2 | How does the service find the display program, and what does it do when that program is not the pinned stock build (as under Meraki+)? |
-| J3 | Does the service ever open the controller's serial link or send controller frames, or do all setting changes go through the stock display program? |
-| J4 | Does anything of Secure Link live in slot B (`/new_customer`) or depend on the boot flag? |
-| J5 | Brew temperature: Companion shows word 11 ÷ 10 + 5 °C. Is the + 5 what the stock brew page shows, or only the preset and tag convention? (Our Q-P1.) **Answered 2026-12-11 from the stock program:** the brew page shows it too; Meraki+ shows word 11 ÷ 10 + 5 °C from v6.28. |
-| J6 | Word 51: is "P1" an identified electrical power reading, and of which circuit? It would settle the pressure question for both projects. |
-| J7 | Would Companion accept a record with `source: "Meraki+"`, `seq`, `clock_ok` and the delta-coded `curve`, or is a `samples[]` array preferred? |
-| J8 | Is the Home Assistant dashboard going to read MQTT? If so, are the topics and keys in §5–§6 acceptable, and what is missing? |
-| J9 | Is the Secure Link service going to be published, and under which licence? |
-| J10 | Which machine generations and controller versions has Secure Link run on? |
+Answered on 2026-12-23 by their author in [issue #2](https://github.com/thomasgrastein/merakitech-plus/issues/2). J5 was already
+settled from the stock program.
+
+| # | Question | Answer |
+|---|---|---|
+| J1 | What exactly is the "reversible startup change"? Which files are edited, and does the installer keep a whole-file backup that a later removal restores? | Only `/customer/demo.sh`. Until now removal put back a verified stock copy; it will change to adding and removing only its own marked line. |
+| J2 | How does the service find the display program, and what does it do when that program is not the pinned stock build (as under Meraki+)? | It looks for the running `demo_v9` in either slot and compares its SHA-256 with the stock builds it supports. Under Meraki+ it rejects the program and sits idle. |
+| J3 | Does the service ever open the controller's serial link or send controller frames, or do all setting changes go through the stock display program? | Never. Recording reads from the stock display program, and changes go through the stock UI. |
+| J4 | Does anything of Secure Link live in slot B (`/new_customer`) or depend on the boot flag? | No. Everything is under `/customer`, and the boot flag is never read or changed. |
+| J5 | Brew temperature: Companion shows word 11 ÷ 10 + 5 °C. Is the + 5 what the stock brew page shows, or only the preset and tag convention? (Our Q-P1.) | The brew page shows it too; Meraki+ shows word 11 ÷ 10 + 5 °C from v6.28. |
+| J6 | Word 51: is "P1" an identified electrical power reading, and of which circuit? It would settle the pressure question for both projects. | Logged as watts, circuit not confirmed. About 110 during a shot and over 1200 when the heater runs, so it looks like the whole machine. Meraki+ publishes it as `power_w`. |
+| J7 | Would Companion accept a record with `source: "Meraki+"`, `seq`, `clock_ok` and the delta-coded `curve`, or is a `samples[]` array preferred? | Yes. Companion takes records without raw registers, can add the source Meraki+ and read the curve as it is. |
+| J8 | Is the Home Assistant dashboard going to read MQTT? If so, are the topics and keys in §5–§6 acceptable, and what is missing? | Companion will read the topics of §6 (option C in §3.7). |
+| J9 | Is the Secure Link service going to be published, and under which licence? | The app is MPL-2.0. The author is willing to publish the machine side under the same licence after a privacy pass. |
+| J10 | Which machine generations and controller versions has Secure Link run on? | A US 120 V machine, display 1.1.1-70, controller 5.1.4. 220 V is supported but not known to be tested. |
 
 ### 13.3 Questions for the author of issue #2
 
@@ -851,10 +886,11 @@ when the stock UI is. Neither needs to run the other's code.
 
 ### 13.4 What the maintainer can test first
 
-All of step 1 needs no change on the machine.
+Steps 1 and 2 need no change on the machine.
 
-1. **Now:** create a broker user that can only publish to `merakiplus/#` and the discovery topic. Publish the
-   example payloads from §5 and §7 with `mosquitto_pub` from a laptop. Check that the device and its entities
+1. **Now:** create a broker user that can only publish to `merakiplus/#` and the discovery topic. Run
+   `python3 tools/mqtt_demo.py --host <broker>` on a computer: it plays a grind, a shot, steam, hot water and a tank fault through
+   the real helper. Check that the device and its entities
    appear, that *Brew ready* and *Machine event* can trigger an automation, that the availability topic turns
    everything unavailable, and that the recorder stays small with the live entities off.
 2. **Phase 1 on the simulator:** run the UI's simulator build with the helper against the same broker and replay

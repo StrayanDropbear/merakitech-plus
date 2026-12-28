@@ -10,10 +10,17 @@ All notable changes to Meraki+. All dates are 2026.
 - Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
+- MQTT / Home Assistant, off by default
 - Milk sensor fault: brewing works
 - Updates: fewer computer installs
 
 ### Added
+- **MQTT and Home Assistant** ([ui-guide](docs/ui-guide.md) §35, [data format](docs/integrations.md)): Meraki+ can send the machine's
+  state, events, counters and a record of every shot (with its weight curve on a topic of its own) to an MQTT broker on your own
+  network. Off by default, and send only: there is no command topic and nothing can control the machine. Set up once with
+  `tools/merakiplus.py mqtt`; *SYSTEM › MQTT* shows the state and switches it on and off. Home Assistant finds the machine by itself.
+  A small separate program, `merakiplus_mqtt`, does the network part and refuses a broker outside your network. Tested in the
+  simulator with a real Mosquitto broker and Home Assistant 2026.12.3, not yet on a machine.
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
   network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
   For such a network `wpa_supplicant.conf` has `scan_ssid=1`, without which it is not found; the stock UI does not set it.
@@ -39,7 +46,7 @@ All notable changes to Meraki+. All dates are 2026.
 
 ### Fixed
 - **A milk sensor fault no longer blocks the whole machine** ([#88](https://github.com/thomasgrastein/merakitech-plus/issues/88),
-  [ui-guide](docs/ui-guide.md) §35). Meraki+ refused every start while any error bit was set. The milk sensor's (word 35
+  [ui-guide](docs/ui-guide.md) §36). Meraki+ refused every start while any error bit was set. The milk sensor's (word 35
   `0x0010`) alone now blocks only steam started from the display, which stops by that sensor; grind, brew, hot water and
   the cleaning cycle start as usual, as on the stock UI, and HOME says MILK SENSOR FAULT. Steaming with the lever shows ERR instead of the
   milk temperature. Any other fault still blocks everything. A start refused by a fault no longer shows a pop-up over
