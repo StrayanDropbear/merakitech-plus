@@ -12,6 +12,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Internal: update screen text fix
 - MQTT / Home Assistant, off by default
 - Milk sensor fault: brewing works
+- Fix: right weight after a cup lift
 - Updates: fewer computer installs
 
 ### Added
@@ -45,6 +46,12 @@ All notable changes to Meraki+. All dates are 2026.
   Not yet run on a machine.
 
 ### Fixed
+- **Taking the cup off the scale no longer adds to the shot's weight** ([ui-guide](docs/ui-guide.md) §24, [data format](docs/integrations.md)
+  §5.6). A hand presses on the cup before it lifts it, and the highest reading after the stop was kept: on HOME, in the MQTT shot
+  record with its ratio and counter, and for dial-in. A push on a cup that stayed could also end the record early. A jump now has to
+  hold before it counts, and a lift is recognised by the empty scale. The dose had the same fault when the portafilter was
+  taken off. HOME, dial-in and the record now share one weight per scale; hot water on HOME follows it too. In the recordings
+  the scale jumps by up to 14.4 g before a cup is lifted and 20 g before a portafilter is. Not yet run on a machine.
 - **A milk sensor fault no longer blocks the whole machine** ([#88](https://github.com/thomasgrastein/merakitech-plus/issues/88),
   [ui-guide](docs/ui-guide.md) §36). Meraki+ refused every start while any error bit was set. The milk sensor's (word 35
   `0x0010`) alone now blocks only steam started from the display, which stops by that sensor; grind, brew, hot water and
