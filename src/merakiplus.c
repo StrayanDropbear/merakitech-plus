@@ -9186,6 +9186,7 @@ static int fe_clock_ok(void){ return clk_valid(clk_utc()); }
 static const char* fe_fw(void){ static char b[20]; int v[3]; if(mcu_ver_read(b,sizeof b,v)!=MV_OK) b[0]=0; return b; }
 /* ---- faults: the UI's own table (err_id) under stable names. A LOW tank is no fault: it is water_low (§5.3) ---- */
 static int fe_fault_bits(void){ return reg[34]||reg[35]||(reg[36]&~0x0001); }
+static int fe_stops(const uint16_t*e){ return e[0]||(e[1]&~E2_MILK)||(e[2]&~0x0001); }   /* a fault that ends a brew: not the milk sensor alone (issue #88) */
 static void fj_faults(FJ*j){
     static const struct { unsigned char w; uint16_t m; const char*k; } F[]={
         {36,0x0010,"brew_boiler_overtemp"},{36,0x0020,"steam_boiler_overtemp"},{34,0x0020,"group_overtemp"},{34,0x0001,"mains"},
@@ -9334,7 +9335,7 @@ static void br_sample(ms_t now){
 }
 #define RG(w) (reg_seen[w]?(int)reg[w]:-1)
 static void br_start(ms_t t0,int late,ms_t now){
-    memset(&br,0,sizeof br); br.st=1; br.t0=t0; br.step=1; br.pre_end=-1; br.late=late; br.fault0=fe_fault_bits();
+    memset(&br,0,sizeof br); br.st=1; br.t0=t0; br.step=1; br.pre_end=-1; br.late=late; br.fault0=fe_stops(reg+34);
     br.dose_t=grind_by_time()?-1:RG(4); br.yield_t=brew_by_time()?-1:RG(23); br.brew_set=RG(11); br.group_set=RG(114); br.grind_set=reg_seen[37]?s16(37):-1; br.w13=RG(13);
     br.pi_on=reg_seen[112]?(reg[112]>>8?1:0):-1; br.pi_choice=reg_seen[112]?reg[112]&0xFF:-1; br.pi_s=reg_seen[113]&&!pi_manual()?reg[113]>>8:-1;
     br.boiler0=RG(41); br.group0=RG(42);
@@ -9368,7 +9369,7 @@ static void br_finish(const char*why,ms_t now){
     if(!br.dose_g&&dose>0&&yield>0) ratio100=(yield*100+dose/2)/dose;
     const char*reason="unknown", *src=NULL;
     if(br.lost){} else if(br.manual){ reason="manual_stop"; src="confirmed"; } else if(br.timed){ reason="timeout"; src="confirmed"; }
-    else if(fe.fault&&!br.fault0){ reason="fault"; src="inferred"; }
+    else if(fe_stops(fe.e)&&!br.fault0){ reason="fault"; src="inferred"; }
     else if(br.yield_t>0&&br.w_stop*100>=br.yield_t*85){ reason="target_weight"; src="inferred"; }   /* the controller stops a little early: the drips fill the rest */
     else if(br.w13>0&&dur>=((ms_t)br.w13-1)*1000){ reason="timeout"; src="inferred"; }
     ms_t pre=br.pi_on==0?0:(br.pre_end>=0?br.pre_end-br.t0:dur); int first=fdr.ms>=0&&llabs((long long)(fdr.t0-br.t0))<=1000?fdr.ms:-1;
@@ -18939,6 +18940,8 @@ static void tick_fault(ms_t t){                                    /* a brew sen
     int on=t>=300&&t<10000; reg[33]=on?0x1307:0x0101; reg[51]=on?1340:5; if(on) reg[39]=(uint16_t)((t-300)/40); else if(t<300) reg[39]=0;
     reg[35]=t>=10000&&st_fault_on?0x0001:0;
 }
+static void tick_milk0(ms_t t){ tick_fault(t); reg[35]|=0x0010; }                               /* issue #88: the milk sensor was faulty before the brew */
+static void tick_milk1(ms_t t){ tick_brew(t); reg[35]=t>=10000?0x0010:0; }                      /* ... or fails during it: the brew goes on */
 static void tick_lift(ms_t t){ tick_brew(t); if(t>=28900+2000) reg[39]=(uint16_t)(int16_t)-2; }
 static void tick_twice(ms_t t){ if(t<31000) tick_brew(t); else tick_brew(t-31000+300); }          /* the next brew starts 2.4 s after the stop */
 static void st_brew(ms_t ms,void(*tick)(ms_t)){ st_home(); st_feed(1); sim_run(600); sim_tick=tick; sim_t0=sim_now; sim_run(ms); }
@@ -19039,6 +19042,9 @@ static void st_mqtt(const char*dir){
     st_fault_on=1; st_brew(16000,tick_fault); st_fault_on=0; sim_run(3000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",2,e,sizeof e);
     { const char*ev=st_events(); int k=!strcmp(ev,"shot_start,shot_end,fault,shot_finished,fault_cleared"); if(!k) printf("     %s\n",ev);
       st_check("a sensor fault ends the brew: reason fault (inferred); the events fault (names and raw codes) and fault_cleared",k&&st_jstr(rec,"completion_reason","fault")&&strstr(e,"\"faults\":[\"brew_boiler_sensor\"],\"e1\":0,\"e2\":1,\"e3\":0")); }
+    st_fault_on=1; st_brew(16000,tick_milk0); st_fault_on=0; sim_run(3000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
+    { int m0=st_jstr(rec,"completion_reason","fault"); st_brew(28900+8000,tick_milk1); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
+      st_check("a milk sensor fault does not end a brew: with it there from the start, another fault is still the reason; if it appears during the brew, the reason is target_weight",m0&&st_jstr(rec,"completion_reason","target_weight")); }
     st_brew(28900+4000,tick_lift); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e);
     st_check("the cup is lifted 2 s after the stop: the record ends at once with the peak before the lift, cup_removed, not settled, still complete",st_near(rec,"settled_yield_g",36.6,0.25)&&strstr(rec,"\"yield_settled\":false")&&st_jstr(rec,"yield_settle_reason","cup_removed")&&strstr(rec,"\"complete\":true")&&st_jstr(e,"yield_settle_reason","cup_removed")&&strstr(e,"\"yield_settled\":false"));
     st_brew(31000+28900+8000,tick_twice); sim_tick=NULL; { int n=st_line("shot",0,rec,sizeof rec); st_line("shot",1,b,sizeof b);
