@@ -9,12 +9,15 @@ All notable changes to Meraki+. All dates are 2026.
 - Fix: a stuck update trial ends
 - Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
+- Internal: update screen text fix
+- Updates: fewer computer installs
 
 ### Added
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
   network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
-  `wpa_supplicant.conf` now has `scan_ssid=1` (for every network), without which a hidden one is not found; the stock UI
-  does not set it. If Meraki+ takes over a supplicant that has not joined 8 s after the start, it gives it its own conf once.
+  For such a network `wpa_supplicant.conf` has `scan_ssid=1`, without which it is not found; the stock UI does not set it.
+  A network picked from the list does not get that line, as it makes the machine send the network's name when it scans.
+  If Meraki+ takes over a supplicant that has not joined a hidden network 8 s after the start, it gives it its own conf once.
   Tried on a Gen 2 (controller V5.1.4), also after a power cut and after a switch from the stock UI.
 - **Automatic pre-infusion** ([ui-guide](docs/ui-guide.md) §33): PRE-INFUSION is now OFF · TIMED · MANUAL · AUTO. In AUTO
   Meraki+ ends pre-infusion by itself once PRE-INF. WEIGHT is in the cup (0.5 to 4 g, default 1 g), with the frame END PRE-INFUSION already sends. The
@@ -26,6 +29,13 @@ All notable changes to Meraki+. All dates are 2026.
 ### Changed
 - **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
   (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.
+- **A changed launcher no longer sends every later on-screen update to a computer** ([ota-plan](docs/ota-plan.md) §5.6). The
+  updater accepted only the exact launcher a release was built with. The signed manifest now names the lowest launcher
+  version the release needs and the checksums of the launchers earlier signed releases shipped; a genuine one that is new
+  enough is accepted, an unknown, damaged or too old one still needs a computer. An on-screen update never replaces the
+  launcher. The updaters in v6.28 to v6.30 keep the old rule, so this release itself is installed from a computer. The
+  launcher is now version 3 (the trial fix below). CI and the signing tool ask what a changed launcher means for updates.
+  Not yet run on a machine.
 
 ### Fixed
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
@@ -57,6 +67,10 @@ All notable changes to Meraki+. All dates are 2026.
   now the one [boot.md](docs/boot.md) §5.1 describes and the on-display REMOVE MERAKI+ already used; the flag is set again only
   after a vendor program is back in slot B. Test: `tests/test_installer.py`, a new scenario in which the mock display checks
   the flag / slot B pair at every `sync`.
+- **The update install view no longer keeps a pointer to a local buffer.** The view's version text pointed to a buffer that was
+  gone when the function returned (since the on-device updates of 2026-11-26). The display never draws this text, as it shows
+  the release notes there, but the simulator writes it to its state log: with garbage bytes in it those lines could not be
+  read, and the scenarios `ota_update_consent` and `ota_update_declined` failed or passed depending on the build.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on

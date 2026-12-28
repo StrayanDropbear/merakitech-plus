@@ -730,8 +730,8 @@ static int cfg_set_wifi(const char*ssid,const char*psk){
  * merakiplus does the same, but only when the stack is DOWN:
  *   - the init script is run ONLY when wlan0 does not exist (an insmod of a loaded driver fails);
  *   - the conf file is written directly from config.json (ssid/password) in EXACTLY the format save_config produces
- *     (md5-proven), with scan_ssid=1 added (a hidden network is only found when it is asked for by name; the stock UI
- *     does not set it) — and only when the content differs; then wpa_supplicant is started with the
+ *     (md5-proven), plus scan_ssid=1 for a network typed in OTHER NETWORK (NET_HIDDEN: a hidden network is only found when
+ *     it is asked for by name; the stock UI does not do that) — and only when the content differs; then wpa_supplicant is started with the
  *     same arguments, and 1 s later udhcpc with the same arguments — unless wlan0 still has its
  *     IP and default route (heal after a dead supplicant): then they are kept (same IP; stock never runs
  *     udhcpc again in operation either, -q);
@@ -783,7 +783,7 @@ static struct {
     ms_t t_probe, t_dead, t_noip, t_step, t_retry, t_down, t_cfg, t_ifdown, heal_ms, t_apply, t_wst, t_scan;
     int n_heal, n_boot, n_init, n_wpa, n_dhcp, n_conf, n_fail, n_ifup, n_recfg;
     int recfg_try; ms_t t_recfg;   /* issue #52: an unanswered RECONFIGURE is sent again at t_recfg (NET_RECFG_TRIES in all) */
-    char ssid[100], psk[80], conf_md5[33], evt[200]; int ssid_n;
+    char ssid[100], psk[80], conf_md5[33], evt[200]; int ssid_n, hidden;   /* hidden: the network was typed in OTHER NETWORK (NET_HIDDEN) */
 } net;
 static ms_t net_now=0; static int net_echo=0;
 static int net_watch=0;          /* issue #52: SYSTEM › WI-FI is on screen: ask wpa_supplicant for its state (NET_WST_MS) */
@@ -847,10 +847,23 @@ static int net_wifi_check(int sn,const char*psk){
     for(int i=0;i<pn;i++) if((unsigned char)psk[i]<32||(unsigned char)psk[i]>=127) return NC_BADPSK;
     return NC_OK;
 }
+/* merakiplus's OWN file, not config.json: the name of the network typed in OTHER NETWORK. It counts only while it is the saved network's
+ * name, so without the file, or after the stock UI saved another network, the network is not hidden. */
+#define NET_HIDDEN "/new_customer/merakiplus/wifi-hidden"
+static int net_hidden_load(void){
+    char b[40]; int fd=open(rp(NET_HIDDEN),O_RDONLY); if(fd<0) return 0;
+    int n=(int)read(fd,b,sizeof b); close(fd); return n>0&&n==net.ssid_n&&!memcmp(b,net.ssid,(size_t)n);
+}
+static int net_hidden_save(const char*ssid,int hidden){      /* 1 = saved */
+    char path[420],tmp[440]; snprintf(path,sizeof path,"%s",rp(NET_HIDDEN)); snprintf(tmp,sizeof tmp,"%s.tmp",path);
+    if(!hidden){ if(unlink(path)!=0) return errno==ENOENT; }
+    else if(!write_all(tmp,ssid,(int)strlen(ssid),0)||rename(tmp,path)!=0){ unlink(tmp); return 0; }
+    fsync_dir(path); return 1;
+}
 /* wifionoff / ssid / password are read FRESH from config.json (own buffer: the settings model is not touched) */
 static void net_cfg_load(void){
     static char b[CFG_MAX]; int a,e,on=1;
-    net.ssid[0]=net.psk[0]=0; net.ssid_n=0;
+    net.ssid[0]=net.psk[0]=0; net.ssid_n=net.hidden=0;
     int fd=open(cfg_path,O_RDONLY); int n=fd>=0?(int)read(fd,b,CFG_MAX-1):-1; if(fd>=0) close(fd);
     if(n<=2){ net.cfg=NC_NOCFG; return; }
     b[n]=0;
@@ -858,7 +871,7 @@ static void net_cfg_load(void){
     int sn=cfg_find_str(b,n,"ssid",net.ssid,(int)sizeof net.ssid), pn=cfg_find_str(b,n,"password",net.psk,(int)sizeof net.psk);
     if(pn<0){ pn=0; net.psk[0]=0; }
     if(sn<0){ sn=0; net.ssid[0]=0; }
-    net.ssid_n=sn;
+    net.ssid_n=sn; net.hidden=net_hidden_load();
     if(!on){ net.cfg=NC_WIFIOFF; return; }
     net.cfg=net_wifi_check(sn,net.psk);
 }
@@ -888,9 +901,9 @@ static int net_conf_build(char*out,int max){
     char ss[80];
     if(hex){ for(int i=0;i<net.ssid_n&&i<32;i++) snprintf(ss+2*i,3,"%02x",(unsigned char)net.ssid[i]); }
     else snprintf(ss,sizeof ss,"\"%s\"",net.ssid);
-    int n;
-    if(net.psk[0]) n=snprintf(out,(size_t)max,"%s\nnetwork={\n\tssid=%s\n\tscan_ssid=1\n\tpsk=\"%s\"\n\tkey_mgmt=WPA-PSK\n}\n",hdr,ss,net.psk);
-    else           n=snprintf(out,(size_t)max,"%s\nnetwork={\n\tssid=%s\n\tscan_ssid=1\n\tkey_mgmt=NONE\n}\n",hdr,ss);
+    const char*hs=net.hidden?"\tscan_ssid=1\n":""; int n;      /* only a hidden one: with it every scan sends the name out */
+    if(net.psk[0]) n=snprintf(out,(size_t)max,"%s\nnetwork={\n\tssid=%s\n%s\tpsk=\"%s\"\n\tkey_mgmt=WPA-PSK\n}\n",hdr,ss,hs,net.psk);
+    else           n=snprintf(out,(size_t)max,"%s\nnetwork={\n\tssid=%s\n%s\tkey_mgmt=NONE\n}\n",hdr,ss,hs);
     return (n>0&&n<max)?n:-1;
 }
 /* 0 = the file already has exactly this content (not touched), 1 = written (tmp + fsync + rename), -1 = error */
@@ -1227,7 +1240,7 @@ static void net_eval(ms_t now){
         net.carrier_was=p->carrier;
         if(net.foreign&&!p->carrier&&now-net.t_down>=NET_NOIP_MS){   /* it never joined: the stock UI's network block has no scan_ssid, so it cannot find a hidden network */
             net.foreign=0; net_cfg_load();
-            if(net.cfg==NC_OK){ net_log("wpa_supplicant pid %d was running at start and has not joined for %d s: giving it our " NET_CONF " (once)",p->wpa_pid,NET_NOIP_MS/1000); net_reconf(now); return; }
+            if(net.cfg==NC_OK&&net.hidden){ net_log("wpa_supplicant pid %d was running at start and has not joined for %d s: giving it our " NET_CONF " (once)",p->wpa_pid,NET_NOIP_MS/1000); net_reconf(now); return; }
         }
         if(net_ipok(p)||p->dhcp_pid){ net.t_noip=now; return; }
         if(p->ip&&!p->carrier) return;                        /* IP but no route/carrier: a udhcpc now would only take the IP away */
@@ -8635,6 +8648,7 @@ static void wf_connect(ms_t now){
     if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
     if(net_wifi_check((int)strlen(wz.ssid),wz.psk)!=NC_OK){ x_back=-1; wz.list=0; wl.on=0; page=PG_SYS; sys_open(X_WIFI,now); return; }
     if(!cfg_set_wifi(wz.ssid,wz.psk)){ toast_show(TR(TX_T_WF_ERR),C_ERR,now); fprintf(stderr,"merakiplus: WI-FI: %s\n",cfg_err); return; }
+    if(!net_hidden_save(wz.ssid,wz.typed)){ toast_show(TR(TX_T_WF_ERR),C_ERR,now); fprintf(stderr,"merakiplus: WI-FI: cannot write " NET_HIDDEN "\n"); return; }
     wf_scrub(); memset(wz.ssid,0,sizeof wz.ssid); wz.list=0; wl.on=0; net_apply(now);   /* the name lives on in config.json, not in the wizard */
     x_back=-1; page=PG_SYS; sys_open(X_WIFI,now); toast_show(TR(TX_T_WF_SAVED),C_OK,now);   /* the view over SYSTEM again (not over the list) */
 }
@@ -11107,7 +11121,7 @@ static void sys_text(SysT*t){
         t->note=TR(lk?lk:TX_UPD_CONSENT); t->c_note=lk?C_WARN:C_TXT2;
         t->l1=TR(TX_UPD_F1); t->l2=TR(TX_UPD_F2);
     } else if(xsel==X_UPDI){                        /* the install view: notes + the user's choice */
-        static char tt[64],pg[96]; char v[24],c[24]; int lk=upd_lock_tx(1);
+        static char tt[64],pg[96],v[24]; char c[24]; int lk=upd_lock_tx(1);
         if(upd_avail()) snprintf(v,sizeof v,"V%s",upd.version); else ota_ver(ota.pend,v,sizeof v);
         snprintf(tt,sizeof tt,TR(TX_UPD_I_TITLE),v); t->title=tt;
         snprintf(c,sizeof c,"%s",MERAKIPLUS_VERSION); snprintf(sb,sizeof sb,TR(TX_UPD_I_SUB),c); t->sub=sb;
@@ -14477,9 +14491,9 @@ static void st_repush(const char*cfgsrc){
 /* The model (nm_*) stands in for wlan0/wpa_supplicant/udhcpc; the state machine is the same code as on the device.
  * The conf vectors are computed outside the program (python hashlib) — same template as the device's .conf_bak (61 bytes). */
 #define NETV_HDR  "ctrl_interface=/tmp/wifi/run/wpa_supplicant\nupdate_config=1\n"
-#define NETV_PSK  NETV_HDR "\nnetwork={\n\tssid=\"TestNet\"\n\tscan_ssid=1\n\tpsk=\"abcdefgh12\"\n\tkey_mgmt=WPA-PSK\n}\n"
-#define NETV_PSK_MD5 "d2921ba1800fe843b672cf45c665adf7"
-#define NETV_OPEN_MD5 "f5cedcda71200e3e58ad0b4a146793a8"
+#define NETV_PSK  NETV_HDR "\nnetwork={\n\tssid=\"TestNet\"\n\tpsk=\"abcdefgh12\"\n\tkey_mgmt=WPA-PSK\n}\n"
+#define NETV_PSK_MD5 "5a970359d863288e79358cae148dc9a9"
+#define NETV_OPEN_MD5 "c1a621ab7f10b7829bb2b6865d9284b0"
 static void st_net_run(ms_t*t,int ms){ for(int k=0;k<ms;k+=20){ *t+=20; net_step(*t); } }
 static int st_net_cfg(const char*path,int on,const char*ssid_json,const char*pw_json){
     char b[600]; int n=snprintf(b,sizeof b,"{\n\t\"Temperature\":\t1,\n\t\"wifionoff\":\t%d,\n\t\"ssid\":\t\"%s\",\n\t\"password\":\t\"%s\",\n\t\"presetStore\":\t{\n\t\t\"ssid\":\t\"NOT-THIS-ONE\"\n\t},\n\t\"init\":\t1\n}",on,ssid_json,pw_json);
@@ -14504,11 +14518,17 @@ static void st_net(const char*dir){
     /* --- the conf format --- */
     st_net_cfg(cf,1,"TestNet","abcdefgh12"); net_cfg_load();
     { char b[4096]; int n=net_conf_build(b,sizeof b); md5_hex((const uint8_t*)b,(size_t)n,m);
-      st_check("conf = the save_config format: the template's global lines + empty line + network={ ssid=\"…\" scan_ssid=1 psk=\"…\" key_mgmt=WPA-PSK } (138 bytes, independent md5 d2921ba1…)",
-               net.cfg==NC_OK&&n==138&&!memcmp(b,NETV_PSK,138)&&!strcmp(m,NETV_PSK_MD5)); }
+      st_check("conf = the save_config format: the template's global lines + empty line + network={ ssid=\"…\" psk=\"…\" key_mgmt=WPA-PSK } (125 bytes, independent md5 5a970359…)",
+               net.cfg==NC_OK&&n==125&&!memcmp(b,NETV_PSK,125)&&!strcmp(m,NETV_PSK_MD5)); }
     st_net_cfg(cf,1,"Caf\\u00e9",""); net_cfg_load();
     { char b[4096]; int n=net_conf_build(b,sizeof b); md5_hex((const uint8_t*)b,(size_t)n,m);
-      st_check("ssid with JSON escape (\\u00e9 -> UTF-8) is written as hex without quotes, open network -> key_mgmt=NONE (118 bytes, md5 f5cedcda…)",net.cfg==NC_OK&&n==118&&!strcmp(m,NETV_OPEN_MD5)); }
+      st_check("ssid with JSON escape (\\u00e9 -> UTF-8) is written as hex without quotes, open network -> key_mgmt=NONE (105 bytes, md5 c1a621ab…)",net.cfg==NC_OK&&n==105&&!strcmp(m,NETV_OPEN_MD5)); }
+    { char b[4096]; mk_p(root,"/new_customer/merakiplus"); st_net_cfg(cf,1,"TestNet","abcdefgh12"); unlink(rp(NET_HIDDEN)); net_cfg_load(); net_conf_build(b,sizeof b); int ok=!net.hidden&&!strstr(b,"scan_ssid");
+      ok&=net_hidden_save("TestNet",1)&&access(rp(NET_HIDDEN ".tmp"),F_OK)!=0; net_cfg_load(); net_conf_build(b,sizeof b); ok&=net.hidden&&strstr(b,"\n\tssid=\"TestNet\"\n\tscan_ssid=1\n\tpsk=")!=NULL;
+      st_net_cfg(cf,1,"TestNet",""); net_cfg_load(); net_conf_build(b,sizeof b); ok&=net.hidden&&strstr(b,"\n\tscan_ssid=1\n\tkey_mgmt=NONE")!=NULL;
+      st_net_cfg(cf,1,"TestNet2","abcdefgh12"); net_cfg_load(); net_conf_build(b,sizeof b); ok&=!net.hidden&&!strstr(b,"scan_ssid");      /* the stock UI saved another network */
+      st_net_cfg(cf,1,"TestNet","abcdefgh12"); ok&=net_hidden_save("TestNet",0)&&net_hidden_save("TestNet",0); net_cfg_load(); ok&=!net.hidden;
+      st_check("scan_ssid=1 only for the network named in wifi-hidden: no file (an existing config) or another network's name -> no scan_ssid line",ok); }
     { int ok=1;
       st_net_cfg(cf,0,"TestNet","abcdefgh12"); net_cfg_load(); ok&=net.cfg==NC_WIFIOFF;
       st_net_cfg(cf,1,"","abcdefgh12"); net_cfg_load(); ok&=net.cfg==NC_NOSSID;
@@ -14653,14 +14673,15 @@ static void st_wifi(const char*root,const char*cf,const char*conf,const char*lg)
       st_check("WI-FI reasons: the init script never makes wlan0 -> NO WI-FI MODULE; DIAGNOSTICS' NET line says NO WLAN0",r3);
       st_check("WI-FI: a supplicant that does not answer RECONFIGURE is left alone and asked again every 3 s: it answers -> told once; never -> 5 tries, then the next start (never killed)",r4&&r4b&&r4c); }
     /* --- a hidden network: only found with scan_ssid=1 in the conf --- */
-    { st_net_cfg(cf,1,NM_HIDDEN,"abcdefgh12"); unlink(conf); nm_reset(1); t=T; net_start(t,1); st_net_run(&t,10000); int h1=net.state==NS_UP&&file_has(conf,"scan_ssid=1");
+    { st_net_cfg(cf,1,NM_HIDDEN,"abcdefgh12"); net_hidden_save(NM_HIDDEN,1); unlink(conf); nm_reset(1); t=T; net_start(t,1); st_net_run(&t,10000); int h1=net.state==NS_UP&&file_has(conf,"scan_ssid=1");
       /* the stock UI started the supplicant (its network block has no scan_ssid; its udhcpc still runs), then Meraki+ takes over */
       const char*sc=NETV_HDR "\nnetwork={\n\tssid=\"" NM_HIDDEN "\"\n\tpsk=\"abcdefgh12\"\n\tkey_mgmt=WPA-PSK\n}\n";
       put_bytes(conf,sc,(int)strlen(sc)); unlink(lg); nm_reset(0); nm.carrier=0; nm.ip=0; nm.gw=0; nm.dhcp_pid=899; nm.nonet=nm_conf_nonet(); t=T; net_start(t,1); st_net_run(&t,7000);
       int h2=nm.hid&&!nm.carrier&&net.state==NS_CONNECTING&&nm.n_recfg==0; st_net_run(&t,8000); h2&=net.state==NS_UP&&nm.n_recfg==1&&nm.n_wpa==0&&nm.wpa_pid==841&&file_has(conf,"scan_ssid=1")&&file_has(lg,"giving it our");
       nm_reset(0); nm.ap=0; nm.carrier=0; t=T; net_start(t,1); st_net_run(&t,120000); int h3=nm.n_recfg==1&&nm.n_wpa==0;   /* out of range: told once, not over and over */
       nm_reset(0); t=T; net_start(t,1); st_net_run(&t,20000); nm.ap=0; nm.carrier=0; st_net_run(&t,60000); h3&=nm.n_recfg==0;   /* it was connected at start: not touched, also not when the network goes away later */
-      st_check("WI-FI, a hidden network: joined on a cold start (the conf has scan_ssid=1); a supplicant the stock UI started without it, not joined 8 s after the start, gets our conf and ONE RECONFIGURE -> UP; one that was connected is never touched",h1&&h2&&h3); }
+      net_hidden_save(NM_HIDDEN,0); nm_reset(0); nm.ap=0; nm.carrier=0; t=T; net_start(t,1); st_net_run(&t,120000); int h4=nm.n_recfg==0&&nm.n_wpa==0;   /* not a hidden one, out of range: never told */
+      st_check("WI-FI, a hidden network: joined on a cold start (the conf has scan_ssid=1); a supplicant the stock UI started without it, not joined 8 s after the start, gets our conf and ONE RECONFIGURE -> UP; one that was connected, or has a visible network, is never touched",h1&&h2&&h3&&h4); }
     /* --- the network list with no supplicant: a scan-only start (no network saved), then CONNECT turns it into the real one --- */
     { char lt[96]; uint32_t lc;
       st_net_cfg(cf,1,"",""); unlink(conf); unlink(lg); nm_reset(1); t=T; net_start(t,1); st_net_run(&t,3000);
@@ -16243,6 +16264,7 @@ static void st_wifi_ui(const char*dir){
     printf("== selftest: issue #52 — SYSTEM > WI-FI on screen ==\n");
     char kcfg[sizeof cfg_path],kbak[sizeof cfg_bakdir],ksr[sizeof sysroot],cp[340]; strcpy(kcfg,cfg_path); strcpy(kbak,cfg_bakdir); strcpy(ksr,sysroot);
     snprintf(sysroot,sizeof sysroot,"%s/wifiroot",dir); mkdir(sysroot,0755); snprintf(cp,sizeof cp,"%s/appconfigs",sysroot); mkdir(cp,0755);   /* wpa_supplicant.conf lands here */
+    mk_p(sysroot,"/new_customer/merakiplus");                                                                                                  /* and wifi-hidden here */
     snprintf(cp,sizeof cp,"%s/config_wifi.json",dir); copy_file(kcfg,cp); snprintf(cfg_path,sizeof cfg_path,"%s",cp); snprintf(cfg_bakdir,sizeof cfg_bakdir,"%s/wifibak",dir);
     SysT x; char v[64], lt[96];
     /* the row + the view */
@@ -16325,6 +16347,7 @@ static void st_wifi_ui(const char*dir){
     char cf[400]; snprintf(cf,sizeof cf,"%s/appconfigs/wpa_supplicant.conf",sysroot);
     u2&=view==V_SYS&&xsel==X_WIFI&&cfg_writes==w0+2&&net.ssid_n==14&&!memcmp(net.ssid,WANT[1],14)&&!strcmp(net.psk,"corner-pw1")&&file_has(cf,"ssid=436166c3a920224")&&!strcmp(x.hero,LC "Caf? \"Corner\"");
     st_check("WI-FI CONNECT (a UTF-8 name from the list): config.json holds the name's bytes, wpa_supplicant.conf the hex form (like wpa_config_write_string); shown as 'Caf? \"Corner\"' (one ? per character the font lacks)",u2);
+    st_check("WI-FI CONNECT (picked from the list): wpa_supplicant.conf has no scan_ssid line, no wifi-hidden file",file_has(cf,"network={")&&!file_has(cf,"scan_ssid")&&access(rp(NET_HIDDEN),F_OK)!=0);
     /* OTHER NETWORK: the last row, the name typed, then the password; BACK keeps the name */
     sys_close(sim_now); st_settle(); sys_open(X_WIFI,sim_now); st_settle(); tap(310,316); st_settle(); sim_run(3000); st_wl_tap(7);
     sys_text(&x); int a0=view==V_SYS&&xsel==X_WIFIH&&page==PG_WLIST&&x.status==TR(TX_WH_ST)&&x.note==TR(TX_WH_NOTE); tap(168,316); st_settle(); a0&=view==V_MAIN&&page==PG_WLIST; st_wl_tap(7); a0&=xsel==X_WIFIH; tap(310,316); st_settle();
@@ -16343,7 +16366,12 @@ static void st_wifi_ui(const char*dir){
       st_check("WI-FI OTHER NETWORK (the last row): first the notice that the stock UI does not reconnect; BACK returns to the list, CONTINUE goes on",a0);
       st_check("WI-FI OTHER NETWORK: the name is typed in plain text (1..32 characters, no eye), then the password",a1);
       st_check("WI-FI OTHER NETWORK: BACK on the password returns to the name, kept; BACK on the name to the list",a2);
-      st_check("WI-FI OTHER NETWORK: CONNECT TO shows the name and STOCK UI DOES NOT USE IT; BACK keeps the name and wipes the password; CONNECT saves once, the conf has scan_ssid=1",a3); }
+      st_check("WI-FI OTHER NETWORK: CONNECT TO shows the name and STOCK UI DOES NOT USE IT; BACK keeps the name and wipes the password; CONNECT saves once, the conf has scan_ssid=1",a3);
+      tap(310,316); st_settle(); sim_run(3000); st_wl_tap(2); tap(310,316); st_settle(); net_cfg_load();
+      st_check("WI-FI: a network picked from the list after a hidden one: the conf has no scan_ssid line, wifi-hidden is gone",cfg_writes==w0+4&&!strcmp(net.ssid,"TestNet")&&!net.hidden&&file_has(cf,"ssid=\"TestNet\"")&&!file_has(cf,"scan_ssid")&&access(rp(NET_HIDDEN),F_OK)!=0);
+      { char hp[420]; snprintf(hp,sizeof hp,"%s",rp(NET_HIDDEN)); mkdir(hp,0755); snprintf(wz.ssid,sizeof wz.ssid,NM_HIDDEN); snprintf(wz.psk,sizeof wz.psk,"hidden-pw1"); wz.typed=1; int rc=net.n_recfg; toast.dur=0; wf_connect(sim_now);
+        st_check("WI-FI OTHER NETWORK: wifi-hidden cannot be written -> the error toast, no RECONFIGURE, the wizard keeps the name for another try",!strcmp(toast.msg,TR(TX_T_WF_ERR))&&net.n_recfg==rc&&!strcmp(wz.ssid,NM_HIDDEN)&&!file_has(cf,"scan_ssid"));
+        rmdir(hp); wf_connect(sim_now); st_settle(); net_cfg_load(); st_check("WI-FI OTHER NETWORK: the second try saves the network and wifi-hidden",net.hidden&&!strcmp(net.ssid,NM_HIDDEN)&&file_has(cf,"scan_ssid=1")); } }
     { sys_open(X_WIFI,sim_now); st_settle(); tap(310,316); st_settle(); int n0=wl.n, s0=nm.n_scan; ui_touch(TE_DOWN,240,120,sim_now); sim_run(17000); int f1=wl.n==n0&&nm.n_scan==s0; tch.down=0; sim_run(3500);
       st_check("WI-FI list: no row moves while a finger is on the screen (no reading, no scan); it goes on afterwards",f1&&wl.n==7&&nm.n_scan>s0); tap(CX,24); st_settle(); }
     /* no supplicant: the list asks the watchdog for one (STARTING WI-FI …, OTHER NETWORK only); read-only mode */
