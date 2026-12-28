@@ -1,6 +1,6 @@
 {
   "name": "concurrent_steam_blocked",
-  "description": "v6.20: the relaxed guard allows steam ONLY on top of a brew. A UI steam start is still refused (toast, no word24 write) during GRIND (the MCU would stop steam anyway), during HOT WATER (the steam heater gets no slots) and while an error (E2) is active.",
+  "description": "v6.20: the relaxed guard allows steam ONLY on top of a brew. A UI steam start is still refused (toast, no word24 write) during GRIND (the MCU would stop steam anyway), during HOT WATER (the steam heater gets no slots) and while an error (E2) is active (no toast there: HOME says ERROR).",
   "duration_s": 30,
   "ui_only": true,
   "events": [
@@ -124,10 +124,11 @@
     },
     {
       "kind": "state",
-      "path": "toast.id",
+      "path": "toast",
       "t": 21.6,
       "window": 0.4,
-      "equals": "TX_G_ERROR"
+      "equals": null,
+      "mode": "all"
     },
     {
       "kind": "sim_log",

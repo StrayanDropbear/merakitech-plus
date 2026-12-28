@@ -42,7 +42,8 @@ All notable changes to Meraki+. All dates are 2026.
   [ui-guide](docs/ui-guide.md) §35). Meraki+ refused every start while any error bit was set. The milk sensor's (word 35
   `0x0010`) alone now blocks only steam started from the display, which stops by that sensor; grind, brew, hot water and
   the cleaning cycle start as usual, as on the stock UI, and HOME says MILK SENSOR FAULT. Steaming with the lever shows ERR instead of the
-  milk temperature. Any other fault still blocks everything.
+  milk temperature. Any other fault still blocks everything. A start refused by a fault no longer shows a pop-up over
+  the ERROR label when the screen already names the fault.
   Simulator: the milk bit alone no longer stops a running activity other than display steam; scenario `fault_milk_sensor`.
   Not yet run on a machine with that fault.
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor

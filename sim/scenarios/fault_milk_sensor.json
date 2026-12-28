@@ -1,7 +1,7 @@
 {
   "name": "fault_milk_sensor",
   "ui_only": true,
-  "description": "Issue #88: word 35 0x0010 (milk NTC) alone -> HOME stays READY and names the fault; steam from the display is refused (toast TX_ER_E2_MILK, word 24 never written); grind, brew and hot water start and stop as usual; steam with the lever runs and shows ERR instead of the milk temperature. With a second fault (0x0011) everything is blocked again (ERROR, TX_G_ERROR).",
+  "description": "Issue #88: word 35 0x0010 (milk NTC) alone -> HOME stays READY and names the fault; steam from the display is refused (no frame, no toast: the sub-line says why); grind, brew and hot water start and stop as usual; steam with the lever runs and shows ERR instead of the milk temperature. With a second fault (0x0011) everything is blocked again (ERROR).",
   "duration_s": 39,
   "events": [
     {
@@ -152,10 +152,11 @@
     },
     {
       "kind": "state",
-      "path": "toast.id",
+      "path": "toast",
       "t": 3.4,
       "window": 0.4,
-      "equals": "TX_ER_E2_MILK"
+      "equals": null,
+      "mode": "all"
     },
     {
       "kind": "sim_log",
@@ -255,10 +256,11 @@
     },
     {
       "kind": "state",
-      "path": "toast.id",
+      "path": "toast",
       "t": 33,
       "window": 0.4,
-      "equals": "TX_G_ERROR"
+      "equals": null,
+      "mode": "all"
     },
     {
       "kind": "sim_log",

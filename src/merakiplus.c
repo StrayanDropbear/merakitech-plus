@@ -6332,9 +6332,10 @@ static const char* act_guard(int kind,ms_t now){
     { int b=act_boiler(kind); if(b>=0&&!boiler_ready(b)) return TR(b?TX_G_HEAT_STEAM:TX_G_HEAT_BREW); }
     return NULL;
 }
+static int fault_shown(const char*g);
 static void act_request(int kind,ms_t now){
     const char*g=act_guard(kind,now);
-    if(g){ toast_show(g,C_WARN,now); return; }
+    if(g){ if(!fault_shown(g)) toast_show(g,C_WARN,now); return; }
     long seq=wq.seq;
     if(!act_push(kind)){ toast_show(TR(wq_rej==WJ_TRIG||wq_rej==WJ_RANGE?TX_T_POLICY:TX_T_QFULL),C_ERR,now); return; }
     act.pending=kind; act.t_req=now; act.seq=seq;
@@ -9089,6 +9090,11 @@ static const short STAT_SET[NSS][3]={
 #define HG_ST_Y(c)   ((c)?292:298)
 #define SUB_W 336
 static HomeM hm;
+/* a start refused by a fault that the screen already names (HOME's sub-line, a feature page's live line): no toast on top of it */
+static int fault_shown(const char*g){
+    if(view!=V_MAIN||(g!=TR(TX_G_ERROR)&&g!=TR(TX_ER_E2_MILK))) return 0;
+    return page==PG_HOME?hm.ph==PH_ERROR||!strcmp(hm.sub,g):pg_feat(page);
+}
 static int steam_target(void){ return reg_seen[25]?reg[25]:sv(S_STEAMT); }
 #define MILK_RISE10 39     /* the milk probe keeps rising approx. 3.9 °C after auto-stop (650 -> 689 in ~11 s) */
 /* the hero filter (median-3 + EMA at a 10 Hz rate). key = phase<<8 | source word, set = setpoint/target: if either changes,
@@ -17110,8 +17116,13 @@ static void st_milk_fault(void){
     lang_set(kl);
     st_check("milk fault alone: READY / HEATING UP as usual, HOME's sub-line says MILK SENSOR FAULT; grind, brew and hot water may start, steam is refused with that text (all languages)",ok);
     st_home(); reg[35]=0x0010; sim_run(400); toast.dur=0; toast.msg[0]=0; st_hold(ACT_X[ACT_STEAM],ACT_Y,700);
-    int s1=wq.n==0&&act.pending==ACT_NONE&&!strcmp(toast.msg,TR(TX_ER_E2_MILK)); st_home(); reg[35]=0x0010; sim_run(400); st_hold(ACT_X[ACT_BREW],ACT_Y,700); int s2=wq.n>0&&act.pending==ACT_BREW;
-    st_check("hold on HOME: steam queues no frame and the toast says why; brew is started",s1&&s2);
+    int s1=wq.n==0&&act.pending==ACT_NONE&&!toast.msg[0]&&!strcmp(hm.sub,TR(TX_ER_E2_MILK)); st_home(); reg[35]=0x0010; sim_run(400); st_hold(ACT_X[ACT_BREW],ACT_Y,700); int s2=wq.n>0&&act.pending==ACT_BREW;
+    st_check("hold on HOME: steam queues no frame, and no toast repeats the sub-line; brew is started",s1&&s2);
+    ok=1; for(int k=0;k<3;k++){ st_home(); reg[35]=k==1?0x0001:0x0010; sim_run(400); if(k<2) go_page(k?PG_BREW:PG_STEAM,-1,sim_now); else page=PG_HOME; sim_run(600); toast.dur=0; toast.msg[0]=0;
+        if(k==2){ hm.sub[0]=0; act_request(ACT_STEAM,sim_now); ok&=!strcmp(toast.msg,TR(TX_ER_E2_MILK)); }   /* HOME's sub-line says something else (a result, a weight): the toast says why */
+        else { char lv[96]; page_live_text(page,lv,sizeof lv,sim_now); activate(T_START,sim_now); ok&=!toast.msg[0]&&wq.n==0&&!strcmp(lv,TR(k?TX_G_ERROR:TX_ER_E2_MILK)); } }
+    st_home(); reg[35]=0x0001; sim_run(400); toast.dur=0; toast.msg[0]=0; st_hold(ACT_X[ACT_BREW],ACT_Y,700); ok&=wq.n==0&&!toast.msg[0]&&hm.ph==PH_ERROR;
+    st_check("START on a feature page and a hold on HOME while it says ERROR: no toast either (the reason is on the screen); if HOME's sub-line says something else, the toast does",ok);
     ms_t t=st_home(); reg[22]=1; reg[35]=0x0010; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t);
     int b1=phase_raw(t)==PH_EXT&&stop_btns(t,sk)==1&&act_guard(ACT_STEAM,t)==TR(TX_ER_E2_MILK); reg[22]=0;
     st_check("during a brew: STOP BREW stays, HOLD STEAM is refused with the same text",b1);
