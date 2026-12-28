@@ -46,6 +46,7 @@ Quick loop (run before every PR — about 1 minute):
 python3 sim/selftest.py                                   # the simulator's own self-test
 python3 sim/run_e2e.py --all --quick --parallel 4         # 5 core scenarios against the REAL UI (SIM build)
 python3 tests/test_installer.py                           # install/revert/idempotency against a mock display
+python3 tests/test_mqtt.py                                # the MQTT feed and helper against a mock broker
 python3 boot/test_switcher.py                             # the gesture switcher end-to-end (file mode)
 ```
 

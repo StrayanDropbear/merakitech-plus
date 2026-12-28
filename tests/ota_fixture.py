@@ -127,7 +127,7 @@ commonName = supplied
 
 # ------------------------------------------------------------------ releases
 FILLER = {"merakiplus": 3000, "merakiplus_snd": 900, "merakiplus_upd": 1500, "merakiplus_nfc": 1100, "merakiplus_boot": 700, "switcher": 600,
-          "grab_shim.so": 300}
+          "grab_shim.so": 300, **{n: 800 for n in st.mp.MQTT_HELPER if n in st.mp.BIN_MD5}}
 
 
 def make_release(d, key, version, seq, notes="Signed test release\nOn-device update test\n", launcher=b"LAUNCHER-1\n",

@@ -16,7 +16,7 @@ import sign_release as sr   # noqa: E402
 import make_pyz             # noqa: E402
 
 # the release assets of a published version (.github/workflows/release.yml `files` + the two sum files)
-BIN_ASSETS = ["merakiplus", "merakiplus_snd", "merakiplus_upd", "merakiplus_nfc", "merakiplus_boot", "switcher", "grab_shim.so",
+BIN_ASSETS = ["merakiplus", "merakiplus_snd", "merakiplus_upd", "merakiplus_nfc", *(n for n in mp.MQTT_HELPER if n in mp.BIN_MD5), "merakiplus_boot", "switcher", "grab_shim.so",
               "merakiplus_sim_arm", "merakiplus_sim-linux-x86_64", "merakiplus_sim-macos-arm64"]
 AUDIO_ASSETS = sorted(mp.AUDIO_MD5)
 

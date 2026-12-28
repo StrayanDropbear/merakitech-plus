@@ -1085,3 +1085,61 @@ original files back and the stock UI starts. How it works underneath: [boot.md](
 Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
 with those of `revert --purge` after a real install on the mock display. Tested on a Gen 2 (2026-12-23): removed twice, every original file back, the switcher
 stopped, a restart afterwards starts the stock UI. A power cut during the removal was only simulated.
+
+## 35. MQTT and Home Assistant
+
+Meraki+ can send what the machine does to an MQTT broker on your own network: temperatures, readiness, faults, counters, and a
+record of every shot. Home Assistant then shows the machine as a device by itself. **It is off until you set it up, it only
+sends, and nothing on the network can control the machine through it.** Topics and records: [integrations.md](integrations.md)
+§5 and §6. Tested in the simulator with a real Mosquitto broker and Home Assistant 2026.12.3; not yet on a machine.
+
+**Set it up once from a computer** (the round screen is no place to type a broker password):
+
+1. Make a user on your broker for the machine that may only write its own topics. For Mosquitto:
+
+   ```
+   user merakiplus
+   topic write merakiplus/#
+   topic write homeassistant/device/merakiplus_<id>/config
+   ```
+
+   The command in step 2 makes the `<id>` and prints these lines with it.
+
+2. Open *SYSTEM › REMOTE ACCESS*, then run on the computer:
+
+   ```sh
+   python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus
+   ```
+
+   It asks for the password, shows neither it nor its length, and saves the settings on the display. Use the broker's IP address: names ending in
+   `.local` usually do not work there.
+3. *SYSTEM › MQTT* says CONNECTED, and the device *Meraki* appears in Home Assistant under the MQTT integration.
+
+`--show` prints the settings without the password, `--disable` switches MQTT off, `--no-live` leaves out the values sent twice a
+second during an activity, `--no-discovery` leaves out Home Assistant's own document.
+
+**SYSTEM › MQTT** is one row; its value is the state. The view has one button, TURN ON or TURN OFF.
+
+| Row | View | Meaning |
+|---|---|---|
+| NOT SET UP | NO BROKER SAVED | set it up from a computer |
+| OFF | NOTHING IS SENT | the settings are kept |
+| CONNECTING | the same | |
+| CONNECTED | CONNECTED · SENT 3 S AGO | |
+| OFFLINE | NO CONTACT WITH THE BROKER | it tries again, at most a minute apart |
+| CHECK | the reason | the broker refused the login, its address is not on your own network, the settings are not valid, or the helper is missing or keeps stopping |
+
+* **A shot** is what HOME calls a brew; a cleaning cycle is not one. The record is sent when the weight in the cup has settled, at most 15 s after
+  the stop. A brew under 15 s or 2 g is kept as `short`.
+* **The dose** is the weighed one if the grind ended at most 5 min before the brew. Otherwise the target is sent, marked as such. HOME
+  accepts a grind up to 30 min old, so the two can differ after a long pause.
+* **The live values** (power, cup weight and flow, off by default in Home Assistant) are *unknown* while nothing runs.
+* **The counters** (shots, grinds, coffee, hot water, steam time) start at the first use and count only while MQTT is on.
+* **When the broker is away**, brewing goes on as usual. Up to 32 events are kept and sent later; of the shot records only the newest.
+* **The password** is stored on the display and crosses your network unencrypted, so do not reuse one. `./revert.sh` and
+  *REMOVE MERAKI+* delete it.
+
+**Try it without the machine:** `./build.sh host`, then `python3 tools/mqtt_demo.py --host <broker-address>` plays a grind, a shot, steam and a tank fault
+through the real helper as the device `demo0001`.
+
+Self-test sections *MQTT*; `tests/test_mqtt.py`; scenarios `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew` and `mqtt_toggle`.

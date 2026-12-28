@@ -52,6 +52,9 @@ zig cc -O2 $BEARSSL -o build/merakiplus_upd_test build/merakiplus_upd_test.o bui
 say "host: merakiplus_nfc_host + merakiplus_nfc_fake (the CoffeeSense helper; _fake = TEST build against a chip model, tests/test_nfc.py)"
 zig cc -O2 $WERR -o build/merakiplus_nfc_host src/merakiplus_nfc.c
 zig cc -O2 $WERR -DMERAKIPLUS_NFC_FAKE -o build/merakiplus_nfc_fake src/merakiplus_nfc.c
+say "host: merakiplus_mqtt_host + merakiplus_mqtt_selftest (the publish-only MQTT helper, tests/test_mqtt.py and sim/)"
+zig cc -O2 $WERR -o build/merakiplus_mqtt_host src/merakiplus_mqtt.c
+zig cc -DMQTT_SELFTEST -O2 $WERR -o build/merakiplus_mqtt_selftest src/merakiplus_mqtt.c
 
 if [ "$MODE" != host ]; then
   say "device (ARMv7 static): merakiplus, merakiplus_sim_arm"
@@ -67,6 +70,8 @@ if [ "$MODE" != host ]; then
   zig cc $ARM $BEARSSL -o build/merakiplus_upd build/merakiplus_upd_arm.o build/merakiplus_upd_net_arm.o build/merakiplus_crypto_arm.o $BEARSSL_SRC
   say "device (ARMv7 static): merakiplus_nfc (CoffeeSense tag reader, docs/nfc-plan.md — shipped in every release directory)"
   zig cc $ARM $WERR -o build/merakiplus_nfc src/merakiplus_nfc.c
+  say "device (ARMv7 static): merakiplus_mqtt (the publish-only MQTT helper, docs/integrations.md)"
+  zig cc $ARM $WERR -o build/merakiplus_mqtt src/merakiplus_mqtt.c
   say "device (ARMv7 static): switcher, tinj_hold, keyinj, tinj, fbpage, evprobe"
   zig cc $ARM $WERR -o build/switcher boot/switcher.c
   say "device (ARMv7, glibc 2.28 like the display, dynamic): merakiplus_snd (dlopens the display's libmi_sys.so + libmi_ao.so)"
@@ -115,7 +120,7 @@ print(f"   grab_shim.so: trimmed to the loaded segments ({len(d)} -> {len(t)} by
 PY
 fi
 
-say "self-tests (switcher gesture/mode logic, grab shim, sound helper, launcher, manifest verifier, NFC helper)"
+say "self-tests (switcher gesture/mode logic, grab shim, sound helper, launcher, manifest verifier, NFC helper, MQTT helper)"
 rm -rf build/boot_selftest
 ./build/merakiplus_boot_host --selftest build/boot_selftest > build/merakiplus_boot_selftest.log 2>&1 || { cat build/merakiplus_boot_selftest.log; echo "build.sh: launcher selftest FAILED" >&2; exit 1; }
 printf '   merakiplus_boot_host: %s\n' "$(tail -n 1 build/merakiplus_boot_selftest.log)"
@@ -127,7 +132,7 @@ python3 tools/gen_nfc_fixtures.py --check > build/nfc_fixtures_check.log 2>&1 ||
 printf '   %s\n' "$(tail -n 1 build/nfc_fixtures_check.log)"
 python3 tools/gen_anchors.py --check > build/anchors_check.log 2>&1 || { cat build/anchors_check.log; echo "build.sh: src/merakiplus_upd_anchors.h differs from keys/tls/" >&2; exit 1; }
 printf '   anchors: %s\n' "$(tail -n 1 build/anchors_check.log)"
-for t in switcher_selftest grab_shim_selftest merakiplus_snd_selftest; do
+for t in switcher_selftest grab_shim_selftest merakiplus_snd_selftest merakiplus_mqtt_selftest; do
   a=; [ "$t" = merakiplus_snd_selftest ] && a=audio
   ./build/$t $a > build/$t.log 2>&1 || { cat build/$t.log; echo "build.sh: $t FAILED" >&2; exit 1; }
   printf '   %s: %s\n' "$t" "$(tail -n 1 build/$t.log)"
