@@ -11,7 +11,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
 - Updates: fewer computer installs
-- Fix: SOUR and BITTER say why
+- Dial-in: taste counts when close
 
 ### Added
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
@@ -27,6 +27,12 @@ All notable changes to Meraki+. All dates are 2026.
   (controller V5.1.4) at 1 g; other weights in the simulator only. Simulator: event `pre_weight`, scenarios `auto_preinfusion` and `auto_preinfusion_no_coffee`.
 
 ### Changed
+- **Dial-in listens to the taste of a shot that is 2.5 to 4 s off** ([#82](https://github.com/thomasgrastein/merakitech-plus/issues/82),
+  [dial-in](docs/dial-in.md) §3). It used to show the same dose change for SOUR and for BITTER. Now one rated shot is enough. When
+  the taste fits the time (fast and SOUR, slow and BITTER) the dose moves 0.2 g at once. When it does not (fast and BITTER, slow
+  and SOUR) the dose stays, the shot's time becomes the target, also in place of an earlier GOOD, and the brew weight moves 2 g.
+  Not rated, it still takes a second miss; the first shot after a grinder change still gets one more. Not yet run on a machine.
+  Simulator: scenario `dial_in_taste_early`.
 - **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
   (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.
 - **A changed launcher no longer sends every later on-screen update to a computer** ([ota-plan](docs/ota-plan.md) §5.6). The
@@ -38,10 +44,9 @@ All notable changes to Meraki+. All dates are 2026.
   Not yet run on a machine.
 
 ### Fixed
-- **Dial-in: SOUR and BITTER could show the same dose line without saying why** ([ui-guide](docs/ui-guide.md) §32). The
-  advice itself is unchanged. On a shot off its time, whose advice is a dose change, the card now says *GET THE TIME RIGHT
-  FIRST* over the buttons instead of *MORE / LESS WATER CONTACT*. When the answer moves the grinder and an earlier dose trim
-  ends, the line says *DOSE BACK TO 18.5 G* instead of *DOSE 18.3 > 18.5 G*.
+- **Dial-in card: the dose line gives its reason** ([ui-guide](docs/ui-guide.md) §32). When the grinder should move and an earlier
+  dose trim ends, the line says *DOSE BACK TO 18.5 G* instead of *DOSE 18.3 > 18.5 G*, and it no longer hides *GET THE TIME
+  RIGHT FIRST*.
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
   watchdog only restarts a UI that is gone, and the launcher only falls back after starts that ended, so a UI that hung
   (alive, main loop stalled) was neither restarted nor replaced; with `--persist` and a build that hung at every boot there
