@@ -7,6 +7,7 @@ All notable changes to Meraki+. All dates are 2026.
 - PRE-INFUSION: AUTO ends by weight
 - Fix: a frozen screen restarts
 - Fix: a stuck update trial ends
+- Fix: no minus weight on empty scale
 - Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
@@ -37,6 +38,11 @@ All notable changes to Meraki+. All dates are 2026.
   Not yet run on a machine.
 
 ### Fixed
+- **The weight no longer stays negative after the cup is lifted** ([ui-guide](docs/ui-guide.md) §27). Since v6.30 a cup lifted
+  after a brew or hot water, or a tared jar taken away, left its negative weight (*−100.0*) on HOME until a tap on it. An empty
+  scale now goes back to 0.0 by itself, then to the clock: 1.5 s after a brew's or hot water's cup is lifted, 1 minute after a jar you
+  tared yourself is, so there is time to fill it and put it back. Beans scooped out of a jar that is still there keep their
+  negative weight. Display only: nothing is sent to the controller. Simulator: scenario `scale_cup_lifted`.
 - **A Meraki+ that freezes no longer stays frozen** ([remote-access](docs/remote-access.md), *What stays open*). The vendor
   watchdog only restarts a UI that is gone, and the launcher only falls back after starts that ended, so a UI that hung
   (alive, main loop stalled) was neither restarted nor replaced; with `--persist` and a build that hung at every boot there

@@ -1,0 +1,142 @@
+{
+  "name": "scale_cup_lifted",
+  "description": "a 100 g cup lifted after a shot (the controller tared with it on): the empty scale goes back to 0.0 by itself, also behind the result, so there is no negative weight after its X; the next cup shows its whole weight. Lifted with HOME showing the weight: negative first, then 0.0, then the clock",
+  "duration_s": 70,
+  "ui_only": true,
+  "events": [
+    {
+      "t": 2,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 1000
+      }
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 47,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": -1000
+      }
+    },
+    {
+      "t": 52,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "result_close",
+      "ms": 90
+    },
+    {
+      "t": 54,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": 200
+      }
+    },
+    {
+      "t": 58,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": -1000
+      }
+    },
+    {
+      "t": 60,
+      "target": "sim",
+      "event": {
+        "type": "set_reg",
+        "word": 39,
+        "value": -1200
+      }
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "path": "result.shown",
+      "t": 50,
+      "window": 1.0,
+      "equals": true
+    },
+    {
+      "kind": "state",
+      "path": "scale.zero",
+      "t": 50,
+      "window": 1.0,
+      "equals": -1000
+    },
+    {
+      "kind": "state",
+      "path": "result.on",
+      "t": 53,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
+      "path": "scale.net",
+      "t": 53,
+      "window": 1.0,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 56.5,
+      "window": 1.0,
+      "equals": "120.0"
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 61,
+      "window": 1.0,
+      "equals": "-20.0"
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 64.5,
+      "window": 1.0,
+      "equals": "0.0"
+    },
+    {
+      "kind": "state",
+      "path": "scale.zero",
+      "t": 64.5,
+      "window": 1.0,
+      "equals": -1200
+    },
+    {
+      "kind": "state",
+      "path": "scale.shown",
+      "t": 69,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 46,
+      "t1": 69,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    }
+  ]
+}
