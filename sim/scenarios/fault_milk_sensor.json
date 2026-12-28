@@ -1,0 +1,290 @@
+{
+  "name": "fault_milk_sensor",
+  "ui_only": true,
+  "description": "Issue #88: word 35 0x0010 (milk NTC) alone -> HOME stays READY and names the fault; steam from the display is refused (no frame, no toast: the sub-line says why); grind, brew and hot water start and stop as usual; steam with the lever runs and shows ERR instead of the milk temperature. With a second fault (0x0011) everything is blocked again (ERROR).",
+  "duration_s": 39,
+  "events": [
+    {
+      "t": 1,
+      "target": "sim",
+      "event": {
+        "type": "fault",
+        "e2": 16
+      }
+    },
+    {
+      "t": 2.2,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "milk-fault"
+    },
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "action",
+      "name": "steam"
+    },
+    {
+      "t": 3.4,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "steam-refused"
+    },
+    {
+      "t": 5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "grind"
+    },
+    {
+      "t": 8,
+      "target": "ui",
+      "cmd": "action",
+      "name": "grind_stop"
+    },
+    {
+      "t": 11,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 14.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "brew"
+    },
+    {
+      "t": 15,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew_stop"
+    },
+    {
+      "t": 18,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 21,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_stop"
+    },
+    {
+      "t": 23,
+      "target": "sim",
+      "event": {
+        "type": "wand",
+        "on": true
+      }
+    },
+    {
+      "t": 26,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "lever-steam"
+    },
+    {
+      "t": 28,
+      "target": "sim",
+      "event": {
+        "type": "wand",
+        "on": false
+      }
+    },
+    {
+      "t": 31,
+      "target": "sim",
+      "event": {
+        "type": "fault",
+        "e2": 17
+      }
+    },
+    {
+      "t": 32.5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 33,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "second-fault"
+    },
+    {
+      "t": 35,
+      "target": "sim",
+      "event": {
+        "type": "fault_clear"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "kind": "phase",
+      "t": 2.2,
+      "window": 0.6,
+      "value": "READY"
+    },
+    {
+      "kind": "word",
+      "word": 35,
+      "t": 2.2,
+      "window": 0.6,
+      "value": 16
+    },
+    {
+      "kind": "state",
+      "path": "err.id",
+      "t": 2.2,
+      "window": 0.6,
+      "equals": "TX_ER_E2_MILK"
+    },
+    {
+      "kind": "state",
+      "path": "err.code",
+      "t": 2.2,
+      "window": 0.6,
+      "equals": "E2"
+    },
+    {
+      "kind": "state",
+      "path": "toast",
+      "t": 3.4,
+      "window": 0.4,
+      "equals": null,
+      "mode": "all"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_write_word",
+      "word": 24,
+      "t0": 1.5,
+      "t1": 39
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "grind",
+      "t0": 5,
+      "t1": 6.8
+    },
+    {
+      "kind": "phase",
+      "t": 7,
+      "window": 0.8,
+      "value": "GRIND"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "grind",
+      "reason_contains": "manual stop",
+      "t0": 7.9,
+      "t1": 9
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "brew",
+      "t0": 11,
+      "t1": 12.8
+    },
+    {
+      "kind": "phase",
+      "t": 13.5,
+      "window": 1,
+      "value": "PRE"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "brew",
+      "reason_contains": "manual stop",
+      "t0": 14.9,
+      "t1": 16
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_start",
+      "activity": "water",
+      "t0": 18,
+      "t1": 19.8
+    },
+    {
+      "kind": "phase",
+      "t": 20,
+      "window": 0.8,
+      "value": "WATER"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "activity_stop",
+      "activity": "water",
+      "reason_contains": "manual stop",
+      "t0": 20.9,
+      "t1": 22
+    },
+    {
+      "kind": "phase",
+      "t": 26,
+      "window": 1,
+      "value": "STEAM"
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 26,
+      "window": 1,
+      "equals": "ERR"
+    },
+    {
+      "kind": "phase",
+      "t": 33,
+      "window": 0.8,
+      "value": "ERROR"
+    },
+    {
+      "kind": "state",
+      "path": "err.id",
+      "t": 33,
+      "window": 0.8,
+      "equals": "TX_ER_E2_BREW"
+    },
+    {
+      "kind": "state",
+      "path": "toast",
+      "t": 33,
+      "window": 0.4,
+      "equals": null,
+      "mode": "all"
+    },
+    {
+      "kind": "sim_log",
+      "assert": "no_writes_between",
+      "t0": 32.2,
+      "t1": 34.8,
+      "except_subs": [
+        0,
+        1,
+        112
+      ]
+    },
+    {
+      "kind": "phase",
+      "t": 37.5,
+      "window": 1,
+      "value": "READY"
+    },
+    {
+      "kind": "state",
+      "path": "err",
+      "t": 37.5,
+      "window": 1,
+      "equals": null
+    }
+  ]
+}

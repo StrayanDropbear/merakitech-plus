@@ -4622,6 +4622,13 @@ static int brew_phase(uint16_t ws,ms_t now){
     return bp_ext?PH_EXT:PH_PRE;
 }
 static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
+/* Does an error word stop everything? Every bit does, except the milk probe's (word 35 bit 4) when it is the only one: only steam
+ * started from the display needs that probe (it stops at the milk temperature), so only that stays blocked — in act_guard(). The
+ * stock UI does the same (issue #88). HOME still says MILK SENSOR FAULT. */
+#define E2_MILK 0x0010
+#define MILK_ERR "ERR"                                        /* shown for the milk temperature: the reading means nothing then */
+static int milk_bad(void){ return (reg[35]&E2_MILK)!=0; }
+static int err_blocks(void){ return reg[34]||(reg[35]&~E2_MILK)||reg[36]; }
 static int phase_raw(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
     if(!brew_bits(reg[33])) bp_t0=-1;
@@ -4630,7 +4637,7 @@ static int phase_raw(ms_t now){
     if(ws&0x0040) return PH_GRIND;                           /* bit 6 */
     if(brew_bits(ws)) return brew_phase(ws,now);           /* bits 1+2 (+9 = extraction); not the back-flush pulses */
     if((ws&0x000A)==0x000A) return PH_WATER;                 /* bits 1+3 */
-    if(reg[34]||reg[35]||reg[36]) return PH_ERROR;
+    if(err_blocks()) return PH_ERROR;
     if(reg_seen[1]&&reg[1]==1) return PH_SLEEP;
     if(reg_seen[0]&&reg[0]==0) return PH_SLEEP;               /* power off = the MCU going to sleep (word 0 = 0) */
     if(reg_seen[33]&&!(ws&0x0100)) return PH_BEAN;            /* bean container removed (stock lackBeenTank.png), NOT sleep */
@@ -4906,7 +4913,7 @@ static void graph_push(ms_t t,int p,int src){
     int manual=pm==PH_WATER&&water_net.man;
     if(manual) src=39;
     int offset=manual?water_net.offset10:0, last=(g_head+GN-1)%GN;
-    int w=(int)(int16_t)reg[src], m=reg[48], key=(phase_active(pm)?pm:0)<<8|src;
+    int w=(int)(int16_t)reg[src], m=milk_bad()?0:reg[48], key=(phase_active(pm)?pm:0)<<8|src;
     if(GR_ON&&phase_active(pm)){
         if(!g_prim){ graph_clear(); gr.t0=t; gr.resets++; }                  /* idle -> active: the curve starts from the tare */
         else if(g_n>0&&t>=gr.t0&&t-gr.t0<G_REANCHOR_MS&&(src!=g_lsrc||offset!=g_water_offset[last]||(float)w<(float)g_w[last]-CD_W_JUMP)){
@@ -6338,7 +6345,8 @@ static const char* act_guard(int kind,ms_t now){
     if(p==PH_BEAN)    return TR(TX_G_BEAN);                  /* bean container removed: start stays blocked */
     if(phase_active(p)&&!(kind==ACT_STEAM&&steam_brew_ok(now))) return TR(TX_G_BUSY);
     if(clean_busy(now)) return TR(TX_G_BUSY);                   /* back-flush armed / running: a start word latched now would fire when word 20 clears */
-    if(reg[34]||reg[35]||reg[36]) return TR(TX_G_ERROR);           /* phase_raw puts a running brew before the error words */
+    if(err_blocks()) return TR(TX_G_ERROR);                        /* phase_raw puts a running brew before the error words */
+    if(kind==ACT_STEAM&&milk_bad()) return TR(TX_ER_E2_MILK);   /* no milk temperature: it would not know when to stop */
     if(wq_busy()||act.pending!=ACT_NONE||sav.active) return TR(TX_G_WAIT);
     /* all config values that go into a cmd6 frame must be loaded and within spec */
     for(int i=0;i<NSET;i++){
@@ -6349,9 +6357,10 @@ static const char* act_guard(int kind,ms_t now){
     { int b=act_boiler(kind); if(b>=0&&!boiler_ready(b)) return TR(b?TX_G_HEAT_STEAM:TX_G_HEAT_BREW); }
     return NULL;
 }
+static int fault_shown(const char*g);
 static void act_request(int kind,ms_t now){
     const char*g=act_guard(kind,now);
-    if(g){ toast_show(g,C_WARN,now); return; }
+    if(g){ if(!fault_shown(g)) toast_show(g,C_WARN,now); return; }
     long seq=wq.seq;
     if(!act_push(kind)){ toast_show(TR(wq_rej==WJ_TRIG||wq_rej==WJ_RANGE?TX_T_POLICY:TX_T_QFULL),C_ERR,now); return; }
     act.pending=kind; act.t_req=now; act.seq=seq;
@@ -6564,7 +6573,7 @@ static const char* clean_guard(ms_t now){
     if(ro_mode) return TR(TX_G_RO);
     int p=phase_raw(now);
     if(p==PH_OFFLINE) return TR(TX_G_NOLINK);
-    if(p==PH_ERROR||reg[34]||reg[35]||reg[36]) return TR(TX_G_ERROR);          /* the controller would pump on regardless (no water, a sensor fault …) */
+    if(p==PH_ERROR||err_blocks()) return TR(TX_G_ERROR);          /* the controller would pump on regardless (no water, a sensor fault …) */
     if(p==PH_SLEEP) return TR(TX_G_SLEEP);
     if(phase_active(p)||pw_busy()) return TR(TX_G_BUSY);                       /* any activity, a latched start word, a word 20 that is not ours */
     if(wq_busy()||act.pending!=ACT_NONE||sav.active) return TR(TX_G_WAIT);
@@ -9177,6 +9186,7 @@ static int fe_clock_ok(void){ return clk_valid(clk_utc()); }
 static const char* fe_fw(void){ static char b[20]; int v[3]; if(mcu_ver_read(b,sizeof b,v)!=MV_OK) b[0]=0; return b; }
 /* ---- faults: the UI's own table (err_id) under stable names. A LOW tank is no fault: it is water_low (§5.3) ---- */
 static int fe_fault_bits(void){ return reg[34]||reg[35]||(reg[36]&~0x0001); }
+static int fe_stops(const uint16_t*e){ return e[0]||(e[1]&~E2_MILK)||(e[2]&~0x0001); }   /* a fault that ends a brew: not the milk sensor alone (issue #88) */
 static void fj_faults(FJ*j){
     static const struct { unsigned char w; uint16_t m; const char*k; } F[]={
         {36,0x0010,"brew_boiler_overtemp"},{36,0x0020,"steam_boiler_overtemp"},{34,0x0020,"group_overtemp"},{34,0x0001,"mains"},
@@ -9325,7 +9335,7 @@ static void br_sample(ms_t now){
 }
 #define RG(w) (reg_seen[w]?(int)reg[w]:-1)
 static void br_start(ms_t t0,int late,ms_t now){
-    memset(&br,0,sizeof br); br.st=1; br.t0=t0; br.step=1; br.pre_end=-1; br.late=late; br.fault0=fe_fault_bits();
+    memset(&br,0,sizeof br); br.st=1; br.t0=t0; br.step=1; br.pre_end=-1; br.late=late; br.fault0=fe_stops(reg+34);
     br.dose_t=grind_by_time()?-1:RG(4); br.yield_t=brew_by_time()?-1:RG(23); br.brew_set=RG(11); br.group_set=RG(114); br.grind_set=reg_seen[37]?s16(37):-1; br.w13=RG(13);
     br.pi_on=reg_seen[112]?(reg[112]>>8?1:0):-1; br.pi_choice=reg_seen[112]?reg[112]&0xFF:-1; br.pi_s=reg_seen[113]&&!pi_manual()?reg[113]>>8:-1;
     br.boiler0=RG(41); br.group0=RG(42);
@@ -9359,7 +9369,7 @@ static void br_finish(const char*why,ms_t now){
     if(!br.dose_g&&dose>0&&yield>0) ratio100=(yield*100+dose/2)/dose;
     const char*reason="unknown", *src=NULL;
     if(br.lost){} else if(br.manual){ reason="manual_stop"; src="confirmed"; } else if(br.timed){ reason="timeout"; src="confirmed"; }
-    else if(fe.fault&&!br.fault0){ reason="fault"; src="inferred"; }
+    else if(fe_stops(fe.e)&&!br.fault0){ reason="fault"; src="inferred"; }
     else if(br.yield_t>0&&br.w_stop*100>=br.yield_t*85){ reason="target_weight"; src="inferred"; }   /* the controller stops a little early: the drips fill the rest */
     else if(br.w13>0&&dur>=((ms_t)br.w13-1)*1000){ reason="timeout"; src="inferred"; }
     ms_t pre=br.pi_on==0?0:(br.pre_end>=0?br.pre_end-br.t0:dur); int first=fdr.ms>=0&&llabs((long long)(fdr.t0-br.t0))<=1000?fdr.ms:-1;
@@ -9622,6 +9632,11 @@ static const short STAT_SET[NSS][3]={
 #define HG_ST_Y(c)   ((c)?292:298)
 #define SUB_W 336
 static HomeM hm;
+/* a start refused by a fault that the screen already names (HOME's sub-line, a feature page's live line): no toast on top of it */
+static int fault_shown(const char*g){
+    if(view!=V_MAIN||(g!=TR(TX_G_ERROR)&&g!=TR(TX_ER_E2_MILK))) return 0;
+    return page==PG_HOME?hm.ph==PH_ERROR||!strcmp(hm.sub,g):pg_feat(page);
+}
 static int steam_target(void){ return reg_seen[25]?reg[25]:sv(S_STEAMT); }
 #define MILK_RISE10 39     /* the milk probe keeps rising approx. 3.9 °C after auto-stop (650 -> 689 in ~11 s) */
 /* the hero filter (median-3 + EMA at a 10 Hz rate). key = phase<<8 | source word, set = setpoint/target: if either changes,
@@ -9699,6 +9714,7 @@ static void sr_model(HomeM*m,ms_t now){
         fmt_t10(a,sizeof a,sres.mtgt10,1);
         if(sres.sk==SK_WAND) snprintf(m->label,sizeof m->label,"%s",TR(TX_H_MILK_PROBE)); else snprintf(m->label,sizeof m->label,TR(TX_H_MILK_TGT),a);
         fmt_t10(m->hero,sizeof m->hero,sres.milk10,1); m->unit=t_unit();
+        if(sres.milk10<0){ snprintf(m->hero,sizeof m->hero,MILK_ERR); m->unit=""; }
         if(sres.sk==SK_AUTO&&sres.settle){ fmt_fix(b,sizeof b,use_c()?MILK_RISE10:MILK_RISE10*9/5,-1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_RISE),tb,b); }   /* only while it still rises */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
         m->gf=clampf((sres.milk10-200)/600.f,0,1); m->gmark=sres.sk==SK_WAND?-1:clampf((sres.mtgt10-200)/600.f,0,1);
@@ -9790,13 +9806,14 @@ static void home_model(ms_t now){
         }
         /* steam CONCURRENT with the main activity (e.g. flush during brew, work_sta 5327): weight and gauge
          * stay, the steam marker is shown, and the 3rd stat field becomes the milk temperature */
-        if(stm.kind!=SK_NONE&&phase_active(ph)){ m->conc=1; m->sk=stm.kind; ss+=SS_BREW_M-SS_BREW; fmt_t10(b,sizeof b,reg[48],1); snprintf(m->svv[2],16,"%s°",b); }
+        if(stm.kind!=SK_NONE&&phase_active(ph)){ m->conc=1; m->sk=stm.kind; ss+=SS_BREW_M-SS_BREW; fmt_t10(b,sizeof b,reg[48],1); snprintf(m->svv[2],16,"%s°",b); if(milk_bad()) snprintf(m->svv[2],16,MILK_ERR); }
     } else if(e==PH_STEAM){
         int sk=(ph==PH_DONE)?stm.last_kind:stm.kind, tgt=steam_target(); m->sk=sk;
         int mk=hero_v(ph<<8|48,reg[48],tgt*4+sk,now);              /* conditioned milk temperature */
         fmt_t10(m->hero,sizeof m->hero,mk,1); m->unit=t_unit(); ss=SS_STEAM;
         fmt_t10(a,sizeof a,tgt,1);
         m->gf=clampf((mk-200)/600.f,0,1);
+        if(milk_bad()){ snprintf(m->hero,sizeof m->hero,MILK_ERR); m->unit=""; m->gf=0; }   /* issue #88 */
         if(sk==SK_WAND){            /* momentary wand/flush: no target, no auto-stop expectation — not even above the target */
             snprintf(m->label,sizeof m->label,"%s",TR(TX_H_MILK_PROBE));
             if(ph==PH_DONE) snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
@@ -9838,6 +9855,7 @@ static void home_model(ms_t now){
         case PH_HEAT:    fmt_t10(b,sizeof b,set+BREW_BOIL_OFS10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HEATING_TO),b,a); break;   /* where the boiler is heading + what the coffee gets */
         default:         snprintf(m->sub,sizeof m->sub,TR(TX_H_SET_TO),a); break;
         }
+        if((ph==PH_READY||ph==PH_HEAT)&&milk_bad()) snprintf(m->sub,sizeof m->sub,"%s",err_text());   /* issue #88: usable, but say why steam is not */
         if(m->scale) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_TARE));   /* issue #65 */
         fmt_t10(b,sizeof b,reg[42],0); snprintf(m->svv[0],16,"%s°",b);                    /* group · brew boiler · steam boiler */
         fmt_t10(b,sizeof b,reg[40],0); snprintf(m->svv[1],16,"%s°",b);
@@ -9947,7 +9965,7 @@ static void sr_clear(int why){ if(sres.on){ sres.on=0; sres.vis=0; sres.n_clear+
 static void sr_stamp(ms_t now){
     struct tm lt; sres.t_end=now; sres.clk=clk_now(&lt); sres.hh=sres.clk?lt.tm_hour:0; sres.mm=sres.clk?lt.tm_min:0;
 }
-static int sr_milk_now(void){ return reg[48]; }
+static int sr_milk_now(void){ return milk_bad()?-1:reg[48]; }   /* -1 = the probe is faulty: the result says ERR */
 /* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = flow + weight, grind = cp is the weight,
  * milk = cp is the milk temperature; cw is unused for the last two) */
 static void sr_curve(ms_t t0,ms_t t1,int mode){
@@ -10456,7 +10474,7 @@ static void draw_home(ms_t now){
     }
     int gc=m->compact, sy=HG_SUB_Y(gc), cy=HG_CH_Y(gc), ch=HG_CH_H(gc), sty=HG_ST_Y(gc);
     if(W_begin(W_SUB,R(SUB_X0,sy-3,SUB_W,21),hi(hi(hi(hs(H0,m->sub),m->ph),m->res),gc))){
-        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
+        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:!strcmp(m->sub,TR(TX_ER_E2_MILK))?C_WARN:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
     if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
     else if(pi_end_shown(now)){                                       /* MANUAL, AUTO pre-infusion: the button in the chart's place */
@@ -17654,6 +17672,44 @@ static void st_v622(void){
     st_check("v6.22 texts fit: 'MAN.' under the icon (52 px), the manual WATER page's title + lines, the HOME sublines (both languages)",ok);
     sim_reset();
 }
+/* ============================ the milk probe's fault blocks only display steam (issue #88) ============================ */
+static void st_milk_fault(void){
+    printf("== selftest: milk sensor fault (issue #88: word 35 0x0010 alone blocks only steam from the display) ==\n");
+    int kl=ui_lang, ok=1, sk[2];
+    for(int lg=0;lg<NLANG;lg++){ st_home(); lang_set(lg); reg[35]=0x0010; sim_run(400); home_model(sim_now);
+        ok&=act.ph==PH_READY&&phase_raw(sim_now)==PH_READY&&!strcmp(hm.sub,TR(TX_ER_E2_MILK))&&!hm.hint1[0]
+          &&!act_guard(ACT_GRIND,sim_now)&&!act_guard(ACT_BREW,sim_now)&&!act_guard(ACT_WATER,sim_now)&&act_guard(ACT_STEAM,sim_now)==TR(TX_ER_E2_MILK);
+        reg[40]=612; sim_run(400); home_model(sim_now); ok&=act.ph==PH_HEAT&&!strcmp(hm.sub,TR(TX_ER_E2_MILK))&&act_guard(ACT_BREW,sim_now)==TR(TX_G_HEAT_BREW); }
+    lang_set(kl);
+    st_check("milk fault alone: READY / HEATING UP as usual, HOME's sub-line says MILK SENSOR FAULT; grind, brew and hot water may start, steam is refused with that text (all languages)",ok);
+    st_home(); reg[35]=0x0010; sim_run(400); toast.dur=0; toast.msg[0]=0; st_hold(ACT_X[ACT_STEAM],ACT_Y,700);
+    int s1=wq.n==0&&act.pending==ACT_NONE&&!toast.msg[0]&&!strcmp(hm.sub,TR(TX_ER_E2_MILK)); st_home(); reg[35]=0x0010; sim_run(400); st_hold(ACT_X[ACT_BREW],ACT_Y,700); int s2=wq.n>0&&act.pending==ACT_BREW;
+    st_check("hold on HOME: steam queues no frame, and no toast repeats the sub-line; brew is started",s1&&s2);
+    ok=1; for(int k=0;k<3;k++){ st_home(); reg[35]=k==1?0x0001:0x0010; sim_run(400); if(k<2) go_page(k?PG_BREW:PG_STEAM,-1,sim_now); else page=PG_HOME; sim_run(600); toast.dur=0; toast.msg[0]=0;
+        if(k==2){ hm.sub[0]=0; act_request(ACT_STEAM,sim_now); ok&=!strcmp(toast.msg,TR(TX_ER_E2_MILK)); }   /* HOME's sub-line says something else (a result, a weight): the toast says why */
+        else { char lv[96]; page_live_text(page,lv,sizeof lv,sim_now); activate(T_START,sim_now); ok&=!toast.msg[0]&&wq.n==0&&!strcmp(lv,TR(k?TX_G_ERROR:TX_ER_E2_MILK)); } }
+    st_home(); reg[35]=0x0001; sim_run(400); toast.dur=0; toast.msg[0]=0; st_hold(ACT_X[ACT_BREW],ACT_Y,700); ok&=wq.n==0&&!toast.msg[0]&&hm.ph==PH_ERROR;
+    st_check("START on a feature page and a hold on HOME while it says ERROR: no toast either (the reason is on the screen); if HOME's sub-line says something else, the toast does",ok);
+    ms_t t=st_home(); reg[22]=1; reg[35]=0x0010; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t);
+    int b1=phase_raw(t)==PH_EXT&&stop_btns(t,sk)==1&&act_guard(ACT_STEAM,t)==TR(TX_ER_E2_MILK); reg[22]=0;
+    st_check("during a brew: STOP BREW stays, HOLD STEAM is refused with the same text",b1);
+    for(int bad=0;bad<2;bad++){ static const uint16_t MT[2]={0,6000}; char e1[16],e2[16],e3[16]; int g; t=st_home(); reg[48]=MT[bad]; reg[35]=0x0010;   /* whatever the probe reads */
+        for(int q=0;q<60;q++){ st_s0(0x4121,0,0x000D,1,MT[bad],t+=100); reg[35]=0x0010; ui_frame(t); } graph_push(t,0,39); home_model(t); snprintf(e1,16,"%s",hm.hero); g=hm.gf==0&&!hm.unit[0]&&g_n>0&&g_m[(g_head+GN-1)%GN]==0;
+        st_s0(0x0101,0,0x000C,0,MT[bad],t+=100); ui_frame(t); home_model(t); g&=!strcmp(hm.hero,"ERR"); for(int q=0;q<100;q++){ st_s0(0x0101,0,0x000C,0,MT[bad],t+=100); ui_frame(t); } home_model(t); snprintf(e2,16,"%s",hm.hero); g&=hm.res&&!hm.unit[0];
+        t=st_home(); reg[35]=0x0010; st_s0(0x5327,0,0x000D,1,MT[bad],t+=100); ui_frame(t); home_model(t); snprintf(e3,16,"%s",hm.svv[2]);
+        if(!g||strcmp(e1,"ERR")||strcmp(e2,"ERR")||strcmp(e3,"ERR")){ ok=0; printf("     probe %d: live '%s' result '%s' during a brew '%s' g %d\n",MT[bad],e1,e2,e3,g); } }
+    st_check("steam with the lever: ERR instead of the milk temperature (live, in the result and during a brew), no ring and a flat curve, whatever the probe reads",ok);
+    static const uint16_t X[][3]={{0x0001,0x0010,0},{0,0x0011,0},{0,0x0012,0},{0,0x0018,0},{0,0x1010,0},{0,0x8010,0},{0,0x0030,0},{0,0x0010,0x0001},{0,0x0010,0x0010}}; ok=1;
+    for(unsigned q=0;q<sizeof X/sizeof X[0];q++){ st_home(); reg[34]=X[q][0]; reg[35]=X[q][1]; reg[36]=X[q][2]; sim_run(400); int o=act.ph==PH_ERROR&&clean_guard(sim_now)==TR(TX_G_ERROR);
+        for(int k=0;k<4;k++) o&=act_guard(k,sim_now)==TR(TX_G_ERROR);
+        if(!o){ ok=0; printf("     not blocked: %X/%X/%X\n",X[q][0],X[q][1],X[q][2]); } }
+    st_check("together with any other error bit (also an unmapped one): ERROR, and every start and the cleaning cycle are blocked as before",ok);
+    st_home(); reg[35]=0x0010; reg[1]=1; sim_run(400); int z=phase_raw(sim_now)==PH_SLEEP; reg[1]=0; reg[33]=0x0001; sim_run(400); z&=phase_raw(sim_now)==PH_BEAN&&act_guard(ACT_BREW,sim_now)==TR(TX_G_BEAN); reg[33]=0x0101; sim_run(400);
+    st_check("sleep and a missing bean container are still recognised with the milk fault",z);
+    st_home(); reg[35]=0x0010; sim_run(400); int c=clean_guard(sim_now)==NULL; reg[35]=0; sim_run(400); home_model(sim_now);
+    st_check("the cleaning cycle may start; fault gone: the usual sub-line, steam may start",c&&strcmp(hm.sub,TR(TX_ER_E2_MILK))&&!act_guard(ACT_STEAM,sim_now));
+    sim_reset();
+}
 /* ============================ water tank messages (issue #1; display only) ============================ */
 static void st_v624(void){
     printf("== selftest: v6.24 water tank messages (issue #1: stock dealLackWaterAndBar 0x10F6EC; MCU 0xB268 / 0xB218 — word 36 0x8000 / 0x0001, word 35 0x8000) ==\n");
@@ -18884,6 +18940,8 @@ static void tick_fault(ms_t t){                                    /* a brew sen
     int on=t>=300&&t<10000; reg[33]=on?0x1307:0x0101; reg[51]=on?1340:5; if(on) reg[39]=(uint16_t)((t-300)/40); else if(t<300) reg[39]=0;
     reg[35]=t>=10000&&st_fault_on?0x0001:0;
 }
+static void tick_milk0(ms_t t){ tick_fault(t); reg[35]|=0x0010; }                               /* issue #88: the milk sensor was faulty before the brew */
+static void tick_milk1(ms_t t){ tick_brew(t); reg[35]=t>=10000?0x0010:0; }                      /* ... or fails during it: the brew goes on */
 static void tick_lift(ms_t t){ tick_brew(t); if(t>=28900+2000) reg[39]=(uint16_t)(int16_t)-2; }
 static void tick_twice(ms_t t){ if(t<31000) tick_brew(t); else tick_brew(t-31000+300); }          /* the next brew starts 2.4 s after the stop */
 static void st_brew(ms_t ms,void(*tick)(ms_t)){ st_home(); st_feed(1); sim_run(600); sim_tick=tick; sim_t0=sim_now; sim_run(ms); }
@@ -18984,6 +19042,9 @@ static void st_mqtt(const char*dir){
     st_fault_on=1; st_brew(16000,tick_fault); st_fault_on=0; sim_run(3000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",2,e,sizeof e);
     { const char*ev=st_events(); int k=!strcmp(ev,"shot_start,shot_end,fault,shot_finished,fault_cleared"); if(!k) printf("     %s\n",ev);
       st_check("a sensor fault ends the brew: reason fault (inferred); the events fault (names and raw codes) and fault_cleared",k&&st_jstr(rec,"completion_reason","fault")&&strstr(e,"\"faults\":[\"brew_boiler_sensor\"],\"e1\":0,\"e2\":1,\"e3\":0")); }
+    st_fault_on=1; st_brew(16000,tick_milk0); st_fault_on=0; sim_run(3000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
+    { int m0=st_jstr(rec,"completion_reason","fault"); st_brew(28900+8000,tick_milk1); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
+      st_check("a milk sensor fault does not end a brew: with it there from the start, another fault is still the reason; if it appears during the brew, the reason is target_weight",m0&&st_jstr(rec,"completion_reason","target_weight")); }
     st_brew(28900+4000,tick_lift); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e);
     st_check("the cup is lifted 2 s after the stop: the record ends at once with the peak before the lift, cup_removed, not settled, still complete",st_near(rec,"settled_yield_g",36.6,0.25)&&strstr(rec,"\"yield_settled\":false")&&st_jstr(rec,"yield_settle_reason","cup_removed")&&strstr(rec,"\"complete\":true")&&st_jstr(e,"yield_settle_reason","cup_removed")&&strstr(e,"\"yield_settled\":false"));
     st_brew(31000+28900+8000,tick_twice); sim_tick=NULL; { int n=st_line("shot",0,rec,sizeof rec); st_line("shot",1,b,sizeof b);
@@ -19633,7 +19694,7 @@ static int selftest(const char*cfgsrc){
       { int ktu=SET[S_TUNIT].val; uint16_t kr[REGN]; int ks[REGN]; memcpy(kr,reg,sizeof reg); memcpy(ks,reg_seen,sizeof reg_seen); ms_t klr=last_rx_ms; char lv[96];
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; reg[38]=(uint16_t)-9999; reg[40]=reg[42]=reg[47]=reg[48]=1500; reg_seen[38]=reg_seen[40]=reg_seen[42]=reg_seen[47]=reg_seen[48]=1; reg[33]=0x0101; reg[34]=reg[35]=reg[36]=0; reg[1]=0; last_rx_ms=1000000000L;
             for(int pg=PG_GRIND;pg<=PG_SYS;pg++){ page_live_text(pg,lv,sizeof lv,1000000000L); LAY(text_wf(lv,F_XS),LIVE_W,"page live line",lv); LAY(text_wf(lv,F_XS),2*chord_half(PG_LIVE_Y,11)-12,"page live line (chord)",lv); } }
-        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_DV_VERSION_RO};
+        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_ER_E2_MILK,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_DV_VERSION_RO};
           for(size_t i=0;i<sizeof gl/sizeof gl[0];i++) LAY(text_wf(TR(gl[i]),F_XS),LIVE_W,"page live line (guard text)",TR(gl[i])); }
         memcpy(reg,kr,sizeof reg); memcpy(reg_seen,ks,sizeof reg_seen); last_rx_ms=klr;
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; int kv[4]={SET[S_GRINDW].val,SET[S_BREWW].val,SET[S_HOTW].val,SET[S_STEAMT].val};
@@ -19790,6 +19851,7 @@ static int selftest(const char*cfgsrc){
     st_pi(dir); st_pa(dir);
     st_v622();
     st_v624();
+    st_milk_fault();
     st_bean();                         /* bean container (work_sta bit 8) */
     st_grind_size();                   /* the grinder size ruler (GRIND page) */
     st_splash();                       /* the boot splash (the machine, no ring) */

@@ -570,6 +570,14 @@ class McuSim:
                       latch=latch, src=src)
         self.log(f"START steam ({src}, latch={latch}, work_sta={r[33]:#06x})")
 
+    def _err_blocks(self):
+        """True when an error word stops the machine. The milk probe's bit alone (word35 0x10) does not:
+        it only rules out latched (display) steam. Evidence: issue #88 (stock UI on a machine with
+        that fault brews, grinds and steams by the wand; the lever brews). Hot water: the
+        controller's own masks (docs/water-dosing-compat.md §1.1)."""
+        r = self.regs
+        return bool(r[34] or (r[35] & ~0x10) or r[36])
+
     def _stop_steam(self, reason):
         """Stop the steam channel. Auto-stop (latch=1, milk≥target): the MCU itself
         clears word24 ~0.18 s after the bits (live t+96.676→96.838), then thermal
@@ -843,7 +851,7 @@ class McuSim:
             return
         if r[3] != 0:
             self.pending = {"kind": "grind", "at": self.t + 0.39}
-        elif r[9] == 0 and r[19] == 1 and r[16] == 0 and not (r[34] or r[35] or r[36]):
+        elif r[9] == 0 and r[19] == 1 and r[16] == 0 and not self._err_blocks():
             # MANUAL hot water: word19 alone (sub19 len1, the stock legacy page);
             # hotwater-ctl 0x1B8C recomputes active=(word19|word16) every cycle, no word 9.
             self.pending = {"kind": "water", "at": self.t + 0.18}
@@ -964,7 +972,7 @@ class McuSim:
                 self._stop_activity("scale fault word35&0x1400 (auto weight branch)")
                 return
         # error → safety stop (MCU stop path)
-        elif r[34] or r[35] or r[36]:
+        elif self._err_blocks():
             self._stop_activity("fault E1/E2/E3")
             return
         # MANUAL stop (docs/ui-guide.md §18). The control tasks
@@ -1083,7 +1091,7 @@ class McuSim:
         if r[0] == 0 or r[1] == 1:
             self._stop_steam("sleep/power-off")
             return
-        if r[34] or r[35] or r[36]:
+        if self._err_blocks():
             self._stop_steam("fault E1/E2/E3")
             return
         if self.act and self.act["kind"] == "brew":
@@ -2180,7 +2188,7 @@ class McuSim:
             self.alog.log(self.t, "wand", on=on, input_bits=r[44], ord46=r[46])
             if on:
                 if (self.steam_ch is None and r[0] == 1 and r[1] == 0 and r[20] == 0
-                        and r[63] == 100 and not (r[34] or r[35] or r[36])):
+                        and r[63] == 100 and not self._err_blocks()):
                     self._start_steam(latch=0, src="wand")   # issue #25: steam-ctl is held while word 20 != 0
             elif self.steam_ch is not None and not self.steam_ch["latch"]:
                 self._stop_steam("wand released")
