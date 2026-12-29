@@ -29,7 +29,7 @@
  *   <base>/<id>/availability   online / offline (retained; "offline" is also the last will)
  *   <base>/<id>/info           merakiplus.info/1   retained, QoS 1, sent on every connect
  *   <base>/<id>/state          merakiplus.state/1  retained, QoS 0
- *   <base>/<id>/live           merakiplus.live/1   QoS 0, only while connected (dropped otherwise)
+ *   <base>/<id>/live           merakiplus.live/1   QoS 0, only while connected (dropped otherwise); its closing record retained, QoS 1
  *   <base>/<id>/event          merakiplus.event/1  QoS 1, queued (32) while disconnected, resent until PUBACK
  *   <base>/<id>/shot           merakiplus.shot/1   retained, QoS 1: the summary (no curve; Home Assistant attributes)
  *   <base>/<id>/shot/full      the same record with its curve, retained, QoS 1
@@ -314,8 +314,8 @@ static char s_maint[1024]; static int n_maint=0;
 static struct { const char*topic; char*b; int cap, qos, *n, dirty; } SLOT[]={
     {"info",s_info,sizeof s_info,1,&n_info,0},{"state",s_state,sizeof s_state,0,&n_state,0},{"recipe",s_recipe,sizeof s_recipe,1,&n_recipe,0},
     {"maintenance",s_maint,sizeof s_maint,1,&n_maint,0},{"shot",s_shot,sizeof s_shot,1,&n_shot,0},{"shot/full",s_full,sizeof s_full,1,&n_full,0}};
-/* the closing live record (no samples, so no t_s): sent again on every connect while it is the latest one, as a value cut off by an outage
- * would stay in Home Assistant */
+/* the closing live record (no samples, so no t_s): retained, and sent again on every connect while it is the latest one. A value cut off by an
+ * outage would stay in Home Assistant, also when that subscribes after us */
 static char s_lend[256]; static int n_lend=0;
 #define NSLOT ((int)(sizeof SLOT/sizeof SLOT[0]))
 static struct { char d[EV_MAX_B]; int n; uint16_t pid; int sent; } evq[EV_RING]; static int ev_h=0, ev_n=0;
@@ -340,6 +340,7 @@ static int publish(const char*sub_or_topic,int full_topic,const char*pl,int pn,i
     if(!send_all(txb,k,now)) return 0;
     st.n_pub++; st.last_pub_ms=now; return 1;
 }
+static int publish_live(const char*pl,int pn,int64_t now){ int e=n_lend>0; return publish("live",0,pl,pn,e,e,0,e?next_pid():0,now); }
 static int publish_discovery(int64_t now){
     if(!cf.discovery) return 1;
     static char d[16384]; int n=discovery_build(d,sizeof d); if(n<0){ lg("discovery document too large"); return 1; }
@@ -411,7 +412,7 @@ static void try_connect(int64_t now){
     for(int k=0;k<NSLOT;k++) SLOT[k].dirty=1;
     if(!n_info&&!publish_discovery(now)) return;                       /* with info, discovery follows info (sw/hw versions) */
     flush_pending(now);
-    if(connected&&n_lend) publish("live",0,s_lend,n_lend,0,0,0,0,now);
+    if(connected&&n_lend) publish_live(s_lend,n_lend,now);
 }
 /* incoming bytes from the broker: CONNACK (only during connect), PUBACK, PINGRESP. ANYTHING else ends the connection. */
 static void on_rx(int64_t now){
@@ -443,7 +444,7 @@ static void on_line(char*l,int n,int64_t now){
         return; }
     if(!strcmp(ch,"live")){
         n_lend=0; if(cf.live&&pn<(int)sizeof s_lend){ memcpy(s_lend,pl,(size_t)pn); s_lend[pn]=0; if(!strstr(s_lend,"\"t_s\":")) n_lend=pn; }
-        if(connected&&cf.live) publish("live",0,pl,pn,0,0,0,0,now); else st.n_drop++; }
+        if(connected&&cf.live) publish_live(pl,pn,now); else st.n_drop++; }
     else if(!strcmp(ch,"event")){
         if(pn>=EV_MAX_B){ st.n_drop++; return; }
         if(ev_n==EV_RING){ ev_h=(ev_h+1)%EV_RING; ev_n--; st.n_drop++; }   /* full: the oldest goes */
