@@ -385,7 +385,7 @@ No serial number, no network name, no address, no host name (R6).
 | `e1`, `e2`, `e3` | words 34, 35, 36 | Always sent raw too, so a consumer can cope with a firmware the table does not know |
 | `mains_v`, `mains_hz` | words 49, 61 | |
 
-### 5.4 `live` — fast values during an activity (2 per second; not retained)
+### 5.4 `live` — fast values during an activity (2 per second; only the closing record is retained)
 
 ```json
 {"schema": "merakiplus.live/1", "uptime_s": 530.5, "activity": "brew", "phase": "extraction",
@@ -412,6 +412,12 @@ values do not stay on a dashboard:
 It has no `t_s` and no measurements: a missing key means there is no value now (§5.1). It is also sent when the feed starts,
 and once after a reconnect if nothing runs. `activity` is missing too when the controller is silent.
 
+The closing record is the only `live` record that is retained. A client that subscribes after the helper, such as Home Assistant
+after a restart of the broker, would otherwise miss it and keep the last sample of the activity before. It stays on the broker
+during the next activity, so a client that subscribes then gets it first, with the retain flag set, and the next sample at most
+about half a second later. A retained `live` record therefore says only that no sample has come yet; what the machine does now
+is in `state`. A client that logs samples can skip records without `t_s`.
+
 ### 5.5 `event` — things that happened (not retained, delivered at least once)
 
 ```json
@@ -433,6 +439,10 @@ has settled, at most 15 s later, right after the `shot` record. It has what an a
  "completion_reason": "target_weight", "duration_estimate_s": 28.4, "settled_yield_g": 36.2,
  "yield_settled": true, "yield_settle_reason": "stable", "dose_g": 18.1, "dose_source": "measured", "ratio": 2.0}
 ```
+
+Events are not retained: a client that was not subscribed when one was sent does not get it later. That includes Home Assistant
+when the helper is back first after a restart of the broker. To catch up, read the retained `shot` record (§5.6) on every connect and
+skip it if its `client_shot_id` is already known. It holds the latest shot only.
 
 A cleaning cycle (back-flush) is not a shot: it gives no shot event and no record. The key is named `event_type` because that is what Home Assistant's event entity expects.
 
@@ -621,7 +631,8 @@ With `base = merakiplus` and `id = 3fa9c2d1`:
 | `merakiplus/3fa9c2d1/availability` | `online` / `offline` | 1 | yes | connect; last will |
 | `merakiplus/3fa9c2d1/info` | §5.2 | 1 | yes | connect |
 | `merakiplus/3fa9c2d1/state` | §5.3 | 0 | yes | on change, at most every 5 s |
-| `merakiplus/3fa9c2d1/live` | §5.4 | 0 | no | 2 per second during an activity |
+| `merakiplus/3fa9c2d1/live` | §5.4, samples | 0 | no | 2 per second during an activity |
+| `merakiplus/3fa9c2d1/live` | §5.4, closing record without measurements | 1 | yes | when the activity ends; when the feed starts; connect, if nothing runs |
 | `merakiplus/3fa9c2d1/event` | §5.5 | 1 | no | as they happen |
 | `merakiplus/3fa9c2d1/shot` | §5.6 without `curve` | 1 | yes | when the cup weight has settled, at most 15 s after the stop |
 | `merakiplus/3fa9c2d1/shot/full` | §5.6 with `curve` | 1 | yes | right after `shot` |
