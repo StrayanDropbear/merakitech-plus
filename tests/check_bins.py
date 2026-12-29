@@ -48,6 +48,7 @@ REPRODUCIBLE = (
     "merakiplus_boot",
     "merakiplus_upd",
     "merakiplus_nfc",
+    "merakiplus_mqtt",
     "merakiplus_sim-linux-x86_64",
     "grab_shim.so",
 )
@@ -65,7 +66,11 @@ def check(report=False):
             fails.append(f"build/{name} missing — run ./build.sh and the Linux SIM cross-build first")
             continue
         if not committed.is_file():
-            fails.append(f"bin/{name} missing")
+            if report:
+                stale.append(name)
+                print(f"  [NEW]   {name}  not in bin/ yet (tools/pin_bins.py adds it in the release PR)")
+            else:
+                fails.append(f"bin/{name} missing: run tools/pin_bins.py")
             continue
         a, b = md5(fresh), md5(committed)
         if a == b:

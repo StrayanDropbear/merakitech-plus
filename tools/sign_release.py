@@ -43,9 +43,11 @@ DEFAULT_KEY = pathlib.Path.home() / ".merakiplus" / "signing_ed25519.pem"
 ZIG_VERSION = "0.17.1"
 # release directory (switches atomically, docs/ota-plan.md §5.2): name inside rel/<x>/ <- release asset, mode
 # (merakiplus_upd: the on-device updater, so every release carries the updater that can replace it;
-#  merakiplus_nfc: the read-only tag reader the UI starts from its release directory)
+#  merakiplus_nfc: the read-only tag reader the UI starts from its release directory;
+#  merakiplus_mqtt: the publish-only MQTT helper, from the first release whose bin/ has it)
 RELEASE_FILES = [("demo_v9", "merakiplus", "755"), ("merakiplus_snd", "merakiplus_snd", "755"),
-                 ("merakiplus_upd", "merakiplus_upd", "755"), ("merakiplus_nfc", "merakiplus_nfc", "755")] + [("audio/" + n, n, "644") for n in sorted(mp.AUDIO_MD5)]
+                 ("merakiplus_upd", "merakiplus_upd", "755"), ("merakiplus_nfc", "merakiplus_nfc", "755")] + \
+                [(n, n, "755") for n in mp.MQTT_HELPER if n in mp.BIN_MD5] + [("audio/" + n, n, "644") for n in sorted(mp.AUDIO_MD5)]
 # fixed-path platform components (updated separately, §5.6): component <- release asset
 PLATFORM_FILES = [("grab_shim.so", "grab_shim.so"), ("launcher", "merakiplus_boot"), ("switcher", "switcher")]
 # The launcher is only replaced from a computer, so an on-screen update has to work with the one already installed

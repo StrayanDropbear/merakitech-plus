@@ -1,16 +1,8 @@
 {
   "name": "fault_e2",
-  "description": "E2 bit4 (milk NTC): steam is safety-stopped",
+  "description": "E2 bit4 (milk NTC): display steam is safety-stopped; the machine stays usable (issue #88)",
   "duration_s": 16,
   "events": [
-    {
-      "t": 1,
-      "target": "sim",
-      "event": {
-        "type": "wand",
-        "on": true
-      }
-    },
     {
       "t": 2,
       "target": "ui",
@@ -44,7 +36,7 @@
       "kind": "phase",
       "t": 6.5,
       "window": 1.5,
-      "value": "ERROR"
+      "value": "READY"
     },
     {
       "kind": "word",
@@ -57,7 +49,7 @@
       "kind": "sim_log",
       "assert": "activity_stop",
       "activity": "steam",
-      "reason_contains": "fault",
+      "reason_contains": "E2 milk NTC",
       "t0": 4.5,
       "t1": 7
     },

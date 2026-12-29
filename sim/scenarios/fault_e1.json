@@ -1,6 +1,6 @@
 {
   "name": "fault_e1",
-  "description": "E1 (group >110°): error UI + brew start BLOCKED (act_guard toast)",
+  "description": "E1 (group >110°): error UI + brew start BLOCKED (act_guard)",
   "duration_s": 12,
   "events": [
     {
@@ -40,10 +40,12 @@
       "value": 32
     },
     {
-      "kind": "toast",
-      "t": 4.5,
-      "window": 1.0,
-      "contains": "FEJL AKTIV"
+      "kind": "state",
+      "path": "toast",
+      "t": 4.7,
+      "window": 0.6,
+      "equals": null,
+      "mode": "all"
     },
     {
       "kind": "word",

@@ -463,7 +463,7 @@ bits. The bits below have a text. Evidence: static analysis of the Gen 1 control
   flow. Every other unmapped bit still reads *UNKNOWN FAULT* (code `?`) — DIAGNOSTICS shows the raw E1 / E2 / E3
   values in any case.
 * **Display only:** the phase is still ERROR while any of words 34/35/36 ≠ 0, so starts stay blocked (*ERROR ACTIVE ·
-  START BLOCKED*); no frame, frame-policy rule or guard changes for this. Unlike the stock UI, which only
+  START BLOCKED*; the one exception is the milk sensor, §36); no frame, frame-policy rule or guard changes for this. Unlike the stock UI, which only
   shows an icon, Meraki+ therefore also blocks starts while the tank is low.
 * **Tests:** UI self-test section *v6.24 water tank messages* (14 bit combinations × EN/DA, guards unchanged, clear →
   READY, text widths); SIM scenario `fault_water_tank` (SIM state `err.id` / `err.code`).
@@ -512,10 +512,12 @@ drops · brew temp; a grind and hot water show the weight and the time; steam sh
 * **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). DROPS = the time from
   the brew start to the first 0.3 g that stays in the cup for 0.5 s (*--* if none came). BREW TEMP = the brew setpoint
   (word 11). DOSE = the grind measured since the previous shot (≤ 30 min old), otherwise the grind dose setting. The
-  yield follows the post-drip for 5 s as a running maximum (the weight stop is predictive, the cup keeps gaining a
-  little; lifting the cup does not lower it); the steam result's milk temperature likewise for 12 s (it keeps rising
-  ~4 °C after an auto-stop). A grind's weight follows the settling grounds for 5 s the same way (this is also the
-  measured dose of the next shot), hot water's weight the post-drip. Grind size (word 37) and the boiler temperature
+  yield follows the post-drip until the scale is steady, 5 to 15 s after the stop (the weight stop is predictive, the
+  cup keeps gaining a little). A hand that presses on the cup does not count: a jump of more than 0.5 g has to hold for
+  1 s (two readings in the first second, while the flow still runs out). When the cup is lifted, the last weight before that
+  stays. The MQTT shot record and dial-in take the same weight. A grind's weight follows the settling grounds the same way
+  (this is also the measured dose of the next shot), hot water's weight the post-drip. The steam result's milk temperature
+  follows as a running maximum for 12 s (it keeps rising ~4 °C after an auto-stop). Grind size (word 37) and the boiler temperature
   are taken at the end. The curve is copied out of the history ring at the end (the live chart keeps only 40 s). A
   grind / brew / water phase shorter than 0.6 s is a status glitch: it neither clears nor captures anything.
 * **Persistent** — no timeout. It goes away when you tap **✕**, when a **grind or a brew starts**, or when the machine
@@ -1087,3 +1089,80 @@ original files back and the stock UI starts. How it works underneath: [boot.md](
 Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
 with those of `revert --purge` after a real install on the mock display. Tested on a Gen 2 (2026-12-23): removed twice, every original file back, the switcher
 stopped, a restart afterwards starts the stock UI. A power cut during the removal was only simulated.
+
+## 35. MQTT and Home Assistant
+
+Meraki+ can send what the machine does to an MQTT broker on your own network: temperatures, readiness, faults, counters, and a
+record of every shot. Home Assistant then shows the machine as a device by itself. **It is off until you set it up, it only
+sends, and nothing on the network can control the machine through it.** Topics and records: [integrations.md](integrations.md)
+§5 and §6. Tested in the simulator with a real Mosquitto broker and Home Assistant 2026.12.3; not yet on a machine.
+
+**Set it up once from a computer** (the round screen is no place to type a broker password):
+
+1. Make a user on your broker for the machine that may only write its own topics. For Mosquitto:
+
+   ```
+   user merakiplus
+   topic write merakiplus/#
+   topic write homeassistant/device/merakiplus_<id>/config
+   ```
+
+   The command in step 2 makes the `<id>` and prints these lines with it.
+
+2. Open *SYSTEM › REMOTE ACCESS*, then run on the computer:
+
+   ```sh
+   python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus
+   ```
+
+   It asks for the password, shows neither it nor its length, and saves the settings on the display. Use the broker's IP address: names ending in
+   `.local` usually do not work there.
+3. *SYSTEM › MQTT* says CONNECTED, and the device *Meraki* appears in Home Assistant under the MQTT integration.
+
+`--show` prints the settings without the password, `--disable` switches MQTT off, `--no-live` leaves out the values sent twice a
+second during an activity, `--no-discovery` leaves out Home Assistant's own document.
+
+**SYSTEM › MQTT** is one row; its value is the state. The view has one button, TURN ON or TURN OFF.
+
+| Row | View | Meaning |
+|---|---|---|
+| NOT SET UP | NO BROKER SAVED | set it up from a computer |
+| OFF | NOTHING IS SENT | the settings are kept |
+| CONNECTING | the same | |
+| CONNECTED | CONNECTED · SENT 3 S AGO | |
+| OFFLINE | NO CONTACT WITH THE BROKER | it tries again, at most a minute apart |
+| CHECK | the reason | the broker refused the login, its address is not on your own network, the settings are not valid, or the helper is missing or keeps stopping |
+
+* **A shot** is what HOME calls a brew; a cleaning cycle is not one. The record is sent when the weight in the cup has settled, at most 15 s after
+  the stop. A brew under 15 s or 2 g is kept as `short`.
+* **The dose** is the weighed one if the grind ended at most 5 min before the brew. Otherwise the target is sent, marked as such. HOME
+  accepts a grind up to 30 min old, so the two can differ after a long pause.
+* **The live values** (power, cup weight and flow, off by default in Home Assistant) are *unknown* while nothing runs.
+* **The counters** (shots, grinds, coffee, hot water, steam time) start at the first use and count only while MQTT is on.
+* **When the broker is away**, brewing goes on as usual. Up to 32 events are kept and sent later; of the shot records only the newest.
+* **The password** is stored on the display and crosses your network unencrypted, so do not reuse one. `./revert.sh` and
+  *REMOVE MERAKI+* delete it.
+
+**Try it without the machine:** `./build.sh host`, then `python3 tools/mqtt_demo.py --host <broker-address>` plays a grind, a shot, steam and a tank fault
+through the real helper as the device `demo0001`.
+
+Self-test sections *MQTT*; `tests/test_mqtt.py`; scenarios `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew` and `mqtt_toggle`.
+
+## 36. Milk sensor fault (issue #88)
+
+The controller reports a broken milk temperature sensor as word 35 bit 4 (`0x0010`, code E2). When that is the **only**
+error bit, the machine stays usable:
+
+| | With only the milk sensor fault |
+|---|---|
+| Grind, brew, hot water, cleaning cycle | start as usual |
+| Steam from the display (HOME, the STEAM page, HOLD STEAM during a brew) | refused: it stops at the milk temperature, which is not known. The screen already says *MILK SENSOR FAULT*, so a pop-up says it only where the screen does not (HOLD STEAM, or a shot result on HOME) |
+| Steam with the lever | not controlled by Meraki+, unchanged; the screen and the result show *ERR* instead of the milk temperature, with an empty ring and a flat curve |
+| HOME | *READY* / *HEATING UP* as usual, with *MILK SENSOR FAULT* in amber in the sub-line (a shot result, an activity or a weight on the scale takes that line while it is shown); DIAGNOSTICS shows E2 |
+
+* **Any other bit** in words 34 / 35 / 36, alone or together with this one, is still ERROR and blocks every start.
+* **Evidence:** issue #88, an owner's machine with this fault: the stock UI brews and grinds and blocks only automatic
+  steam, and the extraction lever still brews in Meraki+. For hot water, the controller's own error masks do not include
+  the bit ([water-dosing-compat.md §1.1](water-dosing-compat.md#11-hot-water-control-0x1b8c-called-every-10-ms-cycle)).
+  Not yet run with this change on a machine with that fault.
+* **Tests:** UI self-test section *milk sensor fault*; scenarios `fault_milk_sensor` and `fault_e2`.
