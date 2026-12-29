@@ -1132,7 +1132,8 @@ The `<id>` is on the CONNECTED screen, behind `merakiplus/`, if Home Assistant w
 
 **CHANGE BROKER**, under the on/off button, goes through the same steps; the old broker stays in use until the new one has accepted the
 login. **FORGET** (two taps) removes the address, the user name and the password. The machine's random id and its counters stay, so after a new
-set-up Home Assistant sees the same device.
+set-up Home Assistant sees the same device. The old broker keeps the last records, with the machine marked offline
+([how to remove them](integrations.md#10-security-review)).
 
 **From a computer instead.** The command does the same and has a few more options. A display that was set up with it needs nothing new after an
 update. Open *SYSTEM › REMOTE ACCESS*, then run:
@@ -1174,7 +1175,7 @@ Assistant's own document.
 through the real helper as the device `demo0001`.
 
 Self-test sections *MQTT*; `tests/test_mqtt.py`; scenarios `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`, `mqtt_setup_typed`,
-`mqtt_setup_found` and `mqtt_change_fails`.
+`mqtt_setup_found`, `mqtt_change_fails` and `mqtt_change_broker`.
 
 ## 36. Milk sensor fault (issue #88)
 

@@ -1269,7 +1269,7 @@ class ScenarioRun:
             bad = self._mq_match(sel[-1], ex.get("json")) if sel and ex.get("json") else ([] if sel or not ex.get("json") else ["none"])
             self.add(f"feed {ex['channel']} {json.dumps(ex.get('where') or {})} n={n}", ok and not bad, f"bad={bad}")
             return
-        b = self.broker
+        b = self.broker2 if ex.get("broker") == "second" else self.broker
         if b is None:
             self.add(f"{kind}: no broker in this scenario", False)
             return
@@ -1295,6 +1295,8 @@ class ScenarioRun:
             return
         topic = ex["topic"].replace("{base}", MQTT_E2E_BASE).replace("{id}", MQTT_E2E_ID)
         msgs = b.pubs(topic)
+        if ex.get("retained"):                                # only what a client that subscribes now would get
+            msgs = [m for m in msgs if m["retain"]][-1:] if topic in b.retained else []
         if ex.get("where"):
             msgs = [m for m in msgs if not self._mq_match(json.loads(m["payload"]), ex["where"])]
         n = len(msgs)
@@ -1314,7 +1316,7 @@ class ScenarioRun:
             bad += [f"-{k}" for k in ex.get("present", []) if k not in d]
             ok &= not bad
             detail = f"bad={bad}"
-        self.add(f"mqtt {topic} n={n}" + (f" {json.dumps(ex.get('where'))}" if ex.get("where") else ""), bool(ok), detail)
+        self.add(f"mqtt {'second broker ' if b is self.broker2 else ''}{'retained ' if ex.get('retained') else ''}{topic} n={n}" + (f" {json.dumps(ex.get('where'))}" if ex.get("where") else ""), bool(ok), detail)
 
     def finish(self):
         self.mqtt_stop()

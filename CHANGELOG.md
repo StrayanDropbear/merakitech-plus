@@ -28,7 +28,7 @@ All notable changes to Meraki+. All dates are 2026.
   never tries address after address. CHANGE BROKER keeps the old broker in use until the new one works; FORGET removes the address and the login. A
   display set up with the computer command keeps its connection, and the command stays as the alternative. `mqtt --disable` no
   longer cuts a password at a `#`, which the display's keyboard can type. Not yet run on a machine. Scenarios `mqtt_setup_typed`,
-  `mqtt_setup_found` and `mqtt_change_fails`.
+  `mqtt_setup_found`, `mqtt_change_fails` and `mqtt_change_broker`.
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
   network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
   For such a network `wpa_supplicant.conf` has `scan_ssid=1`, without which it is not found; the stock UI does not set it.
