@@ -257,7 +257,7 @@ class ScenarioRun:
         self.sim_ctrl_path = self.sock_dir / f"{self.name[:24]}_sim.ctrl"
         self.ui_ctrl_path = self.sock_dir / f"{self.name[:24]}_ui.ctrl"
         # MQTT — mock broker, helper + feed log (only for scenarios with an "mqtt" block)
-        self.broker = None
+        self.broker = self.broker2 = self.mdns = None
         self.mqtt_env = {}
         self.feed_path = self.dir / "feed.jsonl"
 
@@ -309,10 +309,18 @@ class ScenarioRun:
         self.state_path.write_text("")
         self.assert_path.write_text("")
 
+    def mqtt_port(self, p):
+        """a port in a scenario: "broker" / "second" = that mock broker's"""
+        b = {"broker": self.broker, "second": self.broker2}.get(p) if isinstance(p, str) else None
+        return b.port if b else int(p)
+
     def make_mqtt(self, sb):
         """scenario block "mqtt": {"broker": true, "conf": {...} | null, "helper": true, "feed_log": true}.
         conf = the mqtt.conf keys over the defaults (enabled 1, host 127.0.0.1, the broker's port, user, a marker password,
-        id e2e0test); null = no file (the default-off case). A value null removes that key."""
+        id e2e0test); null = no file (the default-off case). A value null removes that key.
+        auth = [user, password]: the broker refuses any other login. second_broker = true: another one, without a login.
+        search = [{"kind": "mqtt" | "ha", "name": "...", "port": "broker" | "second" | number}]: what answers SET UP's question
+        ([] = nothing); the port Home Assistant is tried on is the broker's, or home_port."""
         mq = self.scen.get("mqtt")
         if not mq:
             return
@@ -320,7 +328,14 @@ class ScenarioRun:
             from mqtt_broker import MockBroker
             log = self.dir / "mqtt_broker.jsonl"
             log.unlink(missing_ok=True)
-            self.broker = MockBroker(log_path=str(log))
+            self.broker = MockBroker(log_path=str(log), auth=mq.get("auth"))
+            if mq.get("second_broker"):
+                self.broker2 = MockBroker()
+        if "search" in mq:
+            from mqtt_broker import MdnsResponder
+            self.mdns = MdnsResponder([(s["kind"], s["name"], self.mqtt_port(s.get("port", "broker"))) for s in mq["search"]])
+            self.mqtt_env.update({"MERAKIPLUS_SIM_MQTT_IF": "lo0" if sys.platform == "darwin" else "lo",
+                                  "MERAKIPLUS_TEST_MDNS": str(self.mdns.port), "MERAKIPLUS_TEST_PORT": str(self.mqtt_port(mq.get("home_port", "broker")))})
         if mq.get("conf", {}) is not None:
             c = {"enabled": 1, "host": "127.0.0.1", "port": self.broker.port if self.broker else 1, "user": "merakiplus",
                  "pass": MQTT_E2E_PW, "id": MQTT_E2E_ID, "base": "merakiplus", "discovery": 1, "live": 1}
@@ -482,6 +497,8 @@ class ScenarioRun:
                     raise RuntimeError(f"layout target '{name}' does not exist "
                                        f"(page={resp.get('page')})")
                 req["x"], req["y"] = int(tgt["x"]), int(tgt["y"])
+            if req.get("cmd") == "kbd" and self.broker and "text" in req:      # a typed address: {broker} = the mock broker's port
+                req["text"] = req["text"].replace("{broker}", str(self.broker.port))
             self.ui_ctrl.call(req)
         elif target == "runner":
             self.runner_op(ev)
@@ -898,6 +915,13 @@ class ScenarioRun:
             ok = f.exists() == ex.get("exists", True)
             if ok and "text" in ex:
                 ok = f.read_text(errors="replace") == ex["text"]
+            if ok and "lines" in ex:                          # each of these is a line of the file; {broker} / {second} = that mock broker's port
+                have = f.read_text(errors="replace").splitlines()
+                want = [l.replace("{broker}", str(self.broker.port if self.broker else 0)).replace("{second}", str(self.broker2.port if self.broker2 else 0)) for l in ex["lines"]]
+                miss = [l for l in want if l not in have]
+                ok = not miss and len(have) <= ex.get("max_lines", 10 ** 6)
+            if ok and "mode" in ex:
+                ok = f"{f.stat().st_mode & 0o777:04o}" == ex["mode"]
             self.add(f"file {ex['path']} exists={ex.get('exists', True)}{' text' if 'text' in ex else ''}", ok)
         elif kind == "save":
             sts = self.states_in(ex["t"] - win, ex["t"] + win)
@@ -1205,6 +1229,10 @@ class ScenarioRun:
     # ------------------------------------------------------------ (g) report
     def mqtt_stop(self):
         """MQTT: after the UI's exit the helper sees EOF, publishes 'offline' and disconnects — wait for it, then stop the broker"""
+        if self.mdns:
+            self.mdns.close()
+        if self.broker2:
+            self.broker2.close()
         if not self.broker:
             return
         self.broker.wait(lambda: self.broker.closed >= self.broker.connections, 6)
@@ -1253,9 +1281,16 @@ class ScenarioRun:
             if ex.get("will") and con:
                 ok &= all(c.get("will_topic") == f"{MQTT_E2E_BASE}/availability" and c.get("will_payload") == "offline"
                           and c.get("will_retain") and c.get("will_qos") == 1 for c in con)
+            if "sessions" in ex:                              # logins that were accepted and announce a last will: the feed's, not a set-up's test
+                ok &= sum(1 for c in con if c["rc"] == 0 and c.get("will_topic")) == ex["sessions"]
+            if "refused" in ex:
+                ok &= sum(1 for c in con if c["rc"]) == ex["refused"]
             if ex.get("no_secret"):
                 blob = "".join(p.get("payload", "") for p in b.packets)
                 ok &= MQTT_E2E_PW not in blob and MQTT_E2E_PW not in self.feed_path.read_text() if self.feed_path.exists() else True
+                pw = (self.scen["mqtt"].get("auth") or [None, None])[1]      # typed on the display: not in the UI's state or the helper's files either
+                seen = [self.state_path] + [p for p in (self.sandbox / "tmp").iterdir() if p.is_file() and "mqtt" in p.name]
+                ok &= not pw or not any(pw in t for t in [blob] + [p.read_text(errors="replace") for p in seen])
             self.add(f"mqtt packets {sorted(set(types))} connections={b.connections}", bool(ok), f"types={sorted(set(types))}")
             return
         topic = ex["topic"].replace("{base}", MQTT_E2E_BASE).replace("{id}", MQTT_E2E_ID)

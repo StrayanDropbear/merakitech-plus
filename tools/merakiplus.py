@@ -1950,9 +1950,14 @@ MQTT_ACL = """  Recommended broker setup (Mosquitto): a dedicated user that may 
 
 
 def mqtt_parse(text):
-    """mqtt.conf -> {key: value} ('#' comments, 'key = value'; unknown keys are kept)"""
+    """mqtt.conf -> {key: value} ('#' comments, 'key = value'; unknown keys are kept). The password is the rest of its line after
+    '= ', as in the helper and on the display: a '#' or a space in it belongs to it."""
     out = {}
-    for line in text.splitlines():
+    for line in text.split("\n"):
+        k, eq, v = line.rstrip("\r").partition("=")
+        if eq and k.strip() == "pass":
+            out["pass"] = v[1:] if v.startswith(" ") else v
+            continue
         line = line.split("#", 1)[0]
         if "=" in line:
             k, v = line.split("=", 1)
@@ -1962,7 +1967,7 @@ def mqtt_parse(text):
 
 def mqtt_text(c):
     lines = ["# Meraki+ MQTT (docs/integrations.md §4.5) — written by tools/merakiplus.py mqtt. Own file; never config.json.",
-             "# SYSTEM > MQTT on the display changes only the 'enabled' line."]
+             "# SYSTEM > MQTT on the display: TURN ON / OFF changes only the 'enabled' line, CHANGE BROKER writes the file anew."]
     lines += [f"{k} = {c[k]}" for k in MQTT_KEYS if c.get(k, "") != ""]
     lines += [f"{k} = {v}" for k, v in c.items() if k not in MQTT_KEYS and v != ""]
     return "\n".join(lines) + "\n"

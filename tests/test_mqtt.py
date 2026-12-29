@@ -9,7 +9,8 @@ own feed lines (the preview build's --feed-demo: a grind, a shot, steam, hot wat
 Checks (docs/integrations.md §5-§7, §10): every topic of §6 with its QoS and retain flag; the shot against
 docs/schema/merakiplus-shot-v1.schema.json; units in the key names and power_w, no pressure; the discovery document (no command
 topic; a missing key becomes "unknown"); NO SUBSCRIBE; the password only inside CONNECT; "offline" + DISCONNECT at the end of the
-feed; a PUBLISH from the broker ends the connection; three shots during an outage; public addresses refused; a refused login.
+feed; a PUBLISH from the broker ends the connection; three shots during an outage; public addresses refused; a refused login; the
+search and the login test of the set-up on the display.
 With mosquitto installed the same feed also goes through a real broker with a publish-only user (skipped without it), and with
 jinja2 installed the templates are rendered.
 """
@@ -27,7 +28,9 @@ import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "sim"))
-from mqtt_broker import MockBroker  # noqa: E402
+sys.path.insert(0, str(ROOT / "tools"))
+from mqtt_broker import MdnsResponder, MockBroker  # noqa: E402
+import merakiplus as mp  # noqa: E402
 
 BUILD = ROOT / "build"
 HELPER = BUILD / "merakiplus_mqtt_host"
@@ -56,7 +59,7 @@ def check(name, ok, detail=""):
 
 def build_missing():
     zig = shutil.which("zig")
-    jobs = [(SELFTEST, ["-DMQTT_SELFTEST", "src/merakiplus_mqtt.c"]), (HELPER, ["src/merakiplus_mqtt.c"]),
+    jobs = [(SELFTEST, ["-DMQTT_SELFTEST", "src/merakiplus_mqtt.c"]), (HELPER, ["-DMQTT_TESTNET", "src/merakiplus_mqtt.c"]),
             (PREVIEW, ["-DMERAKIPLUS_PREVIEW", "src/merakiplus.c", "-lm"])]
     for out, args in jobs:
         if not out.exists():
@@ -444,6 +447,80 @@ def test_refusals():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def one_shot(args, stdin="", **env):
+    """a run of --find / --try: (exit code, the result file's lines)"""
+    d = pathlib.Path(tempfile.mkdtemp(prefix="mqtt_t_"))
+    try:
+        r = subprocess.run([str(HELPER)] + args + [str(d / "result")], input=stdin, capture_output=True, text=True, timeout=20, env=dict(os.environ, **env))
+        res = d / "result"
+        ok = res.exists() and (res.stat().st_mode & 0o777) == 0o600 and [p.name for p in d.iterdir()] == ["result"]
+        return r.returncode, res.read_text().splitlines() if ok else [], r.stdout + r.stderr
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+SPW = " a#b = c "                                             # a password the display's keyboard can type
+
+
+def disp_conf(port, pw=SPW, enabled=1, host="127.0.0.1"):
+    """mqtt.conf as the display writes it"""
+    return (f"# Meraki+ MQTT (docs/integrations.md §4.5) - set up on the display. Own file; never config.json.\nenabled = {enabled}\nhost = {host}\n"
+            f"port = {port}\nid = {ID}\nuser = merakiplus\npass = {pw}\n")
+
+
+def test_setup():
+    print("== the set-up on the display: one search (--find), one login test (--try) ==")
+    lo = "lo0" if sys.platform == "darwin" else "lo"
+    a, b = MockBroker(auth=("merakiplus", SPW)), MockBroker()
+    web, gone = socket.socket(), socket.socket()              # a device that accepts the connection and says nothing; a port that is closed
+    for q in (web, gone):
+        q.bind(("127.0.0.1", 0))
+    web.listen(4)
+    webp, gonep = web.getsockname()[1], gone.getsockname()[1]
+    gone.close()
+    hx = lambda s: s.encode().hex()
+
+    def find(services, home=a.port):
+        m = MdnsResponder(services)
+        try:
+            return one_shot(["--find", lo], MERAKIPLUS_TEST_MDNS=str(m.port), MERAKIPLUS_TEST_PORT=str(home))[:2], m.asked
+        finally:
+            m.close()
+
+    try:
+        (rc, r), asked = find([("ha", "Home", 8123), ("mqtt", "Broker", a.port), ("mqtt", "Workshop", b.port), ("mqtt", "Web", webp)])
+        check("--find: Home Assistant and an announced broker at one address and port are one result; a second broker is another; a port that is no broker is left out",
+              rc == 0 and r[0] == "find1 127.0.0.1/8 2" and sorted(r[1:]) == sorted([f"127.0.0.1 {a.port} auth ha {hx('Home')}", f"127.0.0.1 {b.port} ok - {hx('Workshop')}"]), str(r))
+        check("--find asks for _mqtt._tcp and _home-assistant._tcp and nothing else", set(asked) == {"mqtt", "ha"} and len(asked) <= 6, str(asked))
+        check("--find: its first contact has no login, no last will and publishes nothing; it hangs up by itself",
+              a.wait(lambda: a.closed == a.connections, 3) and all(p["type"] in ("CONNECT", "DISCONNECT") and not p.get("has_password") and "user" not in p and "will_topic" not in p
+                                                                 for p in a.packets + b.packets), str(a.types() + b.types()))
+        (rc, r), _ = find([("ha", "Home", 8123)], home=gonep)
+        check("--find: Home Assistant without a broker is kept, and says so", rc == 0 and r == ["find1 127.0.0.1/8 1", f"127.0.0.1 {gonep} refused ha {hx('Home')}"], str(r))
+        n = a.connections + b.connections
+        (rc, r), _ = find([])
+        check("--find: nothing announced itself: no result and not one connection", rc == 0 and r == ["find1 127.0.0.1/8 0"] and a.connections + b.connections == n, str(r))
+        check("--find without a network says so", one_shot(["--find", "nonet9"])[:2] == (0, ["find1 - 0"]))
+        rc, r, out = one_shot(["--try"], disp_conf(a.port))
+        p = [q for q in a.packets if q["type"] == "CONNECT"][-1]
+        check("--try: a password with '#', '=' and spaces reaches the broker as typed; an own client id, no last will, nothing published",
+              r == ["try1 ok"] and p["password"] == SPW and p["client_id"] == f"merakiplus-{ID}-try" and "will_topic" not in p and not a.pubs(), str(r))
+        check("--try: a wrong password, a port without a broker and a public address are told apart; the password is in no output",
+              one_shot(["--try"], disp_conf(a.port, "wrong"))[1] == ["try1 auth"] and one_shot(["--try"], disp_conf(gonep))[1] == ["try1 refused"]
+              and one_shot(["--try"], disp_conf(1883, host="8.8.8.8"))[1] == ["try1 not_local"] and SPW not in out)
+        off = mp.mqtt_text(dict(mp.mqtt_parse(disp_conf(a.port)), enabled="0"))        # what mqtt --disable writes, then TURN ON on the display
+        d = tempfile.mkdtemp(prefix="mqtt_t_")
+        (pathlib.Path(d) / "mqtt.conf").write_text(off.replace("enabled = 0", "enabled = 1"))
+        h = Helper(d, pathlib.Path(d) / "mqtt.conf")
+        check("a password typed on the display still works after mqtt --disable on the computer and TURN ON", "enabled = 0" in off and h.wait("connected"), str(h.st()))
+        h.close()
+        shutil.rmtree(d, ignore_errors=True)
+    finally:
+        a.close()
+        b.close()
+        web.close()
+
+
 def test_mosquitto(lines):
     print("== a real broker (mosquitto) with a publish-only user ==")
     path = os.pathsep.join([os.environ.get("PATH", ""), "/usr/sbin", "/opt/homebrew/sbin", "/usr/local/sbin"])
@@ -475,6 +552,8 @@ def test_mosquitto(lines):
     h = None
     try:
         broker()
+        check("the display's login test: a publish-only user is accepted, a wrong password and no login are refused",
+              [one_shot(["--try"], t)[1] for t in (disp_conf(port, PW), disp_conf(port, "wrong"), disp_conf(port).split("user =")[0])] == [["try1 ok"], ["try1 auth"], ["try1 auth"]])
         h = Helper(d, conf(d, port=port))
         ok = h.wait("connected")
         h.send([x for x in lines if x[0] != "live"], gap=0.002)
@@ -519,6 +598,9 @@ def test_static():
           and all(o in ("P_CONNECT", "P_PINGREQ", "P_DISCONNECT") or o.startswith("(uint8_t)(P_PUBLISH|") for o in outs)
           and not re.search(r"SUBSCRIBE|\bbind\s*\(|\blisten\s*\(|\baccept\s*\(", shipped), f"{defs} {outs}")
     ui = re.sub(r"/\*.*?\*/", "", (ROOT / "src/merakiplus.c").read_text(), flags=re.S)
+    dev = BUILD / "merakiplus_mqtt"
+    if dev.exists():                                      # after a full ./build.sh
+        check("the device build has no test switches", b"MERAKIPLUS_TEST_" not in dev.read_bytes())
     feed = ui[ui.index("static char mq_path[256]"):ui.index("static void ui_touch(int ev")]
     check("the display's feed code queues no controller frame and opens no network socket",
           len(feed) > 20000 and not re.search(r"\bwq_push|\bact_push|\bframe_|\bconnect\s*\(|AF_INET\b", feed))
@@ -534,6 +616,7 @@ def main():
     test_e2e(lines)
     test_outage(lines)
     test_refusals()
+    test_setup()
     test_mosquitto(lines)
     print(f"MQTT: {'ALL OK' if not fails else str(len(fails)) + ' FAILED'}")
     return 1 if fails else 0
