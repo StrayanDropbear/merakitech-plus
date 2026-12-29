@@ -163,8 +163,8 @@
       "topic": "{base}/live",
       "min": 1,
       "max": 1,
-      "retain": false,
-      "qos": 0,
+      "retain": true,
+      "qos": 1,
       "where": {
         "activity": "idle"
       },

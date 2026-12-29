@@ -39,7 +39,7 @@ ID = "t3st0001"
 BASE = f"merakiplus/{ID}"
 DISC = f"homeassistant/device/merakiplus_{ID}/config"
 UI_VERSION = re.search(r'MERAKIPLUS_VERSION\s+"V([0-9.]+)"', (ROOT / "src/merakiplus.c").read_text()).group(1)
-# §6: topic -> (QoS, retained)
+# §6: topic -> (QoS, retained); the closing live record is (1, True)
 TOPICS = {"info": (1, True), "state": (0, True), "live": (0, False), "event": (1, False), "shot": (1, True), "shot/full": (1, True),
           "recipe": (1, True), "maintenance": (1, True)}
 EVENTS = ["shot_start", "shot_end", "shot_finished", "grind_end", "steam_end", "water_end", "brew_ready", "steam_ready", "water_low",
@@ -331,8 +331,8 @@ def test_e2e(lines):
         doc = json.loads(b.pubs(DISC)[-1]["payload"])
         check("discovery: retained, QoS 1, with the display's version and the controller's firmware", b.pubs(DISC)[-1]["retain"] and b.pubs(DISC)[-1]["qos"] == 1
               and not disc_errors(doc) and doc["device"]["sw_version"] == UI_VERSION and doc["device"]["hw_version"] == "controller V5.1.4")
-        bad = [t for t, (q, r) in TOPICS.items() if not b.pubs(f"{BASE}/{t}") or any((p["qos"], p["retain"]) != (q, r) for p in b.pubs(f"{BASE}/{t}"))]
-        check("every topic of §6 arrives with its QoS and retain flag; no other topic is used", not bad
+        bad = [t for t, (q, r) in TOPICS.items() if not b.pubs(f"{BASE}/{t}") or any((p["qos"], p["retain"]) != ((1, True) if t == "live" and '"t_s"' not in p["payload"] else (q, r)) for p in b.pubs(f"{BASE}/{t}"))]
+        check("every topic of §6 arrives with its QoS and retain flag (live: only the closing record is retained); no other topic is used", not bad
               and {p["topic"] for p in b.pubs()} == {f"{BASE}/{t}" for t in TOPICS} | {f"{BASE}/availability", DISC}, str(bad))
         same = [t for t in TOPICS if [p["payload"] for p in b.pubs(f"{BASE}/{t}")][-1] != of(lines, t)[-1]]
         check("payloads are the display's records byte for byte; all 8 events once and in order", not same
@@ -400,8 +400,8 @@ def test_outage(lines):
             check(f"{t}: the latest of the three (420), the two before it are not sent later (catch-up is a later phase)",
                   [json.loads(p["payload"])["seq"] for p in b.pubs(f"{BASE}/{t}")] == [420])
         live = b.pubs(f"{BASE}/live")
-        check("live samples of the outage are dropped; only the closing record is sent, so no old value stays (not retained)",
-              [p["payload"] for p in live] == [closing] and not live[0]["retain"], str(live)[:200])
+        check("live samples of the outage are dropped; only the closing record is sent, retained, so no old value stays for a client that subscribes later",
+              [p["payload"] for p in live] == [closing] and live[0]["retain"] and live[0]["qos"] == 1, str(live)[:200])
         h.send([("live", of(lines, "live")[1])])
         b.wait(lambda: len(b.pubs(f"{BASE}/live")) >= 2, 5)
         n = len(b.pubs(f"{BASE}/availability"))
@@ -477,16 +477,21 @@ def test_mosquitto(lines):
         broker()
         h = Helper(d, conf(d, port=port))
         ok = h.wait("connected")
-        h.send([x for x in lines if x[0] != "live"], gap=0.002)
+        h.send(lines, gap=0.002)
         time.sleep(0.8)
         got = sub("merakiplus/#", "homeassistant/#")
-        want = {f"{BASE}/{t}" for t, (_, r) in TOPICS.items() if r} | {f"{BASE}/availability", DISC}
+        want = {f"{BASE}/{t}" for t, (_, r) in TOPICS.items() if r} | {f"{BASE}/availability", DISC, f"{BASE}/live"}
         check("a client that comes later finds every retained topic of §6 and the discovery document, byte for byte", ok and set(got) == want
               and got[f"{BASE}/shot"] == of(lines, "shot")[0] and got[f"{BASE}/shot/full"] == of(lines, "shot/full")[0] and got[f"{BASE}/availability"] == "online",
               str(set(got) ^ want))
+        closing = of(lines, "live")[-1]
+        check("live: what waits for that client is the closing record, no sample", got.get(f"{BASE}/live") == closing, str(got.get(f"{BASE}/live")))
+        h.send([("live", of(lines, "live")[1])])                      # something runs when the broker goes, and has ended when it is back
+        time.sleep(0.3)
         procs[-1].terminate()
         procs[-1].wait(5)
         gone = h.wait("waiting", 6)
+        h.send([("live", closing)])
         for shot in three_shots(lines):
             h.send(shot)
         broker()
@@ -495,6 +500,7 @@ def test_mosquitto(lines):
         got = sub("merakiplus/#", "homeassistant/#")
         check("the broker restarts and has lost everything: all retained topics are back, with the latest shot", gone and ok and set(got) == want
               and json.loads(got[f"{BASE}/shot"])["seq"] == 420, str(set(got) ^ want))
+        check("an activity ended during that outage: a client that subscribes after the helper gets the closing live record", got.get(f"{BASE}/live") == closing)
         h.p.kill()
         h.p.wait()
         time.sleep(0.5)
