@@ -1,6 +1,6 @@
 {
   "name": "scale_cup_lifted",
-  "description": "a 100 g cup lifted after a shot (the controller tared with it on): the empty scale goes back to 0.0 by itself, also behind the result, so there is no negative weight after its X; the next cup shows its whole weight. Lifted with HOME showing the weight: negative first, then 0.0, then the clock",
+  "description": "a 100 g cup lifted after a shot (the controller tared with it on): HOME never shows the negative weight. Lifted behind the result, its X brings the clock at once; the next cup shows its whole weight; lifted from HOME, the clock is back at once too",
   "duration_s": 70,
   "ui_only": true,
   "events": [
@@ -54,7 +54,7 @@
       }
     },
     {
-      "t": 60,
+      "t": 59.5,
       "target": "sim",
       "event": {
         "type": "set_reg",
@@ -87,6 +87,13 @@
     },
     {
       "kind": "state",
+      "path": "scale.shown",
+      "t": 53,
+      "window": 1.0,
+      "equals": false
+    },
+    {
+      "kind": "state",
       "path": "scale.net",
       "t": 53,
       "window": 1.0,
@@ -101,22 +108,15 @@
     },
     {
       "kind": "state",
-      "path": "shown.hero",
-      "t": 61,
-      "window": 1.0,
-      "equals": "-20.0"
-    },
-    {
-      "kind": "state",
-      "path": "shown.hero",
-      "t": 64.5,
-      "window": 1.0,
-      "equals": "0.0"
+      "path": "scale.shown",
+      "t": 60.7,
+      "window": 0.5,
+      "equals": false
     },
     {
       "kind": "state",
       "path": "scale.zero",
-      "t": 64.5,
+      "t": 63,
       "window": 1.0,
       "equals": -1200
     },
