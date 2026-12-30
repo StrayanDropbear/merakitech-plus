@@ -35,8 +35,8 @@
     "fault_e1": [
       {
         "match": {
-          "kind": "toast",
-          "contains": "FEJL AKTIV"
+          "kind": "state",
+          "path": "toast"
         },
         "replace": {
           "kind": "sim_log",
@@ -46,7 +46,7 @@
           "t0": 4,
           "t1": 6
         },
-        "why": "REF oracle: the reference client has no act_guard — it sends brew start during an active E1, and the MCU safety-stops (sim reason 'fault E1/E2/E3'). merakiplus blocks the start with the toast 'FEJL AKTIV · START SPÆRRET' (the scenario default)."
+        "why": "REF oracle: the reference client has no act_guard — it sends brew start during an active E1, and the MCU safety-stops (sim reason 'fault E1/E2/E3'). merakiplus blocks the start; HOME already names the fault, so there is no toast (the scenario default)."
       }
     ],
     "out_of_spec": [

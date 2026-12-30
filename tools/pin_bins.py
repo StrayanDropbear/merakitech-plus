@@ -9,8 +9,9 @@
 
 For each file listed in bin/MD5SUMS whose fresh build in build/ differs, the build is copied into bin/ and its old
 md5 is replaced by the new one in bin/MD5SUMS, BIN_MD5 in tools/merakiplus.py and bin/README.md's table; its old
-SHA-256 is replaced in BIN_SHA256. Files without a fresh build are left alone. Nothing else is touched (the
-provenance paragraph in bin/README.md is written by hand).
+SHA-256 is replaced in BIN_SHA256. A shipped program that bin/ does not have yet (NEW) is added to all of them.
+Files without a fresh build are left alone. Nothing else is touched (the provenance paragraph in bin/README.md is
+written by hand).
 
 Two uses (docs/release-process.md):
   * the release PR: bin/ is rebuilt from the release source and pinned (CI checks it strictly);
@@ -26,6 +27,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BIN, BUILD = ROOT / "bin", ROOT / "build"
+# shipped programs that may be missing from bin/ until the release PR adds them: name -> its text in bin/README.md
+NEW = {"merakiplus_mqtt": "the publish-only MQTT helper"}
 PINNED = (BIN / "MD5SUMS", ROOT / "tools" / "merakiplus.py", BIN / "README.md")
 
 
@@ -37,6 +40,20 @@ def main(dry):
     names = [ln.split()[1] for ln in (BIN / "MD5SUMS").read_text().splitlines() if ln.strip()]
     texts = {p: p.read_text(encoding="utf-8") for p in PINNED}
     changed = 0
+    for name in [n for n in NEW if n not in names and (BUILD / n).is_file()]:
+        md5, sha = digest(BUILD / name, "md5"), digest(BUILD / name, "sha256")
+        print(f"  [added]   {name}  {md5}")
+        sums, inst, readme = PINNED
+        texts[sums] = "".join(sorted(texts[sums].splitlines(True) + [f"{md5}  {name}\n"], key=lambda ln: ln.split()[1]))
+        for table, value in (("BIN_MD5", md5), ("BIN_SHA256", sha)):
+            head, rest = texts[inst].split(f"\n{table} = {{\n", 1)
+            body, tail = rest.split("\n}\n", 1)
+            texts[inst] = f'{head}\n{table} = {{\n{body}\n    "{name}": "{value}",\n}}\n{tail}'
+        rows = [ln for ln in texts[readme].splitlines(True) if ln.startswith("| `merakiplus_nfc`") and "./build.sh" in ln]
+        texts[readme] = texts[readme].replace(rows[0], rows[0] + f"| `{name}` ({NEW[name]}) | `{md5}` | `./build.sh` → `build/{name}` |\n")
+        if not dry:
+            shutil.copyfile(BUILD / name, BIN / name)
+        changed += 1
     for name in names:
         fresh, committed = BUILD / name, BIN / name
         if not fresh.is_file():
