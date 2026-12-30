@@ -22,11 +22,14 @@ All notable changes to Meraki+. All dates are 2026.
   and says when to move it back, with a tone until it is: at 400 g, when the tank runs low or no more water arrives, and when the
   steam lever was moved. Between the runs it holds the steam boiler (word 20 = 1), so no descaler gets there; pre-infusion is off meanwhile. The
   30-minute soak runs on the machine with both boilers off (word 1 = 1, new intent `I_SOAK`); only a restart ends that standby, so the
-  guide then asks to switch the machine off and on. It can't be swiped away. From the first descaler until *DONE*, also after
-  the machine was switched off, HOME says *RINSE THE MACHINE* and Meraki+ starts no coffee, water or steam.
+  guide then asks to switch the machine off and on, and the rinse opens by itself. The rinse is 2 l, 400 g per jug, with the total on the screen; then *DESCALING
+  FINISHED*, and the day is saved. The guide can't be swiped away; *CLOSE* leaves the rinse for HOME. From the first descaler until the rinse is finished, also
+  after the machine was switched off, HOME says *RINSE THE MACHINE* and Meraki+ starts no coffee, water or steam.
 - Self-test section *descaling reminder* (with the guide); scenarios `descale_reminder`, `descale_guide` and `descale_rinse`; `mcu_sim.py`
   models a brew started with the lever, a tank that runs dry, and that only a restart ends the standby (`sleep_wake`,
   `audio_boot_hot_no_ready` now restart the controller).
+### Fixed
+- The letter C took more room than it is drawn, so *DESCALING* read as *DESC ALING*.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on

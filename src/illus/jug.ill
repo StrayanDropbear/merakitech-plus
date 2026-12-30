@@ -2,11 +2,14 @@
 #   and a steel jug (acc: what you move) on the scale below it.
 # group 1 = the jug (groups 4 = the water in it; both the same dx): rest 1:dx=62 (beside the group), under the group = no pose.
 # group 2 = the arrow, gone once the jug is in place (a=0).
+# group 5 = the scale (a=0: the head alone, drawn over porta.ill's portafilter).
 # group 3 = the water falling from the group: a SEAMLESS LOOP, dy 0 -> 9 (drops 9 apart; the ends hide behind the collar and in the jug). a=0: none runs.
 box 200 130
 # ==== the scale the jug stands on
+g 5 0 0
 f surf 255 E90,114.5,42,14,0,360
 s ink2 1.3 255 E90,114.5,42,14,0,360
+g 0 0 0
 # ==== the jug: handle, inside
 g 1 0 0
 s acc 8.6 255 M110,76.5 C133,70.5 134,105.5 113,103.5

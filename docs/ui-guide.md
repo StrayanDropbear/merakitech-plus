@@ -797,12 +797,13 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 | *DON'T TOUCH THE STEAM LEVER* | reads the warning, *GOT IT* | a red warning sign: steam pulls descaler into the steam boiler, and this guide can't rinse it out of there. Switches pre-infusion off |
 | 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | locks the steam boiler (*STEAM IS LOCKED*), waits for *NEXT* |
 | 2 *PLACE A JUG* | 500 ml or more under the group head, no portafilter; *START*, then moves the extraction lever, and back at 400 g | *MOVE THE LEVER*, then *DESCALING* with the weight up to 400 g, *MOVE THE LEVER BACK* and a tone every 2.5 s until it is |
-| 3 *SOAKING* | cleans the tank meanwhile, 1 L of fresh water | both boilers off, 30:00 counting down. *END SOAK* (two taps) ends it early |
-| *SWITCH THE MACHINE OFF AND ON* | does that with the machine's power button, then taps *RINSE THE MACHINE* on HOME | a tone; waits |
-| 4 *RINSE* | empties the jug each time, until the tank is low | *HEATING* until the boiler is hot; *START*: the lever as before, under the title *RINSING*, 400 g each; *DONE* from 700 g on (twice the 350 ml brew boiler) |
+| 3 *SOAKING* | cleans the tank meanwhile, 2 L of fresh water | both boilers off, 30:00 counting down. *END SOAK* (two taps) ends it early |
+| *SWITCH THE MACHINE OFF AND ON* | does that with the machine's power button | a tone; waits; then the rinse opens by itself |
+| 4 *RINSE* | empties the jug every 400 g, *START* again, about five times | *HEATING* until the boiler is hot; *START*: the lever as before, under the title *RINSING*; the weight and the rim count to 2000 g over all jugs, with the tone at each 400 g. *CLOSE* leaves for HOME |
+| *DESCALING FINISHED* | *CLOSE* | at 2000 g, or when the tank is empty from 1500 g on: a tone, a tick; the day is already saved |
 
 - **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): the
-  tank's lid comes off and a bottle tips descaler in; a jug goes under the group; the lever; the water running into the jug, beside its
+  tank's lid comes off and a bottle tips descaler in; the portafilter is turned out and a jug goes under the group; the lever; the water running into the jug, beside its
   weight; a tap filling the tank, beside the time left; the machine going dark and on again. The tank is drawn after a product photo (long, round ends, clear with ridges, a flat dark lid).
 - **The water is the machine's own lever brew,** through the group head. Meraki+ sends no start for it. A brew from the display ends at
   99 g or 60 s; the lever's runs with word 22 = 0 and ends when the lever goes back (the weight: confirmed by an owner; the time limit:
@@ -821,17 +822,21 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   or less than 1 g more reaches the scale within 6 s, the guide says *MOVE THE LEVER BACK*, why, and repeats the tone. The count stays;
   *START* is refused until there is water.
 - **Nothing but its own buttons leaves the guide:** no chevron, no swipe. *BACK* works until descaler runs; then only the rinse's
-  *DONE* does, or the power button (HOME then says *RINSE THE MACHINE*, and *SYSTEM* can be opened).
+  *CLOSE* does (HOME then says *RINSE THE MACHINE*, a tap goes on with the count). The steam lock ends with the view, so *CLOSE* says *DON'T TOUCH THE STEAM
+  LEVER*. While descaler is inside, the guide opens by itself whenever the machine is switched on.
+- **The rinse is 2 l,** a full tank: the top of the 1 to 2 l in the video, and about six times the 350 ml brew boiler. A tank gives a little less,
+  so an empty tank from 1.5 l on ends it too; before that, *TANK TOO LOW · FILL IT FIRST*, and the count goes on. The count is not saved: after a switch-off the
+  rinse starts at 0.
 - **The soak is the controller's standby,** word 1 = 1: both boilers off, the display on. A recording of the stock UI shows 12 minutes
   of it (0 W, both boilers cooling). It can only be left by restarting the controller: after word 1 = 0 it reports the bean container
   missing and refuses everything (seen on a Gen 2), so the keep-awake stays paused and the guide asks for the power button; auto off
   waits. The soak's start is saved (`soak=`, UTC seconds), so after a power cut or a switch-off the guide goes on with the minutes that
   are left; once it has soaked (`step=2`), always with the rinse.
   Without a set clock it asks for the 30 minutes instead (*ONLY AFTER 30 MIN OF SOAKING*).
-- **`step=1` is written once descaler runs** and removed by *DONE*. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
+- **`step=1` is written once descaler runs** and removed when the rinse is finished. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
   that is due, and brew, hot water and steam starts from Meraki+ are refused (*DESCALER INSIDE · RINSE FIRST*). The stock UI knows nothing of it.
 - **The steam boiler is not descaled.** The manufacturer's deep method empties it through plugs under the machine.
-- **On a machine:** an earlier version was tried with plain water on a Gen 2 (V5.1.4); this one has not run on a machine yet. Not known:
+- **On a machine:** earlier versions were tried on a Gen 2 (V5.1.4); this one has not run on a machine yet. Not known:
   whether the controller reports a low tank during a lever brew.
 
 **Not included:** a counter of shots since the last cleaning, and other intervals than a month.
@@ -843,7 +848,7 @@ HOME line and its tap, DONE records and STOPPED does not, the clock cases, OFF, 
 
 ### 28.1 The illustrations' format
 
-Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the descaling guide's `tank`, `jug`, `power`; the splash's
+Each picture is a text file in `src/illus/` (`basket`, `detergent`, `lock`, `lever`, `flush`, `rinse`, `brush`; the descaling guide's `tank`, `porta`, `jug`, `power`; the splash's
 `machine`), one drawing operation per line: `box 200 130` (the splash's machine: `box 240 190`, shown at scale 1.3); `f ROLE ALPHA PATH` (fill) and `s ROLE WIDTH ALPHA PATH` (round-capped stroke); `g N PX PY`
 starts animation group N with its pivot. Paths use `M`/`L`/`Q`/`C`/`Z` and elliptical arcs `E`/`e` (`cx,cy,rx,ry,a0,a1`).
 Parts that turn in depth are not flat paths: `x ID OX OY K TH0` draws part ID from a small 3D model of the set, seen from the

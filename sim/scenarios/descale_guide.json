@@ -1,7 +1,7 @@
 {
   "name": "descale_guide",
-  "description": "The descaling guide from the reminder's pill to the rinse. GUIDE is refused while the tank is low (TANK TOO LOW), then opens with the steam warning, which has to be confirmed, and switches pre-infusion off (sub112 len2). ADD DESCALER locks the steam boiler (word 20 = 1): the steam lever does nothing. START takes the lock off and asks for the lever; the lever's water (no start frame, past the 99 g and 60 s of a brew) shows as DESCALING with its weight; a steam lever moved meanwhile asks for both back until both are; what has run counts. In the second run no more water arrives for 6 s: MOVE THE LEVER BACK until it does; at 400 g again. Then the soak: word 1 = 1 (standby, both boilers off), the screen stays; END SOAK needs two taps, then SWITCH THE MACHINE OFF AND ON, never word 1 = 0; after the restart HOME says RINSE THE MACHINE, a tap opens the rinse, with pre-infusion off again and steam locked. The reminder is still due",
-  "duration_s": 172,
+  "description": "The descaling guide from the reminder's pill to the rinse. GUIDE is refused while the tank is low (TANK TOO LOW), then opens with the steam warning, which has to be confirmed, and switches pre-infusion off (sub112 len2). ADD DESCALER locks the steam boiler (word 20 = 1): the steam lever does nothing. START takes the lock off and asks for the lever; the lever's water (no start frame, past the 99 g and 60 s of a brew) shows as DESCALING with its weight; a steam lever moved meanwhile asks for both back until both are; what has run counts. In the second run no more water arrives for 6 s: MOVE THE LEVER BACK until it does; at 400 g again. Then the soak: word 1 = 1 (standby, both boilers off), the screen stays; END SOAK needs two taps, then SWITCH THE MACHINE OFF AND ON, never word 1 = 0; after the restart the rinse opens by itself; CLOSE leaves it for HOME, which says RINSE THE MACHINE (pre-infusion as set), a tap opens it again, with pre-infusion off and steam locked. The reminder is still due",
+  "duration_s": 182,
   "ui_only": true,
   "ui_env": {
     "MERAKIPLUS_SIM_CLOCK": "2026-11-18T15:35:00Z"
@@ -308,17 +308,30 @@
       "t": 154,
       "target": "runner",
       "op": "snapshot",
-      "label": "home-rinse-the-machine"
+      "label": "rinse-opens"
     },
     {
       "t": 155,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "cancel",
+      "ms": 90
+    },
+    {
+      "t": 160,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-rinse-the-machine"
+    },
+    {
+      "t": 164,
       "target": "ui",
       "cmd": "touch",
       "layout": "clean_hint",
       "ms": 90
     },
     {
-      "t": 170,
+      "t": 180,
       "target": "runner",
       "op": "snapshot",
       "label": "rinse"
@@ -645,42 +658,42 @@
       "assert": "no_write_word",
       "word": 22,
       "t0": 0,
-      "t1": 171
+      "t1": 181
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 16,
       "t0": 0,
-      "t1": 171
+      "t1": 181
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 24,
       "t0": 0,
-      "t1": 171
+      "t1": 181
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 9,
       "t0": 0,
-      "t1": 171
+      "t1": 181
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 28,
       "t0": 0,
-      "t1": 171
+      "t1": 181
     },
     {
       "kind": "sim_log",
       "assert": "no_write_word",
       "word": 29,
       "t0": 0,
-      "t1": 171
+      "t1": 181
     },
     {
       "kind": "sim_log",
@@ -806,10 +819,31 @@
       "t1": 145
     },
     {
-      "kind": "page",
+      "kind": "state",
+      "path": "shown.x",
       "t": 153,
       "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 153,
+      "window": 0.8,
+      "equals": 4
+    },
+    {
+      "kind": "page",
+      "t": 159,
+      "window": 0.8,
       "value": "home"
+    },
+    {
+      "kind": "state",
+      "path": "toast.id",
+      "t": 156,
+      "window": 0.5,
+      "equals": "TX_DS_FSTEAM"
     },
     {
       "kind": "state",
@@ -821,70 +855,70 @@
     {
       "kind": "word",
       "word": 112,
-      "t": 153,
+      "t": 161,
       "window": 0.8,
       "value": "0x0104"
     },
     {
       "kind": "state",
       "path": "shown.x",
-      "t": 157,
+      "t": 167,
       "window": 0.8,
       "equals": "descale"
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 157,
+      "t": 167,
       "window": 0.8,
       "equals": 4
     },
     {
       "kind": "state",
       "path": "shown.title",
-      "t": 157,
+      "t": 167,
       "window": 0.8,
       "equals": "RINSING"
     },
     {
       "kind": "state",
       "path": "descale.lock",
-      "t": 170,
+      "t": 180,
       "window": 0.8,
       "equals": 1
     },
     {
       "kind": "word",
       "word": 112,
-      "t": 170,
+      "t": 180,
       "window": 0.8,
       "value": "0x0004"
     },
     {
       "kind": "state",
       "path": "result.on",
-      "t": 170,
+      "t": 180,
       "window": 0.8,
       "equals": false
     },
     {
       "kind": "state",
       "path": "descale.last",
-      "t": 170,
+      "t": 180,
       "window": 0.8,
       "equals": 0
     },
     {
       "kind": "state",
       "path": "descale.due",
-      "t": 170,
+      "t": 180,
       "window": 0.8,
       "equals": true
     },
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 170,
+      "t": 180,
       "window": 0.8,
       "equals": 2
     }

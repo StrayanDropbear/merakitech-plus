@@ -2,8 +2,8 @@
  * The illustrations (merakiplus.c, ILLUSTRATIONS): the cleaning and descaling guides' steps and the boot splash's machine; one op per line. */
 #ifndef MERAKIPLUS_ILLUS_H
 #define MERAKIPLUS_ILLUS_H
-#define ILL_N 11
-static const char*const ILL_NAME[ILL_N]={"basket","detergent","lock","lever","flush","rinse","brush","machine","tank","jug","power"};
+#define ILL_N 12
+static const char*const ILL_NAME[ILL_N]={"basket","detergent","lock","lever","flush","rinse","brush","machine","tank","jug","power","porta"};
 static const char*const ILL_SRC[ILL_N]={
   /* basket */
   "box 200 130\n"
@@ -433,8 +433,10 @@ static const char*const ILL_SRC[ILL_N]={
   ,
   /* jug */
   "box 200 130\n"
+  "g 5 0 0\n"
   "f surf 255 E90,114.5,42,14,0,360\n"
   "s ink2 1.3 255 E90,114.5,42,14,0,360\n"
+  "g 0 0 0\n"
   "g 1 0 0\n"
   "s acc 8.6 255 M110,76.5 C133,70.5 134,105.5 113,103.5\n"
   "s surf2 4.2 255 M110,76.5 C133,70.5 134,105.5 113,103.5\n"
@@ -472,6 +474,24 @@ static const char*const ILL_SRC[ILL_N]={
   "f surf2 255 E20,20,18,18,0,360\n"
   "s acc 2 255 E20,20,18,18,0,360\n"
   "s acc 2.8 255 E20,21,8,8,-52,232 M20,10.5 L20,20\n"
+  ,
+  /* porta */
+  "box 200 130\n"
+  "g 1 0 0\n"
+  "x 2 90 35.4 0.82 0\n"
+  "x 3 90 35.4 0.82 0\n"
+  "g 0 0 0\n"
+  "f shade 255 E90,35.4,28.69,10.33,0,360\n"
+  "s acc 2.2 255 E90,35.4,28.69,10.33,0,360\n"
+  "f surf2 255 M63.77,53.75 L63.77,58.34 e90,58.34,26.23,9.44,180,0 L116.23,53.75 Z\n"
+  "s acc 2.2 255 M63.77,53.75 L63.77,58.34 e90,58.34,26.23,9.44,180,0 L116.23,53.75\n"
+  "f surf2 255 M61.31,35.4 L61.31,53.75 e90,53.75,28.69,10.33,180,0 L118.69,35.4 e90,35.4,28.69,10.33,0,180 Z\n"
+  "s acc 2.2 255 M61.31,35.4 L61.31,53.75 e90,53.75,28.69,10.33,180,0 L118.69,35.4 E90,35.4,28.69,10.33,0,180\n"
+  "s ink2 1.3 255 E90,35.4,24.18,8.7,0,180 M72.21,46.5 L72.21,58.86 M95.16,48.56 L95.16,60.91\n"
+  "g 1 0 0\n"
+  "x 4 90 35.4 0.82 0\n"
+  "x 1 90 35.4 0.82 0\n"
+  "g 0 0 0\n"
   ,
 };
 #endif

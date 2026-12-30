@@ -1,0 +1,21 @@
+# THE PORTAFILTER COMING OFF (the descaling guide, before the jug) - lock.ill's portafilter alone, at jug.ill's place (collar bottom centre 90,35.4,
+# scale 1.0). Drawn over jug.ill (the scale), then jug.ill's head again (group 5 off) covers the rim. The whole picture is moved (down) by the UI, as an x part has no 2D pose.
+# GROUP 1 = the turn: 0 = locked (the handle straight forward), -45 = unlocked (front-left).
+box 200 130
+# the far lug and the bridge spout (turn with the handle)
+g 1 0 0
+x 2 90 35.4 0.82 0
+x 3 90 35.4 0.82 0
+g 0 0 0
+f shade 255 E90,35.4,28.69,10.33,0,360
+s acc 2.2 255 E90,35.4,28.69,10.33,0,360
+f surf2 255 M63.77,53.75 L63.77,58.34 e90,58.34,26.23,9.44,180,0 L116.23,53.75 Z
+s acc 2.2 255 M63.77,53.75 L63.77,58.34 e90,58.34,26.23,9.44,180,0 L116.23,53.75
+f surf2 255 M61.31,35.4 L61.31,53.75 e90,53.75,28.69,10.33,180,0 L118.69,35.4 e90,35.4,28.69,10.33,0,180 Z
+s acc 2.2 255 M61.31,35.4 L61.31,53.75 e90,53.75,28.69,10.33,180,0 L118.69,35.4 E90,35.4,28.69,10.33,0,180
+s ink2 1.3 255 E90,35.4,24.18,8.7,0,180 M72.21,46.5 L72.21,58.86 M95.16,48.56 L95.16,60.91
+# the near lugs and the handle
+g 1 0 0
+x 4 90 35.4 0.82 0
+x 1 90 35.4 0.82 0
+g 0 0 0

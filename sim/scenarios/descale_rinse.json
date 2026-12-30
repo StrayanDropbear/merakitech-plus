@@ -1,6 +1,6 @@
 {
   "name": "descale_rinse",
-  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so HOME shows RINSE THE MACHINE (before a cleaning that is due as well) and a tap goes on with the 20 seconds that are left, in standby. At 0:00 SWITCH THE MACHINE OFF AND ON; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. The lever brought back early counts what ran; DONE appears from 700 g on, records the day (step and soak gone), puts the pre-infusion back as set and coffee may be started again. None of it is a shot",
+  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so the guide opens by itself (a cleaning is due as well) and goes on with the 20 seconds that are left, in standby. At 0:00 SWITCH THE MACHINE OFF AND ON; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. 400 g per jug; CLOSE leaves it for HOME, where RINSE THE MACHINE goes before the cleaning and a coffee is refused, and a tap goes on with the count. In the fourth jug the tank runs dry after more than 1.5 l: DESCALING FINISHED, the day is recorded by itself (step and soak gone), CLOSE, the pre-infusion is back as set and coffee may be started again. None of it is a shot. The lever's water runs three times as fast as on a machine",
   "duration_s": 200,
   "ui_only": true,
   "ui_env": {
@@ -11,25 +11,6 @@
     "new_customer/merakiplus/descale": "remind=3\nlast=20600\nsince=20600\nstep=1\nsoak=1795014320\n"
   },
   "events": [
-    {
-      "t": 2.8,
-      "target": "runner",
-      "op": "snapshot",
-      "label": "home-rinse-the-machine"
-    },
-    {
-      "t": 3,
-      "target": "ui",
-      "cmd": "action",
-      "name": "brew"
-    },
-    {
-      "t": 5,
-      "target": "ui",
-      "cmd": "touch",
-      "layout": "clean_hint",
-      "ms": 90
-    },
     {
       "t": 9,
       "target": "runner",
@@ -79,44 +60,136 @@
       "t": 42,
       "target": "sim",
       "event": {
-        "type": "lever_on"
+        "type": "lever_on",
+        "rate": 200
       }
     },
     {
-      "t": 95,
+      "t": 55,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "rinsing"
+    },
+    {
+      "t": 65.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "rinse-lever-back"
+    },
+    {
+      "t": 66,
       "target": "sim",
       "event": {
         "type": "lever_off"
       }
     },
     {
-      "t": 98,
+      "t": 69,
       "target": "runner",
       "op": "snapshot",
-      "label": "rinse-partly"
+      "label": "empty-the-jug"
     },
     {
-      "t": 100,
+      "t": 71,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "cancel",
+      "ms": 90
+    },
+    {
+      "t": 73.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "home-rinse-the-machine"
+    },
+    {
+      "t": 74,
+      "target": "ui",
+      "cmd": "action",
+      "name": "brew"
+    },
+    {
+      "t": 77,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "clean_hint",
+      "ms": 90
+    },
+    {
+      "t": 84,
       "target": "ui",
       "cmd": "touch",
       "layout": "save",
       "ms": 90
     },
     {
-      "t": 102,
+      "t": 86,
       "target": "sim",
       "event": {
-        "type": "lever_on"
+        "type": "lever_on",
+        "rate": 200
       }
     },
     {
-      "t": 176,
-      "target": "runner",
-      "op": "snapshot",
-      "label": "rinse-lever-back"
+      "t": 110,
+      "target": "sim",
+      "event": {
+        "type": "lever_off"
+      }
+    },
+    {
+      "t": 116,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 118,
+      "target": "sim",
+      "event": {
+        "type": "lever_on",
+        "rate": 200
+      }
+    },
+    {
+      "t": 142,
+      "target": "sim",
+      "event": {
+        "type": "lever_off"
+      }
+    },
+    {
+      "t": 148,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 150,
+      "target": "sim",
+      "event": {
+        "type": "lever_on",
+        "rate": 200
+      }
+    },
+    {
+      "t": 168,
+      "target": "sim",
+      "event": {
+        "type": "dry",
+        "on": true
+      }
     },
     {
       "t": 178,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "tank-empty"
+    },
+    {
+      "t": 179,
       "target": "sim",
       "event": {
         "type": "lever_off"
@@ -126,13 +199,13 @@
       "t": 182,
       "target": "runner",
       "op": "snapshot",
-      "label": "rinse-finish"
+      "label": "finished"
     },
     {
       "t": 184,
       "target": "ui",
       "cmd": "touch",
-      "layout": "cancel",
+      "layout": "back",
       "ms": 90
     },
     {
@@ -152,22 +225,23 @@
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 2.5,
+      "t": 4.5,
       "window": 0.8,
       "equals": 1
     },
     {
       "kind": "state",
-      "path": "clean.due",
-      "t": 2.5,
+      "path": "shown.x",
+      "t": 4.5,
       "window": 0.8,
-      "equals": true
+      "equals": "descale"
     },
     {
-      "kind": "page",
-      "t": 2.5,
+      "kind": "state",
+      "path": "clean.due",
+      "t": 4.5,
       "window": 0.8,
-      "value": "home"
+      "equals": true
     },
     {
       "kind": "sim_log",
@@ -205,7 +279,7 @@
       "words": [
         1
       ],
-      "t0": 5,
+      "t0": 1.5,
       "t1": 7.5
     },
     {
@@ -281,67 +355,181 @@
     {
       "kind": "state",
       "path": "shown.title",
-      "t": 60,
+      "t": 55,
       "window": 0.8,
       "equals": "RINSING"
     },
     {
       "kind": "state",
-      "path": "shown.x",
-      "t": 98,
+      "path": "shown.hero",
+      "t": 55,
       "window": 0.8,
-      "equals": "descale"
+      "equals": "RINSES TO 2000 G"
     },
     {
       "kind": "state",
-      "path": "descale.got",
-      "t": 98,
+      "path": "shown.hero",
+      "t": 65.2,
+      "window": 0.6,
+      "equals": "MOVE THE LEVER BACK"
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 69,
       "window": 0.8,
-      "min": 2400,
-      "max": 3400
+      "equals": "EMPTY THE JUG"
     },
     {
       "kind": "state",
       "path": "descale.guide",
-      "t": 98,
+      "t": 69,
       "window": 0.8,
       "equals": 4
     },
     {
       "kind": "state",
+      "path": "descale.got",
+      "t": 69,
+      "window": 0.8,
+      "min": 3950,
+      "max": 4800
+    },
+    {
+      "kind": "state",
       "path": "descale.lock",
-      "t": 99,
+      "t": 70,
       "window": 0.8,
       "equals": 1
     },
     {
-      "kind": "state",
-      "path": "shown.hero",
-      "t": 176,
+      "kind": "page",
+      "t": 73,
       "window": 0.8,
-      "equals": "MOVE THE LEVER BACK"
-    },
-    {
-      "kind": "state",
-      "path": "descale.got",
-      "t": 182,
-      "window": 0.8,
-      "min": 7000,
-      "max": 9000
+      "value": "home"
     },
     {
       "kind": "state",
       "path": "descale.step",
-      "t": 182,
+      "t": 73,
+      "window": 0.8,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "phase",
+      "t": 76,
+      "window": 0.8,
+      "equals": "READY"
+    },
+    {
+      "kind": "state",
+      "path": "shown.x",
+      "t": 80,
+      "window": 0.8,
+      "equals": "descale"
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 80,
+      "window": 0.8,
+      "equals": 4
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 80,
+      "window": 0.8,
+      "min": 3950,
+      "max": 4800
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 114,
+      "window": 0.8,
+      "min": 7900,
+      "max": 9600
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 146,
+      "window": 0.8,
+      "min": 11900,
+      "max": 14400
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 146,
+      "window": 0.8,
+      "equals": 4
+    },
+    {
+      "kind": "state",
+      "path": "descale.back",
+      "t": 178,
+      "window": 0.8,
+      "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 178,
+      "window": 0.8,
+      "equals": 4
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 178,
       "window": 0.8,
       "equals": 2
     },
     {
       "kind": "state",
       "path": "descale.last",
-      "t": 182,
+      "t": 178,
       "window": 0.8,
       "equals": 20600
+    },
+    {
+      "kind": "state",
+      "path": "descale.guide",
+      "t": 182,
+      "window": 0.8,
+      "equals": 7
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 182,
+      "window": 0.8,
+      "equals": "DESCALING FINISHED"
+    },
+    {
+      "kind": "state",
+      "path": "descale.got",
+      "t": 182,
+      "window": 0.8,
+      "min": 15000,
+      "max": 18500
+    },
+    {
+      "kind": "state",
+      "path": "descale.step",
+      "t": 182,
+      "window": 0.8,
+      "equals": 0
+    },
+    {
+      "kind": "state",
+      "path": "descale.last",
+      "t": 182,
+      "window": 0.8,
+      "equals": 20775
     },
     {
       "kind": "state",

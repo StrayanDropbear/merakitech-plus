@@ -72,10 +72,10 @@ pressure in the machine is safe.
   stock display program and the controller firmware (V5.1.4), and the view is tested against a simulator built from that reading.
   No capture of a real cleaning cycle exists yet. Until one does, treat the first run as a test: stay at the machine, and use the
   lever (or pull the plug) if anything is not as described.
-- **The descaling guide (*SYSTEM → MAINTENANCE → DESCALING*): an earlier version was tried with plain water on a Gen 2 (V5.1.4), this one has
+- **The descaling guide (*SYSTEM → MAINTENANCE → DESCALING*): earlier versions were tried on a Gen 2 (V5.1.4), this one has
   not run on a machine yet.** Try it with plain water first and stay at the machine: while the lever's water runs, only the lever stops it,
   and the pump runs on when the tank is empty. **Do not move the steam lever while descaler is in the machine:** the steam boiler then
-  refills from the tank, and the guide can't rinse it. The steam lever is locked between the runs, not during them.
+  refills from the tank, and the guide can't rinse it. The steam lever is locked between the runs, not during them, nor on HOME after *CLOSE*.
 - **Releases are not always checked on a machine before they are published.** Every release passes the
   automated tests (the UI self-test and the simulator). Whether a given build has also run on the reference machine is
   stated per version in [bin/README.md](../bin/README.md) and [CHANGELOG.md](../CHANGELOG.md) — read it

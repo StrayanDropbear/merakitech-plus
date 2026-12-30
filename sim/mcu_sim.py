@@ -2208,7 +2208,7 @@ class McuSim:
             if (on and r[20] == 0 and self.awake() and self.act is None
                     and not (r[34] or r[35] or r[36])):
                 self._start_activity("brew")
-                self.act.update(lever=True, rate=63.0, drip_t=self.act["pre"] + 1.0)
+                self.act.update(lever=True, rate=float(ev.get("rate", 63.0)), drip_t=self.act["pre"] + 1.0)
             return True
         if typ == "power_key":
             # Simulated power button (PC.8 / k62091). value=1 down,

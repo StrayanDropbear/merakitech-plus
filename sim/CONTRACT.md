@@ -591,16 +591,16 @@ Everything is additive. Background: [docs/protocol.md §5.3](../docs/protocol.md
 * **The descaling reminder:** state `descale` has `remind` (months, 0 = off), `due`, `age`, `last` and `since`, as above.
   `clean_hint` is also HOME's *DESCALING IS DUE* pill; MAINTENANCE rows `descale` and `descale_reset` (section `sec_maintenance`, also with `clean`; ctrl `page` `section` takes `row` = rows to scroll down); `shown.x` = `descale` is its view (`save` = GUIDE / GOT IT / NEXT / START,
   `cancel` = DONE / BACK / SOAK, `back` = the single CANCEL / END SOAK; none while the lever's water runs or the power button is asked for). The guide: `step` (1 = descaler inside,
-  2 = it has soaked), `guide` (0 = closed, 5 = the steam warning, 1–4, 6 = switch off and on, between 3 and 4),
+  2 = it has soaked), `guide` (0 = closed, 5 = the steam warning, 1–4, 6 = switch off and on, between 3 and 4, 7 = finished),
   `got` (0.1 g run in this step), `run` (1 = waiting for the lever, 2 = its water runs), `w` (0.1 g of this run), `back` (the lever has to go
   back: 1 = 400 g, 2 = tank low / missing, 3 = no more water), `steam` (1 = the steam lever was moved), `lock` (word 20 = 1 is the guide's) and `soak` (seconds left).
 * **`mcu_sim.py`, the lever with word 20 = 0:** `lever` on starts a brew (word 22 stays 0, free flow about 6.3 g/s) that only the lever going back or a fault ends;
-  the weight, the time limit and a display STOP do not. A lever still on when word 20 clears starts nothing. Event `dry` (`on`): it goes on without water, no error.
+  the weight, the time limit and a display STOP do not. A lever still on when word 20 clears starts nothing. Event `dry` (`on`): it goes on without water, no error. `rate` in the lever event (0.1 g/s, default 63) shortens a long run.
 * **`mcu_sim.py`, standby:** once word 1 was 1, word 1 = 0 leaves work_sta bit 8 clear, the boilers off and every start refused until a reboot (`power_off` + `power_on`).
   ctrl `save` accepts `descale_reminder` (0–6). The record is `<sandbox>/new_customer/merakiplus/descale`.
 * **Scenarios** (all `ui_only`): `backflush_clean` (53 s, 68 checks), `backflush_stop` (47 s, 45 checks),
   `backflush_reminder` (50 s, 41 checks), `descale_reminder` (25 s, 36 checks),
-  `descale_guide` (172 s, 88 checks), `descale_rinse` (200 s, 46 checks).
+  `descale_guide` (182 s, 91 checks), `descale_rinse` (200 s, 62 checks).
 
 ## ADDENDUM v6.27 — CHANGELOG page (`page log`, page key `log`, `changelog` target, 12 notes)
 
