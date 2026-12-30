@@ -688,10 +688,10 @@ short bump does not switch. A shot's result still has priority; dismissing it wi
 **Tare (issue #65).** With something on it, the scale never tares by itself at rest. A tap on the weight (label, number and sub-line are one target; the
 sub-line says *TAP TO TARE* in place of the brew temperature) makes the reading the zero. The zero is kept while the clock shows. So: jar
 on, tap (0.0), lift the jar (*−250.4*), fill it and put it back (*18.0*, it stays), lift it (*−250.4*). An empty scale does not stay
-negative: with the jar away for a minute it goes back to 0.0 by itself, or at once with a tap; 5 s later the clock is back, and the next cup
-shows its whole weight. Beans scooped out of a jar that is still on the scale also read negative; that stays. The controller zeroes its
-scale with the cup on when a brew or water starts, so that drops the tare; the cup lifted afterwards reads negative for 1.5 s, then 0.0, also
-behind a result. A restart of Meraki+ also drops the tare.
+negative. If you leave the jar off for a minute, the weight goes back to 0.0 by itself; a tap does it at once. The clock returns 5 s
+later, and the next cup shows its whole weight. If you scoop beans out of a jar that is still on the scale, the weight also reads
+negative, and that stays. When a brew or water starts, the controller zeroes its scale with the cup on, which drops your tare. When you
+lift that cup afterwards, the weight reads negative for 1.5 s and then 0.0, also while a result is showing. A restart of Meraki+ also drops the tare.
 The tare is on the display only. Nothing is sent to the controller: the brew tare trigger (word 9) is also its start word. The grinder's scale has no tare; the controller zeroes it at every grind start.
 
 The stats under it are the three temperatures at rest: GROUP · BREW (brew boiler) · STEAM. WEIGHT is not shown at rest
