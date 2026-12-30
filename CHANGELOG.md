@@ -40,7 +40,8 @@ All notable changes to Meraki+. All dates are 2026.
   [dial-in](docs/dial-in.md) §3). It used to show the same dose change for SOUR and for BITTER. Now one rated shot is enough. When
   the taste fits the time (fast and SOUR, slow and BITTER) the dose moves 0.2 g at once. When it does not (fast and BITTER, slow
   and SOUR) the dose stays, the shot's time becomes the target, also in place of an earlier GOOD, and the brew weight moves 2 g.
-  Not rated, it still takes a second miss; the first shot after a grinder change still gets one more. Not yet run on a machine.
+  Not rated, it still takes a second miss, and HOME now asks *FAST · TASTE?* or *SLOW · TASTE?* on the first (was: *PULL ONE
+  MORE*). The first shot after a grinder change still gets one more. Not yet run on a machine.
   Simulator: scenario `dial_in_taste_early`.
 - **Caps key on the Wi-Fi keyboard** ([ui-guide](docs/ui-guide.md) §31): one tap on ⇧ makes only the next letter a capital
   (ring around the key), two quick taps keep capitals on (filled key) until ⇧ is tapped again. It used to stay on after one tap.

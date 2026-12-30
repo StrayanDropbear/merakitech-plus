@@ -2,7 +2,7 @@
   "name": "dial_in_taste_early",
   "ui_only": true,
   "duration_s": 50,
-  "description": "Dial-in, the taste of ONE shot 3 s fast (issue #82). Unrated it changes nothing (PULL ONE MORE). SOUR fits a fast shot: the dose +0.2 g is offered at once. BITTER is against it: the dose stays, the shot's own time becomes the target and the brew weight goes down 2 g; APPLY (ASK FIRST) sends word 23 = 340 as one single-word frame. The dose, the grinder and config.json are never written.",
+  "description": "Dial-in, the taste of ONE shot 3 s fast (issue #82). Unrated it changes nothing (HOME asks FAST · TASTE?). SOUR fits a fast shot: the dose +0.2 g is offered at once. BITTER is against it: the dose stays, the shot's own time becomes the target and the brew weight goes down 2 g; APPLY (ASK FIRST) sends word 23 = 340 as one single-word frame. The dose, the grinder and config.json are never written.",
   "events": [
     {
       "t": 1.5,

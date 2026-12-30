@@ -64,7 +64,7 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 | brew by time (BREW MODE = TIME), or PRE-INFUSION = MANUAL or AUTO | — | not judged at all |
 | \|e\| ≤ 2.5 s | ON TARGET | none; the result asks *TASTE?* |
 | 2.5 s < \|e\| ≤ 4.0 s, and the shot before missed the same way | FAST / SLOW | dose ± 0.2 g (more coffee = a slower shot); at the dose limit: 1 dial step |
-| same, but the first miss (no shot before, it was on target, or it missed the other way) | PULL ONE MORE | none; *ONE MORE LIKE THIS MOVES THE DOSE* |
+| same, but the first miss (no shot before, it was on target, or it missed the other way) | PULL ONE MORE (HOME asks *FAST · TASTE?* / *SLOW · TASTE?*) | none unless it is rated (see *Taste*); *ONE MORE LIKE THIS MOVES THE DOSE* |
 | same, first shot after a dial change | PULL ONE MORE | none: one more shot |
 | \|e\| > 4.0 s (5.5 s on the first shot after a dial change) | FAST / SLOW | grinder, at once: `round(|e| / s-per-step)` steps, 1..4, finer when fast; the dose trim goes back to 0 |
 | the dial is at the end of its range | — | *THE GRINDER IS AT ITS END* |
@@ -79,7 +79,7 @@ TIME the dose cannot be trimmed by weight, so the dose rows are skipped: beyond 
 |---|---|---|
 | on target (\|e\| ≤ 2.5 s) | SOUR / BITTER | one lever, in turn (below) |
 | 2.5 s < \|e\| ≤ 4.0 s, the taste fits the time | fast and SOUR, slow and BITTER | dose ± 0.2 g at once, without a second miss; at the dose limit, or with GRIND MODE = TIME: the grinder |
-| 2.5 s < \|e\| ≤ 4.0 s, the taste is against it | fast and BITTER, slow and SOUR | the dose stays; this shot's time becomes the target and the **brew weight** moves 2 g (BITTER: less, SOUR: more), with no room left the next lever |
+| 2.5 s < \|e\| ≤ 4.0 s, the taste is against it | fast and BITTER, slow and SOUR | the dose stays; this shot's time becomes the target and the **brew weight** moves 2 g (BITTER: less, SOUR: more), with no room left the temperature 1 °C |
 | further off, or \|e\| > 2.5 s on the first shot after a dial change | SOUR / BITTER | the time advice stays as it is, with the note *GET THE TIME RIGHT FIRST* |
 
 
