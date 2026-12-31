@@ -1095,38 +1095,68 @@ stopped, a restart afterwards starts the stock UI. A power cut during the remova
 Meraki+ can send what the machine does to an MQTT broker on your own network: temperatures, readiness, faults, counters, and a
 record of every shot. Home Assistant then shows the machine as a device by itself. **It is off until you set it up, it only
 sends, and nothing on the network can control the machine through it.** Topics and records: [integrations.md](integrations.md)
-§5 and §6. Tested in the simulator with a real Mosquitto broker and Home Assistant 2026.12.3; not yet on a machine.
+§5 and §6. Tested in the simulator with a real Mosquitto broker and Home Assistant 2026.12.3. The set-up on the display has not yet been run
+on a machine.
 
-**Set it up once from a computer** (the round screen is no place to type a broker password):
+**Set it up on the machine.** You need an MQTT broker on your network. With Home Assistant that is its Mosquitto app (Settings ›
+Apps, formerly Add-ons) plus the MQTT integration. Then:
 
-1. Make a user on your broker for the machine that may only write its own topics. For Mosquitto:
+1. *SYSTEM › MQTT › SET UP*. The machine asks your network, for at most 3 s, whether an MQTT broker or Home Assistant is there, and
+   tries port 1883 at the address Home Assistant answers from. It never tries other addresses.
+2. What you do next depends on what it finds:
 
-   ```
-   user merakiplus
-   topic write merakiplus/#
-   topic write homeassistant/device/merakiplus_<id>/config
-   ```
+   | It shows | You do |
+   |---|---|
+   | FOUND, a name and an address | USE THIS, or OTHER BROKER |
+   | a list | tap yours (at most four are listed) |
+   | FOUND, but NO MQTT BROKER ANSWERS THERE | HOW TO ADD ONE lists the steps in Home Assistant. For a broker on another port or device: OTHER BROKER |
+   | YOUR BROKER? NO BROKER ANNOUNCED ITSELF | TYPE ADDRESS. This is normal: most brokers without Home Assistant do not announce themselves. Your router's device list shows the address; the first part is filled in on most home networks. Another port than 1883 goes behind it, as `:1884` |
 
-   The command in step 2 makes the `<id>` and prints these lines with it.
+3. Type the user name (*merakiplus* is filled in) and the password. A broker without a login skips this.
+4. CONNECTED: the machine has logged in once and only now saved the settings. In Home Assistant the device *Meraki* appears under
+   Settings › Devices & services › MQTT. For other programs the screen shows the topic to read.
 
-2. Open *SYSTEM › REMOTE ACCESS*, then run on the computer:
+NOT CONNECTED says what went wrong: the login, the address, the port, or an address outside your network. Nothing is saved then, and
+a broker that was already set up stays in use.
 
-   ```sh
-   python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus
-   ```
+**Which login.** With Home Assistant, add a separate user for the machine (Settings › People › Users) and **do not make it an
+administrator**. Mosquitto accepts Home Assistant's users, so there is nothing more to set up. The catch: such a user can also sign in to
+Home Assistant, and by default read and write every topic on the broker. The stricter way is a login of the broker's own, in the Mosquitto
+app's configuration under *Logins*: it does not open Home Assistant. On any Mosquitto, access rules can also limit it to its own topics:
 
-   It asks for the password, shows neither it nor its length, and saves the settings on the display. Use the broker's IP address: names ending in
-   `.local` usually do not work there.
-3. *SYSTEM › MQTT* says CONNECTED, and the device *Meraki* appears in Home Assistant under the MQTT integration.
+```
+user merakiplus
+topic write merakiplus/#
+topic write homeassistant/device/merakiplus_<id>/config
+```
 
-`--show` prints the settings without the password, `--disable` switches MQTT off, `--no-live` leaves out the values sent twice a
-second during an activity, `--no-discovery` leaves out Home Assistant's own document.
+The `<id>` is on the CONNECTED screen, behind `merakiplus/`, if Home Assistant was not found, and in `mqtt --show` (below).
 
-**SYSTEM › MQTT** is one row; its value is the state. The view has one button, TURN ON or TURN OFF.
+**CHANGE BROKER**, under the on/off button, goes through the same steps; the old broker stays in use until the new one has accepted the
+login. **FORGET** (two taps) removes the address, the user name and the password. The machine's random id and its counters stay, so after a new
+set-up Home Assistant sees the same device. The old broker keeps the last records, with the machine marked offline
+([how to remove them](integrations.md#10-security-review)).
+
+**From a computer instead.** The command does the same and has a few more options. A display that was set up with it needs nothing new after an
+update. Open *SYSTEM › REMOTE ACCESS*, then run:
+
+```sh
+python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus
+```
+
+It asks for the password, shows neither it nor its length, and prints the access rules with your `<id>`. Use the broker's IP address:
+names ending in `.local` usually do not work there. `--broker-port` sets another port, `--show` prints the settings without the password,
+`--disable` switches MQTT off, `--no-live` leaves out the values sent twice a second during an activity, `--no-discovery` leaves out Home
+Assistant's own document.
+
+**Other programs.** openHAB with its Home Assistant binding (5.2 or newer) can find the machine by itself. In Node-RED you read the topics with an
+*mqtt in* node. ioBroker makes a state for each topic; the values are inside its JSON. This is from their documentation, not tried here.
+
+**SYSTEM › MQTT** is one row; its value is the state. The view has TURN ON or TURN OFF, and CHANGE BROKER below it.
 
 | Row | View | Meaning |
 |---|---|---|
-| NOT SET UP | NO BROKER SAVED | set it up from a computer |
+| NOT SET UP | NO BROKER SAVED | SET UP |
 | OFF | NOTHING IS SENT | the settings are kept |
 | CONNECTING | the same | |
 | CONNECTED | CONNECTED · SENT 3 S AGO | |
@@ -1140,13 +1170,14 @@ second during an activity, `--no-discovery` leaves out Home Assistant's own docu
 * **The live values** (power, cup weight and flow, off by default in Home Assistant) are *unknown* while nothing runs.
 * **The counters** (shots, grinds, coffee, hot water, steam time) start at the first use and count only while MQTT is on.
 * **When the broker is away**, brewing goes on as usual. Up to 32 events are kept and sent later; of the shot records only the newest.
-* **The password** is stored on the display and crosses your network unencrypted, so do not reuse one. `./revert.sh` and
+* **The password** is stored on the display and crosses your network unencrypted, so do not reuse one. The display never shows it after it is saved. `./revert.sh` and
   *REMOVE MERAKI+* delete it.
 
 **Try it without the machine:** `./build.sh host`, then `python3 tools/mqtt_demo.py --host <broker-address>` plays a grind, a shot, steam and a tank fault
 through the real helper as the device `demo0001`.
 
-Self-test sections *MQTT*; `tests/test_mqtt.py`; scenarios `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew` and `mqtt_toggle`.
+Self-test sections *MQTT*; `tests/test_mqtt.py`; scenarios `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`, `mqtt_setup_typed`,
+`mqtt_setup_found`, `mqtt_change_fails` and `mqtt_change_broker`.
 
 ## 36. Milk sensor fault (issue #88)
 

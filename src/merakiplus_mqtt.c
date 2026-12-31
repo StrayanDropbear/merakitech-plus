@@ -2,6 +2,8 @@
  *
  *   merakiplus_mqtt <mqtt.conf> <status-file> [<log-file>]   stdin = the UI's read-only feed (one record per line)
  *   merakiplus_mqtt --discovery <mqtt.conf> [<info-json>]     print the Home Assistant discovery document and exit
+ *   merakiplus_mqtt --find <interface> <result-file>         one search for a broker or Home Assistant (mDNS), then a knock on each
+ *   merakiplus_mqtt --try <result-file>                       one login test; stdin = the settings in mqtt.conf's format, never saved
  *   merakiplus_mqtt --selftest                                (host build with -DMQTT_SELFTEST: address check, packets)
  *
  * docs/integrations.md §4.4, §6 and §7 are the contract. In short:
@@ -13,6 +15,10 @@
  *  - ONE-WAY FEED. The UI starts this process with one end of a socketpair as stdin and shuts down its own receiving
  *    direction, so the kernel refuses anything this process writes back. The helper only reads it. When it reaches EOF (the
  *    UI ended, or MQTT was switched off) it publishes "offline", disconnects cleanly and exits.
+ *  - THE SEARCH ASKS, IT DOES NOT LISTEN. --find sends two questions (_mqtt._tcp, _home-assistant._tcp) to the mDNS group from an
+ *    ordinary port; the answers come back to that port alone (RFC 6762 §6.7). It joins no multicast group, binds no port and ends
+ *    after 3 s. Only an address in the interface's own subnet counts, and a name is text of at most 63 bytes, never a path or a format.
+ *    It connects only to what answered: the announced broker, or port 1883 at Home Assistant's address. It never tries other addresses.
  *  - LOCAL BROKER ONLY. The broker address must be private (10/8, 172.16/12, 192.168/16), link-local (169.254/16, fe80::/10),
  *    unique-local (fc00::/7) or loopback. Anything else is refused before a connection is attempted; there is no override.
  *  - NO SECRETS IN THE DATA. Payloads are the UI's feed lines (named fields only) and the discovery document built here
@@ -58,6 +64,8 @@
 #include <netinet/tcp.h>
 #include <arpa/inet.h>
 #include <netdb.h>
+#include <net/if.h>
+#include <sys/ioctl.h>
 
 #define MQ_VERSION "1"
 #define LINE_MAX_B  16384      /* one feed line (a full shot record is at most ~8 KB) */
@@ -92,19 +100,23 @@ static int ok_chars(const char*s,const char*extra,int minl,int maxl){
         return 0; }
     return 1;
 }
-static int conf_load(const char*path){
+static int conf_read(int fd);
+static int conf_load(const char*path){ int fd=open(path,O_RDONLY); if(fd<0){ snprintf(conf_err,sizeof conf_err,"no_config"); return 0; } int ok=conf_read(fd); close(fd); return ok; }
+static int conf_read(int fd){
     memset(&cf,0,sizeof cf); cf.port=1883; cf.discovery=1; cf.live=1;
     snprintf(cf.base,sizeof cf.base,"merakiplus"); snprintf(cf.prefix,sizeof cf.prefix,"homeassistant");
-    char b[2048]; int fd=open(path,O_RDONLY); if(fd<0){ snprintf(conf_err,sizeof conf_err,"no_config"); return 0; }
-    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0){ snprintf(conf_err,sizeof conf_err,"no_config"); return 0; } b[n]=0;
+    char b[2048]; int n=0; for(ssize_t r;n<(int)sizeof b-1&&(r=read(fd,b+n,sizeof b-1-(size_t)n))>0;) n+=(int)r;
+    if(n<=0){ snprintf(conf_err,sizeof conf_err,"no_config"); return 0; } b[n]=0;
     for(char*l=strtok(b,"\n");l;l=strtok(NULL,"\n")){
-        char*h=strchr(l,'#'); if(h) *h=0;
-        char*e=strchr(l,'='); if(!e) continue; *e++=0; char*k=trim(l), *v=trim(e);
+        char*e=strchr(l,'='), *h=strchr(l,'#');
+        if(e&&(!h||h>e)){ char kb[16]; size_t kl=(size_t)(e-l); if(kl<sizeof kb){ memcpy(kb,l,kl); kb[kl]=0;   /* the password is the rest of its line: '#' and spaces belong to it */
+            if(!strcmp(trim(kb),"pass")){ const char*v=e+1; if(*v==' ') v++; snprintf(cf.pass,sizeof cf.pass,"%s",v); size_t n_=strlen(cf.pass); if(n_&&cf.pass[n_-1]=='\r') cf.pass[n_-1]=0; continue; } } }
+        if(h) *h=0;
+        e=strchr(l,'='); if(!e) continue; *e++=0; char*k=trim(l), *v=trim(e);
         if(!strcmp(k,"enabled")) cf.enabled=atoi(v)==1;
         else if(!strcmp(k,"host")) snprintf(cf.host,sizeof cf.host,"%s",v);
         else if(!strcmp(k,"port")) cf.port=atoi(v);
         else if(!strcmp(k,"user")) snprintf(cf.user,sizeof cf.user,"%s",v);
-        else if(!strcmp(k,"pass")) snprintf(cf.pass,sizeof cf.pass,"%s",v);
         else if(!strcmp(k,"id")) snprintf(cf.id,sizeof cf.id,"%s",v);
         else if(!strcmp(k,"base")) snprintf(cf.base,sizeof cf.base,"%s",v);
         else if(!strcmp(k,"discovery")) cf.discovery=atoi(v)==1;
@@ -187,12 +199,13 @@ static int mq_out(uint8_t*o,uint8_t first,int rem){
 }
 static int build_connect(uint8_t*o,const char*cid,const char*will_t,const char*will_m,const char*user,const char*pass,int ka){
     uint8_t vh[10]={0,4,'M','Q','T','T',4,0,(uint8_t)(ka>>8),(uint8_t)ka};
-    vh[7]=0x02|0x04|0x08|0x20;                                           /* clean session, will, will QoS 1, will retain */
+    vh[7]=will_t?0x02|0x04|0x08|0x20:0x02;                               /* clean session, will, will QoS 1, will retain (a test login has no will) */
     if(user&&user[0]){ vh[7]|=0x80; if(pass&&pass[0]) vh[7]|=0x40; }
-    int lc=(int)strlen(cid), lt=(int)strlen(will_t), lm=(int)strlen(will_m), lu=user?(int)strlen(user):0, lp=pass?(int)strlen(pass):0;
-    int rem=10+2+lc+2+lt+2+lm+((vh[7]&0x80)?2+lu:0)+((vh[7]&0x40)?2+lp:0);
+    int lc=(int)strlen(cid), lt=will_t?(int)strlen(will_t):0, lm=will_t?(int)strlen(will_m):0, lu=user?(int)strlen(user):0, lp=pass?(int)strlen(pass):0;
+    int rem=10+2+lc+(will_t?2+lt+2+lm:0)+((vh[7]&0x80)?2+lu:0)+((vh[7]&0x40)?2+lp:0);
     int k=mq_out(o,P_CONNECT,rem); if(k<0) return -1;
-    memcpy(o+k,vh,10); k+=10; k+=put_str(o+k,cid,lc); k+=put_str(o+k,will_t,lt); k+=put_str(o+k,will_m,lm);
+    memcpy(o+k,vh,10); k+=10; k+=put_str(o+k,cid,lc);
+    if(will_t){ k+=put_str(o+k,will_t,lt); k+=put_str(o+k,will_m,lm); }
     if(vh[7]&0x80) k+=put_str(o+k,user,lu);
     if(vh[7]&0x40) k+=put_str(o+k,pass,lp);
     return k;
@@ -449,6 +462,138 @@ static int on_stdin(int64_t now){
     return 1;
 }
 
+/* ---------------- the set-up on the display (SYSTEM > MQTT > SET UP): one search, one login test ----------------
+ * Both write one small result file for the UI and exit. Neither publishes anything. */
+#define FIND_MS 3000
+#define FIND_MORE_MS 1200
+#define FIND_MAX 4
+#define KNOCK_MS 2500
+static int def_port=1883;
+enum { KN_OK=0, KN_AUTH, KN_REFUSED, KN_TIMEOUT, KN_NOTMQTT, KN_BROKER, KN_NOTLOCAL, KN_CONFIG };
+static const char*const KN_KEY[]={"ok","auth","refused","timeout","not_mqtt","broker_error","not_local","config"};
+/* one CONNECT, its CONNACK, one DISCONNECT. No will, no publish; an own client id, so a running session is not thrown off the broker */
+static int knock(const struct sockaddr*sa,socklen_t sl,const char*cid,const char*user,const char*pass){
+    if(!addr_local(sa)) return KN_NOTLOCAL;
+    int s=socket(sa->sa_family,SOCK_STREAM,0); if(s<0) return KN_TIMEOUT;
+    fcntl(s,F_SETFL,O_NONBLOCK); int res=KN_TIMEOUT; int64_t dl=mono_ms()+KNOCK_MS;
+#ifdef SO_NOSIGPIPE
+    { int one=1; setsockopt(s,SOL_SOCKET,SO_NOSIGPIPE,&one,sizeof one); }
+#endif
+    int r=connect(s,sa,sl), e=r<0?errno:0; struct pollfd p={s,POLLOUT,0};
+    if(e==EINPROGRESS){ socklen_t el=sizeof e; if(poll(&p,1,KNOCK_MS)<=0) goto out; getsockopt(s,SOL_SOCKET,SO_ERROR,&e,&el); }
+    if(e){ res=e==ECONNREFUSED?KN_REFUSED:KN_TIMEOUT; goto out; }
+    { uint8_t b[320]; int k=build_connect(b,cid,NULL,NULL,user,pass,KEEPALIVE_S); ssize_t w=k>0?send(s,b,(size_t)k,MSG_NOSIGNAL):-1; memset(b,0,sizeof b); res=KN_NOTMQTT; if(w!=k) goto out; }
+    { uint8_t a[4]; int got=0; p.events=POLLIN;
+      while(got<4){ int left=(int)(dl-mono_ms()); if(left<=0||poll(&p,1,left)<=0) goto out; ssize_t n=recv(s,a+got,(size_t)(4-got),0); if(n<=0) goto out; got+=(int)n; }
+      if(a[0]!=P_CONNACK||a[1]!=2) goto out;
+      res=a[3]==0?KN_OK:(a[3]==4||a[3]==5?KN_AUTH:KN_BROKER);
+      if(!a[3]){ uint8_t d[2]; int k=mq_out(d,P_DISCONNECT,0); if(k>0&&send(s,d,(size_t)k,MSG_NOSIGNAL)<0){} } }
+out: close(s); return res;
+}
+static int result_write(const char*path,const char*b,int n){
+    char tmp[270]; snprintf(tmp,sizeof tmp,"%s.tmp",path); int fd=open(tmp,O_WRONLY|O_CREAT|O_TRUNC,0600); if(fd<0) return 0;
+    int w=(int)write(fd,b,(size_t)n); close(fd); if(w!=n||rename(tmp,path)!=0){ unlink(tmp); return 0; } return 1;
+}
+/* a DNS name at i, lower-cased labels joined by '.', the first label also raw in lab; returns the offset after it, -1 = malformed */
+static int dns_name(const uint8_t*m,int n,int i,char*o,size_t on,char*lab,size_t ln){
+    int end=-1, hops=0; size_t k=0; o[0]=0; if(lab) lab[0]=0;
+    for(;;){
+        if(i<0||i>=n) return -1; int l=m[i];
+        if((l&0xC0)==0xC0){ if(i+1>=n||++hops>8) return -1; if(end<0) end=i+2; i=((l&0x3F)<<8)|m[i+1]; continue; }
+        if(l&0xC0) return -1;
+        i++; if(!l) return end<0?i:end;
+        if(i+l>n||k+(size_t)l+2>on) return -1;
+        if(lab&&!k){ size_t c=(size_t)l<ln-1?(size_t)l:ln-1; memcpy(lab,m+i,c); lab[c]=0; }
+        if(k) o[k++]='.';
+        for(int j=0;j<l;j++){ char c=(char)m[i+j]; o[k++]=c>='A'&&c<='Z'?(char)(c+32):c; } o[k]=0; i+=l;
+    }
+}
+static const char*const SVC[]={"_mqtt._tcp.local","_home-assistant._tcp.local"};
+typedef struct { uint32_t ip; int port, ha; char name[64]; } Found;
+/* one answer: what it names, at an address in our own subnet (the sender's own if the answer lists it, or lists none). A broker's port is
+ * the announced one; Home Assistant announces its web page, so there it is the usual MQTT port. Returns the number of entries in f */
+static int find_parse(const uint8_t*m,int n,uint32_t from,uint32_t self,uint32_t mask,Found*f){
+    if(n<12||!(m[2]&0x80)||(m[3]&0x0F)) return 0;
+    int qd=(m[4]<<8)|m[5], rr=((m[6]<<8)|m[7])+((m[8]<<8)|m[9])+((m[10]<<8)|m[11]), i=12, c=0, seen=0; uint32_t ip=0; char nm[300], full[FIND_MAX][300];
+    if(qd>4||rr>64) return 0;
+    while(qd--){ if((i=dns_name(m,n,i,nm,sizeof nm,NULL,0))<0||i+4>n) return 0; i+=4; }
+    while(rr--){
+        if((i=dns_name(m,n,i,nm,sizeof nm,NULL,0))<0||i+10>n) return 0;
+        int ty=(m[i]<<8)|m[i+1], rl=(m[i+8]<<8)|m[i+9]; i+=10; if(i+rl>n) return 0;
+        if(ty==12) for(int k=0;k<2&&c<FIND_MAX;k++){ size_t sl=strlen(SVC[k]), tl; if(strcmp(nm,SVC[k])) continue;
+            if(dns_name(m,n,i,full[c],sizeof full[c],f[c].name,sizeof f[c].name)>0&&(tl=strlen(full[c]))>sl+1&&!strcmp(full[c]+tl-sl,SVC[k])&&f[c].name[0]){ f[c].port=def_port; f[c].ha=k; c++; }
+            break; }
+        if(ty==33&&rl>=7) for(int k=0;k<c;k++) if(!f[k].ha&&!strcmp(nm,full[k])){ int po=(m[i+4]<<8)|m[i+5]; if(po) f[k].port=po; }
+        if(ty==1&&rl==4){ uint32_t a=((uint32_t)m[i]<<24)|((uint32_t)m[i+1]<<16)|((uint32_t)m[i+2]<<8)|m[i+3]; seen=1;
+            if(v4_local(a)&&(a&mask)==(self&mask)&&(!ip||a==from)) ip=a; }
+        i+=rl;
+    }
+    if(!seen&&v4_local(from)&&(from&mask)==(self&mask)) ip=from;
+    if(!ip) return 0;
+    for(int k=0;k<c;k++) f[k].ip=ip;
+    return c;
+}
+/* the same address and port is one result; Home Assistant's name wins, it is the one the owner gave */
+static int find_add(Found*f,int n,const Found*x){
+    for(int k=0;k<n;k++) if(f[k].ip==x->ip&&f[k].port==x->port){ if(x->ha&&!f[k].ha){ f[k].ha=1; memcpy(f[k].name,x->name,sizeof f[k].name); } return n; }
+    if(n<FIND_MAX) f[n++]=*x;
+    return n;
+}
+static int if_addr(int s,const char*ifn,uint32_t*self,uint32_t*mask){
+    struct ifreq rq; struct sockaddr_in a; memset(&rq,0,sizeof rq); snprintf(rq.ifr_name,sizeof rq.ifr_name,"%s",ifn); *self=*mask=0;
+    if(ioctl(s,SIOCGIFADDR,&rq)!=0) return 0;
+    memcpy(&a,&rq.ifr_addr,sizeof a); *self=ntohl(a.sin_addr.s_addr);
+    if(ioctl(s,SIOCGIFNETMASK,&rq)!=0) return 0;
+    memcpy(&a,&rq.ifr_addr,sizeof a); *mask=ntohl(a.sin_addr.s_addr); return *self&&*mask;
+}
+static int knock_at(uint32_t ip,int port){
+    struct sockaddr_in a; memset(&a,0,sizeof a); a.sin_family=AF_INET; a.sin_port=htons((uint16_t)port); a.sin_addr.s_addr=htonl(ip);
+    return knock((struct sockaddr*)&a,sizeof a,"merakiplus-setup",NULL,NULL);
+}
+/* result: "find1 <own address/prefix, or -> <n>\n", then per result "<address> <port> <knock> <ha|-> <name in hex>\n" */
+static int found_write(const char*out,uint32_t self,uint32_t mask,const Found*f,const int*kn,int n){
+    char b[1024]; int pl=0; for(uint32_t v=mask;v&0x80000000u;v<<=1) pl++;
+    if(!self) return result_write(out,b,snprintf(b,sizeof b,"find1 - 0\n"))?0:3;
+    int o=snprintf(b,sizeof b,"find1 %u.%u.%u.%u/%d %d\n",self>>24,(self>>16)&255,(self>>8)&255,self&255,pl,n);
+    for(int i=0;i<n;i++){ o+=snprintf(b+o,sizeof b-(size_t)o,"%u.%u.%u.%u %d %s %s ",f[i].ip>>24,(f[i].ip>>16)&255,(f[i].ip>>8)&255,f[i].ip&255,f[i].port,KN_KEY[kn[i]],f[i].ha?"ha":"-");
+        for(const unsigned char*c=(const unsigned char*)f[i].name;*c;c++) o+=snprintf(b+o,sizeof b-(size_t)o,"%02x",*c);
+        b[o++]='\n'; }
+    return result_write(out,b,o)?0:3;
+}
+static int cmd_find(const char*ifn,const char*out){
+    int s=socket(AF_INET,SOCK_DGRAM,0); if(s<0) return 3;
+    uint32_t self,mask; if(!if_addr(s,ifn,&self,&mask)){ close(s); return found_write(out,0,0,NULL,NULL,0); }
+    struct in_addr ia; ia.s_addr=htonl(self); setsockopt(s,IPPROTO_IP,IP_MULTICAST_IF,&ia,sizeof ia);
+    struct sockaddr_in g; memset(&g,0,sizeof g); g.sin_family=AF_INET; g.sin_port=htons(5353); g.sin_addr.s_addr=htonl(0xE00000FB);
+#ifdef MQTT_TESTNET                                                      /* sim/: a responder on this computer instead of the mDNS group; never in a device build */
+    { const char*t=getenv("MERAKIPLUS_TEST_PORT"); if(t) def_port=atoi(t); t=getenv("MERAKIPLUS_TEST_MDNS"); if(t){ g.sin_port=htons((uint16_t)atoi(t)); g.sin_addr.s_addr=htonl(0x7F000001); } }
+#endif
+    uint8_t q[2][64]; int ql[2];                                         /* two packets of one question: every responder answers that */
+    for(int j=0;j<2;j++){ int k=12; memset(q[j],0,sizeof q[j]); q[j][5]=1;
+        for(const char*l=SVC[j];*l;){ const char*d=strchr(l,'.'); int n=d?(int)(d-l):(int)strlen(l); q[j][k++]=(uint8_t)n; memcpy(q[j]+k,l,(size_t)n); k+=n; l+=n+(d?1:0); }
+        q[j][k+2]=12; q[j][k+4]=1; ql[j]=k+5; }                          /* the root label, PTR, IN */
+    static const int AT[]={0,600,1500}; Found f[FIND_MAX], x[FIND_MAX]; int n=0, sent=0, end=FIND_MS, kn[FIND_MAX]; int64_t t0=mono_ms();
+    for(;;){
+        int el=(int)(mono_ms()-t0); if(el>=end) break;
+        if(sent<3&&el>=AT[sent]){ for(int j=0;j<2;j++) if(sendto(s,q[j],(size_t)ql[j],0,(struct sockaddr*)&g,sizeof g)<0) lg("search: cannot send (%s)",strerror(errno)); sent++; continue; }
+        struct pollfd p={s,POLLIN,0}; if(poll(&p,1,(sent<3&&AT[sent]<end?AT[sent]:end)-el)<=0) continue;
+        uint8_t m[1500]; struct sockaddr_in fr; socklen_t fl=sizeof fr; ssize_t r=recvfrom(s,m,sizeof m,0,(struct sockaddr*)&fr,&fl);
+        int c=r>0?find_parse(m,(int)r,ntohl(fr.sin_addr.s_addr),self,mask,x):0;
+        if(c&&!n) end=el+FIND_MORE_MS<FIND_MS?el+FIND_MORE_MS:FIND_MS;    /* the others answer within the same second */
+        for(int k=0;k<c;k++) n=find_add(f,n,&x[k]);
+    }
+    close(s); int o=0;
+    for(int i=0;i<n;i++){ int r=knock_at(f[i].ip,f[i].port); if(r!=KN_OK&&r!=KN_AUTH&&!f[i].ha) continue; f[o]=f[i]; kn[o++]=r; }   /* announced, but no broker: only Home Assistant is worth showing */
+    return found_write(out,self,mask,f,kn,o);
+}
+/* result: "try1 <knock>\n" */
+static int cmd_try(const char*out){
+    int res=KN_CONFIG; char b[40], cid[40], port[8];
+    if(conf_read(0)){ struct addrinfo h,*r=NULL; memset(&h,0,sizeof h); h.ai_socktype=SOCK_STREAM; snprintf(port,sizeof port,"%d",cf.port); snprintf(cid,sizeof cid,"merakiplus-%s-try",cf.id);
+        res=KN_TIMEOUT; if(getaddrinfo(cf.host,port,&h,&r)==0&&r) res=knock(r->ai_addr,r->ai_addrlen,cid,cf.user,cf.pass); if(r) freeaddrinfo(r); }
+    memset(&cf,0,sizeof cf); int n=snprintf(b,sizeof b,"try1 %s\n",KN_KEY[res]); return result_write(out,b,n)?0:3;
+}
+
 static void shutdown_clean(int64_t now){
     if(connected){
         flush_pending(now);
@@ -467,6 +612,8 @@ int main(int argc,char**argv){
         static char d[16384]; int n=discovery_build(d,sizeof d); if(n<0) return 3;
         printf("%s/device/merakiplus_%s/config\n%s\n",cf.prefix,cf.id,d); return 0;
     }
+    if(argc==4&&!strcmp(argv[1],"--find")){ signal(SIGPIPE,SIG_IGN); return cmd_find(argv[2],argv[3]); }
+    if(argc==3&&!strcmp(argv[1],"--try")){ signal(SIGPIPE,SIG_IGN); return cmd_try(argv[2]); }
     if(argc<3){ fprintf(stderr,"usage: merakiplus_mqtt <mqtt.conf> <status-file> [<log-file>]   (stdin = the Meraki+ feed)\n"); return 2; }
     signal(SIGPIPE,SIG_IGN);
     snprintf(status_path,sizeof status_path,"%s",argv[2]);
@@ -510,7 +657,7 @@ static int is_local_str(const char*s){
 }
 int main(void){
     printf("== merakiplus_mqtt selftest ==\n");
-    (void)try_connect; (void)on_rx; (void)on_stdin; (void)shutdown_clean;   /* the network loop is tested against a mock broker (tests/test_mqtt.py) */
+    (void)cmd_find; (void)cmd_try; (void)try_connect; (void)on_rx; (void)on_stdin; (void)shutdown_clean;   /* the network loop is tested against a mock broker (tests/test_mqtt.py) */
     static const char*const LOC[]={"10.0.0.0","10.255.255.255","172.16.0.0","172.31.255.255","192.168.1.50","169.254.3.4","127.0.0.1",
                                    "fd12:3456::1","fc00::1","fe80::1","::1","::ffff:192.168.1.100","::ffff:10.0.0.0"};
     static const char*const REM[]={"8.8.8.8","1.1.1.1","172.15.255.255","172.32.0.1","192.169.0.1","100.64.0.1","0.0.0.0","255.255.255.255",
@@ -539,6 +686,30 @@ int main(void){
     ck("discovery: availability topic + an event entity with shot_finished",strstr(d,"\"availability_topic\":\"merakiplus/3fa9c2d1/availability\"")&&strstr(d,"\"shot_finished\""));
     char o[24]; json_pick("{\"ui_version\":\"6.24<b>{x}\",\"controller_fw\":\"V5.1.4\"}","ui_version",o,sizeof o);
     ck("json_pick keeps only [A-Za-z0-9 ._-] (no quote or markup gets into the discovery document)",!strcmp(o,"6.24bx"));
+    { static const uint8_t A[]={0,0,0x84,0,0,0,0,1,0,0,0,1, 15,'_','h','o','m','e','-','a','s','s','i','s','t','a','n','t',4,'_','t','c','p',5,'l','o','c','a','l',0, 0,12,0,1,0,0,0,10,0,8, 5,'H','o','%','s','e',0xC0,12,
+                                1,'x',0, 0,1,0,1,0,0,0,10,0,4, 192,168,1,50};
+      uint8_t m[sizeof A]; Found f[FIND_MAX]; uint32_t me=0xC0A80128, mk=0xFFFFFF00; memcpy(m,A,sizeof m);
+      int g=find_parse(m,sizeof m,0xC0A80132,me,mk,f)&&f[0].ip==0xC0A80132&&f[0].ha&&f[0].port==1883&&!strcmp(f[0].name,"Ho%s"  "e"), b=0;
+      ck("search: one answer gives the name (as text) and the address",g);
+      for(int i=0;i<(int)sizeof m;i++) b+=find_parse(m,i,0xC0A80132,me,mk,f); ck("search: every cut-off answer is refused",!b);
+      m[sizeof m-4]=10; ck("search: an address outside the display's own subnet is refused",!find_parse(m,sizeof m,0xC0A80132,me,mk,f));
+      m[sizeof m-4]=8; m[sizeof m-3]=8; ck("search: a public address is refused",!find_parse(m,sizeof m,0x08080132,me,mk,f));
+      memcpy(m,A,sizeof m); m[2]=0; ck("search: a question is not an answer",!find_parse(m,sizeof m,0xC0A80132,me,mk,f));
+      memcpy(m,A,sizeof m); m[13]='-'; ck("search: another service is ignored",!find_parse(m,sizeof m,0xC0A80132,me,mk,f));
+      memcpy(m,A,sizeof m); m[56]=0xC0; m[57]=56; ck("search: a name that points at itself is refused",!find_parse(m,sizeof m,0xC0A80132,me,mk,f));
+      uint32_t r=1; for(int k=0;k<200000;k++){ memcpy(m,A,sizeof m); for(int j=0;j<4;j++){ r=r*1103515245u+12345u; m[(r>>8)%sizeof m]=(uint8_t)(r>>16); } if(find_parse(m,sizeof m,0xC0A80132,me,mk,f)&&(f[0].ip&mk)!=(me&mk)) b++; }
+      ck("search: 200000 damaged answers never give an address outside the subnet",!b);
+      static const uint8_t B[]={0,0,0x84,0,0,0,0,2,0,0,0,2, 5,'_','m','q','t','t',4,'_','t','c','p',5,'l','o','c','a','l',0, 0,12,0,1,0,0,0,10,0,6, 3,'O','n','e',0xC0,12,
+                                0xC0,12, 0,12,0,1,0,0,0,10,0,6, 3,'T','w','o',0xC0,12,
+                                3,'t','w','o',0xC0,12, 0,33,0,1,0,0,0,10,0,8, 0,0,0,0,0x07,0x5C, 0xC0,12, 1,'x',0, 0,1,0,1,0,0,0,10,0,4, 192,168,1,51};
+      int c=find_parse(B,sizeof B,0xC0A80133,me,mk,f);
+      ck("search: an MQTT answer with two brokers gives both, with the announced port or 1883",c==2&&!f[0].ha&&!f[1].ha&&!strcmp(f[0].name,"One")&&f[0].port==1883&&!strcmp(f[1].name,"Two")&&f[1].port==1884&&f[1].ip==0xC0A80133);
+      uint8_t w[sizeof B]; memcpy(w,B,sizeof B); w[11]=1;
+      ck("search: an answer without an address means its sender, if that is in the own subnet",find_parse(w,sizeof w-17,0xC0A80133,me,mk,f)==2&&f[0].ip==0xC0A80133&&!find_parse(w,sizeof w-17,0x0A000001,me,mk,f));
+      Found l[FIND_MAX], h={0xC0A80133,1883,1,"Home"}, q={0xC0A80133,1883,0,"One"}, z={0xC0A80133,1884,0,"Two"}; int ln=find_add(l,0,&q); ln=find_add(l,ln,&h); ln=find_add(l,ln,&q);
+      ck("search: the same address and port is one result, with Home Assistant's name",ln==1&&l[0].ha&&!strcmp(l[0].name,"Home")); ln=find_add(l,ln,&z); ck("search: another port is another result",ln==2);
+      for(uint32_t k=0;k<9;k++){ z.ip=0xC0A80140+k; ln=find_add(l,ln,&z); } ck("search: never more than four results",ln==FIND_MAX); }
+    k=build_connect(b,"merakiplus-setup",NULL,NULL,NULL,NULL,30); ck("the first knock: no will, no user, no password",k==2+10+2+16&&b[9]==0x02);
     char path[]="/tmp/merakiplus_mqtt_selftest_conf_XXXXXX"; int fd=mkstemp(path);
     const char*c1="# test\nenabled = 1\nhost = 192.168.1.50\nport = 1884\nuser = merakiplus\npass = s3cret pw\nid = 3fa9c2d1\n";
     if(fd>=0){ if(write(fd,c1,strlen(c1))<0){} close(fd); }
@@ -549,6 +720,8 @@ int main(void){
     ok=1; for(size_t i=0;i<sizeof bad/sizeof bad[0];i++){ fd=open(path,O_WRONLY|O_TRUNC); if(fd>=0){ if(write(fd,bad[i],strlen(bad[i]))<0){} close(fd); }
         if(conf_load(path)||strcmp(conf_err,why[i])){ ok=0; printf("     case %d: %s\n",(int)i,conf_err); } }
     ck("mqtt.conf refused: disabled, no host, no id, '/' in id, '#' in base, port > 65535, space in host",ok);
+    fd=open(path,O_WRONLY|O_TRUNC); const char*c2="enabled = 1 # on\nhost = 10.0.0.0\nid = ab # random\nuser = u\npass =  a#b = c \n"; if(fd>=0){ if(write(fd,c2,strlen(c2))<0){} close(fd); }
+    ck("mqtt.conf: a password keeps its '#', '=' and spaces; comments elsewhere still end the line",conf_load(path)&&!strcmp(cf.pass," a#b = c ")&&!strcmp(cf.id,"ab"));
     unlink(path);
     printf("== merakiplus_mqtt selftest: %s (%d checks, %d failed) ==\n",nf?"FAILED":"ALL OK",nt,nf);
     return nf?1:0;

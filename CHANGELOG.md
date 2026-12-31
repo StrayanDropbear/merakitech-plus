@@ -11,6 +11,7 @@ All notable changes to Meraki+. All dates are 2026.
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
 - MQTT / Home Assistant, off by default
+- MQTT: set up on the screen
 - Milk sensor fault: brewing works
 - Fix: right weight after a cup lift
 - Updates: fewer computer installs
@@ -19,10 +20,16 @@ All notable changes to Meraki+. All dates are 2026.
 ### Added
 - **MQTT and Home Assistant** ([ui-guide](docs/ui-guide.md) §35, [data format](docs/integrations.md)): Meraki+ can send the machine's
   state, events, counters and a record of every shot (with its weight curve on a topic of its own) to an MQTT broker on your own
-  network. Off by default, and send only: there is no command topic and nothing can control the machine. Set up once with
-  `tools/merakiplus.py mqtt`; *SYSTEM › MQTT* shows the state and switches it on and off. Home Assistant finds the machine by itself.
+  network. Off by default, and send only: there is no command topic and nothing can control the machine. Set up once on the
+  display or with `tools/merakiplus.py mqtt`; *SYSTEM › MQTT* shows the state and switches it on and off. Home Assistant finds the machine by itself.
   A small separate program, `merakiplus_mqtt`, does the network part and refuses a broker outside your network. Tested in the
   simulator with a real Mosquitto broker and Home Assistant 2026.12.3, not yet on a machine.
+- **MQTT set-up on the display** ([ui-guide](docs/ui-guide.md) §35): *SYSTEM › MQTT › SET UP* asks the network for an MQTT broker and for
+  Home Assistant, or takes a typed address. It then asks for the login, tries it once and saves only if the broker accepts it. The search
+  never tries address after address. CHANGE BROKER keeps the old broker in use until the new one works; FORGET removes the address and the login. A
+  display set up with the computer command keeps its connection, and the command stays as the alternative. `mqtt --disable` no
+  longer cuts a password at a `#`, which the display's keyboard can type. Not yet run on a machine. Scenarios `mqtt_setup_typed`,
+  `mqtt_setup_found`, `mqtt_change_fails` and `mqtt_change_broker`.
 - **Hidden networks** ([ui-guide](docs/ui-guide.md) §31): **OTHER NETWORK**, the last row of the
   network list, says that the stock UI does not reconnect to such a network, then takes its name and its password.
   For such a network `wpa_supplicant.conf` has `scan_ssid=1`, without which it is not found; the stock UI does not set it.

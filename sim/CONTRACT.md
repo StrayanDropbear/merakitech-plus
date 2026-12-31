@@ -747,12 +747,20 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
   `MERAKIPLUS_SIM_FEED_LOG=<file>` appends every feed line (`<topic>\t<JSON>`), also with MQTT off.
 * **Scenario key `mqtt`:** `{"broker": true, "conf": {…} | null, "helper": true, "feed_log": true}`. The runner starts the mock broker
   `sim/mqtt_broker.py` and writes `mqtt.conf`: the defaults plus `conf` (`null` as a value removes that key, `"conf": null` = no file). Needs
-  `build/merakiplus_mqtt_host` from `./build.sh host`.
+  `build/merakiplus_mqtt_host` from `./build.sh host`. For the set-up on the display: `"auth": [user, password]` (any other login is refused),
+  `"second_broker": true` (another one, without a login) and `"search": [{"kind": "mqtt" | "ha", "name", "port": "broker" | "second" | n}]`, what answers the
+  search (`[]` = nothing). Home Assistant's address is tried on the broker's port, or on `"home_port"`.
+* **Set-up environment (host build of the helper only, `-DMQTT_TESTNET`):** `MERAKIPLUS_TEST_MDNS=<port>` asks 127.0.0.1 instead of the mDNS group,
+  `MERAKIPLUS_TEST_PORT=<port>` replaces 1883; `MERAKIPLUS_SIM_MQTT_IF=<interface>` (SIM build) replaces `wlan0`. The runner sets all three with `search`.
+* **State:** `shown.x` = `mqtt_setup` with `shown.setup` = `search` | `pick` | `found` | `none` | `help` | `try` | `fail` | `ok`, or `mqtt_broker` (CHANGE / FORGET);
+  `shown.kbd.field` = `mqtt_address` | `mqtt_user` | `mqtt_password` (its text is masked). In a `kbd` text `{broker}` is the mock broker's port.
 * **Event `op: "mqtt"`:** `action` = `outage_on` | `outage_off` | `inject_publish` (a PUBLISH sent to the helper, which must hang up).
-* **Expect kinds:** `mqtt` (messages on a topic: `min` / `max`, `qos`, `retain`, `where`, `json`, `present`, `absent`, `payload`), `mqtt_packets`
-  (packet types, connections, last will, `no_secret`) and `feed` (the UI's own lines). In `json` and `where`, `[a, b]` is a range.
-* **ctrl `page`:** `mqtt` opens *SYSTEM › MQTT*; **`layout`:** the row is `mqtt`, the buttons `cancel` / `save`.
-* **Scenarios:** `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`.
+* **Expect kinds:** `mqtt` (messages on a topic: `min` / `max`, `qos`, `retain`, `where`, `json`, `present`, `absent`, `payload`, `"retained": true` = only what a client that subscribes at the end gets), `mqtt_packets`
+  (packet types, connections, last will, `sessions` = accepted logins of the feed, `refused` = refused logins, `no_secret`) and `feed` (the UI's own lines). `"broker": "second"` looks at the second broker. In `json` and `where`, `[a, b]` is a range.
+* **ctrl `page`:** `mqtt` opens *SYSTEM › MQTT*; **`layout`:** the row is `mqtt`, the buttons `cancel` / `save` and `broker` (CHANGE BROKER). In the set-up: `left` / `right`, `one` (a single
+  button), `how` (HOW TO ADD ONE), `broker_1` to `broker_4` and `other` in the list.
+* **Expect `file`:** also `lines` (each is a line of the file; `{broker}` / `{second}` = the ports), `max_lines` and `mode` ("0600").
+* **Scenarios:** `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`, `mqtt_setup_typed`, `mqtt_setup_found`, `mqtt_change_fails`, `mqtt_change_broker`.
 
 ## ADDENDUM issue #88 — the milk sensor fault alone (`mcu_sim.py`, `fault_e2`, `fault_milk_sensor`)
 
