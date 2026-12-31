@@ -967,8 +967,9 @@ of a shot: it speaks on the result that is already there, and everything else is
 
 1. **Pull a shot.** Nothing to set up; DIAL-IN MODE is ASK FIRST out of the box.
 2. **The result says it** (§24). The small TIME label over the shot time becomes a pill with the verdict and the one
-   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *PULL ONE MORE ›* (a first, middling miss: nothing changes
-   yet), *ON TARGET · TASTE? ›*. Amber when something should change,
+   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *FAST · TASTE? ›* or *SLOW · TASTE? ›* (a first,
+   middling miss: rate it and one shot is enough, dial-in.md §3), *PULL ONE MORE ›* (the first shot
+   after a grinder change), *ON TARGET · TASTE? ›*. Amber when something should change,
    green when on target. The sub-line (*DOSE 18.5 G · 1:2.0*) and everything else stay as they are. A shot that does
    not count says *NOT COUNTED* on the pill (the card says why); a brew by time shows the plain result.
 3. **A tap on the pill or the time opens the dial-in card** (below). Tapping nothing is fine too: the advice is
@@ -987,9 +988,9 @@ of a shot: it speaks on the result that is already there, and everything else is
 | 92 | the advice, big: *1 FINER →*, *DOSE +0.2 G*, *WEIGHT +2 G*, *TEMP +1°*, *ON TARGET*, *DIALLED IN*, *PULL ONE MORE*, *NOT COUNTED*. The arrow points the way the ruler's marker has to move (FINE is right, as on the hopper) |
 | 124 | *23.9 S · TARGET 28.0 S* |
 | 150–215 | **the time ruler**: target ± 10 s, a tick per second, the green band = on target, the green line = the target, dots = the bean's earlier shots (green = tasted GOOD), the tab = this shot (amber outside the band) |
-| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT* |
+| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT*. On a shot more than 4 s off its time whose dose trim ends, *GET THE TIME RIGHT FIRST*: both answers leave the advice as it is |
 | 249 | **SOUR · GOOD · BITTER**. One can be lit; tapping it again takes it back. Dim on a shot that does not count |
-| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
+| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *DOSE BACK TO 18.5 G* when the dial moves and a dose trim ends (dial-in.md §2, 4), *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
 | 317 | **APPLY** (amber, only when something waits), then **UNDO · DONE**; **TO PRESET** when the bean is dialled in and its preset differs (dial-in.md §6); otherwise **DONE** |
 | 377 | *RESET DIAL-IN* — two taps (*TAP AGAIN TO RESET*): the bean's trims, target and shots are forgotten |
 
@@ -1007,7 +1008,8 @@ same way everywhere.
 
 Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
-rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
+rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`,
+`dial_in_taste_early`, `dial_in_preset`.
 
 ## 33. Manual and automatic pre-infusion (PRE-INFUSION = MANUAL, AUTO)
 
