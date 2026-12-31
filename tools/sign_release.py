@@ -173,8 +173,13 @@ def sign_bytes(key, data, passin_file=None):
         r = subprocess.run([openssl(), "pkeyutl", "-sign", "-rawin", "-inkey", str(key)] + passin(passin_file) +
                            ["-in", str(m), "-out", str(s)], stderr=subprocess.PIPE, text=True)
         if r.returncode:
-            why = [ln for ln in r.stderr.splitlines() if "wrong password" in ln or "bad decrypt" in ln]
-            raise Fail("openssl could not sign" + (" — wrong passphrase?" if why else f": {r.stderr.strip()[-200:]}"))
+            if "wrong password" in r.stderr or "bad decrypt" in r.stderr:
+                raise Fail("openssl could not sign — wrong passphrase?")
+            # about 1 wrong passphrase in 256 decrypts to valid padding by chance: OpenSSL then only says that it finds
+            # no key in the result, which it also says for a damaged key and (OpenSSL 4) for an unsupported one
+            maybe = "No supported data to decode" in r.stderr and b"ENCRYPTED PRIVATE KEY" in pathlib.Path(key).read_bytes()
+            raise Fail("openssl could not sign" + (" (wrong passphrase, or a damaged or unsupported key?)" if maybe else "") +
+                       f": {r.stderr.strip()[-200:]}")
         sig = s.read_bytes() if s.exists() else b""
     if len(sig) != 64:
         raise Fail("openssl returned no Ed25519 signature")
