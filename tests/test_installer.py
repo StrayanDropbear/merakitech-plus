@@ -1243,6 +1243,18 @@ def mqtt_setup(srv, root):
     check("MQTT: --disable changes only enabled", rc == 0 and c3 == dict(c2, enabled="0"))
     rc, out = run(srv, root, "mqtt", "--show")
     check("MQTT: --show hides the password", rc == 0 and "(set)" in out and "PWMARK" not in out and "helper:" in out, out[-300:])
+    typed = ("# Meraki+ MQTT (docs/integrations.md §4.5) - set up on the display. Own file; never config.json.\nenabled = 1\nhost = 192.168.1.50\nport = 1884\n"
+             "id = 3fa9c2d1\nuser = merakiplus\npass =  a#PWMARK = c \ndiscovery = 1\n")
+    conf.write_text(typed)
+    rc, out = run(srv, root, "mqtt", "--show")
+    check("MQTT: a file written by the display: --show changes nothing and hides the password", rc == 0 and conf.read_text() == typed and "(set)" in out and "PWMARK" not in out, out[-300:])
+    rc, out = run(srv, root, "mqtt", "--disable")
+    check("MQTT: --disable keeps a password typed on the display to the letter ('#', '=' and spaces belong to it), and the port and id",
+          rc == 0 and mp.mqtt_parse(conf.read_text()) == dict(mp.mqtt_parse(typed), enabled="0") and "\npass =  a#PWMARK = c \n" in conf.read_text() and "PWMARK" not in out)
+    rc, out = run(srv, root, "mqtt", "--host", "192.168.1.100", "--broker-port", "1885", *login)
+    c4 = mp.mqtt_parse(conf.read_text())
+    check("MQTT: a later change from the computer keeps the id the display made", rc == 0 and (c4["id"], c4["host"], c4["port"], c4["pass"]) == ("3fa9c2d1", "192.168.1.100", "1885", "PWMARK-inst-42"))
+    conf.write_text(mp.mqtt_text(c3))
     pw.write_text("bad#pw\n")
     for args, why in ((("--host", "192.168.1.50", *login), "password"), (("--host", "192.168.1.50", "--no-password", "--base", "x/#"), "--base"), (("--host", "a b"), "--host")):
         rc, out = run(srv, root, "mqtt", *args)

@@ -53,7 +53,7 @@ say "host: merakiplus_nfc_host + merakiplus_nfc_fake (the CoffeeSense helper; _f
 zig cc -O2 $WERR -o build/merakiplus_nfc_host src/merakiplus_nfc.c
 zig cc -O2 $WERR -DMERAKIPLUS_NFC_FAKE -o build/merakiplus_nfc_fake src/merakiplus_nfc.c
 say "host: merakiplus_mqtt_host + merakiplus_mqtt_selftest (the publish-only MQTT helper, tests/test_mqtt.py and sim/)"
-zig cc -O2 $WERR -o build/merakiplus_mqtt_host src/merakiplus_mqtt.c
+zig cc -DMQTT_TESTNET -O2 $WERR -o build/merakiplus_mqtt_host src/merakiplus_mqtt.c   # MQTT_TESTNET: the search can ask a responder on this computer; never in the device build
 zig cc -DMQTT_SELFTEST -O2 $WERR -o build/merakiplus_mqtt_selftest src/merakiplus_mqtt.c
 
 if [ "$MODE" != host ]; then

@@ -2157,14 +2157,104 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_MQ_S_NOHELPER, KST, "THE MQTT PROGRAM IS MISSING", "MQTT-PROGRAMMET MANGLER") \
  X(TX_MQ_S_FAILED, KST, "THE MQTT PROGRAM STOPPED", "MQTT-PROGRAMMET STOPPEDE") \
  X(TX_MQ_N_BROKER, K0, "BROKER · %s", "BROKER · %s") \
- X(TX_MQ_N_SETUP, KNOTE, "SET UP FROM A COMPUTER", "SÆTTES OP FRA EN COMPUTER") \
+ X(TX_MQ_N_SETUP, KNOTE, "SET UP LOOKS FOR YOUR BROKER", "OPSÆT LEDER EFTER DIN BROKER") \
  X(TX_MQ_F1, KF1, "SENDS ONLY · NO CONTROL", "SENDER KUN · INGEN STYRING") \
- X(TX_MQ_F2, KF2, "FOR HOME ASSISTANT", "TIL HOME ASSISTANT") \
- X(TX_MQ_F2_SETUP, KF2, LC "tools/merakiplus.py mqtt", LC "tools/merakiplus.py mqtt") \
+ X(TX_MQ_F2, KF2, "FOR HOME ASSISTANT + OTHERS", "TIL HOME ASSISTANT + ANDRE") \
  X(TX_MQ_B_ON, KBTN, "TURN ON", "SLÅ TIL") \
  X(TX_MQ_B_OFF, KBTN, "TURN OFF", "SLÅ FRA") \
  X(TX_T_MQ_ON, KT, "MQTT IS ON", "MQTT ER SLÅET TIL") \
  X(TX_T_MQ_OFF, KT, "MQTT IS OFF", "MQTT ER SLÅET FRA") \
+ /* SYSTEM › MQTT › SET UP: search, login, test, saved (docs/ui-guide.md §35) */ \
+ X(TX_MS_TITLE, KSYST, "SET UP MQTT", "OPSÆT MQTT") \
+ X(TX_MS_FOUND, KSYST, "FOUND", "FUNDET") \
+ X(TX_MS_HA, KXSUB, "HOME ASSISTANT", "HOME ASSISTANT") \
+ X(TX_MS_H_FIND, K0, "SEARCHING", "SØGER") \
+ X(TX_MS_S_FIND, KST, "ASKING YOUR NETWORK FOR A BROKER", "SPØRGER NETVÆRKET EFTER EN BROKER") \
+ X(TX_MS_N_FIND, KNOTE, "THIS TAKES A FEW SECONDS", "DET TAGER ET PAR SEKUNDER") \
+ X(TX_MS_SUB_PICK, KXSUB, "TAP YOUR BROKER", "TRYK PÅ DIN BROKER") \
+ X(TX_MS_N_LOGIN, KNOTE, "THE BROKER ASKS FOR A LOGIN", "BROKEREN KRÆVER ET LOGIN") \
+ X(TX_MS_N_OPEN, KNOTE, "THE BROKER NEEDS NO LOGIN", "BROKEREN KRÆVER INTET LOGIN") \
+ X(TX_MS_S_NOBR, KST, "NO MQTT BROKER ANSWERS THERE", "INGEN MQTT-BROKER SVARER DER") \
+ X(TX_MS_F1_NOBR, KF1, "ON ANOTHER DEVICE OR PORT?", "ANDEN ENHED ELLER PORT?") \
+ X(TX_MS_F2_NOBR, KF2, "TAP OTHER BROKER", "TRYK ANDEN BROKER") \
+ X(TX_MS_H_NONE, K0, "YOUR BROKER?", "DIN BROKER?") \
+ X(TX_MS_S_NONE, KST, "NO BROKER ANNOUNCED ITSELF", "INGEN BROKER MELDTE SIG") \
+ X(TX_MS_N_NONE, KNOTE, "MANY DON'T · TYPE ITS ADDRESS", "MANGE GØR DET IKKE · TAST ADRESSEN") \
+ X(TX_MS_F1_NONE, KF1, "YOUR ROUTER'S DEVICE LIST", "ENHEDSLISTEN I DIN ROUTER") \
+ X(TX_MS_F2_NONE, KF2, "SHOWS THE ADDRESS", "VISER ADRESSEN") \
+ X(TX_MS_H_NONET, K0, "NO WI-FI", "INTET WI-FI") \
+ X(TX_MS_S_NONET, KST, "THE MACHINE IS NOT ON WI-FI", "MASKINEN ER IKKE PÅ WI-FI") \
+ X(TX_MS_N_NONET, KNOTE, "SET IT UP FIRST · SYSTEM > WI-FI", "SÆT DET OP FØRST · SYSTEM > WI-FI") \
+ X(TX_MS_B_OTHER, KBTNW, "OTHER BROKER", "ANDEN BROKER") \
+ X(TX_MS_B_TYPE, KBTNW, "TYPE ADDRESS", "TAST ADRESSE") \
+ X(TX_MS_B_NEXT, KBTNW, "NOT THIS ONE", "IKKE DENNE") \
+ X(TX_MS_B_USE, KBTNW, "USE THIS", "BRUG DENNE") \
+ X(TX_MS_B_HOW, KBTNW, "HOW TO ADD ONE", "SÅDAN GØR DU") \
+ X(TX_MS_B_AGAIN, KBTNW, "SEARCH AGAIN", "SØG IGEN") \
+ X(TX_MS_B_RETRY, KBTNW, "RETRY", "PRØV IGEN") \
+ X(TX_MS_B_LOGIN, KBTNW, "CHANGE LOGIN", "RET LOGIN") \
+ X(TX_MS_B_ADDR, KBTNW, "CHANGE ADDRESS", "RET ADRESSE") \
+ X(TX_MS_B_CHANGE, KBTN, "CHANGE", "RET") \
+ X(TX_MS_B_FORGET, KBTNW, "FORGET", "GLEM") \
+ X(TX_MS_B_SURE, KBTNW, "SURE? FORGET", "SIKKER? GLEM") \
+ X(TX_MS_B_BROKER, KBTNW, "CHANGE BROKER", "SKIFT BROKER") \
+ X(TX_MS_HELP, KSYST, "IN HOME ASSISTANT", "I HOME ASSISTANT") \
+ X(TX_MS_H1, K0, "INSTALL + START MOSQUITTO", "INSTALLER + START MOSQUITTO") \
+ X(TX_MS_H1B, K0, "SETTINGS > APPS (OR ADD-ONS)", "SETTINGS > APPS (ELLER ADD-ONS)") \
+ X(TX_MS_H2, K0, "ADD THE MQTT INTEGRATION", "TILFØJ INTEGRATIONEN MQTT") \
+ X(TX_MS_H2B, K0, "SETTINGS > DEVICES & SERVICES", "SETTINGS > DEVICES & SERVICES") \
+ X(TX_MS_H3, K0, "ADD A USER FOR THE MACHINE", "OPRET EN BRUGER TIL MASKINEN") \
+ X(TX_MS_H3B, K0, "SETTINGS > PEOPLE > USERS", "SETTINGS > PEOPLE > USERS") \
+ X(TX_MS_GEN, KSYST, "NO BROKER YET?", "INGEN BROKER ENDNU?") \
+ X(TX_MS_G1, K0, "RUN A BROKER, LIKE MOSQUITTO", "START EN BROKER, FX MOSQUITTO") \
+ X(TX_MS_G1B, K0, "ON A DEVICE THAT IS ALWAYS ON", "PÅ EN ENHED, DER ALTID ER TÆNDT") \
+ X(TX_MS_G2, K0, "LET IT ANSWER YOUR NETWORK", "LAD DEN SVARE PÅ NETVÆRKET") \
+ X(TX_MS_G2B, K0, "MOSQUITTO.CONF: LISTENER 1883", "MOSQUITTO.CONF: LISTENER 1883") \
+ X(TX_MS_G3, K0, "ADD A LOGIN FOR THE MACHINE", "OPRET ET LOGIN TIL MASKINEN") \
+ X(TX_MS_G3B, K0, "IN THE BROKER'S OWN SETTINGS", "I BROKERENS EGNE INDSTILLINGER") \
+ X(TX_MS_GF1, KF1, "WITH HOME ASSISTANT:", "MED HOME ASSISTANT:") \
+ X(TX_MS_GF2, KF2, "USE ITS MOSQUITTO APP", "BRUG DENS MOSQUITTO-APP") \
+ X(TX_MS_K_ADDR, K0, "BROKER ADDRESS", "BROKERENS ADRESSE") \
+ X(TX_MS_K_USER, K0, "USER NAME", "BRUGERNAVN") \
+ X(TX_MS_KH_ADDR, KNOTE, "ANOTHER PORT THAN 1883? ADD :PORT", "ANDEN PORT END 1883? TILFØJ :PORT") \
+ X(TX_MS_KH_USER, KNOTE, "A HOME ASSISTANT USER OR A BROKER LOGIN", "BRUGER I HOME ASSISTANT ELLER BROKER") \
+ X(TX_MS_KH_USER2, KNOTE, "A LOGIN YOUR BROKER KNOWS", "ET LOGIN, DIN BROKER KENDER") \
+ X(TX_MS_KH_PSK, KNOTE, "SENT UNENCRYPTED · DO NOT REUSE ONE", "SENDES UKRYPTERET · GENBRUG IKKE EN") \
+ X(TX_MS_S_TRY, KST, "CONNECTING …", "FORBINDER …") \
+ X(TX_MS_FAIL, KSYST, "NOT CONNECTED", "IKKE FORBUNDET") \
+ X(TX_MS_KEPT, KXSUB, "NOTHING IS SAVED YET", "INTET ER GEMT ENDNU") \
+ X(TX_MS_KEPT2, KXSUB, "THE OLD BROKER IS STILL IN USE", "DEN GAMLE BROKER BRUGES STADIG") \
+ X(TX_MS_E_AUTH, KST, "THE BROKER REFUSED THE LOGIN", "BROKEREN AFVISTE LOGIN") \
+ X(TX_MS_A_AUTH, KNOTE, "CHECK THE USER NAME AND THE PASSWORD", "TJEK BRUGERNAVN OG ADGANGSKODE") \
+ X(TX_MS_F1_AUTH, KF1, "NO LOGIN YET? ADD ONE", "INTET LOGIN? OPRET ET") \
+ X(TX_MS_F2_AUTH, KF2, "IN THE BROKER'S SETTINGS", "I BROKERENS INDSTILLINGER") \
+ X(TX_MS_E_REF, KST, "NO BROKER ON PORT %d", "INGEN BROKER PÅ PORT %d") \
+ X(TX_MS_A_REF, KNOTE, "THE DEVICE IS THERE · CHECK THE PORT", "ENHEDEN SVARER · TJEK PORTEN") \
+ X(TX_MS_E_TMO, KST, "NOTHING ANSWERS AT THIS ADDRESS", "INTET SVARER PÅ ADRESSEN") \
+ X(TX_MS_A_TMO, KNOTE, "CHECK THE ADDRESS · IS THE DEVICE ON?", "TJEK ADRESSEN · ER ENHEDEN TÆNDT?") \
+ X(TX_MS_E_NOTM, KST, "SOMETHING ANSWERS, BUT NOT MQTT", "NOGET SVARER, MEN IKKE MQTT") \
+ X(TX_MS_A_NOTM, KNOTE, "CHECK THE PORT · USUALLY 1883", "TJEK PORTEN · OFTEST 1883") \
+ X(TX_MS_E_BRK, KST, "THE BROKER REFUSED THE CONNECTION", "BROKEREN AFVISTE FORBINDELSEN") \
+ X(TX_MS_A_BRK, KNOTE, "THE BROKER'S LOG SAYS WHY", "BROKERENS LOG SIGER HVORFOR") \
+ X(TX_MS_E_LOC, KST, "THIS ADDRESS IS NOT ON YOUR NETWORK", "ADRESSEN ER IKKE PÅ DIT NETVÆRK") \
+ X(TX_MS_A_LOC, KNOTE, "MERAKI+ SENDS ONLY INSIDE YOUR HOME", "MERAKI+ SENDER KUN I DIT EGET HJEM") \
+ X(TX_MS_H_OK, K0, "CONNECTED", "FORBUNDET") \
+ X(TX_MS_S_OK, KST, "SAVED · %s", "GEMT · %s") \
+ X(TX_MS_N_OK, KNOTE, "LOOK FOR 'MERAKI' IN HOME ASSISTANT", "FIND 'MERAKI' I HOME ASSISTANT") \
+ X(TX_MS_F1_OK, KF1, "SETTINGS > DEVICES &", "SETTINGS > DEVICES &") \
+ X(TX_MS_F2_OK, KF2, "SERVICES > MQTT", "SERVICES > MQTT") \
+ X(TX_MS_N_OK2, KNOTE, "TOPICS · %s/%s", "EMNER · %s/%s") \
+ X(TX_MS_F1_OK2, KF1, "HOME ASSISTANT + OPENHAB", "HOME ASSISTANT + OPENHAB") \
+ X(TX_MS_F2_OK2, KF2, "CAN FIND IT BY THEMSELVES", "KAN SELV FINDE DEN") \
+ X(TX_MB_TITLE, KSYST, "MQTT BROKER", "MQTT-BROKER") \
+ X(TX_MB_S_LOGIN, KST, "LOGIN AND PASSWORD SAVED", "LOGIN OG ADGANGSKODE GEMT") \
+ X(TX_MB_S_NOLOGIN, KST, "NO LOGIN", "INTET LOGIN") \
+ X(TX_MB_N, KNOTE, "THE PASSWORD IS NEVER SHOWN", "ADGANGSKODEN VISES ALDRIG") \
+ X(TX_MB_F1, KF1, "CHANGE KEEPS THIS ONE", "DENNE BRUGES, INDTIL") \
+ X(TX_MB_F2, KF2, "UNTIL THE NEW ONE WORKS", "DEN NYE VIRKER") \
+ X(TX_T_MB_GONE, KT, "THE BROKER IS FORGOTTEN", "BROKEREN ER GLEMT") \
+ X(TX_T_MS_ADDR, KT, "TYPE IT LIKE 192.168.1.50:1884", "SKRIV DEN SOM 192.168.1.50:1884") \
+ X(TX_T_MS_USER, KT, "ONLY LETTERS, DIGITS AND . _ - @", "KUN BOGSTAVER, TAL OG . _ - @") \
  /* SYSTEM › UPDATES › CHANGELOG: the notes of every release this build knows, the installed ones marked */ \
  X(TX_PG_LOG, KTITLE, "CHANGELOG", "ÆNDRINGSLOG") \
  X(TX_LOG_B, KBTNW, "CHANGELOG", "ÆNDRINGSLOG") \
@@ -6175,7 +6265,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC, X_WIFIH, X_MQTT };   /* X_WIFIH: OTHER NETWORK's notice, before the name */   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC, X_WIFIH, X_MQTT, X_MQS, X_MQB };   /* X_MQS: SYSTEM › MQTT › SET UP, X_MQB: the saved broker (CHANGE / FORGET) */   /* X_WIFIH: OTHER NETWORK's notice, before the name */   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
             x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
@@ -6549,9 +6639,10 @@ static int di_pending(void); static void di_apply(int on); static int di_preset_
 static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r); static int presets_pill(Rect*r); static int presets_btn(Rect*r);
 static struct { char ssid[40], psk[68]; int list, typed; } wz;   /* issue #52: SYSTEM › WI-FI's wizard (list = it started on the network list, typed = OTHER NETWORK: the name was typed) */
 static void wf_scrub(void);
+static int mz_one(void); static int mz_rows(void); static int mz_how(void); static int mz_at_ha(void); static void mz_start(ms_t now); static void mz_tap(int t,ms_t now); static void mz_kb_back(ms_t now); static void mz_kb_done(ms_t now); static void mb_tap(int t,ms_t now);
 static int mq_setup(void); static uint32_t mq_summary(char*o,size_t n); static void mq_toggle(ms_t now);
-static int sys_locked(void){ return xsel==X_MQTT? !mq_setup() : xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : (xsel==X_REMOVE||xsel==X_REMOVEC? rmv.why!=RW_OK : 0)))))); }
-static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
+static int sys_locked(void){ return xsel==X_MQTT? !mq_setup()&&ro_mode : xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : (xsel==X_REMOVE||xsel==X_REMOVEC? rmv.why!=RW_OK : 0)))))); }
+static int sys_one(void){ return sys_locked()||(xsel==X_MQS&&mz_one())||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static int sw_ota_pill(void);
 static void wf_enter(void);
@@ -6683,6 +6774,10 @@ static void clean_step(ms_t now){
 #define LOGB_W 200                                   /* the CHANGELOG pill under UPDATES' buttons */
 #define LOGB_Y 350
 #define LOGB_H 34
+#define MR_X0 72                                     /* SET UP MQTT, several brokers: one row each, up to four */
+#define MR_W 336
+#define MR_Y0 126
+#define MR_P 52
 #define UPD_NOTES 12                                       /* merakiplus_upd NOTES_N, tools/release_notes.py DEVICE_MAX_LINES */
 enum { UO_NONE=0, UO_CHECK, UO_INSTALL };
 enum { UM_NONE=0, UM_NEXT, UM_NOW };
@@ -6939,7 +7034,7 @@ static void sys_confirm(ms_t now){
                                 else toast_show(TR(TX_T_RA_FAIL),C_ERR,now); }
         static_dirty=1;
     } else if(xsel==X_MQTT){                         /* TURN ON / TURN OFF */
-        if(mq_setup()) mq_toggle(now);
+        if(mq_setup()) mq_toggle(now); else mz_start(now);
     } else if(xsel==X_WIFI){                         /* issue #52: SET UP / CHANGE -> the name, then the password */
         wf_change(now);
     } else if(xsel==X_WIFIH){                        /* OTHER NETWORK: the notice is read -> the name */
@@ -7064,7 +7159,8 @@ enum { KB_BS=29, KB_MODE=30, KB_SP=31, KB_DONE=32, KB_SHIFT=33, KB_N=34 };   /* 
 static struct { int f, sel, num, ret, w, caps, rev; ms_t t_full, t_caps; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;   /* w: SYSTEM › WI-FI's fields (KW_*), 0 = a preset's text */
 enum { KC_OFF=0, KC_ONE, KC_LOCK };   /* kb.caps: ⇧ off / the next letter only / every letter */
 #define KB_CAPS_MS 500      /* a second tap on ⇧ within this: capitals stay on */
-enum { KW_NONE=0, KW_PSK, KW_NAME };   /* issue #52: the keyboard types a Wi-Fi password, or a network's name (OTHER NETWORK) */
+enum { KW_NONE=0, KW_PSK, KW_NAME, KW_MADR, KW_MUSER, KW_MPSK };   /* KW_M*: SYSTEM › MQTT › SET UP: the broker's address (its own number pad), the login */
+#define KB_SEC (kb.w==KW_PSK||kb.w==KW_MPSK)      /* a password: masked, with the eye */   /* issue #52: the keyboard types a Wi-Fi password, or a network's name (OTHER NETWORK) */
 static struct { int f, v, v0; } pn;
 static struct { int del, up; ms_t t0; } pm;   /* MORE: DELETE / UPDATE armed (a second tap does it) since t0 */
 #define PM_BOUNCE_MS 400        /* a second tap sooner than this is the same touch bouncing, not a confirmation */
@@ -7112,6 +7208,11 @@ static int hit_test(int x,int y,ms_t now){
     if((view==V_SYS||view==V_DETAIL)&&in_r(x,y,BACK_X0,BACK_Y0,BACK_W,BACK_H)) return T_BACK;   /* close chevron at the top */
     if(view==V_SYS){
         if(xsel==X_UPD&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* v6.27: CHANGELOG (also when the updater is missing) */
+        if(xsel==X_MQTT&&mq_setup()&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* CHANGE BROKER */
+        if(xsel==X_MQS&&mz_rows()){ for(int k=0;k<mz_rows();k++) if(in_r(x,y,MR_X0,MR_Y0+k*MR_P,MR_W,MR_P)) return T_PT0+k; return in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)?T_ALT:T_NONE; }
+        if(xsel==X_MQS&&mz_how()&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* HOW TO ADD ONE */
+        if(xsel==X_MQB||xsel==X_MQS){ if(xsel==X_MQS&&mz_one()) return in_r(x,y,170,284,140,64)?T_ALT:T_NONE;
+            if(in_r(x,y,CX-4-UPD_BTN_W,284,UPD_BTN_W,64)) return T_ALT; if(in_r(x,y,CX+4,284,UPD_BTN_W,64)) return T_SAVE; return T_NONE; }
         if(xsel==X_UPDI&&upd_nnotes()>4&&in_r(x,y,60,124,360,100)) return T_LOG;       /* v6.27: "+N MORE · CHANGELOG" */
         if(xsel==X_CLEAN){ int one=sys_one(); Rect r=stop_hit(one?1:2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_CANCEL;   /* the action dock, as on HOME */
             if(!one){ r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_SAVE; } return T_NONE; }
@@ -7273,6 +7374,10 @@ static void activate(int t,ms_t now){
     if(t==T_SRX){ sr_dismiss(now); return; }                                         /* issue #15: dismiss the result -> the live HOME */
     if(t==T_DIAG){ nav_open(PG_DIAG,now); return; }
     if(t==T_CLEANH){ clean_open(now); return; }                                      /* issue #25: the reminder on HOME -> the cleaning view (it closes back to HOME) */
+    if(view==V_SYS&&xsel==X_MQS){ mz_tap(t,now); return; }
+    if(view==V_SYS&&xsel==X_MQB){ mb_tap(t,now); return; }
+    if(view==V_SYS&&xsel==X_KBD&&kb.w>=KW_MADR&&(t==T_BACK||t==T_CANCEL)){ mz_kb_back(now); return; }
+    if(t==T_LOG&&view==V_SYS&&xsel==X_MQTT){ sys_open(X_MQB,now); return; }
     if(t==T_LOG){ log_open(now); return; }                                           /* SYSTEM › UPDATES › CHANGELOG */
     if(t==T_BACK&&view==V_MAIN){ nav_back(now); return; }                            /* a page's header chevron */
     if(t>=T_PNAME&&t<=T_PMORE){ switch(t){                                           /* the preset card: every line and number is a tap target */
@@ -8241,7 +8346,7 @@ static void nfc_line(const char*l,ms_t now){
     else nfc.n_bad++;
 }
 static int nfc_want_poll(ms_t now){
-    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_WIFIC||xsel==X_REMOVE||xsel==X_REMOVEC));   /* a tag must not replace the cleaning view (nor a Wi-Fi name / password being typed) */
+    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_WIFIC||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_MQS));   /* a tag must not replace the cleaning view (nor a Wi-Fi name / password being typed) */
 }
 static void nfc_step(ms_t now){
     if(nfc.pid>0){                                                 /* reap (the helper ends itself) */
@@ -8569,8 +8674,9 @@ static const char*const KB_NUM[3]={"1234567890","-.,/'()!?","+%°:*=_$·"};
 /* issue #52: the Wi-Fi layout — every printable ASCII character, case-sensitive: letters (⇧ = capitals) / 123 / #+= */
 static const char*const KB_WL[2][3]={{"qwertyuiop","asdfghjkl","zxcvbnm"},{"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"}};
 static const char*const KB_WS[2][3]={{"1234567890","-/:;()$&@\"",".,?!'"},{"[]{}#%^*+=","_\\|~<>`",".,?!'"}};
-static const char*kb_row(int m,int r){ if(kb.w) return m?KB_WS[m-1][r]:KB_WL[kb.caps!=KC_OFF][r]; return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
-static int kb_lim(int f){ if(kb.w) return kb.w==KW_NAME?32:63; return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
+static const char*const KB_PAD[3]={"123","456","789.0:"};     /* the broker's address: a number pad (the last row's '.', '0' and ':' are the fourth row) */
+static const char*kb_row(int m,int r){ if(kb.w==KW_MADR) return KB_PAD[r]; if(kb.w) return m?KB_WS[m-1][r]:KB_WL[kb.caps!=KC_OFF][r]; return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
+static int kb_lim(int f){ if(kb.w==KW_MADR) return 21; if(kb.w) return kb.w==KW_NAME?32:63; return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
 /* the k-th glyph of a key row (UTF-8), 0 = none */
 static int kb_glyph(int row,int col,char*o){
     const char*s=kb_row(kb.num,row); int c=0;
@@ -8579,6 +8685,9 @@ static int kb_glyph(int row,int col,char*o){
 }
 static int kb_row_n(int row){ int n=0; for(const char*s=kb_row(kb.num,row);*s;s++) n+=((unsigned char)*s&0xC0)!=0x80; return n; }
 static Rect kb_key_r(int k){
+    if(kb.w==KW_MADR){ int c=k<30&&k!=KB_BS?(k>=20?(k-20)%3:k%10):3, r=k<20?k/10:(k<23?2:3);
+        if(k==KB_BS) return R(320,KB_Y0,76,KB_RP+KB_KH); if(k==KB_DONE) return R(320,KB_Y0+2*KB_RP,76,KB_RP+KB_KH);
+        return R(84+79*c,KB_Y0+r*KB_RP,73,KB_KH); }
     if(k<10) return R(22+44*k,KB_Y0,40,KB_KH);                                                 /* the upper rows: 40 px keys (the circle is widest there) */
     if(k<20) return R(22+44*(k-10)+(10-kb_row_n(1))*22,KB_Y0+KB_RP,40,KB_KH);          /* a shorter row is centred */
     if(k<29&&kb.w){ int n=kb_row_n(2); return R(CX-(n*39-3)/2+39*(k-20),KB_Y0+2*KB_RP,36,KB_KH); }   /* Wi-Fi: centred between ⇧ and ⌫ */
@@ -8590,9 +8699,9 @@ static Rect kb_key_r(int k){
     return R(324,KB_Y0+3*KB_RP,76,KB_KH);
 }
 static void kb_cap(int k,char*o){ char g[4]; kb_glyph(k/10,k%10,g); snprintf(o,6,"%s%s",kb.w?LC:"",g); }   /* a key's label (Wi-Fi: lower case as typed) */
-static int kb_key_ok(int k){ if(k==KB_SHIFT) return kb.w!=KW_NONE; if(k>=KB_BS) return 1; char g[4]; return kb_glyph(k/10,k%10,g); }
+static int kb_key_ok(int k){ if(kb.w==KW_MADR&&k>=KB_BS) return k==KB_BS||k==KB_DONE; if(k==KB_SHIFT) return kb.w!=KW_NONE; if(k>=KB_BS) return 1; char g[4]; return kb_glyph(k/10,k%10,g); }
 static int kb_hit(int x,int y){
-    if(kb.w==KW_PSK&&x>=354&&x<418&&y>=KB_FY-8&&y<KB_FY+52) return T_KREV;                    /* issue #52: the eye at the password field's right end */
+    if(KB_SEC&&x>=354&&x<418&&y>=KB_FY-8&&y<KB_FY+52) return T_KREV;                    /* issue #52: the eye at the password field's right end */
     for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); if(x>=r.x0-2&&x<r.x1+2&&y>=r.y0-4&&y<r.y1+4) return T_KEY0+k; }
     return T_NONE;
 }
@@ -8620,6 +8729,7 @@ static void kb_bs(void){
 }
 static void wf_kb_done(ms_t now);
 static void kb_done(ms_t now){
+    if(kb.w>=KW_MADR){ mz_kb_done(now); return; }
     if(kb.w){ wf_kb_done(now); return; }
     Bean*b=pe_b(); if(!b){ sys_close(now); return; }
     char t[NFC_TXT]; snprintf(t,sizeof t,"%s",kb.t); size_t l=strlen(t); while(l&&t[l-1]==' ') t[--l]=0;
@@ -9098,25 +9208,36 @@ static char mq_path[256]="/new_customer/merakiplus/mqtt.conf";
 static char cnt_path[256]="/new_customer/merakiplus/journal/counters.json";
 /* ---- mqtt.conf (§4.5): "key = value" lines written by tools/merakiplus.py mqtt. The UI changes only the "enabled" line and never keeps, shows or
  * logs the user or the password. No file = OFF. */
-static struct { int enabled, live, has_id; char host[64]; } mqc;
+static struct { int enabled, live, has_id, port, login; char host[64]; } mqc;   /* login: a user name is saved (which one is not kept) */
 static char* mq_trim(char*s){ while(*s==' '||*s=='\t') s++; char*e=s+strlen(s); while(e>s&&(e[-1]==' '||e[-1]=='\t'||e[-1]=='\r')) *--e=0; return s; }
 static int mq_slurp(char*b,int cap){ int fd=open(mq_path,O_RDONLY); if(fd<0) return -1; int n=(int)read(fd,b,(size_t)cap-1); close(fd); if(n<0) n=0; b[n]=0; return n; }
 static void mq_conf_load(void){
-    memset(&mqc,0,sizeof mqc); mqc.live=1;
+    memset(&mqc,0,sizeof mqc); mqc.live=1; mqc.port=1883;
     char b[4096]; if(mq_slurp(b,sizeof b)<0) return;
     char*sv_=NULL; for(char*l=strtok_r(b,"\n",&sv_);l;l=strtok_r(NULL,"\n",&sv_)){
         char*h=strchr(l,'#'); if(h) *h=0;
         char*e=strchr(l,'='); if(!e) continue; *e++=0; char*k=mq_trim(l), *v=mq_trim(e);
         if(!strcmp(k,"enabled")) mqc.enabled=atoi(v)==1;
         else if(!strcmp(k,"host")) snprintf(mqc.host,sizeof mqc.host,"%s",v);
+        else if(!strcmp(k,"port")) mqc.port=atoi(v);
+        else if(!strcmp(k,"user")) mqc.login=v[0]!=0;
         else if(!strcmp(k,"id")) mqc.has_id=v[0]!=0;
         else if(!strcmp(k,"live")) mqc.live=atoi(v)==1;
     }
     memset(b,0,sizeof b);                                         /* the password line does not stay in a stack buffer */
 }
-/* rewrite only the "enabled" line, every other line byte for byte; atomic, mode 0600; 1 = saved */
+/* the whole file: atomic, mode 0600, read back; 1 = saved */
+static int mq_conf_write(const char*d,int n){
+    char chk[4200], tmp[280]; snprintf(tmp,sizeof tmp,"%s.tmp",mq_path); unlink(tmp); if(n<=0||n>=(int)sizeof chk) return 0;
+    int fd=open(tmp,O_RDWR|O_CREAT|O_EXCL,0600), ok=fd>=0;
+    if(ok) ok=write(fd,d,(size_t)n)==n&&fsync(fd)==0&&lseek(fd,0,SEEK_SET)==0&&read(fd,chk,sizeof chk)==n&&!memcmp(chk,d,(size_t)n);
+    if(fd>=0) close(fd);
+    ok=ok&&rename(tmp,mq_path)==0; if(ok) fsync_dir(mq_path); else unlink(tmp);
+    memset(chk,0,sizeof chk); return ok;
+}
+/* rewrite only the "enabled" line, every other line byte for byte */
 static int mq_conf_enable(int on){
-    char old[4096], d[4200], chk[4200], tmp[280]; int n=0, done=0, ok, on_=mq_slurp(old,sizeof old);
+    char old[4096], d[4200]; int n=0, done=0, ok, on_=mq_slurp(old,sizeof old);
     if(on_<=0||on_>=(int)sizeof old-1) return 0;
     for(int s=0;s<on_;){
         int e=s; while(e<on_&&old[e]!='\n') e++;
@@ -9126,12 +9247,8 @@ static int mq_conf_enable(int on){
         s=e+1;
     }
     if(!done) n+=snprintf(d+n,sizeof d-(size_t)n,"enabled = %d\n",on?1:0);
-    snprintf(tmp,sizeof tmp,"%s.tmp",mq_path); unlink(tmp);
-    int fd=open(tmp,O_RDWR|O_CREAT|O_EXCL,0600); ok=fd>=0;
-    if(ok) ok=write(fd,d,(size_t)n)==n&&fsync(fd)==0&&lseek(fd,0,SEEK_SET)==0&&read(fd,chk,sizeof chk)==n&&!memcmp(chk,d,(size_t)n);
-    if(fd>=0) close(fd);
-    ok=ok&&rename(tmp,mq_path)==0; if(ok) fsync_dir(mq_path); else unlink(tmp);
-    memset(old,0,sizeof old); memset(d,0,sizeof d); memset(chk,0,sizeof chk);
+    ok=mq_conf_write(d,n);
+    memset(old,0,sizeof old); memset(d,0,sizeof d);
     return ok;
 }
 /* ---- the feed's state ---- */
@@ -9507,6 +9624,7 @@ static int mq_file_changed(void){
     struct stat s; int h=stat(mq_path,&s)==0; long long mt=h?(long long)s.st_mtime:0, sz=h?(long long)s.st_size:0, ino=h?(long long)s.st_ino:0;
     int c=!mqf.seen||h!=mqf.have||mt!=mqf.mt||sz!=mqf.sz||ino!=mqf.ino; mqf.seen=1; mqf.have=h; mqf.mt=mt; mqf.sz=sz; mqf.ino=ino; return c;
 }
+static void mz_service(ms_t now);
 static void mq_restart(ms_t now){ feed_end(); fe.stopped=fe.fails=0; fe.t_next=now; }
 static void mq_service(ms_t now){
     if(now-fe.t_stat>=1000||now<fe.t_stat||!mqf.seen){
@@ -9543,7 +9661,7 @@ static void mq_toggle(ms_t now){
 }
 /* the main loop's call: the helper, the counters, the edges, the samples, the records */
 static void feed_tick(ms_t now){
-    mq_service(now);
+    mq_service(now); mz_service(now);
     if(!feed_on()){ if(fe.init||br.st) feed_reset(); fe.t_tick=now; return; }
     if(!cnt.loaded) cnt_load();
     int up=link_up(now)&&reg_seen[33]; ms_t dt=now-fe.t_tick; fe.t_tick=now; if(dt<0||dt>1000) dt=0;
@@ -11169,14 +11287,14 @@ static void presets_empty(int y){
     text_c(CX,y+136,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+159,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+176,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);   /* the last line ends above the list's bottom fade */
 }
 /* the field's text as on screen: a Wi-Fi password is one * per character (also the SIM's state: a password is never logged) */
-static const char* kb_shown(void){ static char o[NFC_TXT+2]; if(kb.w!=KW_PSK) return kb.t; int k=0; for(;kb.t[k]&&k<(int)sizeof o-1;k++) o[k]='*'; o[k]=0; return o; }
+static const char* kb_shown(void){ static char o[NFC_TXT+2]; if(!KB_SEC) return kb.t; int k=0; for(;kb.t[k]&&k<(int)sizeof o-1;k++) o[k]='*'; o[k]=0; return o; }
 /* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
 static void draw_kbd(ms_t now){
     draw_backch();
     int lim=kb_lim(kb.f), ng=utf8_glyphs(kb.t), full=now-kb.t_full<1500, tfull=full&&!kb_fits(kb.t)?0:full;
-    const char*lab=kb.w?TR(kb.w==KW_NAME?TX_WF_K_NAME:TX_WF_K_PSK):TR(kb.f==CT_N1?TX_PF_N1:(kb.f==CT_N2?TX_PF_N2:PF_TX[kb.f<=CT_O3?PF_O1+(kb.f-CT_O1):PF_F1+(kb.f-CT_F1)]));
-    int wv=kb.w==KW_PSK, rv=wv&&kb.rev, ep=wv&&tch.down&&!tch.moved&&tch.target==T_KREV;
-    char ds[NFC_TXT+4]; if(rv||kb.w==KW_NAME) snprintf(ds,sizeof ds,LC "%s",kb.t); else snprintf(ds,sizeof ds,"%s",kb_shown());   /* issue #52: a Wi-Fi password shows * until the eye is tapped (then lower case as typed) */
+    const char*lab=kb.w?TR(kb.w==KW_MADR?TX_MS_K_ADDR:kb.w==KW_MUSER?TX_MS_K_USER:kb.w==KW_NAME?TX_WF_K_NAME:TX_WF_K_PSK):TR(kb.f==CT_N1?TX_PF_N1:(kb.f==CT_N2?TX_PF_N2:PF_TX[kb.f<=CT_O3?PF_O1+(kb.f-CT_O1):PF_F1+(kb.f-CT_F1)]));
+    int wv=KB_SEC, rv=wv&&kb.rev, ep=wv&&tch.down&&!tch.moved&&tch.target==T_KREV;
+    char ds[NFC_TXT+4]; if(rv||(kb.w&&!wv)) snprintf(ds,sizeof ds,LC "%s",kb.t); else snprintf(ds,sizeof ds,"%s",kb_shown());   /* issue #52: a Wi-Fi password shows * until the eye is tapped (then lower case as typed) */
     char cnt[32]; snprintf(cnt,sizeof cnt,TR(TX_KB_MAX),ng,lim); int tagfull=tfull&&ng<lim&&kb.t[0]&&!kb.sel;
     if(W_begin(W_DCHG,R(56,72,368,KB_FY+46-72),hi(hi(hi(hs(hs(H0,kb.t),cnt),kb.sel*4+full*2+tagfull),ui_lang),kb.f+16*kb.w+64*rv+128*ep))){
         text_at(88,KB_FY-17,lab,F_XS,C_TXT3,255);
@@ -11196,8 +11314,9 @@ static void draw_kbd(ms_t now){
             if(!rv){ capsule(ex-9,ey-9,ex+9,ey+9,2.8f,ep?C_SURF:C_SURF2,255); capsule(ex-9,ey-9,ex+9,ey+9,1.1f,ec,255); } }
         W_end();
     }
-    int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=kb.w==KW_PSK||kb.t[0]||(!kb.w&&kb.f!=CT_N1);
+    int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=KB_SEC||kb.t[0]||(!kb.w&&kb.f!=CT_N1);
     if(W_begin(W_DHERO,R(18,KB_FY+46,444,KB_Y0+4*KB_RP-(KB_FY+46)),hi(hi(hi(hi(hi(H0,pk_),kb.num),dok),ui_lang),kb.w*4+kb.caps))){
+        if(kb.w>=KW_MADR) text_c(CX,KB_FY+64,TR(kb.w==KW_MADR?TX_MS_KH_ADDR:kb.w==KW_MUSER?(mz_at_ha()?TX_MS_KH_USER:TX_MS_KH_USER2):TX_MS_KH_PSK),F_XS,kb.w==KW_MPSK?C_WARN:C_TXT3,255);   /* what belongs here */
         for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); int w=r.x1-r.x0, h=r.y1-r.y0, p=k==pk_, cx=(r.x0+r.x1)/2;
             if(k==KB_DONE){ if(dok) draw_pill_btn(r,TR(TX_KB_DONE),F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,p); else draw_pill_btn(r,TR(TX_KB_DONE),F_XS,C_SURF2,C_SURF,C_DIS,0); continue; }
             int cap=k==KB_SHIFT&&!kb.num?kb.caps:KC_OFF, in=cap?3:0;                                  /* ⇧: a ring for one capital, a filled key while they stay on */
@@ -11605,6 +11724,174 @@ static uint32_t date_age(char*o,size_t n,int rd){ int a=bean_age(rd); if(a<0){ o
     if(a==0) snprintf(o,n,TR(TX_DT_TODAY),f); else if(a==1) snprintf(o,n,TR(TX_DT_YEST),f); else snprintf(o,n,TR(TX_DT_AGO),a,f); return fresh_col(a); }
 static void date_roasted(char*o,size_t n,int rd){ int y,m,d; dte_ymd(rd,&y,&m,&d); snprintf(o,n,TR(TX_DT_ROASTED),d,TR(TX_MO1+m-1)); }
 static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc);
+/* ================= SYSTEM › MQTT › SET UP: from the machine, without a computer (docs/ui-guide.md §35) =================
+ * search -> FOUND (always asked; several brokers: pick one first) -> the login -> a test -> saved. The network work is short runs of the
+ * helper: --find (mDNS: who has a broker, where is Home Assistant; then one knock on what answered) and --try (one login). It never tries other
+ * addresses: most brokers do not announce themselves, so typing the address is a normal way in. Each writes one small result file in /tmp; the UI still has no network code.
+ *  - The first knock carries no login. A password is typed only for an address that answered as an MQTT broker.
+ *  - Nothing is saved before the broker has said yes: until then an older set-up keeps running.
+ *  - The settings go to the helper through a pipe, never as an argument or a file; the password is wiped when the view is left. */
+enum { MS_FIND=0, MS_PICK, MS_FOUND, MS_NONE, MS_HELP, MS_TRY, MS_FAIL, MS_OK };
+static const char*const MS_KEY[]={"search","pick","found","none","help","try","fail","ok"};
+enum { MZ_OK=0, MZ_AUTH, MZ_REF, MZ_TMO, MZ_NOTM, MZ_BRK, MZ_LOC, MZ_PROG };
+#define MZ_JOB_MS 16000          /* a run of the helper: 3 s of search + 4 knocks of 2.5 s at most */
+#define MZ_RESULT "/tmp/merakiplus_mqtt.setup"
+#define MB_SURE_MS 4000
+static struct { int on, st, st0, n, k, kn, login, typed, pid, nonet, port; ms_t t0; struct { char ip[20], name[40]; int port, kn; } f[4]; char net[20], host[20], ha[20], user[64], psk[68], id[16], base[34]; } mz;   /* ha: where Home Assistant answered, if it did */
+static ms_t mb_arm=-1000000;
+static void mz_wipe(void){ volatile char*q=mz.psk; for(size_t i=0;i<sizeof mz.psk;i++) q[i]=0; if(kb.w==KW_MPSK){ q=kb.t; for(size_t i=0;i<sizeof kb.t;i++) q[i]=0; } }
+static void mz_kill(void){ if(mz.pid>0){ kill(mz.pid,SIGKILL); waitpid(mz.pid,NULL,0); } mz.pid=0; }   /* our own one-shot run, never the feed's helper */
+static void mz_end(void){ mz_kill(); mz_wipe(); memset(&mz,0,sizeof mz); }
+static void mz_to(int st,ms_t now){ mz.st=st; mz.t0=now; if(view==V_SYS&&xsel==X_MQS){ static_dirty=1; ui_kick=1; } else sys_open(X_MQS,now); }
+static int mz_v4(const char*s,char*ip,size_t n,int*port){   /* a.b.c.d[:port], nothing else */
+    unsigned a[4]; int v=0, k=0, dg=0; const char*p=s;
+    for(;;p++){ if(*p>='0'&&*p<='9'){ if(++dg>3) return 0; v=v*10+(*p-'0'); continue; } if(!dg||v>255||k>3) return 0; a[k++]=(unsigned)v; v=dg=0; if(*p!='.') break; }
+    if(k!=4) return 0; *port=1883;
+    if(*p==':'){ long q=0; int d=0; for(p++;*p>='0'&&*p<='9'&&d<6;p++,d++) q=q*10+(*p-'0'); if(!d||q<1||q>65535) return 0; *port=(int)q; }
+    if(*p) return 0; snprintf(ip,n,"%u.%u.%u.%u",a[0],a[1],a[2],a[3]); return 1;
+}
+static int mz_private(const char*ip){ unsigned a=0,b=0; sscanf(ip,"%u.%u",&a,&b); return a==10||(a==172&&b>=16&&b<=31)||(a==192&&b==168)||(a==169&&b==254)||a==127; }   /* the helper checks it again */
+static void mz_newid(char*o,size_t n){   /* the saved id stays: the same device in Home Assistant */
+    char b[4096]; o[0]=0; if(mq_slurp(b,sizeof b)>0){ char*sv_=NULL; for(char*l=strtok_r(b,"\n",&sv_);l;l=strtok_r(NULL,"\n",&sv_)){ char*h=strchr(l,'#'); if(h) *h=0; char*e=strchr(l,'='); if(!e) continue; *e++=0; if(!strcmp(mq_trim(l),"id")) snprintf(o,n,"%.12s",mq_trim(e)); } }
+    memset(b,0,sizeof b); for(const char*c=o;*c;c++) if(!((*c>='a'&&*c<='z')||(*c>='A'&&*c<='Z')||(*c>='0'&&*c<='9')||*c=='-'||*c=='_')){ o[0]=0; break; }
+    if(!o[0]){ uint32_t v=0; int fd=open("/dev/urandom",O_RDONLY); if(fd>=0){ if(read(fd,&v,sizeof v)!=(ssize_t)sizeof v) v=0; close(fd); } if(!v) v=(uint32_t)(mono_raw_s()*1e6); snprintf(o,n,"%08x",v); }
+}
+static int mz_conf(char*d,size_t n){ return snprintf(d,n,"enabled = 1\nhost = %s\nport = %d\nid = %s\n%s%s%s%s%s%s",mz.host,mz.port,mz.id,mz.login?"user = ":"",mz.login?mz.user:"",mz.login?"\n":"",mz.login?"pass = ":"",mz.login?mz.psk:"",mz.login?"\n":""); }
+static int mz_run(int find,ms_t now){
+    const char*h=mq_helper(); char hp[360], out[420]; int s[2]; mz_kill(); snprintf(hp,sizeof hp,"%s",h); if(!hp[0]||access(hp,X_OK)!=0||pipe(s)!=0) return 0;
+    const char*ifn="wlan0"; snprintf(out,sizeof out,"%s",rp(MZ_RESULT)); unlink(out);
+#ifdef SIM_RT
+    { const char*e=getenv("MERAKIPLUS_SIM_MQTT_IF"); if(e) ifn=e; }
+#endif
+    char d[320]; int n=find?0:mz_conf(d,sizeof d); fflush(stdout); fflush(stderr);
+    pid_t c=fork(); if(c<0){ close(s[0]); close(s[1]); memset(d,0,sizeof d); return 0; }
+    if(c==0){ setsid(); if(chdir("/")!=0) _exit(126); int nul=open("/dev/null",O_RDWR); dup2(s[0],0); if(nul>=0){ dup2(nul,1); dup2(nul,2); }
+        for(int fd=3;fd<1024;fd++) close(fd);
+        signal(SIGINT,SIG_DFL); signal(SIGTERM,SIG_DFL);
+        if(find) execl(hp,MQ_HELPER,"--find",ifn,out,(char*)NULL); else execl(hp,MQ_HELPER,"--try",out,(char*)NULL);
+        _exit(127); }
+    close(s[0]); int ok=n==0||write(s[1],d,(size_t)n)==n; close(s[1]); memset(d,0,sizeof d);   /* far less than a pipe holds: never blocks */
+    mz.pid=(int)c; mz.t0=now; return ok;
+}
+static void mz_fail(int kn,ms_t now){ mz.kn=kn; mz_to(MS_FAIL,now); }
+static void mz_start(ms_t now){
+    if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
+    mz_end(); mz.on=1; mz_newid(mz.id,sizeof mz.id); snprintf(mz.user,sizeof mz.user,"merakiplus"); snprintf(mz.base,sizeof mz.base,"merakiplus"); mz.port=1883;
+    mz_to(MS_FIND,now); if(!mz_run(1,now)) mz_fail(MZ_PROG,now);
+}
+static void mz_close(ms_t now){ mz_end(); x_back=-1; sys_open(X_MQTT,now); }
+static void mz_kb(int w,ms_t now){
+    memset(&kb,0,sizeof kb); kb.w=w; kb.ret=-1;
+    if(w==KW_MADR){ if(mz.typed&&mz.host[0]&&mz.port!=1883) snprintf(kb.t,sizeof kb.t,"%s:%d",mz.host,mz.port); else if(mz.typed&&mz.host[0]) snprintf(kb.t,sizeof kb.t,"%s",mz.host);
+        else if(mz.n&&mz.f[mz.k].kn!=MZ_OK&&mz.f[mz.k].kn!=MZ_AUTH) snprintf(kb.t,sizeof kb.t,"%s:",mz.f[mz.k].ip);   /* found, no broker on 1883: only the port is missing */
+        else snprintf(kb.t,sizeof kb.t,"%s",mz.net); }                                                        /* the network's own part: only the last number is missing */
+    else snprintf(kb.t,sizeof kb.t,"%s",w==KW_MUSER?mz.user:mz.psk);
+    sys_open(X_KBD,now); x_back=X_MQS;
+}
+static void mz_kb_back(ms_t now){ if(kb.w==KW_MPSK){ mz_wipe(); mz_kb(KW_MUSER,now); } else if(kb.w==KW_MUSER&&mz.typed) mz_kb(KW_MADR,now); else mz_to(mz.st0,now); }
+static void mz_try(int login,ms_t now){ mz.login=login; mz_to(MS_TRY,now); if(!mz_run(0,now)) mz_fail(MZ_PROG,now); }
+static void mz_kb_done(ms_t now){
+    if(kb.w==KW_MADR){ char ip[20]; int po; if(!mz_v4(kb.t,ip,sizeof ip,&po)){ kb.t_full=now; toast_show(TR(TX_T_MS_ADDR),C_WARN,now); return; }
+        snprintf(mz.host,sizeof mz.host,"%s",ip); mz.port=po; mz.typed=1; if(!mz_private(ip)){ mz_fail(MZ_LOC,now); return; } mz_try(0,now); return; }
+    if(kb.w==KW_MUSER){ int ok=kb.t[0]!=0; for(const char*c=kb.t;*c;c++) ok&=(*c>='a'&&*c<='z')||(*c>='A'&&*c<='Z')||(*c>='0'&&*c<='9')||strchr("._-@",*c)!=NULL;
+        if(!ok){ kb.t_full=now; toast_show(TR(TX_T_MS_USER),C_WARN,now); return; } snprintf(mz.user,sizeof mz.user,"%.63s",kb.t); mz_kb(KW_MPSK,now); return; }
+    snprintf(mz.psk,sizeof mz.psk,"%s",kb.t); { volatile char*q=kb.t; for(size_t i=0;i<sizeof kb.t;i++) q[i]=0; } mz_try(1,now);
+}
+/* the broker said yes: mqtt.conf with the new address and login; id, base, discovery and live stay as they were */
+static int mz_save(void){
+    char old[4096], d[4200]; int on_=mq_slurp(old,sizeof old), n; n=snprintf(d,sizeof d,"# Meraki+ MQTT (docs/integrations.md §4.5) - set up on the display. Own file; never config.json.\n"); n+=mz_conf(d+n,sizeof d-(size_t)n);
+    if(on_>0){ char*sv_=NULL; for(char*l=strtok_r(old,"\n",&sv_);l;l=strtok_r(NULL,"\n",&sv_)){ char k[32]; snprintf(k,sizeof k,"%.31s",l); k[strcspn(k,"=#")]=0; char*t=mq_trim(k);
+        static const char*const KEEP[]={"base","discovery","discovery_prefix","live"}; for(int i=0;i<4;i++) if(!strcmp(t,KEEP[i])&&n<(int)sizeof d-80){ n+=snprintf(d+n,sizeof d-(size_t)n,"%.70s\n",l); char*e=strchr(l,'='); if(!i&&e){ e[1+strcspn(e+1,"#")]=0; snprintf(mz.base,sizeof mz.base,"%.32s",mq_trim(e+1)); } } } }
+    int ok=mq_conf_write(d,n); memset(old,0,sizeof old); memset(d,0,sizeof d); return ok;
+}
+static int mz_kn(const char*s){ static const char*const K[]={"ok","auth","refused","timeout","not_mqtt","broker_error","not_local"}; for(int i=0;i<7;i++) if(!strcmp(s,K[i])) return i; return MZ_PROG; }
+static void mz_result(ms_t now){
+    char b[1100]; int fd=open(rp(MZ_RESULT),O_RDONLY), n=fd>=0?(int)read(fd,b,sizeof b-1):0; if(fd>=0) close(fd); unlink(rp(MZ_RESULT)); if(n<0) n=0; b[n]=0;
+    if(mz.st==MS_TRY){ char s[16]; int kn=sscanf(b,"try1 %15s",s)==1?mz_kn(s):MZ_PROG;
+        if(kn==MZ_AUTH&&!mz.login){ mz.st=mz.st0; mz_kb(KW_MUSER,now); return; }           /* a broker, and it wants a login */
+        if(kn!=MZ_OK){ mz_fail(kn,now); return; }
+        if(!mz_save()){ mz_wipe(); toast_show(TR(TX_T_OWN_NOFILE),C_ERR,now); mz_fail(MZ_PROG,now); return; }
+        mz_wipe(); mq_file_changed(); mq_conf_load(); mq_restart(now); mz_to(MS_OK,now); return; }
+    char self[24]; int c=0; if(sscanf(b,"find1 %23s %d",self,&c)!=2){ mz_fail(MZ_PROG,now); return; }
+    mz.nonet=self[0]=='-'; { unsigned a[4]; int pl; if(sscanf(self,"%u.%u.%u.%u/%d",a,a+1,a+2,a+3,&pl)==5&&pl>=24) snprintf(mz.net,sizeof mz.net,"%u.%u.%u.",a[0]&255,a[1]&255,a[2]&255); }
+    int nb=0; for(char*l=strchr(b,'\n');l&&c>0&&mz.n<4;l=strchr(l,'\n'),c--){ l++; char ip[20],kn[16],fl[4],hx[130]="",ck[20]; int po, cp, k=mz.n; if(sscanf(l,"%19s %d %15s %3s %129s",ip,&po,kn,fl,hx)!=5) break;
+        if(!mz_v4(ip,ck,sizeof ck,&cp)||!mz_private(ip)||po<1||po>65535) continue;
+        if(!strcmp(fl,"ha")&&!mz.ha[0]) snprintf(mz.ha,sizeof mz.ha,"%s",ip);
+        mz.n++; snprintf(mz.f[k].ip,sizeof mz.f[0].ip,"%s",ip); mz.f[k].port=po; mz.f[k].kn=mz_kn(kn);
+        int o=0; for(int i=0;hx[i]&&hx[i+1]&&o<(int)sizeof mz.f[0].name-1;i+=2){ unsigned v; if(sscanf(hx+i,"%2x",&v)!=1) break; mz.f[k].name[o++]=(char)v; } mz.f[k].name[o]=0; }
+    for(int k=0;k<mz.n;k++) if(mz.f[k].kn==MZ_OK||mz.f[k].kn==MZ_AUTH) nb++;
+    if(nb){ int o=0; for(int k=0;k<mz.n;k++) if(mz.f[k].kn==MZ_OK||mz.f[k].kn==MZ_AUTH){ if(o!=k) mz.f[o]=mz.f[k]; o++; } mz.n=o; }   /* a broker somewhere: a Home Assistant without one is no choice */
+    mz.st0=!mz.n?MS_NONE:mz.n>1&&nb?MS_PICK:MS_FOUND; mz_to(mz.st0,now);
+}
+static void mz_service(ms_t now){
+    if(!mz.on) return;
+    if(!(view==V_SYS&&(xsel==X_MQS||(xsel==X_KBD&&kb.w>=KW_MADR)))){ mz_end(); return; }        /* the view was left: the run ends, the password is gone */
+    if(mz.pid<=0) return;
+    int s=0; pid_t r=waitpid(mz.pid,&s,WNOHANG); if(r!=0){ mz.pid=0; mz_result(now); } else if(now-mz.t0>MZ_JOB_MS){ mz_kill(); mz_fail(MZ_TMO,now); }
+}
+static int mz_nobr(void){ return mz.f[mz.k].kn!=MZ_OK&&mz.f[mz.k].kn!=MZ_AUTH; }
+static int mz_rows(void){ return mz.st==MS_PICK?mz.n:0; }
+static int mz_how(void){ return mz.st==MS_NONE&&!mz.nonet; }
+static int mz_typ(void){ return !mz.n&&!mz.nonet; }                                /* nothing announced itself: typing the address is the main button */
+static int mz_at_ha(void){ return mz.ha[0]&&!strcmp(mz.host,mz.ha); }
+static int mz_one(void){ return mz.st==MS_FIND||mz.st==MS_TRY||mz.st==MS_OK||(mz.st==MS_FAIL&&(mz.kn==MZ_LOC||mz.kn==MZ_PROG)); }
+/* T_ALT = the left (or the only) button, T_SAVE = the right one, the chevron / a swipe = back */
+static void mz_tap(int t,ms_t now){
+    int back=t==T_BACK||t==T_CANCEL, row=mz.st==MS_PICK&&t>=T_PT0&&t<=T_PT3; if(t==T_LOG&&mz_how()){ mz_to(MS_HELP,now); return; } if(!back&&!row&&t!=T_ALT&&t!=T_SAVE) return;
+    if(back){ if(mz.st==MS_HELP) mz_to(mz.st0,now); else if(mz.st==MS_FOUND&&mz.n>1) mz_to(mz.st0=MS_PICK,now); else mz_close(now); return; }
+    switch(mz.st){
+    case MS_PICK: if(t==T_ALT) mz_kb(KW_MADR,now); else if(t-T_PT0<mz.n){ mz.k=t-T_PT0; mz_to(mz.st0=MS_FOUND,now); } return;
+    case MS_FOUND: if(t==T_ALT){ if(mz.n>1) mz_to(mz.st0=MS_PICK,now); else mz_kb(KW_MADR,now); return; }
+        if(mz_nobr()){ mz_to(MS_HELP,now); return; }
+        snprintf(mz.host,sizeof mz.host,"%s",mz.f[mz.k].ip); mz.port=mz.f[mz.k].port; mz.typed=0; if(mz.f[mz.k].kn==MZ_OK) mz_try(0,now); else mz_kb(KW_MUSER,now); return;
+    case MS_NONE: case MS_HELP: if((t==T_ALT)!=mz_typ()) mz_kb(KW_MADR,now); else mz_start(now); return;
+    case MS_FAIL: if(mz.kn==MZ_PROG){ mz_close(now); return; }
+        if(mz.kn==MZ_AUTH){ if(t==T_ALT) mz_try(mz.login,now); else mz_kb(KW_MUSER,now); return; }   /* the wrong login: change it is the first choice */
+        if(t==T_ALT){ mz.typed=1; mz_kb(KW_MADR,now); } else mz_try(mz.login,now); return;
+    default: mz_close(now);
+    }
+}
+/* SYSTEM › MQTT › CHANGE BROKER */
+static void mb_tap(int t,ms_t now){
+    if(t==T_BACK||t==T_CANCEL){ mb_arm=-1000000; sys_open(X_MQTT,now); return; }
+    if(t==T_SAVE){ mb_arm=-1000000; mz_start(now); return; }
+    if(t!=T_ALT) return;
+    if(now-mb_arm>=MB_SURE_MS){ mb_arm=now; static_dirty=1; return; } if(now-mb_arm<PM_BOUNCE_MS) return;
+    mb_arm=-1000000; mz_end(); mz_newid(mz.id,sizeof mz.id); char d[80]; int n=snprintf(d,sizeof d,"enabled = 0\nid = %s\n",mz.id), ok=mq_conf_write(d,n); mz_end();   /* address, user and password go; the id stays: a new set-up is the same device */
+    if(ok){ mq_file_changed(); mq_conf_load(); mq_restart(now); mq_service(now); }
+    sys_open(X_MQTT,now); toast_show(TR(ok?TX_T_MB_GONE:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
+}
+static void mz_addr(char*o,size_t n,const char*h,int port){ if(port!=1883) snprintf(o,n,"%s:%d",h,port); else snprintf(o,n,"%s",h); }
+static void mz_text(SysT*t){
+    static char hv[64], sb[64], sx[80], ad[32]; mz_addr(ad,sizeof ad,mz.host,mz.port);
+    t->title=TR(TX_MS_TITLE); t->sub=""; t->hero=ad; t->status=""; t->note=""; t->l1=""; t->l2=""; t->c_status=C_TXT2; t->c_note=C_TXT2; t->c_l1=C_TXT3; t->ok=""; t->cancel=TR(TX_B_CANCEL);
+    switch(mz.st){
+    case MS_FIND: t->hero=TR(TX_MS_H_FIND); t->status=TR(TX_MS_S_FIND); t->c_status=C_ACC; t->note=TR(TX_MS_N_FIND); t->l1=TR(TX_MQ_F1); break;
+    case MS_PICK: t->title=TR(TX_MS_FOUND); t->sub=TR(TX_MS_SUB_PICK); t->hero=""; t->cancel=TR(TX_MS_B_OTHER); break;
+    case MS_FOUND: { const char*nm=mz.f[mz.k].name; char ip[32]; mz_addr(ip,sizeof ip,mz.f[mz.k].ip,mz.f[mz.k].port); t->title=TR(TX_MS_FOUND); t->sub=TR(!strcmp(mz.f[mz.k].ip,mz.ha)?TX_MS_HA:TX_MB_TITLE);
+        wf_vis(nm,(int)strlen(nm),hv,sizeof hv,F_M,296); t->hero=hv; snprintf(sb,sizeof sb,"%s",ip);
+        t->cancel=TR(mz.n>1?TX_MS_B_NEXT:TX_MS_B_OTHER);
+        if(mz_nobr()){ t->status=TR(TX_MS_S_NOBR); t->c_status=C_WARN; snprintf(sx,sizeof sx,"%s:%d",mz.f[mz.k].ip,mz.f[mz.k].port); t->note=sx; t->ok=TR(TX_MS_B_HOW); t->l1=TR(TX_MS_F1_NOBR); t->l2=TR(TX_MS_F2_NOBR); }
+        else { t->status=sb; t->note=TR(mz.f[mz.k].kn==MZ_AUTH?TX_MS_N_LOGIN:TX_MS_N_OPEN); t->ok=TR(TX_MS_B_USE); t->l1=TR(TX_MQ_F1); } }
+        break;
+    case MS_NONE: t->hero=TR(mz.nonet?TX_MS_H_NONET:TX_MS_H_NONE); t->status=TR(mz.nonet?TX_MS_S_NONET:TX_MS_S_NONE); if(mz.nonet) t->c_status=C_WARN; t->note=TR(mz.nonet?TX_MS_N_NONET:TX_MS_N_NONE);
+        t->cancel=TR(mz_typ()?TX_MS_B_AGAIN:TX_MS_B_OTHER); t->ok=TR(mz_typ()?TX_MS_B_TYPE:TX_MS_B_AGAIN); if(!mz.nonet){ t->l1=TR(TX_MS_F1_NONE); t->l2=TR(TX_MS_F2_NONE); } break;
+    case MS_HELP: t->title=TR(mz.n?TX_MS_HELP:TX_MS_GEN); t->cancel=TR(mz_typ()?TX_MS_B_AGAIN:TX_MS_B_OTHER); t->ok=TR(mz_typ()?TX_MS_B_TYPE:TX_MS_B_AGAIN); t->hero=""; if(!mz.n){ t->l1=TR(TX_MS_GF1); t->l2=TR(TX_MS_GF2); } break;
+    case MS_TRY: t->status=TR(TX_MS_S_TRY); t->c_status=C_ACC; break;
+    case MS_OK: { int q=mq_state(), up=q==MQS_CONNECTED; t->title=TR(TX_MQ_ROW); t->hero=TR(up?TX_MS_H_OK:TX_WF_V_CONN); snprintf(sx,sizeof sx,TR(TX_MS_S_OK),ad); t->status=sx; t->c_status=up?C_OK:C_ACC; t->cancel=TR(TX_KB_DONE);
+        if(mz.ha[0]){ t->note=TR(TX_MS_N_OK); t->l1=TR(TX_MS_F1_OK); t->l2=TR(TX_MS_F2_OK); } else { char ba[40]; snprintf(ba,sizeof ba,LC "%s",mz.base); snprintf(hv,sizeof hv-4,TR(TX_MS_N_OK2),ba,mz.id); fit_text(hv,F_XS,380); t->note=hv; t->l1=TR(TX_MS_F1_OK2); t->l2=TR(TX_MS_F2_OK2); } break; }
+    default: { static const short E[]={TX_MS_E_BRK,TX_MS_E_AUTH,TX_MS_E_REF,TX_MS_E_TMO,TX_MS_E_NOTM,TX_MS_E_BRK,TX_MS_E_LOC,TX_MQ_S_NOHELPER}, A[]={TX_MS_A_BRK,TX_MS_A_AUTH,TX_MS_A_REF,TX_MS_A_TMO,TX_MS_A_NOTM,TX_MS_A_BRK,TX_MS_A_LOC,TX_NONE};
+        t->title=TR(TX_MS_FAIL); t->sub=TR(mq_setup()?TX_MS_KEPT2:TX_MS_KEPT); if(mz.kn==MZ_REF){ snprintf(sx,sizeof sx,TR(TX_MS_E_REF),mz.port); t->status=sx; } else t->status=TR(E[mz.kn]);
+        t->c_status=C_WARN; t->note=TR(A[mz.kn]);
+        if(mz.kn==MZ_AUTH){ t->cancel=TR(TX_MS_B_RETRY); t->ok=TR(TX_MS_B_LOGIN); t->l1=TR(mz_at_ha()?TX_MS_HELP:TX_MS_F1_AUTH); t->l2=TR(mz_at_ha()?TX_MS_H3B:TX_MS_F2_AUTH); }
+        else { t->cancel=TR(mz.kn==MZ_PROG?TX_B_BACK:mz.kn==MZ_LOC?TX_MS_B_CHANGE:TX_MS_B_ADDR); t->ok=TR(TX_MS_B_RETRY); } }
+    }
+}
+static void mb_text(SysT*t,ms_t now){
+    static char ad[90]; char a[76]; int sure=now-mb_arm<MB_SURE_MS; if(mqc.port!=1883) snprintf(a,sizeof a,"%s:%d",mqc.host,mqc.port); else snprintf(a,sizeof a,"%s",mqc.host);
+    snprintf(ad,sizeof ad-4,"%s",a); fit_text(ad,F_M,296); t->title=TR(TX_MB_TITLE); t->sub=""; t->hero=ad; t->status=TR(mqc.login?TX_MB_S_LOGIN:TX_MB_S_NOLOGIN); t->c_status=C_TXT2; t->note=mqc.login?TR(TX_MB_N):""; t->c_note=C_TXT3;
+    t->l1=TR(TX_MB_F1); t->l2=TR(TX_MB_F2); t->cancel=TR(sure?TX_MS_B_SURE:TX_MS_B_FORGET); t->ok=TR(TX_MS_B_CHANGE);
+}
 static void sys_text(SysT*t){
     static char st[96],nt[96],sb[96]; int lock=sys_locked();
     memset(t,0,sizeof *t); t->c_status=C_TXT3; t->c_note=C_TXT2; t->c_l1=C_TXT3; t->cancel=TR(lock?TX_B_BACK:TX_B_CANCEL);
@@ -11742,10 +12029,12 @@ static void sys_text(SysT*t){
         static char ms_[64], mn_[120]; int q=mq_state(), age=(int)(mono_raw_s()-fe.h_last);
         t->title=TR(TX_MQ_ROW); t->sub=TR(TX_MQ_SUB); t->cancel=TR(TX_B_BACK); t->status=TR(ST_[q]); t->l1=TR(TX_MQ_F1); t->l2=TR(TX_MQ_F2);
         t->c_status=q==MQS_CONNECTED?C_OK:(q>=MQS_DOWN?C_WARN:(q==MQS_CONNECTING?C_ACC:C_TXT2)); t->c_note=C_TXT2;
-        if(q==MQS_NOSETUP){ t->hero=TR(TX_E_OFF); t->note=TR(TX_MQ_N_SETUP); t->l2=TR(TX_MQ_F2_SETUP); return; }
+        if(q==MQS_NOSETUP){ t->hero=TR(TX_E_OFF); t->note=TR(TX_MQ_N_SETUP); t->ok=TR(TX_WF_B_SET); return; }
         if(q==MQS_CONNECTED&&fe.h_last>=0&&age>=0&&age<100){ snprintf(ms_,sizeof ms_,TR(TX_MQ_S_UP),age); t->status=ms_; }
         t->hero=TR(mqc.enabled?TX_E_ON:TX_E_OFF); t->ok=TR(mqc.enabled?TX_MQ_B_OFF:TX_MQ_B_ON);
         snprintf(mn_,sizeof mn_-4,TR(TX_MQ_N_BROKER),mqc.host); fit_text(mn_,F_XS,380); t->note=mn_;
+    } else if(xsel==X_MQS){ mz_text(t);
+    } else if(xsel==X_MQB){ mb_text(t,now_ms_ui);
     } else if(xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){         /* issue #52: SYSTEM › WI-FI */
         wf_text(t);
     } else if(xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE||xsel==X_KBD){   /* the preset editor's views: the preset's name under the title */
@@ -11925,6 +12214,18 @@ static void draw_sys(ms_t now){
             if(nl>4){ char m[64]; snprintf(m,sizeof m,TR(TX_UPD_I_MORE),nl-3); text_c(CX,y,m,F_XS,pm?C_TXT:C_ACC,255); }
             W_end();
         }
+    } else if(xsel==X_MQS&&mz.st==MS_PICK){          /* several brokers: a row each, the name and the address */
+        uint32_t h=hi(hi(H0,xsel),mz.n); for(int k=0;k<mz.n;k++) h=hi(hs(hs(h,mz.f[k].name),mz.f[k].ip),mz.f[k].port*2+pressed(T_PT0+k));
+        if(W_begin(W_DHERO,R(MR_X0-4,MR_Y0-2,MR_W+8,4*MR_P+2),h)){
+            for(int k=0;k<mz.n;k++){ int y=MR_Y0+k*MR_P, p=pressed(T_PT0+k); char ad[32], nm[64]; mz_addr(ad,sizeof ad,mz.f[k].ip,mz.f[k].port); rrect_g(MR_X0,y,MR_W,MR_P-6,18,p?C_SURF3:C_SURF2,p?C_SURF2:C_SURF,255);
+                float aw=text_wf(ad,F_XS); wf_vis(mz.f[k].name,(int)strlen(mz.f[k].name),nm,sizeof nm,F_S,(int)(MR_W-44-aw)); text_at(MR_X0+16,y+(MR_P-6-(int)FS[F_S].cap)/2,nm,F_S,C_TXT,255); text_r(MR_X0+MR_W-16,y+(MR_P-6-(int)FS[F_XS].cap)/2,ad,F_XS,C_TXT2,255); }
+            W_end(); }
+    } else if(xsel==X_MQS&&mz.st==MS_HELP){          /* what the owner does, in Home Assistant or with a broker of their own: three numbered steps */
+        if(W_begin(W_DHERO,R(50,112,380,166),hi(hi(hi(H0,xsel),ui_lang),mz.n>0))){
+            static const short LL[2][3][2]={{{TX_MS_G1,TX_MS_G1B},{TX_MS_G2,TX_MS_G2B},{TX_MS_G3,TX_MS_G3B}},{{TX_MS_H1,TX_MS_H1B},{TX_MS_H2,TX_MS_H2B},{TX_MS_H3,TX_MS_H3B}}}; const short(*L)[2]=LL[mz.n>0];
+            for(int k=0;k<3;k++){ int y=118+k*54; char nb[2]={(char)('1'+k),0}; ring(78,y+13,12,13.2f,mix(C_SURF,C_ACC,120),255); text_c(78,y+13-(int)FS[F_XS].cap/2,nb,F_XS,C_ACC,255);
+                text_at(104,y,TR(L[k][0]),F_XS,C_TXT,255); text_at(104,y+19,TR(L[k][1]),F_XS,C_TXT2,255); }
+            W_end(); }
     } else if(xsel==X_CLEAN){ draw_clean(now,&t);  /* the picture + what to do (it also draws the status + note) */
     } else if(xsel==X_TAG&&tcv.mode!=CV_NONE){       /* CoffeeSense NFC: name, origin, flavours, elevation · process · type · roast */
         char ln[4][NFC_TXT*4]; tag_display(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4); tag_join(ln[1],sizeof ln[1]-4,&tcv.c,CT_O1,CT_O3); tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3); tag_meta(ln[3],sizeof ln[3]-4,&tcv.c);
@@ -11938,7 +12239,7 @@ static void draw_sys(ms_t now){
     } else {
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
-        uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT);   /* REMOTE ACCESS open / in use: amber */
+        uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:(xsel==X_MQS&&mz.st==MS_OK&&mq_state()==MQS_CONNECTED?C_OK:C_TXT));   /* REMOTE ACCESS open / in use: amber */
         if(pair_boot()){                                  /* BOOT UI: ORIGINAL | MERAKI+ as two pills */
             if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(H0,x_edit),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang+4))){ draw_pair(TR(TX_BN_ORIGINAL),TR(TX_BN_OURS),x_edit?1:0,1); W_end(); }
         } else if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
@@ -11964,11 +12265,12 @@ static void draw_sys(ms_t now){
             }
         }
     }
-    if(xsel!=X_CLEAN&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
+    int nost=xsel==X_CLEAN||(xsel==X_MQS&&(mz.st==MS_HELP||mz.st==MS_PICK));
+    if(!nost&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
     if(sw_ota_pill()){                               /* issue #43: SWITCH's warning is a button -> X_OTA */
         int po=pressed(T_OTAI), w=(int)text_wf(t.note,F_XS)+36;
         if(W_begin(W_XNOTE,R(40,246,400,36),hi(hi(hs(H0,t.note),po),ui_lang+2))){ draw_pill_btn(R(CX-w/2,250,w,28),t.note,F_XS,C_SURF3,C_SURF2,C_WARN,po); W_end(); }
-    } else if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
+    } else if(!nost&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
     if(xsel==X_UPDI&&!lock){                        /* AT NEXT START | INSTALL NOW (wide pills; back = the chevron / a swipe) */
         int en=!upd_busy(), pa=pressed(T_ALT), ps=pressed(T_SAVE);
         if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hi(H0,pa),en),ui_lang))){
@@ -11986,7 +12288,16 @@ static void draw_sys(ms_t now){
         }
         return;
     }
-    int pca=pressed(T_CANCEL), stop=xsel==X_CLEAN&&(cln.st==CL_RUN||cln.st==CL_REST);   /* issue #25: STOP is the one button that matters there */
+    if(xsel==X_MQS&&mz.st==MS_PICK){ if(W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+10),hi(hi(H0,pressed(T_ALT)),ui_lang))){ draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),t.cancel,F_XS,C_SURF3,C_SURF2,C_TXT,pressed(T_ALT)); W_end(); } return; }
+    if(xsel==X_MQS&&mz_how()&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+10),hi(hi(H0,pressed(T_LOG)),ui_lang))){ draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),TR(TX_MS_B_HOW),F_XS,C_SURF2,C_SURF,C_TXT2,pressed(T_LOG)); W_end(); }
+    if((xsel==X_MQS||xsel==X_MQB)&&!one){            /* two wide pills; back = the chevron / a swipe */
+        int pa=pressed(T_ALT), ps=pressed(T_SAVE);
+        if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hs(H0,t.cancel),pa),ui_lang))){ draw_pill_btn(R(CX-4-UPD_BTN_W+4,292,UPD_BTN_W-8,48),t.cancel,F_XS,C_SURF3,C_SURF2,C_TXT,pa); W_end(); }
+        if(W_begin(W_SAVE,R(CX+4,286,UPD_BTN_W,60),hi(hi(hs(H0,t.ok),ps),ui_lang))){ draw_pill_btn(R(CX+8,292,UPD_BTN_W-8,48),t.ok,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,ps); W_end(); }
+        if(W_begin(W_XFOOT,R(70,392,340,40),hi(hs(hs(H0,t.l1),t.l2),(int)t.c_l1))){ text_c(CX,398,t.l1,F_XS,t.c_l1,255); text_c(CX,416,t.l2,F_XS,C_TXT3,255); W_end(); }
+        return;
+    }
+    int pca=pressed(xsel==X_MQS?T_ALT:T_CANCEL), stop=xsel==X_CLEAN&&(cln.st==CL_RUN||cln.st==CL_REST);   /* issue #25: STOP is the one button that matters there */
     if(xsel==X_CLEAN){                              /* the cleaning view: its buttons in the action dock, as on HOME (STOP is HOME's red one) */
         Rect rc=stop_pill(one?1:2,0), ro=stop_pill(2,1);
         if(W_begin(W_CANCEL,R(rc.x0-6,rc.y0-6,rc.x1-rc.x0+12,rc.y1-rc.y0+12),hi(hi(hi(hi(hs(H0,t.cancel),pca),one),stop),ui_lang))){
@@ -12011,6 +12322,9 @@ static void draw_sys(ms_t now){
         if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_MQTT||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
         else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
+    }
+    if(xsel==X_MQTT&&mq_setup()&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+8),hi(hi(H0,pressed(T_LOG)),ui_lang+8))){   /* SYSTEM › MQTT › CHANGE BROKER */
+        draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),TR(TX_MS_B_BROKER),F_XS,C_SURF2,C_SURF,C_TXT2,pressed(T_LOG)); W_end();
     }
     if(xsel==X_UPD&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+8),hi(hi(H0,pressed(T_LOG)),ui_lang))){   /* SYSTEM › UPDATES › CHANGELOG */
         draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),TR(TX_LOG_B),F_XS,C_SURF2,C_SURF,C_TXT2,pressed(T_LOG)); W_end();
@@ -13349,14 +13663,15 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm","wifi_hidden","mqtt"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_MQTT+1,"XK: one key per X_*");
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_MQTT)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"caps_lock\":%s,\"text\":",kb.w==KW_NAME?"wifi_name":kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false",kb.caps==KC_LOCK?"true":"false"); jb_s(&j,kb_shown()); if(kb.w==KW_PSK) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm","wifi_hidden","mqtt","mqtt_setup","mqtt_broker"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_MQB+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_MQB)],x_edit,sys_locked()?"true":"false");
+        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"caps_lock\":%s,\"text\":",kb.w==KW_MADR?"mqtt_address":kb.w==KW_MUSER?"mqtt_user":kb.w==KW_MPSK?"mqtt_password":kb.w==KW_NAME?"wifi_name":kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false",kb.caps==KC_LOCK?"true":"false"); jb_s(&j,kb_shown()); if(KB_SEC) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
+        if(xsel==X_MQS) jb(&j,",\"setup\":\"%s\"",MS_KEY[mz.st]);
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_MQTT||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_MQTT||xsel==X_MQS||xsel==X_MQB||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -13734,7 +14049,10 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                     else if(k==KB_SHIFT) snprintf(nm,sizeof nm,"key_shift");
                     else { kb_glyph(k/10,k%10,g); snprintf(nm,sizeof nm,"key_%s",!strcmp(g,"\"")?"quote":(!strcmp(g,"\\")?"backslash":g)); }   /* JSON-safe names */
                     LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); }
-                if(kb.w==KW_PSK) LT_R("reveal",354,KB_FY-8,64,60); }
+                if(KB_SEC) LT_R("reveal",354,KB_FY-8,64,60); }
+            else if(view==V_SYS&&xsel==X_MQS&&mz_rows()){ for(int k=0;k<mz_rows();k++){ char nm[12]; snprintf(nm,sizeof nm,"broker_%d",k+1); LT_R(nm,MR_X0,MR_Y0+k*MR_P,MR_W,MR_P); } LT_R("other",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12); }
+            else if(view==V_SYS&&(xsel==X_MQB||(xsel==X_MQS&&!mz_one()))){ if(xsel==X_MQS&&mz_how()) LT_R("how",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12); LT_R("left",CX-4-UPD_BTN_W,284,UPD_BTN_W,64); LT_R("right",CX+4,284,UPD_BTN_W,64); }
+            else if(view==V_SYS&&xsel==X_MQS) LT_R("one",170,284,140,64);
             else if(view==V_SYS&&xsel==X_PMORE){ static const char*const MN[3]={"update","copy","delete"}; for(int k=0;k<3;k++) LT_R(MN[k],PM_X0,PM_Y0+k*PM_P,PM_W,PM_H); }
             else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
                 if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284+WV_D,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
@@ -13746,6 +14064,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
             else { if(pair_detail()||pair_boot()){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); LT_R(k?"plus":"minus",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }   /* a two-value choice: the pills keep the −/+ names */
                    else if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
+            if(view==V_SYS&&xsel==X_MQTT&&mq_setup()) LT_R("broker",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
             if(view==V_SYS) LT_R("close",BACK_X0,BACK_Y0,BACK_W,BACK_H);
             if(view==V_SYS&&sw_ota_pill()) LT_R("updating_stock",60,244,360,38);
             if(view==V_SYS&&xsel==X_UPD) LT_R("changelog",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
@@ -18968,6 +19287,9 @@ static void tick_twice(ms_t t){ if(t<31000) tick_brew(t); else tick_brew(t-31000
 static void st_brew(ms_t ms,void(*tick)(ms_t)){ st_home(); st_feed(1); sim_run(600); sim_tick=tick; sim_t0=sim_now; sim_run(ms); }
 static int st_wr(const char*path,const char*s,int mode){ unlink(path); int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,mode); if(fd<0) return 0; int ok=write(fd,s,strlen(s))==(ssize_t)strlen(s); close(fd); return ok; }
 static int st_rd(const char*path,char*b,int cap){ int fd=open(path,O_RDONLY); int n=fd>=0?(int)read(fd,b,(size_t)cap-1):0; if(fd>=0) close(fd); if(n<0) n=0; b[n]=0; return n; }
+/* SYSTEM › MQTT › SET UP: an answer of the helper, written by hand; everything after it is the real code (also used for the preview pictures) */
+static void pvm_res(const char*s){ write_all(rp(MZ_RESULT),s,(int)strlen(s),0); mz.pid=0; mz_result(sim_now); sim_run(600); }
+static void pvm_find(void){ mz_start(sim_now); mz.st=MS_FIND; static_dirty=1; sim_run(600); }
 static void st_mqtt(const char*dir){
     printf("== selftest: MQTT / Home Assistant (docs/integrations.md: opt-in, mqtt.conf, SYSTEM > MQTT, the read-only feed's records) ==\n");
     static char full[12288]; char kmq[256], kcn[256], p[600], b[1200], rec[4096], e[900], v[64]; SysT x; int kl=ui_lang; __typeof__(tm) ktm=tm;
@@ -18978,9 +19300,9 @@ static void st_mqtt(const char*dir){
     { int k=row_find(PG_SYS,RK_MQTT,0), y=(int)(row_y0(PG_SYS,k)-scroll[PG_SYS]); mq_summary(v,sizeof v);
       int r1=k==page_rows(PG_SYS)-1&&y>=LIST_VY0&&y+ROW_H<=LIST_VY1&&!strcmp(v,TR(TX_MQ_V_NOSETUP));
       tap(240,y+25); st_settle(); sys_text(&x);
-      st_check("no mqtt.conf: nothing is started, no feed; SYSTEM > MQTT is the last row and says NOT SET UP; its view says where to set it up and has BACK only",
-               r1&&!mq_want()&&!feed_on()&&!fe.pid&&view==V_SYS&&xsel==X_MQTT&&x.hero==TR(TX_E_OFF)&&x.status==TR(TX_MQ_S_NONE)&&x.note==TR(TX_MQ_N_SETUP)&&!x.ok
-               &&hit_test(310,316,sim_now)==T_NONE&&hit_test(240,316,sim_now)==T_CANCEL); }
+      st_check("no mqtt.conf: nothing is started, no feed; SYSTEM > MQTT is the last row and says NOT SET UP; its view offers SET UP",
+               r1&&!mq_want()&&!feed_on()&&!fe.pid&&view==V_SYS&&xsel==X_MQTT&&x.hero==TR(TX_E_OFF)&&x.status==TR(TX_MQ_S_NONE)&&x.note==TR(TX_MQ_N_SETUP)&&x.ok==TR(TX_WF_B_SET)
+               &&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL); }
     /* ---- 2. the switch writes one line of mqtt.conf and nothing else ---- */
     { const char*c0="# broker set up by tools/merakiplus.py mqtt\nenabled   = 0\nhost      = 192.168.1.50\nport      = 1883\nuser      = merakiplus\npass      = PWMARKER-s3cret\nid        = 3fa9c2d1\nbase      = merakiplus\ndiscovery = 1\nlive      = 1";
       char m0[33], c1[600], c2[600]; const char*l0="enabled   = 0\n"; const char*q=strstr(c0,l0);
@@ -19009,6 +19331,48 @@ static void st_mqtt(const char*dir){
       ok=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg); static const short V[]={TX_E_OFF,TX_MQ_V_NOSETUP,TX_WF_V_CONN,TX_MQ_V_UP,TX_WF_V_DOWN,TX_MQ_V_CHECK};
           for(unsigned q=0;q<sizeof V/sizeof V[0];q++) LAY(94+text_wf(TR(TX_MQ_ROW),F_S)+14+text_wf(TR(V[q]),F_XS),366,"SYSTEM > MQTT row",TR(V[q])); }
       lang_set(kl); st_check("SYSTEM > MQTT: every value fits next to the name (EN + DA + DE)",ok); unlink(p); strcpy(sysroot,ks); view=V_MAIN; xsel=-1; unlink(mq_path); MQ_FRESH(); }
+    /* ---- 3b. SET UP on the display ---- */
+    { char ks[sizeof sysroot]; strcpy(ks,sysroot); snprintf(sysroot,sizeof sysroot,"%s/mqroot",dir); mk_p(sysroot,"/tmp/x"); snprintf(p,sizeof p,"%s/tmp",sysroot); mkdir(p,0755);
+      #define MZN "find1 192.168.1.100/24 "
+      #define MZT(s) do{ kb.t[0]=0; for(const char*q_=(s);*q_;q_++){ char g_[2]={*q_,0}; kb_type(g_,sim_now); } mz_kb_done(sim_now); }while(0)
+      #define MZTRY(s) do{ mz.st=MS_TRY; pvm_res("try1 " s "\n"); }while(0)
+      st_home(); MQ_FRESH(); pvm_find(); sys_text(&x); int a0=mz.st==MS_FIND&&hit_test(240,316,sim_now)==T_ALT&&x.status==TR(TX_MS_S_FIND);
+      pvm_res(MZN "0\n"); sys_text(&x); int a1=mz.st==MS_NONE&&x.ok==TR(TX_MS_B_TYPE)&&x.cancel==TR(TX_MS_B_AGAIN)&&x.c_status!=C_WARN&&hit_test(CX,LOGB_Y+10,sim_now)==T_LOG;
+      tap(CX,LOGB_Y+10); st_settle(); sys_text(&x); a1&=mz.st==MS_HELP&&x.title==TR(TX_MS_GEN)&&x.ok==TR(TX_MS_B_TYPE); tap(310,316); st_settle(); a1&=xsel==X_KBD&&kb.w==KW_MADR&&!strcmp(kb.t,"192.168.1.");
+      st_check("SET UP: the search can be cancelled; nothing announced itself -> no warning, TYPE ADDRESS is the main button (also in the help), with the network's part filled in",a0&&a1);
+      static const char*const BAD[]={"192.168.1.","169.254.1.300","1.2.3.4.5","192.168.1.50:","192.168.1.50:0","192.168.1.50:70000","192.168..5"}; int a2=1; for(unsigned q=0;q<sizeof BAD/sizeof BAD[0];q++){ toast.dur=0; MZT(BAD[q]); a2&=xsel==X_KBD&&!strcmp(toast.msg,TR(TX_T_MS_ADDR)); }
+      MZT("8.8.8.8"); a2&=xsel==X_MQS&&mz.st==MS_FAIL&&mz.kn==MZ_LOC; st_check("SET UP: an address that is none is refused on the keyboard; a public one never reaches the helper",a2);
+      pvm_find(); pvm_res(MZN "1\n192.168.1.50 1883 auth ha 4f757220486f757365\n"); sys_text(&x); int b0=mz.st==MS_FOUND&&!strcmp(x.hero,LC "Our House")&&x.sub==TR(TX_MS_HA)&&x.ok==TR(TX_MS_B_USE)&&access(mq_path,F_OK)!=0;
+      pvm_find(); pvm_res(MZN "3\n192.168.1.50 1883 refused ha 4f757220486f757365\n192.168.1.50 1884 ok - 41\n192.168.1.100 1883 auth - 42\n"); int b1=mz.st==MS_PICK&&mz.n==2&&hit_test(CX,MR_Y0+MR_P+20,sim_now)==T_PT1&&hit_test(CX,MR_Y0+2*MR_P+20,sim_now)==T_NONE;
+      tap(CX,MR_Y0+MR_P+20); st_settle(); b1&=mz.st==MS_FOUND&&mz.k==1; tap(168,316); st_settle(); b1&=mz.st==MS_PICK; tap(CX,57); st_settle(); b1&=xsel==X_MQTT;
+      pvm_find(); pvm_res(MZN "1\n192.168.1.50 1883 refused ha 41\n"); sys_text(&x); int b2=mz.st==MS_FOUND&&x.c_status==C_WARN&&x.ok==TR(TX_MS_B_HOW); tap(168,316); st_settle(); b2&=xsel==X_KBD&&!strcmp(kb.t,"192.168.1.50:");
+      st_check("SET UP: one result is always asked first; several are a list (a Home Assistant without a broker is no choice there); alone it says so and only the port is left to type",b0&&b1&&b2);
+      pvm_find(); pvm_res(MZN "9\n8.8.8.8 1883 ok - 41\n192.168.1.50 0 ok - 41\n192.168.1.50 70000 ok - 41\n169.254.1.300 1883 ok - 41\n"); int c0=mz.st==MS_NONE; pvm_find(); pvm_res("garbage\n"); c0&=mz.st==MS_FAIL; pvm_find(); pvm_res("find1 - 0\n"); sys_text(&x); c0&=mz.st==MS_NONE&&x.status==TR(TX_MS_S_NONET);
+      pvm_find(); pvm_res(MZN "9\n192.168.1.50 1 ok - 2573256e1b5b324a41414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141\n192.168.1.50 2 ok - 42\n192.168.1.50 3 ok - 42\n192.168.1.50 4 ok - 42\n192.168.1.50 5 ok - 42\n"); c0&=mz.st==MS_PICK&&mz.n==4&&strlen(mz.f[0].name)<sizeof mz.f[0].name;
+      st_check("SET UP: public, damaged or too many results are left out, a hostile name stays text of a fixed size; no network says so",c0);
+      /* a display that is set up: a failed change leaves mqtt.conf alone, a good one keeps id, base, discovery and live */
+      const char*c0_="# broker set up by tools/merakiplus.py mqtt\nenabled = 1\nhost = 192.168.1.100\nport = 1884\nuser = u\npass = old\nid = 3fa9c2d1\nbase = home/coffee\ndiscovery = 0\nlive = 0\n"; st_wr(mq_path,c0_,0600); MQ_FRESH();
+      sys_open(X_MQTT,sim_now); st_settle(); int d0=hit_test(CX,LOGB_Y+10,sim_now)==T_LOG; tap(CX,LOGB_Y+10); st_settle(); d0&=xsel==X_MQB; pvm_find(); pvm_res(MZN "0\n"); activate(T_SAVE,sim_now); MZT("192.168.1.50"); MZTRY("timeout"); sys_text(&x); d0&=mz.st==MS_FAIL&&x.sub==TR(TX_MS_KEPT2);
+      activate(T_SAVE,sim_now); MZTRY("auth"); d0&=xsel==X_KBD&&kb.w==KW_MUSER; MZT("coffee"); d0&=kb.w==KW_MPSK; MZT("a#PWMARKER = c"); MZTRY("auth"); d0&=mz.st==MS_FAIL&&mz.kn==MZ_AUTH; st_rd(mq_path,b,sizeof b); d0&=!strcmp(b,c0_)&&mq_want();
+      st_check("CHANGE BROKER: no answer, then a refused login: mqtt.conf is the same byte for byte and the old broker stays in use",d0);
+      activate(T_SAVE,sim_now); mz_kb_done(sim_now); MZT("a#PWMARKER = c"); MZTRY("ok"); st_rd(mq_path,b,sizeof b); struct stat sm; const char*nl=strchr(b,'\n');
+      st_check("CHANGE BROKER: the broker says yes -> the new address and login, a '#' in the password as typed; id, base, discovery and live stay; mode 0600",mz.st==MS_OK&&nl&&stat(mq_path,&sm)==0&&(sm.st_mode&0777)==0600
+               &&!strcmp(nl+1,"enabled = 1\nhost = 192.168.1.50\nport = 1883\nid = 3fa9c2d1\nuser = coffee\npass = a#PWMARKER = c\nbase = home/coffee\ndiscovery = 0\nlive = 0\n"));
+      int e0=!memmem(&mz,sizeof mz,"PWMARKER",8)&&!memmem(&kb,sizeof kb,"PWMARKER",8); pvm_find(); pvm_res(MZN "0\n"); activate(T_SAVE,sim_now); MZT("192.168.1.50"); MZTRY("auth"); MZT("coffee"); for(const char*q_="PWMARKER";*q_;q_++){ char g_[2]={*q_,0}; kb_type(g_,sim_now); }
+      e0&=memmem(&kb,sizeof kb,"PWMARKER",8)!=NULL&&!strchr(kb_shown(),'P'); sys_close(sim_now); sim_run(300); e0&=!memmem(&mz,sizeof mz,"PWMARKER",8)&&!memmem(&kb,sizeof kb,"PWMARKER",8)&&!mz.on;
+      st_check("SET UP: the password shows as * and is wiped after it is saved and when the view is left half-way",e0);
+      sys_open(X_MQB,sim_now); st_settle(); mb_arm=-1000000; tap(168,316); st_settle(); st_rd(mq_path,b,sizeof b); int f0=st_has(b,"host = 192.168.1.50"); sys_text(&x); f0&=x.cancel==TR(TX_MS_B_SURE); sim_run(MB_SURE_MS+300); tap(168,316); st_settle(); f0&=xsel==X_MQB; tap(168,316); sim_run(600); st_rd(mq_path,b,sizeof b);
+      st_check("FORGET: the second tap within 4 s removes address, user and password; the id stays, so a new set-up is the same device",f0&&!strcmp(b,"enabled = 0\nid = 3fa9c2d1\n")&&!mq_setup());
+      ro_mode=1; sys_open(X_MQTT,sim_now); st_settle(); int g0=sys_locked(); mz_start(sim_now); g0&=!mz.on; ro_mode=0; st_check("read-only mode: MQTT cannot be set up",g0);
+      int ok=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg); static const short S1[][2]={{TX_MS_G1,TX_MS_G1B},{TX_MS_G2,TX_MS_G2B},{TX_MS_G3,TX_MS_G3B},{TX_MS_H1,TX_MS_H1B},{TX_MS_H2,TX_MS_H2B},{TX_MS_H3,TX_MS_H3B}};
+          for(int q=0;q<6;q++) for(int r=0;r<2;r++) LAY(104+text_wf(TR(S1[q][r]),F_XS),CX+ring_half(118+(q%3)*54+r*19,14),"MQTT help step",TR(S1[q][r]));
+          static const short S2[]={TX_MS_H_FIND,TX_MS_H_NONE,TX_MS_H_NONET,TX_MS_H_OK}; for(int q=0;q<4;q++) LAY(text_wf(TR(S2[q]),F_M),296,"MQTT set-up hero",TR(S2[q]));
+          static const short S3[]={TX_MS_K_ADDR,TX_MS_K_USER}; for(int q=0;q<2;q++) LAY(text_wf(TR(S3[q]),F_XS),392-88-12-text_wf("63 / 63",F_XS),"MQTT keyboard label",TR(S3[q])); }
+      lang_set(kl); st_check("MQTT set-up: help steps, headings and keyboard labels fit (EN + DA + DE)",ok);
+      #undef MZN
+      #undef MZT
+      #undef MZTRY
+      mz_end(); strcpy(sysroot,ks); view=V_MAIN; xsel=-1; toast.dur=0; unlink(mq_path); MQ_FRESH(); }
     /* ---- 4. a grind and a shot ---- */
     cnt_load(); st_home(); for(int k=0;k<16;k++){ reg[96+k]=(uint16_t)('M'|('K'<<8)); reg_seen[96+k]=1; }      /* a serial-like block that must never be published */
     st_feed(1); sim_run(600); sim_tick=tick_session; sim_t0=sim_now; sim_run(13000+28900+8000); sim_tick=NULL;
@@ -19941,6 +20305,43 @@ static void bench(void){
     for(int i=0;i<300;i++){ double a=msnow(); sim_run(100); double d=msnow()-a; if(d>mx)mx=d; n++; }
     printf("bench screensaver (machine + z's, 10/s): avg %.3f ms/frame, max %.3f ms (host)%s\n",(msnow()-t0)/n,mx,svr.on?"":" — NOT SHOWN"); pv_sched=0; svr.on=0;
 }
+/* SYSTEM › MQTT › SET UP, every screen in order; the helper's answers are written by hand, everything after them is the real code */
+static void pvm_type(const char*q){ for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } static_dirty=1; sim_run(300); }
+static void pvm_mqtt(const char*root,const char*st,int port,const char*login){
+    char c[200],l[100],sp[420]; snprintf(c,sizeof c,"enabled = 1\nhost = 192.168.1.50\nport = %d\nid = 3fa9c2d1\n%s",port,login); write_all(mq_path,c,(int)strlen(c),0); snprintf(sp,sizeof sp,"%s/tmp",root); mkdir(sp,0755);
+    memset(&mqf,0,sizeof mqf); mq_service(sim_now); fe.t_next=sim_now+1000000; setenv("MERAKIPLUS_SIM_MQTT_HELPER","/bin/sh",1);
+    snprintf(l,sizeof l,"mqtt1 %s 418 0 0 %.1f -\n",st,mono_raw_s()-3.2); write_all(rp(MQ_STATUS),l,(int)strlen(l),0); fe.t_stat=-100000; sim_run(300);
+}
+static void pv_mqtt_scenes(const char*out,const char*root){
+#define NET "192.168.1.100/24"
+#define BR_ "192.168.1.100 1883 auth - 576f726b73686f70\n"
+#define HA_ "192.168.1.50 1883 auth ha 4f757220486f757365\n"
+#define HA_NO "192.168.1.50 1883 refused ha 4f757220486f757365\n"
+#define PV_GONE() do { unsetenv("MERAKIPLUS_SIM_MQTT_HELPER"); unlink(rp(MQ_STATUS)); unlink(mq_path); mb_arm=-1000000; memset(&mqf,0,sizeof mqf); sim_run(1200); sys_open(X_MQTT,sim_now); sim_run(300); } while(0)
+    char sp[420]; snprintf(sp,sizeof sp,"%s/tmp",root); mkdir(sp,0755); unlink(mq_path); sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; sim_run(300);
+    sys_open(X_MQTT,sim_now); sim_run(600); dump(out,"01_mqtt_not_set_up"); pvm_find(); dump(out,"02_searching");
+    pvm_res("find1 " NET " 0\n"); dump(out,"03_no_broker_announced_itself"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"04_type_the_address"); pvm_type("50"); mz_kb_done(sim_now); mz.st=MS_TRY; static_dirty=1; sim_run(600); dump(out,"05_connecting");
+    pvm_res("try1 auth\n"); dump(out,"06_user_name"); kb_key(KB_DONE,sim_now); sim_run(600); pvm_type("beans4breakfast"); dump(out,"07_password"); mz_kb_done(sim_now);
+    pvm_mqtt(root,"connected",1883,"user = merakiplus\npass = x\n"); mz_to(MS_OK,sim_now); snprintf(mz.id,sizeof mz.id,"3fa9c2d1"); static_dirty=1; sim_run(600); dump(out,"08_connected");
+    activate(T_ALT,sim_now); sim_run(600); dump(out,"09_mqtt_on"); activate(T_LOG,sim_now); sim_run(600); dump(out,"25_change_broker"); activate(T_ALT,sim_now); sim_run(300); dump(out,"26_forget_sure"); PV_GONE();
+    pvm_find(); pvm_res("find1 " NET " 0\n"); activate(T_LOG,sim_now); sim_run(600); dump(out,"10_how_to_add_one"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 1\n" BR_); dump(out,"11_a_broker_announced_itself"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 1\n" HA_); dump(out,"12_home_assistant"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"13_user_name_home_assistant");
+    pvm_mqtt(root,"connected",1883,"user = merakiplus\npass = x\n"); mz_to(MS_OK,sim_now); sim_run(600); dump(out,"14_connected_home_assistant"); mz_close(sim_now); PV_GONE();
+    pvm_find(); pvm_res("find1 " NET " 1\n" HA_NO); dump(out,"15_home_assistant_no_broker"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"16_how_to_home_assistant"); activate(T_ALT,sim_now); sim_run(600); dump(out,"17_only_the_port_is_missing");
+    pvm_type("1884"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 refused\n"); dump(out,"21_no_broker_on_port"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 2\n" HA_ "192.168.1.100 1884 ok - 476172616765\n"); dump(out,"18_several_brokers"); activate(T_PT0+1,sim_now); sim_run(600); dump(out,"19_picked_no_login_needed"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 0\n"); activate(T_SAVE,sim_now); pvm_type("50"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 auth\n"); kb_key(KB_DONE,sim_now); pvm_type("wrong"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 auth\n"); dump(out,"20_wrong_login"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 0\n"); activate(T_SAVE,sim_now); pvm_type("50"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 timeout\n"); dump(out,"22_nothing_answers");
+    activate(T_ALT,sim_now); kb.t[0]=0; pvm_type("8.8.8.8"); mz_kb_done(sim_now); sim_run(600); dump(out,"23_not_on_your_network"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 - 0\n"); dump(out,"24_no_wifi"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 4\n192.168.1.50 1883 auth - 41c3a4257325736e1b5b324a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a\n192.168.100.151 18830 ok - 412076657279206c6f6e672062726f6b6572206e616d65\n" BR_ "192.168.1.50 1884 auth - 4b69746368656e\n"); dump(out,"27_four_brokers_long_names"); activate(T_PT0,sim_now); sim_run(600); dump(out,"28_name_made_to_cause_trouble"); mz_close(sim_now);
+#undef NET
+#undef BR_
+#undef HA_
+#undef HA_NO
+#undef PV_GONE
+}
 int main(int argc,char**argv){
     if(getenv("MERAKIPLUS_MOCK_STOCK")) return mock_stock_main(argv[0]);
     self_bin=argv[0];
@@ -19981,6 +20382,7 @@ int main(int argc,char**argv){
     printf("preview language: %s (%s)\n",LANG_CODE[pv_lang],STR[pv_lang][TX_UL_EN+pv_lang]);
     if(getenv("MERAKIPLUS_PV_RESULT_ONLY")){ pv_result_scenes(out); return 0; }
     if(getenv("MERAKIPLUS_PV_REMOVE_ONLY")){ pv_remove_scenes(out); return 0; }
+    if(getenv("MERAKIPLUS_PV_MQTT_ONLY")){ pv_mqtt_scenes(out,pvr); return 0; }    /* SYSTEM › MQTT › SET UP */
     if(getenv("MERAKIPLUS_PV_DIAL_ONLY")){ pv_dial_scenes(out); return 0; }       /* dial-in: only its scenes (dev loop) */   /* issue #15: only the result scenes (dev loop) */
 
     sim_reset(); view=V_SPLASH; ui_start=sim_now; sim_run(1300); dump(out,"00_splash");

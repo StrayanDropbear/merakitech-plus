@@ -1,0 +1,247 @@
+{
+  "name": "mqtt_change_broker",
+  "description": "Hot water, then CHANGE BROKER to another broker that works; hot water again, then FORGET. The broker that is left each time holds 'offline' and a closing live record without measurements, so a client that subscribes later neither takes the machine for online nor sees old values. The set-up's own login test publishes nothing",
+  "ui_only": true,
+  "duration_s": 34,
+  "mqtt": {
+    "conf": {},
+    "second_broker": true,
+    "search": [
+      {
+        "kind": "mqtt",
+        "name": "Workshop",
+        "port": "second"
+      }
+    ]
+  },
+  "events": [
+    {
+      "t": 2,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_stop"
+    },
+    {
+      "t": 7,
+      "target": "ui",
+      "cmd": "page",
+      "name": "mqtt"
+    },
+    {
+      "t": 8.3,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "broker",
+      "ms": 90
+    },
+    {
+      "t": 9.8,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 13.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "found"
+    },
+    {
+      "t": 14,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 16.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "changed"
+    },
+    {
+      "t": 17,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "one",
+      "ms": 90
+    },
+    {
+      "t": 18.5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water"
+    },
+    {
+      "t": 21.5,
+      "target": "ui",
+      "cmd": "action",
+      "name": "water_stop"
+    },
+    {
+      "t": 23.5,
+      "target": "ui",
+      "cmd": "page",
+      "name": "mqtt"
+    },
+    {
+      "t": 25,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "broker",
+      "ms": 90
+    },
+    {
+      "t": 26.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    },
+    {
+      "t": 28,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "t": 1.7,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "state",
+      "t": 13.3,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "found"
+    },
+    {
+      "kind": "state",
+      "t": 16.3,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "ok"
+    },
+    {
+      "kind": "state",
+      "t": 17.7,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "state",
+      "t": 31,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "not_set_up"
+    },
+    {
+      "kind": "state",
+      "t": 32,
+      "window": 0.5,
+      "path": "mqtt.helper_pid",
+      "equals": 0
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/availability",
+      "retained": true,
+      "max": 1,
+      "payload": "offline"
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/live",
+      "retained": true,
+      "max": 1,
+      "qos": 1,
+      "json": {
+        "activity": "idle"
+      },
+      "absent": [
+        "t_s",
+        "power_w",
+        "cup_g"
+      ]
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/availability",
+      "retained": true,
+      "max": 1,
+      "payload": "offline",
+      "broker": "second"
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/live",
+      "retained": true,
+      "max": 1,
+      "qos": 1,
+      "json": {
+        "activity": "idle"
+      },
+      "absent": [
+        "t_s",
+        "power_w",
+        "cup_g"
+      ],
+      "broker": "second"
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/live",
+      "min": 2,
+      "where": {
+        "activity": "water"
+      },
+      "retain": false,
+      "qos": 0
+    },
+    {
+      "kind": "mqtt",
+      "broker": "second",
+      "topic": "{base}/live",
+      "min": 2,
+      "where": {
+        "activity": "water"
+      },
+      "retain": false,
+      "qos": 0
+    },
+    {
+      "kind": "mqtt_packets",
+      "sessions": 1,
+      "connections_max": 1,
+      "will": true,
+      "no_secret": true
+    },
+    {
+      "kind": "mqtt_packets",
+      "broker": "second",
+      "sessions": 1,
+      "connections_max": 3
+    },
+    {
+      "kind": "file",
+      "path": "new_customer/merakiplus/mqtt.conf",
+      "exists": true,
+      "mode": "0600",
+      "text": "enabled = 0\nid = e2e0test\n"
+    }
+  ]
+}
