@@ -2142,6 +2142,120 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_T_RA_OPEN, KT, "REMOTE ACCESS OPEN · %d MIN", "FJERNADGANG ÅBEN · %d MIN") \
  X(TX_T_RA_CLOSED, KT, "REMOTE ACCESS CLOSED", "FJERNADGANG LUKKET") \
  X(TX_T_RA_FAIL, KT, "COULD NOT OPEN REMOTE ACCESS", "KUNNE IKKE ÅBNE FJERNADGANG") \
+ /* SYSTEM › MQTT (docs/integrations.md) */ \
+ X(TX_MQ_ROW, K0, "MQTT", "MQTT") \
+ X(TX_MQ_V_NOSETUP, K0, "NOT SET UP", "IKKE SAT OP") \
+ X(TX_MQ_V_UP, K0, "CONNECTED", "FORBUNDET") \
+ X(TX_MQ_V_CHECK, K0, "CHECK", "TJEK") \
+ X(TX_MQ_SUB, K0, "TO YOUR OWN BROKER", "TIL DIN EGEN BROKER") \
+ X(TX_MQ_S_NONE, KST, "NO BROKER SAVED", "INGEN BROKER GEMT") \
+ X(TX_MQ_S_OFF, KST, "NOTHING IS SENT", "INTET SENDES") \
+ X(TX_MQ_S_UP, KST, "CONNECTED · SENT %d S AGO", "FORBUNDET · SENDT FOR %d S SIDEN") \
+ X(TX_MQ_S_DOWN, KST, "NO CONTACT WITH THE BROKER", "INGEN KONTAKT TIL BROKEREN") \
+ X(TX_MQ_S_AUTH, KST, "THE BROKER REFUSED THE LOGIN", "BROKEREN AFVISTE LOGIN") \
+ X(TX_MQ_S_LOCAL, KST, "THE BROKER IS NOT ON YOUR NETWORK", "BROKEREN ER IKKE PÅ DIT NETVÆRK") \
+ X(TX_MQ_S_CONF, KST, "THE SETTINGS FILE IS NOT VALID", "INDSTILLINGSFILEN ER UGYLDIG") \
+ X(TX_MQ_S_NOHELPER, KST, "THE MQTT PROGRAM IS MISSING", "MQTT-PROGRAMMET MANGLER") \
+ X(TX_MQ_S_FAILED, KST, "THE MQTT PROGRAM STOPPED", "MQTT-PROGRAMMET STOPPEDE") \
+ X(TX_MQ_N_BROKER, K0, "BROKER · %s", "BROKER · %s") \
+ X(TX_MQ_N_SETUP, KNOTE, "SET UP LOOKS FOR YOUR BROKER", "OPSÆT LEDER EFTER DIN BROKER") \
+ X(TX_MQ_F1, KF1, "SENDS ONLY · NO CONTROL", "SENDER KUN · INGEN STYRING") \
+ X(TX_MQ_F2, KF2, "FOR HOME ASSISTANT + OTHERS", "TIL HOME ASSISTANT + ANDRE") \
+ X(TX_MQ_B_ON, KBTN, "TURN ON", "SLÅ TIL") \
+ X(TX_MQ_B_OFF, KBTN, "TURN OFF", "SLÅ FRA") \
+ X(TX_T_MQ_ON, KT, "MQTT IS ON", "MQTT ER SLÅET TIL") \
+ X(TX_T_MQ_OFF, KT, "MQTT IS OFF", "MQTT ER SLÅET FRA") \
+ /* SYSTEM › MQTT › SET UP: search, login, test, saved (docs/ui-guide.md §35) */ \
+ X(TX_MS_TITLE, KSYST, "SET UP MQTT", "OPSÆT MQTT") \
+ X(TX_MS_FOUND, KSYST, "FOUND", "FUNDET") \
+ X(TX_MS_HA, KXSUB, "HOME ASSISTANT", "HOME ASSISTANT") \
+ X(TX_MS_H_FIND, K0, "SEARCHING", "SØGER") \
+ X(TX_MS_S_FIND, KST, "ASKING YOUR NETWORK FOR A BROKER", "SPØRGER NETVÆRKET EFTER EN BROKER") \
+ X(TX_MS_N_FIND, KNOTE, "THIS TAKES A FEW SECONDS", "DET TAGER ET PAR SEKUNDER") \
+ X(TX_MS_SUB_PICK, KXSUB, "TAP YOUR BROKER", "TRYK PÅ DIN BROKER") \
+ X(TX_MS_N_LOGIN, KNOTE, "THE BROKER ASKS FOR A LOGIN", "BROKEREN KRÆVER ET LOGIN") \
+ X(TX_MS_N_OPEN, KNOTE, "THE BROKER NEEDS NO LOGIN", "BROKEREN KRÆVER INTET LOGIN") \
+ X(TX_MS_S_NOBR, KST, "NO MQTT BROKER ANSWERS THERE", "INGEN MQTT-BROKER SVARER DER") \
+ X(TX_MS_F1_NOBR, KF1, "ON ANOTHER DEVICE OR PORT?", "ANDEN ENHED ELLER PORT?") \
+ X(TX_MS_F2_NOBR, KF2, "TAP OTHER BROKER", "TRYK ANDEN BROKER") \
+ X(TX_MS_H_NONE, K0, "YOUR BROKER?", "DIN BROKER?") \
+ X(TX_MS_S_NONE, KST, "NO BROKER ANNOUNCED ITSELF", "INGEN BROKER MELDTE SIG") \
+ X(TX_MS_N_NONE, KNOTE, "MANY DON'T · TYPE ITS ADDRESS", "MANGE GØR DET IKKE · TAST ADRESSEN") \
+ X(TX_MS_F1_NONE, KF1, "YOUR ROUTER'S DEVICE LIST", "ENHEDSLISTEN I DIN ROUTER") \
+ X(TX_MS_F2_NONE, KF2, "SHOWS THE ADDRESS", "VISER ADRESSEN") \
+ X(TX_MS_H_NONET, K0, "NO WI-FI", "INTET WI-FI") \
+ X(TX_MS_S_NONET, KST, "THE MACHINE IS NOT ON WI-FI", "MASKINEN ER IKKE PÅ WI-FI") \
+ X(TX_MS_N_NONET, KNOTE, "SET IT UP FIRST · SYSTEM > WI-FI", "SÆT DET OP FØRST · SYSTEM > WI-FI") \
+ X(TX_MS_B_OTHER, KBTNW, "OTHER BROKER", "ANDEN BROKER") \
+ X(TX_MS_B_TYPE, KBTNW, "TYPE ADDRESS", "TAST ADRESSE") \
+ X(TX_MS_B_NEXT, KBTNW, "NOT THIS ONE", "IKKE DENNE") \
+ X(TX_MS_B_USE, KBTNW, "USE THIS", "BRUG DENNE") \
+ X(TX_MS_B_HOW, KBTNW, "HOW TO ADD ONE", "SÅDAN GØR DU") \
+ X(TX_MS_B_AGAIN, KBTNW, "SEARCH AGAIN", "SØG IGEN") \
+ X(TX_MS_B_RETRY, KBTNW, "RETRY", "PRØV IGEN") \
+ X(TX_MS_B_LOGIN, KBTNW, "CHANGE LOGIN", "RET LOGIN") \
+ X(TX_MS_B_ADDR, KBTNW, "CHANGE ADDRESS", "RET ADRESSE") \
+ X(TX_MS_B_CHANGE, KBTN, "CHANGE", "RET") \
+ X(TX_MS_B_FORGET, KBTNW, "FORGET", "GLEM") \
+ X(TX_MS_B_SURE, KBTNW, "SURE? FORGET", "SIKKER? GLEM") \
+ X(TX_MS_B_BROKER, KBTNW, "CHANGE BROKER", "SKIFT BROKER") \
+ X(TX_MS_HELP, KSYST, "IN HOME ASSISTANT", "I HOME ASSISTANT") \
+ X(TX_MS_H1, K0, "INSTALL + START MOSQUITTO", "INSTALLER + START MOSQUITTO") \
+ X(TX_MS_H1B, K0, "SETTINGS > APPS (OR ADD-ONS)", "SETTINGS > APPS (ELLER ADD-ONS)") \
+ X(TX_MS_H2, K0, "ADD THE MQTT INTEGRATION", "TILFØJ INTEGRATIONEN MQTT") \
+ X(TX_MS_H2B, K0, "SETTINGS > DEVICES & SERVICES", "SETTINGS > DEVICES & SERVICES") \
+ X(TX_MS_H3, K0, "ADD A USER FOR THE MACHINE", "OPRET EN BRUGER TIL MASKINEN") \
+ X(TX_MS_H3B, K0, "SETTINGS > PEOPLE > USERS", "SETTINGS > PEOPLE > USERS") \
+ X(TX_MS_GEN, KSYST, "NO BROKER YET?", "INGEN BROKER ENDNU?") \
+ X(TX_MS_G1, K0, "RUN A BROKER, LIKE MOSQUITTO", "START EN BROKER, FX MOSQUITTO") \
+ X(TX_MS_G1B, K0, "ON A DEVICE THAT IS ALWAYS ON", "PÅ EN ENHED, DER ALTID ER TÆNDT") \
+ X(TX_MS_G2, K0, "LET IT ANSWER YOUR NETWORK", "LAD DEN SVARE PÅ NETVÆRKET") \
+ X(TX_MS_G2B, K0, "MOSQUITTO.CONF: LISTENER 1883", "MOSQUITTO.CONF: LISTENER 1883") \
+ X(TX_MS_G3, K0, "ADD A LOGIN FOR THE MACHINE", "OPRET ET LOGIN TIL MASKINEN") \
+ X(TX_MS_G3B, K0, "IN THE BROKER'S OWN SETTINGS", "I BROKERENS EGNE INDSTILLINGER") \
+ X(TX_MS_GF1, KF1, "WITH HOME ASSISTANT:", "MED HOME ASSISTANT:") \
+ X(TX_MS_GF2, KF2, "USE ITS MOSQUITTO APP", "BRUG DENS MOSQUITTO-APP") \
+ X(TX_MS_K_ADDR, K0, "BROKER ADDRESS", "BROKERENS ADRESSE") \
+ X(TX_MS_K_USER, K0, "USER NAME", "BRUGERNAVN") \
+ X(TX_MS_KH_ADDR, KNOTE, "ANOTHER PORT THAN 1883? ADD :PORT", "ANDEN PORT END 1883? TILFØJ :PORT") \
+ X(TX_MS_KH_USER, KNOTE, "A HOME ASSISTANT USER OR A BROKER LOGIN", "BRUGER I HOME ASSISTANT ELLER BROKER") \
+ X(TX_MS_KH_USER2, KNOTE, "A LOGIN YOUR BROKER KNOWS", "ET LOGIN, DIN BROKER KENDER") \
+ X(TX_MS_KH_PSK, KNOTE, "SENT UNENCRYPTED · DO NOT REUSE ONE", "SENDES UKRYPTERET · GENBRUG IKKE EN") \
+ X(TX_MS_S_TRY, KST, "CONNECTING …", "FORBINDER …") \
+ X(TX_MS_FAIL, KSYST, "NOT CONNECTED", "IKKE FORBUNDET") \
+ X(TX_MS_KEPT, KXSUB, "NOTHING IS SAVED YET", "INTET ER GEMT ENDNU") \
+ X(TX_MS_KEPT2, KXSUB, "THE OLD BROKER IS STILL IN USE", "DEN GAMLE BROKER BRUGES STADIG") \
+ X(TX_MS_E_AUTH, KST, "THE BROKER REFUSED THE LOGIN", "BROKEREN AFVISTE LOGIN") \
+ X(TX_MS_A_AUTH, KNOTE, "CHECK THE USER NAME AND THE PASSWORD", "TJEK BRUGERNAVN OG ADGANGSKODE") \
+ X(TX_MS_F1_AUTH, KF1, "NO LOGIN YET? ADD ONE", "INTET LOGIN? OPRET ET") \
+ X(TX_MS_F2_AUTH, KF2, "IN THE BROKER'S SETTINGS", "I BROKERENS INDSTILLINGER") \
+ X(TX_MS_E_REF, KST, "NO BROKER ON PORT %d", "INGEN BROKER PÅ PORT %d") \
+ X(TX_MS_A_REF, KNOTE, "THE DEVICE IS THERE · CHECK THE PORT", "ENHEDEN SVARER · TJEK PORTEN") \
+ X(TX_MS_E_TMO, KST, "NOTHING ANSWERS AT THIS ADDRESS", "INTET SVARER PÅ ADRESSEN") \
+ X(TX_MS_A_TMO, KNOTE, "CHECK THE ADDRESS · IS THE DEVICE ON?", "TJEK ADRESSEN · ER ENHEDEN TÆNDT?") \
+ X(TX_MS_E_NOTM, KST, "SOMETHING ANSWERS, BUT NOT MQTT", "NOGET SVARER, MEN IKKE MQTT") \
+ X(TX_MS_A_NOTM, KNOTE, "CHECK THE PORT · USUALLY 1883", "TJEK PORTEN · OFTEST 1883") \
+ X(TX_MS_E_BRK, KST, "THE BROKER REFUSED THE CONNECTION", "BROKEREN AFVISTE FORBINDELSEN") \
+ X(TX_MS_A_BRK, KNOTE, "THE BROKER'S LOG SAYS WHY", "BROKERENS LOG SIGER HVORFOR") \
+ X(TX_MS_E_LOC, KST, "THIS ADDRESS IS NOT ON YOUR NETWORK", "ADRESSEN ER IKKE PÅ DIT NETVÆRK") \
+ X(TX_MS_A_LOC, KNOTE, "MERAKI+ SENDS ONLY INSIDE YOUR HOME", "MERAKI+ SENDER KUN I DIT EGET HJEM") \
+ X(TX_MS_H_OK, K0, "CONNECTED", "FORBUNDET") \
+ X(TX_MS_S_OK, KST, "SAVED · %s", "GEMT · %s") \
+ X(TX_MS_N_OK, KNOTE, "LOOK FOR 'MERAKI' IN HOME ASSISTANT", "FIND 'MERAKI' I HOME ASSISTANT") \
+ X(TX_MS_F1_OK, KF1, "SETTINGS > DEVICES &", "SETTINGS > DEVICES &") \
+ X(TX_MS_F2_OK, KF2, "SERVICES > MQTT", "SERVICES > MQTT") \
+ X(TX_MS_N_OK2, KNOTE, "TOPICS · %s/%s", "EMNER · %s/%s") \
+ X(TX_MS_F1_OK2, KF1, "HOME ASSISTANT + OPENHAB", "HOME ASSISTANT + OPENHAB") \
+ X(TX_MS_F2_OK2, KF2, "CAN FIND IT BY THEMSELVES", "KAN SELV FINDE DEN") \
+ X(TX_MB_TITLE, KSYST, "MQTT BROKER", "MQTT-BROKER") \
+ X(TX_MB_S_LOGIN, KST, "LOGIN AND PASSWORD SAVED", "LOGIN OG ADGANGSKODE GEMT") \
+ X(TX_MB_S_NOLOGIN, KST, "NO LOGIN", "INTET LOGIN") \
+ X(TX_MB_N, KNOTE, "THE PASSWORD IS NEVER SHOWN", "ADGANGSKODEN VISES ALDRIG") \
+ X(TX_MB_F1, KF1, "CHANGE KEEPS THIS ONE", "DENNE BRUGES, INDTIL") \
+ X(TX_MB_F2, KF2, "UNTIL THE NEW ONE WORKS", "DEN NYE VIRKER") \
+ X(TX_T_MB_GONE, KT, "THE BROKER IS FORGOTTEN", "BROKEREN ER GLEMT") \
+ X(TX_T_MS_ADDR, KT, "TYPE IT LIKE 192.168.1.50:1884", "SKRIV DEN SOM 192.168.1.50:1884") \
+ X(TX_T_MS_USER, KT, "ONLY LETTERS, DIGITS AND . _ - @", "KUN BOGSTAVER, TAL OG . _ - @") \
  /* SYSTEM › UPDATES › CHANGELOG: the notes of every release this build knows, the installed ones marked */ \
  X(TX_PG_LOG, KTITLE, "CHANGELOG", "ÆNDRINGSLOG") \
  X(TX_LOG_B, KBTNW, "CHANGELOG", "ÆNDRINGSLOG") \
@@ -2439,6 +2553,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DI_C_DOSE, K0, "DOSE %s > %s G", "DOSIS %s > %s G") \
  X(TX_DI_C_YIELD, K0, "WEIGHT %s > %s G", "VÆGT %s > %s G") \
  X(TX_DI_C_TEMP, K0, "TEMP %s > %s\xC2\xB0", "TEMP %s > %s\xC2\xB0") \
+ X(TX_DI_C_DOSE0, KST, "DOSE BACK TO %s G", "DOSIS TILBAGE TIL %s G") \
  X(TX_DI_C_GRIND, KST, "GRINDER %d > %d", "KVÆRN %d > %d") \
  X(TX_DI_APPLIED, K0, "DONE", "UDFØRT") \
  X(TX_DI_PENDING, K0, "TAP APPLY", "TRYK ANVEND") \
@@ -4121,19 +4236,25 @@ static DiAdv di_eval(const DiP*p,const DiShot*s,const DiShot*prev,int taste,int 
     int gps=a.np.gps10?a.np.gps10:DI_GPS, band=DI_BAND, win=(c->dose_ok?DI_WIN:DI_BAND)+(a.first?DI_FIRST:0);   /* no dose to trim (grind by time): the dial is the only lever */
     a.v=ae<=band?DV_ON:(e>0?DV_FAST:DV_SLOW); a.np.rec=0;
     if(taste==DT_GOOD){ a.np.lock=1; a.np.ref10=clampi(s->t10,DI_LO(c->x),DI_REF_HI); a.mv=DM_HOLD; return a; }   /* this shot is the target now */
-    if(ae>win){ int n=clampi((ae+gps/2)/gps,1,4); a.fin=e>0?n:-n; di_adv_dial(&a,p,s,c); }
+    /* 2.5 .. 4 s off and rated: one shot is enough (issue #82). A taste that fits the time (fast and sour, slow and bitter) wants the
+     * dose change too; one against it (fast and bitter, slow and sour) leaves the dose: this shot's time is the target, the brew weight moves */
+    int dir=taste==DT_SOUR?1:(taste==DT_BITTER?-1:0);         /* sour = under-extracted: more contact with the water; bitter: less */
+    int mid=dir&&ae>band&&ae<=DI_WIN&&!a.first, fit=mid&&(e>0)==(dir>0), against=mid&&!fit;
+    if(against) a.np.ref10=clampi(s->t10,DI_LO(c->x),DI_REF_HI);
+    else if(ae>win){ int n=clampi((ae+gps/2)/gps,1,4); a.fin=e>0?n:-n; di_adv_dial(&a,p,s,c); }
     else if(ae>band){
         int pe=prev?a.ref10-prev->t10:0;                      /* one shot is not a trend: the dose moves when the shot before missed the same way */
         if(a.first) a.v=DV_SETTLE;                            /* one more shot before anything moves */
-        else if(!prev||abs(pe)<=band||(pe>0)!=(e>0)){ a.v=DV_SETTLE; a.why=DW_AGAIN; }
+        else if(!fit&&(!prev||abs(pe)<=band||(pe>0)!=(e>0))){ a.v=DV_SETTLE; a.why=DW_AGAIN; }
         else { int t=p->trim[0]+(e>0?DI_DOSE_STEP:-DI_DOSE_STEP);   /* more coffee = more resistance = a longer shot */
             if(abs(t)<=DI_DOSE_MAX&&di_room(c,0,t)){ a.np.trim[0]=t; a.mv=DM_DOSE; }
             else { a.fin=e>0?1:-1; di_adv_dial(&a,p,s,c); } }
     }
-    if(taste!=DT_SOUR&&taste!=DT_BITTER) return a;
-    if(ae>band){ if(a.mv!=DM_LIMIT) a.why=DW_TIMEFIRST; return a; }   /* the time first, and one change a shot: taste says little about a shot that ran off, and its time advice stands alone */
-    int dir=taste==DT_SOUR?1:-1, done=0; a.np.lock=0;         /* sour = under-extracted: more contact with the water; bitter: less */
-    for(int i=0;i<3&&!done;i++){ int m=(p->tk+i)%3;           /* the levers take turns: brew weight, the target time (the dial), the temperature */
+    if(!dir||fit) return a;
+    if(ae>band&&!against){ if(a.mv!=DM_LIMIT) a.why=DW_TIMEFIRST; return a; }   /* the time first, and one change a shot: taste says little about a shot that ran off, and its time advice stands alone */
+    int done=0; a.np.lock=0;
+    for(int i=0;i<3&&!done;i++){ int m=((against?0:p->tk)+i)%3;   /* the levers take turns: brew weight, the target time (the dial), the temperature */
+        if(against&&m==1) continue;                           /* the target has moved already */
         if(m==0){ int t=p->trim[2]+dir*DI_YIELD_STEP, y=c->under[2]+t, d=c->under[0]+a.np.trim[0];
             if(abs(t)<=DI_YIELD_MAX&&di_room(c,2,t)&&(dir>0?y*10<=d*30:y*10>=d*15)){ a.np.trim[2]=t; a.mv=DM_YIELD; done=1; } }
         else if(m==1){ int r=a.ref10+dir*DI_REF_STEP;
@@ -4141,7 +4262,7 @@ static DiAdv di_eval(const DiP*p,const DiShot*s,const DiShot*prev,int taste,int 
                 int n=clampi((abs(r-s->t10)+gps/2)/gps,1,4); a.np.ref10=r; a.fin=dir*n; a.np.trim[0]=p->trim[0]; di_adv_dial(&a,p,s,c); done=1; } }
         else { int t=p->trim[1]+dir*DI_TEMP_STEP;
             if(abs(t)<=DI_TEMP_MAX&&di_room(c,1,t)){ a.np.trim[1]=t; a.mv=DM_TEMP; done=1; } }
-        if(done) a.np.tk=(m+1)%3;
+        if(done) a.np.tk=against&&m==0?2:(m+1)%3;
     }
     if(!done){ a.mv=DM_LIMIT; a.why=DW_LIMIT; }
     return a;
@@ -4623,6 +4744,13 @@ static int brew_phase(uint16_t ws,ms_t now){
     return bp_ext?PH_EXT:PH_PRE;
 }
 static int brew_bits(uint16_t ws){ return (ws&0x0006)==0x0006&&!clean_mask(); }
+/* Does an error word stop everything? Every bit does, except the milk probe's (word 35 bit 4) when it is the only one: only steam
+ * started from the display needs that probe (it stops at the milk temperature), so only that stays blocked — in act_guard(). The
+ * stock UI does the same (issue #88). HOME still says MILK SENSOR FAULT. */
+#define E2_MILK 0x0010
+#define MILK_ERR "ERR"                                        /* shown for the milk temperature: the reading means nothing then */
+static int milk_bad(void){ return (reg[35]&E2_MILK)!=0; }
+static int err_blocks(void){ return reg[34]||(reg[35]&~E2_MILK)||reg[36]; }
 static int phase_raw(ms_t now){
     if(!link_up(now)) return PH_OFFLINE;
     if(!brew_bits(reg[33])) bp_t0=-1;
@@ -4631,7 +4759,7 @@ static int phase_raw(ms_t now){
     if(ws&0x0040) return PH_GRIND;                           /* bit 6 */
     if(brew_bits(ws)) return brew_phase(ws,now);           /* bits 1+2 (+9 = extraction); not the back-flush pulses */
     if((ws&0x000A)==0x000A) return PH_WATER;                 /* bits 1+3 */
-    if(reg[34]||reg[35]||reg[36]) return PH_ERROR;
+    if(err_blocks()) return PH_ERROR;
     if(reg_seen[1]&&reg[1]==1) return PH_SLEEP;
     if(reg_seen[0]&&reg[0]==0) return PH_SLEEP;               /* power off = the MCU going to sleep (word 0 = 0) */
     if(reg_seen[33]&&!(ws&0x0100)) return PH_BEAN;            /* bean container removed (stock lackBeenTank.png), NOT sleep */
@@ -4907,7 +5035,7 @@ static void graph_push(ms_t t,int p,int src){
     int manual=pm==PH_WATER&&water_net.man;
     if(manual) src=39;
     int offset=manual?water_net.offset10:0, last=(g_head+GN-1)%GN;
-    int w=(int)(int16_t)reg[src], m=reg[48], key=(phase_active(pm)?pm:0)<<8|src;
+    int w=(int)(int16_t)reg[src], m=milk_bad()?0:reg[48], key=(phase_active(pm)?pm:0)<<8|src;
     if(GR_ON&&phase_active(pm)){
         if(!g_prim){ graph_clear(); gr.t0=t; gr.resets++; }                  /* idle -> active: the curve starts from the tare */
         else if(g_n>0&&t>=gr.t0&&t-gr.t0<G_REANCHOR_MS&&(src!=g_lsrc||offset!=g_water_offset[last]||(float)w<(float)g_w[last]-CD_W_JUMP)){
@@ -6069,13 +6197,11 @@ static struct { int raw,ph,last_ph,pending,gkind; ms_t t_act0,t_done,done_ms,t_r
  *  - A steam or hot-water run that ends while a SHOT result exists ADDS its duration as a line (the third stat field) — it never replaces
  *    the shot. Steam that ends DURING the brew is attached when the shot is captured. Otherwise (no result, or a grind / water / steam
  *    result) the run gets its own result when it ends (it replaces the previous one; a purge leaves it alone).
- *  - The weight follows the post-drip / the settling grounds for SR_SETTLE_MS (the stop by weight is predictive: the cup keeps gaining a
- *    little after the pump stops) as a running MAXIMUM, so lifting the cup does not lower it; the milk temperature likewise (it keeps rising
- *    ~4 °C after an auto-stop). Everything else is frozen at the end. */
+ *  - The weight follows the post-drip / the settling grounds until it is steady (Follow below: the stop by weight is predictive, the cup
+ *    keeps gaining a little after the pump stops); a hand on the cup or a lift does not change it. The milk temperature follows as a running
+ *    maximum (it keeps rising ~4 °C after an auto-stop). Everything else is frozen at the end. */
 #define SR_CN 640              /* frozen curve samples (= the history ring: 64 s at 10 Hz) */
-#define SR_SETTLE_MS 5000      /* shot: the yield follows the post-drip (running max) */
 #define SR_MSETTLE_MS 12000    /* steam alone: the milk temperature follows the post-stop rise (running max) */
-#define SR_LIFT10 30           /* a weight drop (0.1 g) below the max during the settle window = the cup was lifted: stop following */
 #define SR_PURGE_MS 5000       /* a wand/unknown steam run shorter than this is a purge — it does not touch the result */
 #define SR_GLITCH_MS 600       /* a grind / brew / water phase shorter than this is a status glitch (one bit-6 sample): no clear, no capture */
 #define SR_DOSE_MAXAGE 1800000 /* a measured grind dose is used for the next shot if it is at most 30 min old */
@@ -6090,7 +6216,7 @@ enum { SRM_SHOT=0, SRM_GRIND, SRM_MILK };   /* the frozen curve: flow + weight (
 static struct {
     int on,kind,vis,xcx;                     /* vis = HOME shows it right now (home_model); xcx = the ✕'s centre x */
     ms_t t_end; int clk,hh,mm;               /* when it ended + the local wall clock then (clk = 0: the clock is not set) */
-    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, src, fd_ms, ext_ms, pi_tap;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
+    int dur_ms, yield10, tgt10, dose10, dose_meas, brewt10, fd_ms, ext_ms, pi_tap;   /* shot: fd_ms = time to the first drops, ext_ms = end of pre-infusion (-1 = none); grind / water: yield10 = the weight, tgt10 = the target (water: 0 = MANUAL) */
     int size, man, water_offset10;          /* grind size (word 37); manual water's display origin, retained for post-drip */
     int tm10;                                /* stop by time: the set GRIND / BREW TIME (0.1 s) the run stopped at; 0 = by weight */
     int settle;                              /* still following the post-drip / the post-stop rise */
@@ -6102,6 +6228,36 @@ static struct {
 /* the tracking behind it: mk = the main activity (ACT_*; steam is tracked separately), its start + the last time it was seen;
  * st_* = steam that ended during a brew (attached at capture); gr_* = the measured dose of the latest grind */
 static struct { int mk, st_on; ms_t t0, seen, st_end; int st_ms; int gr_w10; ms_t gr_end; long gr_shot; int clr; } srt={ACT_NONE,0,0,0,-1,0,0,-1,-1,0};   /* clr: the start has cleared the result */
+/* ---- THE WEIGHT AFTER THE STOP, one follower per scale: HOME, dial-in and the MQTT shot record all take it from here ----
+ * A hand that takes the cup presses on the scale first. In the recordings all 7 lifts jump up by 0.3..20 g for one reading (< 0.25 s), while
+ * the drips add 0.5..2.2 g, nearly all of it in the first 2 s. So:
+ *  - a rise of at most FW_RISE10 is a drip and counts at once; a larger one, and any fall, counts once the scale agrees for FW_N samples
+ *    (1 s). In the first second the flow still runs out: there two samples that agree are enough for a rise
+ *  - about zero or less for as long (the cup is tared: without it the scale reads minus its weight) = lifted: the weight stays what it was
+ *  - final = steady (0.2 g) at least FW_SETTLE_MS after the stop, at the latest after FW_WINDOW_MS. The caller stops asking when a run starts. */
+#define FW_MS 250
+#define FW_N 5
+#define FW_RISE10 5
+#define FW_TAIL_MS 1000
+#define FW_STEADY10 2
+#define FW_LIFT10 30
+#define FW_SETTLE_MS 5000
+#define FW_WINDOW_MS 15000
+typedef struct { int src, w, n, r[FW_N]; ms_t t0, t; const char*why; } Follow;   /* w: 0.1 g; why: NULL = still following, else the record's yield_settle_reason */
+static Follow fw_cup={.src=39,.t0=-100000}, fw_dose={.src=38,.t0=-100000};
+static void fw_start(Follow*f,ms_t now){                          /* HOME and the feed both see the stop: the second one changes nothing */
+    if(now-f->t0<SR_GLITCH_MS) return;
+    f->w=(int)(int16_t)reg[f->src]; f->n=0; f->t0=f->t=now; f->why=NULL;
+}
+static void fw_step(Follow*f,ms_t now){
+    if(f->why||now-f->t<FW_MS||last_rx_ms<=f->t) return;
+    int w=(int)(int16_t)reg[f->src], lo=w, hi=w; f->t=now; f->r[f->n++%FW_N]=w;
+    for(int i=0;i<FW_N&&i<f->n;i++){ if(f->r[i]<lo) lo=f->r[i]; if(f->r[i]>hi) hi=f->r[i]; }
+    int held=f->n>=FW_N, steady=held&&hi-lo<=FW_STEADY10, two=f->n>1?f->r[(f->n-2)%FW_N]:f->w; if(w<two) two=w;
+    if(held&&hi<FW_LIFT10&&hi<f->w-FW_LIFT10){ f->why="cup_removed"; return; }
+    if(steady||(w>f->w&&w<=f->w+FW_RISE10)) f->w=w; else if(held&&lo>f->w) f->w=lo; else if(now-f->t0<=FW_TAIL_MS&&two>f->w) f->w=two;
+    if(steady&&now-f->t0>=FW_SETTLE_MS) f->why="stable"; else if(now-f->t0>=FW_WINDOW_MS) f->why="window_elapsed";
+}
 /* time to the first drops — the dial-in number next to the shot time: from the brew start to the first FD_W10 (0.3 g) in the cup that
  * stays for FD_HOLD_MS (a bumped cup or a vibration spike does not count). t_ext = when pre-infusion ended (the chart's tick). Reset
  * when a brew starts; display only (sr_track). */
@@ -6141,7 +6297,7 @@ static int wsrc_tick(ms_t now){
 }
 static struct { int active,stage,idx,val,rollback; long seq; } sav;
 /* system actions. X_BOOTUI + X_SWITCH are rows at the bottom of SYSTEM; X_EXIT is the exit reminder */
-enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC, X_WIFIH };   /* X_WIFIH: OTHER NETWORK's notice, before the name */   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
+enum { X_BOOTUI=0, X_SWITCH, X_EXIT, X_UPD, X_UPDI, X_TAG, X_DATE, X_CLEAN, X_REMOTE, X_PRESET, X_KBD, X_PNUM, X_PMORE, X_PWRITE, X_OTA, X_NFCB, X_WIFI, X_WIFIC, X_DIAL, X_REMOVE, X_REMOVEC, X_WIFIH, X_MQTT, X_MQS, X_MQB };   /* X_MQS: SYSTEM › MQTT › SET UP, X_MQB: the saved broker (CHANGE / FORGET) */   /* X_WIFIH: OTHER NETWORK's notice, before the name */   /* X_REMOVE: SYSTEM › STOCK UI › REMOVE MERAKI+, X_REMOVEC: its second question (issue #52) */   /* X_DIAL: the dial-in card (docs/dial-in.md) */   /* X_WIFI: SYSTEM › WI-FI, X_WIFIC: its CONNECT TO confirmation (issue #52) */   /* X_NFCB: NFC TAGS · BETA, once before the first write to a tag */   /* X_OTA: "UPDATING STOCK?" — opened from SWITCH TO ORIGINAL NOW (issue #43) */   /* the preset editor's views: X_KBD the keyboard, X_PNUM a number, X_PMORE the card's MORE menu, X_PWRITE writing a tag */   /* X_PRESET: only a SYSTEM row (SYSTEM › COFFEESENSE › PRESETS opens PG_PRESETS), never a view */   /* X_REMOTE: SYSTEM › REMOTE ACCESS (telnet) */   /* X_CLEAN (issue #25): the back-flush cleaning cycle */   /* X_DATE: the roast date wheels (opened from the bean card) */   /* X_TAG (CoffeeSense NFC): the bean card */   /* X_UPD = the UPDATES view (CHECK NOW), X_UPDI = the install view (notes, AT NEXT START / INSTALL NOW) */
 static int xsel=-1, x_back=-1, x_edit=0, x_orig=0, x_from_switch=0,   /* x_back: the sheet CANCEL / BACK returns to (X_OTA and the BOOT UI it opens go back to SWITCH) */
             x_pending=0, bye_mode=0;
 static int sw_sim=0;       /* preview only: SWITCH NOW starts no process */
@@ -6164,7 +6320,7 @@ static void toast_show(const char*m,uint32_t col,ms_t now){
  * Every setting of SET[] is in exactly one of the two tables — except the WATER SENSOR (read-only word 40), which the WATER page shows
  * as its live line instead of as a row that looks like a setting (the selftest checks both). */
 enum { SEC_DISPLAY=0, SEC_CLOCK, SEC_SCHED, SEC_STOCK, SEC_NFC, NSEC };   /* SEC_NFC: only while a reader answers (or NFC TAGS is OFF) */
-enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK_NEW, RK_PF, RK_OPT, RK_WIFI, RK_NET };   /* RK_NET: a network in range (PG_WLIST, a = its index in wl.b; -1 = OTHER NETWORK) */   /* RK_WIFI: SYSTEM › WI-FI, after REMOTE ACCESS (issue #52) */   /* RK_NEW: + NEW (PRESETS); RK_PF: a detail of a preset (PG_PDET, a = PF_*); RK_OPT: an option of a pick list (PG_PICK, a = 0 own text, 1 none, 2+ the options) */   /* RK_BEAN: a bean library entry (PG_PRESETS; a = its index in lib.b) */   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
+enum { RK_SET=0, RK_SEC, RK_X, RK_DIAG, RK_UPD, RK_CLEAN, RK_REMOTE, RK_BEAN, RK_NEW, RK_PF, RK_OPT, RK_WIFI, RK_NET, RK_MQTT };   /* RK_NET: a network in range (PG_WLIST, a = its index in wl.b; -1 = OTHER NETWORK) */   /* RK_WIFI: SYSTEM › WI-FI, after REMOTE ACCESS (issue #52) */   /* RK_NEW: + NEW (PRESETS); RK_PF: a detail of a preset (PG_PDET, a = PF_*); RK_OPT: an option of a pick list (PG_PICK, a = 0 own text, 1 none, 2+ the options) */   /* RK_BEAN: a bean library entry (PG_PRESETS; a = its index in lib.b) */   /* RK_REMOTE: the REMOTE ACCESS entry, after CLEANING */   /* RK_CLEAN (issue #25): the CLEANING entry, last */   /* RK_UPD: the UPDATES entry, after DIAGNOSTICS */
 typedef struct { signed char kind, a; } Row;      /* a: SET[] index / section / X_BOOTUI|X_SWITCH / 0 */
 #define ROW_MAX 64
 #define RX(x) (-2-(x))                            /* a system action inside SEC_ROWS */
@@ -6207,6 +6363,7 @@ static int rows_get(int pg,Row*r){
         r[n].kind=RK_CLEAN; r[n++].a=0;                /* issue #25: the back-flush cleaning cycle — last, for the same reason */
         r[n].kind=RK_REMOTE; r[n++].a=0;               /* remote access (telnet) — last, for the same reason */
         r[n].kind=RK_WIFI; r[n++].a=0;                 /* issue #52: Wi-Fi — last, for the same reason */
+        r[n].kind=RK_MQTT; r[n++].a=0;                 /* MQTT — last, for the same reason */
     }
     else if(pg==PG_PRESETS){                           /* the bean library, the most recently used first */
         signed char ord[LIB_MAX]; int m=0; for(int i=0;i<lib.n&&i<LIB_MAX;i++) ord[m++]=(signed char)i;
@@ -6339,7 +6496,8 @@ static const char* act_guard(int kind,ms_t now){
     if(p==PH_BEAN)    return TR(TX_G_BEAN);                  /* bean container removed: start stays blocked */
     if(phase_active(p)&&!(kind==ACT_STEAM&&steam_brew_ok(now))) return TR(TX_G_BUSY);
     if(clean_busy(now)) return TR(TX_G_BUSY);                   /* back-flush armed / running: a start word latched now would fire when word 20 clears */
-    if(reg[34]||reg[35]||reg[36]) return TR(TX_G_ERROR);           /* phase_raw puts a running brew before the error words */
+    if(err_blocks()) return TR(TX_G_ERROR);                        /* phase_raw puts a running brew before the error words */
+    if(kind==ACT_STEAM&&milk_bad()) return TR(TX_ER_E2_MILK);   /* no milk temperature: it would not know when to stop */
     if(wq_busy()||act.pending!=ACT_NONE||sav.active) return TR(TX_G_WAIT);
     /* all config values that go into a cmd6 frame must be loaded and within spec */
     for(int i=0;i<NSET;i++){
@@ -6350,9 +6508,10 @@ static const char* act_guard(int kind,ms_t now){
     { int b=act_boiler(kind); if(b>=0&&!boiler_ready(b)) return TR(b?TX_G_HEAT_STEAM:TX_G_HEAT_BREW); }
     return NULL;
 }
+static int fault_shown(const char*g);
 static void act_request(int kind,ms_t now){
     const char*g=act_guard(kind,now);
-    if(g){ toast_show(g,C_WARN,now); return; }
+    if(g){ if(!fault_shown(g)) toast_show(g,C_WARN,now); return; }
     long seq=wq.seq;
     if(!act_push(kind)){ toast_show(TR(wq_rej==WJ_TRIG||wq_rej==WJ_RANGE?TX_T_POLICY:TX_T_QFULL),C_ERR,now); return; }
     act.pending=kind; act.t_req=now; act.seq=seq;
@@ -6513,8 +6672,10 @@ static int di_pending(void); static void di_apply(int on); static int di_preset_
 static int card_grind(void); static void dte_open(ms_t now); static void dte_save(int tag,ms_t now); static void dte_close(ms_t now); static void dte_tap(int c,int y); static void bean_exit(ms_t now); static int bean_pill(Rect*r); static int presets_pill(Rect*r); static int presets_btn(Rect*r);
 static struct { char ssid[40], psk[68]; int list, typed; } wz;   /* issue #52: SYSTEM › WI-FI's wizard (list = it started on the network list, typed = OTHER NETWORK: the name was typed) */
 static void wf_scrub(void);
-static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : (xsel==X_REMOVE||xsel==X_REMOVEC? rmv.why!=RW_OK : 0)))))); }
-static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
+static int mz_one(void); static int mz_rows(void); static int mz_how(void); static int mz_at_ha(void); static void mz_start(ms_t now); static void mz_tap(int t,ms_t now); static void mz_kb_back(ms_t now); static void mz_kb_done(ms_t now); static void mb_tap(int t,ms_t now);
+static int mq_setup(void); static uint32_t mq_summary(char*o,size_t n); static void mq_toggle(ms_t now);
+static int sys_locked(void){ return xsel==X_MQTT? !mq_setup()&&ro_mode : xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SWITCH? switch_locked() : (xsel==X_UPD||xsel==X_UPDI? upd_lock_tx(xsel==X_UPDI)!=0 : (xsel==X_TAG? tag_locked() : (xsel==X_REMOTE? ra_state()==RA_OFF : (xsel==X_WIFI||xsel==X_WIFIC? ro_mode : (xsel==X_REMOVE||xsel==X_REMOVEC? rmv.why!=RW_OK : 0)))))); }
+static int sys_one(void){ return sys_locked()||(xsel==X_MQS&&mz_one())||(xsel==X_CLEAN&&clean_live()); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static int sw_ota_pill(void);
 static void wf_enter(void);
@@ -6564,7 +6725,7 @@ static const char* clean_guard(ms_t now){
     if(ro_mode) return TR(TX_G_RO);
     int p=phase_raw(now);
     if(p==PH_OFFLINE) return TR(TX_G_NOLINK);
-    if(p==PH_ERROR||reg[34]||reg[35]||reg[36]) return TR(TX_G_ERROR);          /* the controller would pump on regardless (no water, a sensor fault …) */
+    if(p==PH_ERROR||err_blocks()) return TR(TX_G_ERROR);          /* the controller would pump on regardless (no water, a sensor fault …) */
     if(p==PH_SLEEP) return TR(TX_G_SLEEP);
     if(phase_active(p)||pw_busy()) return TR(TX_G_BUSY);                       /* any activity, a latched start word, a word 20 that is not ours */
     if(wq_busy()||act.pending!=ACT_NONE||sav.active) return TR(TX_G_WAIT);
@@ -6646,6 +6807,10 @@ static void clean_step(ms_t now){
 #define LOGB_W 200                                   /* the CHANGELOG pill under UPDATES' buttons */
 #define LOGB_Y 350
 #define LOGB_H 34
+#define MR_X0 72                                     /* SET UP MQTT, several brokers: one row each, up to four */
+#define MR_W 336
+#define MR_Y0 126
+#define MR_P 52
 #define UPD_NOTES 12                                       /* merakiplus_upd NOTES_N, tools/release_notes.py DEVICE_MAX_LINES */
 enum { UO_NONE=0, UO_CHECK, UO_INSTALL };
 enum { UM_NONE=0, UM_NEXT, UM_NOW };
@@ -6901,6 +7066,8 @@ static void sys_confirm(ms_t now){
         else if(st==RA_CLOSED){ char b[64]; if(ra_open(now)){ snprintf(b,sizeof b,TR(TX_T_RA_OPEN),RA_OPEN_MS/60000); toast_show(b,C_WARN,now); }
                                 else toast_show(TR(TX_T_RA_FAIL),C_ERR,now); }
         static_dirty=1;
+    } else if(xsel==X_MQTT){                         /* TURN ON / TURN OFF */
+        if(mq_setup()) mq_toggle(now); else mz_start(now);
     } else if(xsel==X_WIFI){                         /* issue #52: SET UP / CHANGE -> the name, then the password */
         wf_change(now);
     } else if(xsel==X_WIFIH){                        /* OTHER NETWORK: the notice is read -> the name */
@@ -7025,7 +7192,8 @@ enum { KB_BS=29, KB_MODE=30, KB_SP=31, KB_DONE=32, KB_SHIFT=33, KB_N=34 };   /* 
 static struct { int f, sel, num, ret, w, caps, rev; ms_t t_full, t_caps; char t[NFC_TXT], pre[NFC_TXT], raw[NFC_TXT]; } kb;   /* w: SYSTEM › WI-FI's fields (KW_*), 0 = a preset's text */
 enum { KC_OFF=0, KC_ONE, KC_LOCK };   /* kb.caps: ⇧ off / the next letter only / every letter */
 #define KB_CAPS_MS 500      /* a second tap on ⇧ within this: capitals stay on */
-enum { KW_NONE=0, KW_PSK, KW_NAME };   /* issue #52: the keyboard types a Wi-Fi password, or a network's name (OTHER NETWORK) */
+enum { KW_NONE=0, KW_PSK, KW_NAME, KW_MADR, KW_MUSER, KW_MPSK };   /* KW_M*: SYSTEM › MQTT › SET UP: the broker's address (its own number pad), the login */
+#define KB_SEC (kb.w==KW_PSK||kb.w==KW_MPSK)      /* a password: masked, with the eye */   /* issue #52: the keyboard types a Wi-Fi password, or a network's name (OTHER NETWORK) */
 static struct { int f, v, v0; } pn;
 static struct { int del, up; ms_t t0; } pm;   /* MORE: DELETE / UPDATE armed (a second tap does it) since t0 */
 #define PM_BOUNCE_MS 400        /* a second tap sooner than this is the same touch bouncing, not a confirmation */
@@ -7073,6 +7241,11 @@ static int hit_test(int x,int y,ms_t now){
     if((view==V_SYS||view==V_DETAIL)&&in_r(x,y,BACK_X0,BACK_Y0,BACK_W,BACK_H)) return T_BACK;   /* close chevron at the top */
     if(view==V_SYS){
         if(xsel==X_UPD&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* v6.27: CHANGELOG (also when the updater is missing) */
+        if(xsel==X_MQTT&&mq_setup()&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* CHANGE BROKER */
+        if(xsel==X_MQS&&mz_rows()){ for(int k=0;k<mz_rows();k++) if(in_r(x,y,MR_X0,MR_Y0+k*MR_P,MR_W,MR_P)) return T_PT0+k; return in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)?T_ALT:T_NONE; }
+        if(xsel==X_MQS&&mz_how()&&in_r(x,y,CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12)) return T_LOG;   /* HOW TO ADD ONE */
+        if(xsel==X_MQB||xsel==X_MQS){ if(xsel==X_MQS&&mz_one()) return in_r(x,y,170,284,140,64)?T_ALT:T_NONE;
+            if(in_r(x,y,CX-4-UPD_BTN_W,284,UPD_BTN_W,64)) return T_ALT; if(in_r(x,y,CX+4,284,UPD_BTN_W,64)) return T_SAVE; return T_NONE; }
         if(xsel==X_UPDI&&upd_nnotes()>4&&in_r(x,y,60,124,360,100)) return T_LOG;       /* v6.27: "+N MORE · CHANGELOG" */
         if(xsel==X_CLEAN){ int one=sys_one(); Rect r=stop_hit(one?1:2,0); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_CANCEL;   /* the action dock, as on HOME */
             if(!one){ r=stop_hit(2,1); if(in_r(x,y,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0)) return T_SAVE; } return T_NONE; }
@@ -7234,6 +7407,10 @@ static void activate(int t,ms_t now){
     if(t==T_SRX){ sr_dismiss(now); return; }                                         /* issue #15: dismiss the result -> the live HOME */
     if(t==T_DIAG){ nav_open(PG_DIAG,now); return; }
     if(t==T_CLEANH){ clean_open(now); return; }                                      /* issue #25: the reminder on HOME -> the cleaning view (it closes back to HOME) */
+    if(view==V_SYS&&xsel==X_MQS){ mz_tap(t,now); return; }
+    if(view==V_SYS&&xsel==X_MQB){ mb_tap(t,now); return; }
+    if(view==V_SYS&&xsel==X_KBD&&kb.w>=KW_MADR&&(t==T_BACK||t==T_CANCEL)){ mz_kb_back(now); return; }
+    if(t==T_LOG&&view==V_SYS&&xsel==X_MQTT){ sys_open(X_MQB,now); return; }
     if(t==T_LOG){ log_open(now); return; }                                           /* SYSTEM › UPDATES › CHANGELOG */
     if(t==T_BACK&&view==V_MAIN){ nav_back(now); return; }                            /* a page's header chevron */
     if(t>=T_PNAME&&t<=T_PMORE){ switch(t){                                           /* the preset card: every line and number is a tap target */
@@ -7280,6 +7457,7 @@ static void activate(int t,ms_t now){
         else if(r[k].kind==RK_CLEAN) clean_open(now);                  /* issue #25: SYSTEM > CLEANING */
         else if(r[k].kind==RK_REMOTE) sys_open(X_REMOTE,now);          /* SYSTEM > REMOTE ACCESS */
         else if(r[k].kind==RK_WIFI) sys_open(X_WIFI,now);              /* issue #52: SYSTEM > WI-FI */
+        else if(r[k].kind==RK_MQTT) sys_open(X_MQTT,now);              /* SYSTEM > MQTT */
         else nav_open(PG_DIAG,now);
         return;
     }
@@ -7909,6 +8087,7 @@ static uint32_t di_head(char*o,size_t n,int*arrow){
 static uint32_t di_pill_text(char*o,size_t n){
     char h[48]; int ar; uint32_t c=di_head(h,sizeof h,&ar); const DiAdv*a=&di.last.a;
     if(a->v==DV_ON&&a->mv==DM_NONE&&!a->np.lock) snprintf(o,n,"%s \xC2\xB7 %s",h,TR(TX_DI_R_TASTE));
+    else if(a->v==DV_SETTLE&&a->why==DW_AGAIN) snprintf(o,n,"%s \xC2\xB7 %s",TR(a->e10>0?TX_DI_FAST:TX_DI_SLOW),TR(TX_DI_R_TASTE));   /* a first miss: the taste decides at once */
     else if((a->v==DV_FAST||a->v==DV_SLOW)&&(a->mv==DM_DIAL||a->mv==DM_DOSE)&&!di.last.taste) snprintf(o,n,"%s \xC2\xB7 %s",TR(a->v==DV_FAST?TX_DI_FAST:TX_DI_SLOW),h);
     else snprintf(o,n,"%s",h);
     return c;
@@ -7927,7 +8106,9 @@ static uint32_t di_note(char*o,size_t n,ms_t now){
         if(a->why&&a->why!=DW_TIMEFIRST){ snprintf(o,n,"%s",TR(WHY[a->why])); return a->v==DV_SKIP||a->why==DW_AGAIN?C_TXT2:C_WARN; }
         if(di_changes()){ size_t l=0;
             for(int k=0;k<NTF&&l<n;k++){ if(a->np.trim[k]==di.last.pre.trim[k]) continue; char c[48]; int u=di.last.c.under[k];
-                di_chg(c,sizeof c,k,u+di.last.pre.trim[k],u+a->np.trim[k]); l+=(size_t)snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",c); }
+                if(k==0&&a->mv==DM_DIAL){ char g[16]; fmt_fix(g,sizeof g,u,1); snprintf(c,sizeof c,TR(TX_DI_C_DOSE0),g); }   /* the dial moves: the dose's trim ends, whatever the taste was */
+                else di_chg(c,sizeof c,k,u+di.last.pre.trim[k],u+a->np.trim[k]);
+                l+=(size_t)snprintf(o+l,n-l,"%s%s",l?" \xC2\xB7 ":"",c); }
             /* The German APPLY button directly below already gives the instruction. */
             if(l<n&&(di.last.applied||ui_lang!=LANG_DE)) snprintf(o+l,n-l," \xC2\xB7 %s",TR(di.last.applied?TX_DI_APPLIED:TX_DI_PENDING));
             return di.last.applied?C_OK:C_ACC; }
@@ -8204,7 +8385,7 @@ static void nfc_line(const char*l,ms_t now){
     else nfc.n_bad++;
 }
 static int nfc_want_poll(ms_t now){
-    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_WIFIC||xsel==X_REMOVE||xsel==X_REMOVEC));   /* a tag must not replace the cleaning view (nor a Wi-Fi name / password being typed) */
+    return nfcc.mode!=NFM_OFF&&pw.state==PW_ON&&(view==V_MAIN||view==V_SYS)&&!busy_raw(now)&&act.pending==ACT_NONE&&!tagap.active&&!(view==V_SYS&&(xsel==X_CLEAN||xsel==X_KBD||xsel==X_PNUM||xsel==X_PMORE||xsel==X_WIFIC||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_MQS));   /* a tag must not replace the cleaning view (nor a Wi-Fi name / password being typed) */
 }
 static void nfc_step(ms_t now){
     if(nfc.pid>0){                                                 /* reap (the helper ends itself) */
@@ -8532,8 +8713,9 @@ static const char*const KB_NUM[3]={"1234567890","-.,/'()!?","+%°:*=_$·"};
 /* issue #52: the Wi-Fi layout — every printable ASCII character, case-sensitive: letters (⇧ = capitals) / 123 / #+= */
 static const char*const KB_WL[2][3]={{"qwertyuiop","asdfghjkl","zxcvbnm"},{"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"}};
 static const char*const KB_WS[2][3]={{"1234567890","-/:;()$&@\"",".,?!'"},{"[]{}#%^*+=","_\\|~<>`",".,?!'"}};
-static const char*kb_row(int m,int r){ if(kb.w) return m?KB_WS[m-1][r]:KB_WL[kb.caps!=KC_OFF][r]; return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
-static int kb_lim(int f){ if(kb.w) return kb.w==KW_NAME?32:63; return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
+static const char*const KB_PAD[3]={"123","456","789.0:"};     /* the broker's address: a number pad (the last row's '.', '0' and ':' are the fourth row) */
+static const char*kb_row(int m,int r){ if(kb.w==KW_MADR) return KB_PAD[r]; if(kb.w) return m?KB_WS[m-1][r]:KB_WL[kb.caps!=KC_OFF][r]; return m?KB_NUM[r]:KB_ALPHA[ui_lang][r]; }
+static int kb_lim(int f){ if(kb.w==KW_MADR) return 21; if(kb.w) return kb.w==KW_NAME?32:63; return f==CT_N1||f==CT_N2?PE_NAME_MAX:PE_LIST_MAX; }
 /* the k-th glyph of a key row (UTF-8), 0 = none */
 static int kb_glyph(int row,int col,char*o){
     const char*s=kb_row(kb.num,row); int c=0;
@@ -8542,6 +8724,9 @@ static int kb_glyph(int row,int col,char*o){
 }
 static int kb_row_n(int row){ int n=0; for(const char*s=kb_row(kb.num,row);*s;s++) n+=((unsigned char)*s&0xC0)!=0x80; return n; }
 static Rect kb_key_r(int k){
+    if(kb.w==KW_MADR){ int c=k<30&&k!=KB_BS?(k>=20?(k-20)%3:k%10):3, r=k<20?k/10:(k<23?2:3);
+        if(k==KB_BS) return R(320,KB_Y0,76,KB_RP+KB_KH); if(k==KB_DONE) return R(320,KB_Y0+2*KB_RP,76,KB_RP+KB_KH);
+        return R(84+79*c,KB_Y0+r*KB_RP,73,KB_KH); }
     if(k<10) return R(22+44*k,KB_Y0,40,KB_KH);                                                 /* the upper rows: 40 px keys (the circle is widest there) */
     if(k<20) return R(22+44*(k-10)+(10-kb_row_n(1))*22,KB_Y0+KB_RP,40,KB_KH);          /* a shorter row is centred */
     if(k<29&&kb.w){ int n=kb_row_n(2); return R(CX-(n*39-3)/2+39*(k-20),KB_Y0+2*KB_RP,36,KB_KH); }   /* Wi-Fi: centred between ⇧ and ⌫ */
@@ -8553,9 +8738,9 @@ static Rect kb_key_r(int k){
     return R(324,KB_Y0+3*KB_RP,76,KB_KH);
 }
 static void kb_cap(int k,char*o){ char g[4]; kb_glyph(k/10,k%10,g); snprintf(o,6,"%s%s",kb.w?LC:"",g); }   /* a key's label (Wi-Fi: lower case as typed) */
-static int kb_key_ok(int k){ if(k==KB_SHIFT) return kb.w!=KW_NONE; if(k>=KB_BS) return 1; char g[4]; return kb_glyph(k/10,k%10,g); }
+static int kb_key_ok(int k){ if(kb.w==KW_MADR&&k>=KB_BS) return k==KB_BS||k==KB_DONE; if(k==KB_SHIFT) return kb.w!=KW_NONE; if(k>=KB_BS) return 1; char g[4]; return kb_glyph(k/10,k%10,g); }
 static int kb_hit(int x,int y){
-    if(kb.w==KW_PSK&&x>=354&&x<418&&y>=KB_FY-8&&y<KB_FY+52) return T_KREV;                    /* issue #52: the eye at the password field's right end */
+    if(KB_SEC&&x>=354&&x<418&&y>=KB_FY-8&&y<KB_FY+52) return T_KREV;                    /* issue #52: the eye at the password field's right end */
     for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); if(x>=r.x0-2&&x<r.x1+2&&y>=r.y0-4&&y<r.y1+4) return T_KEY0+k; }
     return T_NONE;
 }
@@ -8583,6 +8768,7 @@ static void kb_bs(void){
 }
 static void wf_kb_done(ms_t now);
 static void kb_done(ms_t now){
+    if(kb.w>=KW_MADR){ mz_kb_done(now); return; }
     if(kb.w){ wf_kb_done(now); return; }
     Bean*b=pe_b(); if(!b){ sys_close(now); return; }
     char t[NFC_TXT]; snprintf(t,sizeof t,"%s",kb.t); size_t l=strlen(t); while(l&&t[l-1]==' ') t[--l]=0;
@@ -9034,6 +9220,512 @@ static int saver_touch(int ev){
     saver_wake(); if(ev==TE_UP) svr.swallow=0;
     return 1;
 }
+/* ================= MQTT / HOME ASSISTANT: the read-only FEED + the publish-only helper (docs/integrations.md) =================
+ * The UI already mirrors the controller's registers and knows every activity's phase. The FEED turns that into JSON records, one line
+ * "<topic>\t<JSON>\n" each (§5): info, state, live, event, recipe, maintenance, shot (the summary) and shot/full (+ the curve).
+ *  - OBSERVE ONLY: the feed reads reg[], SET[] and the phase model. It sends no controller frame, changes no setting and no guard (the
+ *    selftest compares the frames with the feed on and off).
+ *  - ONE WAY: the helper gets one end of a socketpair as stdin. The UI shuts down its own RECEIVE direction (the kernel then refuses
+ *    anything the helper writes back) and never reads the socket. Writes never block: a line that does not fit in the queue is dropped
+ *    and counted. There is no network code in the UI.
+ *  - OPT-IN: the helper is started only when mqtt.conf says enabled = 1 and names a broker. It is never signalled: switching off closes our
+ *    end, the helper sees EOF, publishes "offline" and exits. One that dies is restarted after 2, 4, 8, 16 s; after 5 short-lived
+ *    runs it stays off until the switch is used.
+ *  - A BREW IS WHAT THE SCREEN SAYS IT IS: phase_main() decides, so the back-flush pulses are no shot and pre-infusion ends as on HOME. An
+ *    activity counts once it has lasted SR_GLITCH_MS, dated back to its first sample. */
+#define FD_Q 16384
+#define FEED_SAMPLE_MS 250
+#define FEED_STATE_MS 5000
+#define FEED_LIVE_MS 500
+#define CURVE_N 240                 /* 60 s at four samples per second; a longer capture keeps every other sample */
+#define SHOT_LOST_MS 3000
+#define DOSE_WINDOW_MS 300000       /* §5.6: a grind within 300 s; the screen accepts an older one (SR_DOSE_MAXAGE) */
+#define MQ_STATUS "/tmp/merakiplus_mqtt.status"
+#define MQ_LOG "/tmp/merakiplus_mqtt.log"
+#define MQ_HELPER "merakiplus_mqtt"
+static char mq_path[256]="/new_customer/merakiplus/mqtt.conf";
+static char cnt_path[256]="/new_customer/merakiplus/journal/counters.json";
+/* ---- mqtt.conf (§4.5): "key = value" lines written by tools/merakiplus.py mqtt. The UI changes only the "enabled" line and never keeps, shows or
+ * logs the user or the password. No file = OFF. */
+static struct { int enabled, live, has_id, port, login; char host[64]; } mqc;   /* login: a user name is saved (which one is not kept) */
+static char* mq_trim(char*s){ while(*s==' '||*s=='\t') s++; char*e=s+strlen(s); while(e>s&&(e[-1]==' '||e[-1]=='\t'||e[-1]=='\r')) *--e=0; return s; }
+static int mq_slurp(char*b,int cap){ int fd=open(mq_path,O_RDONLY); if(fd<0) return -1; int n=(int)read(fd,b,(size_t)cap-1); close(fd); if(n<0) n=0; b[n]=0; return n; }
+static void mq_conf_load(void){
+    memset(&mqc,0,sizeof mqc); mqc.live=1; mqc.port=1883;
+    char b[4096]; if(mq_slurp(b,sizeof b)<0) return;
+    char*sv_=NULL; for(char*l=strtok_r(b,"\n",&sv_);l;l=strtok_r(NULL,"\n",&sv_)){
+        char*h=strchr(l,'#'); if(h) *h=0;
+        char*e=strchr(l,'='); if(!e) continue; *e++=0; char*k=mq_trim(l), *v=mq_trim(e);
+        if(!strcmp(k,"enabled")) mqc.enabled=atoi(v)==1;
+        else if(!strcmp(k,"host")) snprintf(mqc.host,sizeof mqc.host,"%s",v);
+        else if(!strcmp(k,"port")) mqc.port=atoi(v);
+        else if(!strcmp(k,"user")) mqc.login=v[0]!=0;
+        else if(!strcmp(k,"id")) mqc.has_id=v[0]!=0;
+        else if(!strcmp(k,"live")) mqc.live=atoi(v)==1;
+    }
+    memset(b,0,sizeof b);                                         /* the password line does not stay in a stack buffer */
+}
+/* the whole file: atomic, mode 0600, read back; 1 = saved */
+static int mq_conf_write(const char*d,int n){
+    char chk[4200], tmp[280]; snprintf(tmp,sizeof tmp,"%s.tmp",mq_path); unlink(tmp); if(n<=0||n>=(int)sizeof chk) return 0;
+    int fd=open(tmp,O_RDWR|O_CREAT|O_EXCL,0600), ok=fd>=0;
+    if(ok) ok=write(fd,d,(size_t)n)==n&&fsync(fd)==0&&lseek(fd,0,SEEK_SET)==0&&read(fd,chk,sizeof chk)==n&&!memcmp(chk,d,(size_t)n);
+    if(fd>=0) close(fd);
+    ok=ok&&rename(tmp,mq_path)==0; if(ok) fsync_dir(mq_path); else unlink(tmp);
+    memset(chk,0,sizeof chk); return ok;
+}
+/* rewrite only the "enabled" line, every other line byte for byte */
+static int mq_conf_enable(int on){
+    char old[4096], d[4200]; int n=0, done=0, ok, on_=mq_slurp(old,sizeof old);
+    if(on_<=0||on_>=(int)sizeof old-1) return 0;
+    for(int s=0;s<on_;){
+        int e=s; while(e<on_&&old[e]!='\n') e++;
+        char key[32]; int L=e-s<(int)sizeof key-1?e-s:(int)sizeof key-1; memcpy(key,old+s,(size_t)L); key[L]=0; key[strcspn(key,"=#")]=0;
+        if(!done&&!strcmp(mq_trim(key),"enabled")){ done=1; n+=snprintf(d+n,sizeof d-(size_t)n,"enabled = %d\n",on?1:0); }
+        else { memcpy(d+n,old+s,(size_t)(e-s)); n+=e-s; d[n++]='\n'; }
+        s=e+1;
+    }
+    if(!done) n+=snprintf(d+n,sizeof d-(size_t)n,"enabled = %d\n",on?1:0);
+    ok=mq_conf_write(d,n);
+    memset(old,0,sizeof old); memset(d,0,sizeof d);
+    return ok;
+}
+/* ---- the feed's state ---- */
+enum { FA_GRIND=0, FA_BREW, FA_WATER, FA_STEAM, FA_N };
+typedef struct { int32_t t; int16_t w; uint16_t f,p; } CSamp;
+static struct {
+    int fd, pid, init, stopped, fails, exists;
+    char q[FD_Q]; int qn;
+    long n_lines, n_drop, n_spawn, n_exit;
+    ms_t t_next, t_spawn, t_tick, t_sample, t_state, t_live, t_stat, t_slow;
+    char last_state[1200], last_recipe[700], fw[20];
+    int lv;                                                       /* live values are out there: a closing record is due when nothing runs */
+    int h_have; char h_st[16]; long h_pub; double h_last;         /* the helper's status file */
+    struct { int raw, live; ms_t t0; } a[FA_N];
+    CSamp pre[4]; int n_pre;                                      /* the first samples of a brew that is not confirmed yet */
+    int water10, rdy[2], low, fault; uint16_t e[3]; int low_c, fault_c; uint16_t e_c[3]; ms_t t_ec;
+    char*cap; int capn, capsz;                                    /* selftest: capture instead of a socket */
+} fe={.fd=-1};
+#ifdef SIM_RT
+static FILE*fe_tap=NULL;                                           /* MERAKIPLUS_SIM_FEED_LOG: every feed line (sim/run_e2e.py) */
+#endif
+static struct {
+    int st;                                                        /* 0 idle, 1 running, 2 settling */
+    ms_t t0, tstop, pre_end; int n, step, sub; CSamp c[CURVE_N];
+    long grp_sum, grp_n;
+    int w_stop, gap, late, lost, fault0, steam, manual, timed;
+    int dose_t, yield_t, brew_set, group_set, grind_set, pi_on, pi_choice, pi_s, w13, boiler0, group0, dose, dose_g, dose_set;
+    int gr_ms, gr_set;
+} br;
+static struct { int st; ms_t t0, tstop, done_t; int dose_set, grind_set, dose, valid, dur_ms; } gd;   /* the grind before a shot */
+/* the counters (§5.8) + the shot number, one small file: written after an activity, never during one */
+static struct { int loaded; char since[24]; int64_t seq, shots, shorts, grinds, ground10, out10, water10, steam_ms, pump_ms, on_ms; } cnt;
+static int feed_on(void){
+#ifdef SIM_RT
+    if(fe_tap) return 1;
+#endif
+    return fe.fd>=0||fe.cap!=NULL;
+}
+static void feed_end(void){ if(fe.fd>=0) close(fe.fd); fe.fd=-1; fe.qn=0; }   /* EOF: the helper says "offline" and exits by itself */
+static void feed_flush(void){
+    while(fe.fd>=0&&fe.qn>0){
+        ssize_t w=send(fe.fd,fe.q,(size_t)fe.qn,MSG_DONTWAIT|MSG_NOSIGNAL);
+        if(w>0){ memmove(fe.q,fe.q+w,(size_t)(fe.qn-(int)w)); fe.qn-=(int)w; continue; }
+        if(w<0&&errno==EINTR) continue;
+        if(w<0&&(errno==EAGAIN||errno==EWOULDBLOCK)) break;         /* the helper is slow: the rest waits for the next tick */
+        feed_end(); break;                                         /* the helper is gone: reaped by mq_service */
+    }
+}
+static void feed_put(const char*ch,const char*js,int n){
+    int cl=(int)strlen(ch), need=cl+n+2; fe.n_lines++;
+#ifdef SIM_RT
+    if(fe_tap){ fprintf(fe_tap,"%s\t%.*s\n",ch,n,js); fflush(fe_tap); }
+#endif
+    if(fe.cap&&fe.capn+need+1<fe.capsz) fe.capn+=snprintf(fe.cap+fe.capn,(size_t)(fe.capsz-fe.capn),"%s\t%.*s\n",ch,n,js);
+    if(fe.fd<0) return;
+    if(fe.qn+need>FD_Q){ fe.n_drop++; return; }
+    memcpy(fe.q+fe.qn,ch,(size_t)cl); fe.qn+=cl; fe.q[fe.qn++]='\t'; memcpy(fe.q+fe.qn,js,(size_t)n); fe.qn+=n; fe.q[fe.qn++]='\n';
+    feed_flush();
+}
+/* ---- a small JSON writer (bounded; a record that does not fit is dropped) ---- */
+typedef struct { char*b; int n, k; } FJ;
+static void fj(FJ*j,const char*fmt,...){
+    if(j->k>=j->n) return;
+    va_list ap; va_start(ap,fmt); int w=vsnprintf(j->b+j->k,(size_t)(j->n-j->k),fmt,ap); va_end(ap);
+    if(w<0||w>=j->n-j->k) j->k=j->n; else j->k+=w;
+}
+static void fj_put(FJ*j,const char*ch){ if(j->k<j->n) feed_put(ch,j->b,j->k); else fe.n_drop++; }
+static const char* fj_b(int v){ return v?"true":"false"; }
+static void fj_10(FJ*j,const char*key,int v10){ fj(j,",\"%s\":%s%d.%d",key,v10<0?"-":"",abs(v10)/10,abs(v10)%10); }
+static void fj_r10(FJ*j,const char*key,int w){ if(reg_seen[w]) fj_10(j,key,s16(w)); }
+static void fj_u(FJ*j,const char*key,int w){ if(reg_seen[w]) fj(j,",\"%s\":%u",key,(unsigned)reg[w]); }
+static void fj_s(FJ*j,const char*key,ms_t ms){ fj(j,",\"%s\":%.1f",key,(double)ms/1000.0); }
+static void fe_utc(char*o,size_t n,int64_t u){ time_t t=(time_t)u; struct tm tm; gmtime_r(&t,&tm); strftime(o,n,"%Y-%m-%dT%H:%M:%SZ",&tm); }
+/* the wall-clock time of a monotonic moment = the clock now minus the distance: a clock that is set in between cannot split a record */
+static void fj_time(FJ*j,const char*key,ms_t at,ms_t now){ char b[24]; fe_utc(b,sizeof b,clk_utc()-(int64_t)((now-at)/1000)); fj(j,",\"%s\":\"%s\"",key,b); }
+static int fe_clock_ok(void){ return clk_valid(clk_utc()); }
+static const char* fe_fw(void){ static char b[20]; int v[3]; if(mcu_ver_read(b,sizeof b,v)!=MV_OK) b[0]=0; return b; }
+/* ---- faults: the UI's own table (err_id) under stable names. A LOW tank is no fault: it is water_low (§5.3) ---- */
+static int fe_fault_bits(void){ return reg[34]||reg[35]||(reg[36]&~0x0001); }
+static int fe_stops(const uint16_t*e){ return e[0]||(e[1]&~E2_MILK)||(e[2]&~0x0001); }   /* a fault that ends a brew: not the milk sensor alone (issue #88) */
+static void fj_faults(FJ*j){
+    static const struct { unsigned char w; uint16_t m; const char*k; } F[]={
+        {36,0x0010,"brew_boiler_overtemp"},{36,0x0020,"steam_boiler_overtemp"},{34,0x0020,"group_overtemp"},{34,0x0001,"mains"},
+        {35,0x0001,"brew_boiler_sensor"},{35,0x0002,"group_sensor"},{35,0x0008,"steam_boiler_sensor"},{35,0x0010,"milk_sensor"},
+        {35,0x1400,"scale"},{36,0x8000,"water_tank"},{35,0x8000,"no_water_flow"}};
+    uint16_t left[3]={reg[34],reg[35],(uint16_t)(reg[36]&~0x0001)}; int n=0; fj(j,",\"faults\":[");
+    for(unsigned i=0;i<sizeof F/sizeof F[0];i++) if(reg[F[i].w]&F[i].m){ fj(j,"%s\"%s\"",n++?",":"",F[i].k); left[F[i].w-34]&=(uint16_t)~F[i].m; }
+    if(left[0]|left[1]|left[2]) fj(j,"%s\"unknown\"",n?",":"");
+    fj(j,"],\"e1\":%u,\"e2\":%u,\"e3\":%u",reg[34],reg[35],reg[36]);
+}
+static const char* fe_activity(ms_t now){
+    int p=phase_main(now), s=steam_bits();
+    return p==PH_GRIND?"grind":(p==PH_PRE||p==PH_EXT?(s?"brew_steam":"brew"):(p==PH_WATER?"water":(s?"steam":"idle")));
+}
+/* ---- §5.2 info ---- */
+static void fe_info(void){
+    char b[600]; FJ j={b,sizeof b,0}; int n=0; snprintf(fe.fw,sizeof fe.fw,"%s",fe_fw());
+    fj(&j,"{\"schema\":\"merakiplus.info/1\",\"feed_major\":1,\"ui_version\":\"%s\",\"model\":\"unknown\"",&MERAKIPLUS_VERSION[1]);
+    if(fe.fw[0]) fj(&j,",\"controller_fw\":\"%s\"",fe.fw);
+    if(reg_seen[67]&&(reg[67]==120||reg[67]==220)) fj_u(&j,"mains_set_v",67);
+    fj(&j,",\"caps\":[");
+#define CAP(c,k) if(c) fj(&j,"%s\"%s\"",n++?",":"",k)
+    CAP(reg_seen[41]&&reg_seen[42]&&reg_seen[47]&&reg_seen[48],"temps"); CAP(reg_seen[38]&&reg_seen[39],"weights"); CAP(reg_seen[52],"flow_raw");
+    CAP(reg_seen[51],"pump_raw"); CAP(reg_seen[112]&&reg_seen[113],"preinfusion"); CAP(wd_ver_dosing(),"water_dosing"); CAP(reg_seen[62]&&reg_seen[63],"heat_stage");
+#undef CAP
+    fj(&j,"]}"); fj_put(&j,"info");
+}
+/* ---- §5.3 state: on change, at most every 5 s. Without the controller link its values are missing, not zero ---- */
+static void fe_state(ms_t now){
+    char b[1200]; FJ j={b,sizeof b,0}; int p=phase_main(now);
+    fj(&j,"{\"schema\":\"merakiplus.state/1\""); fj_s(&j,"uptime_s",now); int k0=j.k;
+    if(link_up(now)&&reg_seen[33]){
+        fj(&j,",\"activity\":\"%s\",\"grinding\":%s,\"brewing\":%s,\"steaming\":%s,\"water\":%s",fe_activity(now),fj_b(p==PH_GRIND),fj_b(p==PH_PRE||p==PH_EXT),fj_b(steam_bits()),fj_b(p==PH_WATER));
+        fj_r10(&j,"brew_boiler_c",41); fj_r10(&j,"group_c",42); fj_r10(&j,"steam_boiler_c",47); fj_r10(&j,"milk_c",48);
+        fj_u(&j,"brew_heat_stage",62); fj_u(&j,"steam_heat_stage",63);
+        if(reg_seen[62]) fj(&j,",\"brew_ready\":%s",fj_b(reg[62]>=100)); if(reg_seen[63]) fj(&j,",\"steam_ready\":%s",fj_b(reg[63]>=100));
+        if(reg_seen[34]&&reg_seen[35]&&reg_seen[36]){ fj(&j,",\"water_low\":%s",fj_b(reg[36]&0x0001)); fj_faults(&j); }
+        fj_u(&j,"mains_v",49); fj_u(&j,"mains_hz",61);
+    }
+    fj(&j,"}"); if(j.k>=j.n||!strcmp(b+k0,fe.last_state)) return;
+    snprintf(fe.last_state,sizeof fe.last_state,"%s",b+k0); fe.t_state=now; fj_put(&j,"state");
+}
+/* ---- §5.4 live: 2 per second while something runs; a brew ends with one "done" sample. When nothing runs any more (and at the feed's start)
+ * one closing record without samples says that there are no live values now ---- */
+static int fe_cupflow100(int*out){                                 /* the weight's slope over the trailing 2 s, 0.01 g/s */
+    if(br.n<2) return 0;
+    const CSamp*l=&br.c[br.n-1]; int k=br.n-1; while(k>0&&l->t-br.c[k-1].t<=2000) k--;
+    const CSamp*f=&br.c[k]; if(l->t-f->t<500) return 0;
+    *out=(int)((int64_t)(l->w-f->w)*10000/(l->t-f->t)); return 1;
+}
+static void fe_live(ms_t now,int done){
+    if(!mqc.live&&!fe.cap) return;
+    char b[500]; FJ j={b,sizeof b,0}; int p=phase_main(now), cf, brew=done||p==PH_PRE||p==PH_EXT;
+    int a=brew?FA_BREW:(p==PH_GRIND?FA_GRIND:(p==PH_WATER?FA_WATER:FA_STEAM));
+    fj(&j,"{\"schema\":\"merakiplus.live/1\""); fj_s(&j,"uptime_s",now); fj(&j,",\"activity\":\"%s\"",done?"brew":fe_activity(now));
+    if(brew) fj(&j,",\"phase\":\"%s\"",done?"done":(p==PH_PRE?"preinfusion":"extraction"));
+    fj_s(&j,"t_s",done?br.tstop-br.t0:now-fe.a[a].t0);
+    if(a==FA_BREW||a==FA_WATER) fj_r10(&j,"brew_weight_g",39); else if(a==FA_GRIND) fj_r10(&j,"grind_weight_g",38);
+    if(brew&&fe_cupflow100(&cf)) fj(&j,",\"cup_flow_gs\":%.2f",(double)cf/100.0);
+    fj_u(&j,"flow_raw",52); fj_u(&j,"pump_raw",51);
+    if(reg_seen[51]) fj(&j,",\"power_w\":%u.%u",reg[51]/10u,reg[51]%10u);
+    fj_r10(&j,"group_c",42); fj(&j,"}"); fj_put(&j,"live"); fe.t_live=now; fe.lv=1;
+}
+static void fe_live_end(ms_t now){
+    fe.lv=0; if(!mqc.live&&!fe.cap) return;
+    char b[120]; FJ j={b,sizeof b,0}; fj(&j,"{\"schema\":\"merakiplus.live/1\""); fj_s(&j,"uptime_s",now);
+    if(link_up(now)&&reg_seen[33]) fj(&j,",\"activity\":\"%s\"",fe_activity(now));
+    fj(&j,"}"); fj_put(&j,"live");
+}
+/* ---- §5.5 event ---- */
+static void fe_event(const char*type,const char*extra,ms_t now){
+    char b[900]; FJ j={b,sizeof b,0};
+    fj(&j,"{\"schema\":\"merakiplus.event/1\",\"event_type\":\"%s\"",type); fj_s(&j,"uptime_s",now); fj_time(&j,"start_utc",now,now);
+    fj(&j,",\"clock_ok\":%s%s}",fj_b(fe_clock_ok()),extra?extra:""); fj_put(&j,"event");
+}
+/* ---- §5.7 recipe: the settings the next start will use ---- */
+static void fj_set10(FJ*j,const char*key,int i,int mul){ if(SET[i].loaded) fj_10(j,key,sv(i)*mul); }
+static void fe_recipe(void){
+    char b[700]; FJ j={b,sizeof b,0}; int gt=grind_by_time(), bt=brew_by_time(), wm=water_manual();
+    fj(&j,"{\"schema\":\"merakiplus.recipe/1\",\"grind\":{\"mode\":\"%s\"",gt?"time":"weight");
+    if(gt) fj_set10(&j,"time_target_s",S_GRINDTIME,1); else fj_set10(&j,"dose_target_g",S_GRINDW,1);
+    if(reg_seen[37]&&s16(37)>=0) fj(&j,",\"grind_setting\":%d",s16(37));
+    fj(&j,"},\"brew\":{\"mode\":\"%s\"",bt?"time":"weight");
+    if(bt) fj_set10(&j,"time_target_s",S_BREWTIME,1); else fj_set10(&j,"yield_target_g",S_BREWW,1);
+    fj_set10(&j,"brew_set_c",S_BREWT,1); fj_set10(&j,"group_set_c",S_HEADT,10);
+    if(SET[S_PISW].loaded){ fj(&j,",\"pre_infusion\":{\"enabled\":%d",sv(S_PISW)?1:0);
+        if(SET[S_PIPRESS].loaded) fj(&j,",\"pressure_choice\":%d",sv(S_PIPRESS));
+        if(SET[S_PITIME].loaded&&!pi_manual()) fj(&j,",\"duration_setting_s\":%d",sv(S_PITIME)); fj(&j,"}"); }
+    fj(&j,"},\"steam\":{"); int k0=j.k;
+    if(SET[S_STEAMG].loaded) fj(&j,",\"gear\":%d",sv(S_STEAMG)); fj_set10(&j,"milk_target_c",S_STEAMT,1);
+    if(j.k<j.n&&j.k>k0){ memmove(b+k0,b+k0+1,(size_t)(j.k-k0)); j.k--; }   /* the group's first comma */
+    fj(&j,"},\"water\":{\"mode\":\"%s\"",wm?"manual":"auto"); if(!wm) fj_set10(&j,"target_g",S_HOTW,1);
+    fj(&j,"},\"preset\":null}");
+    if(j.k>=j.n||!strcmp(b,fe.last_recipe)) return;
+    snprintf(fe.last_recipe,sizeof fe.last_recipe,"%s",b); fj_put(&j,"recipe");
+}
+/* ---- §5.8 maintenance ---- */
+static void cnt_json(FJ*j,int file){
+    if(!cnt.since[0]&&fe_clock_ok()) fe_utc(cnt.since,sizeof cnt.since,clk_utc());
+    fj(j,"{\"schema\":\"merakiplus.maintenance/1\""); if(cnt.since[0]) fj(j,",\"counting_since_utc\":\"%s\"",cnt.since);
+    fj(j,",\"shots_total\":%lld,\"short_events_total\":%lld,\"grinds_total\":%lld",(long long)cnt.shots,(long long)cnt.shorts,(long long)cnt.grinds);
+    fj(j,",\"ground_g_total\":%.1f,\"brew_out_g_total\":%.1f,\"hot_water_g_total\":%.1f",(double)cnt.ground10/10.0,(double)cnt.out10/10.0,(double)cnt.water10/10.0);
+    fj(j,",\"steam_s_total\":%lld,\"pump_s_total\":%lld,\"on_s_total\":%lld",(long long)(cnt.steam_ms/1000),(long long)(cnt.pump_ms/1000),(long long)(cnt.on_ms/1000));
+    if(file) fj(j,",\"seq\":%lld",(long long)cnt.seq);
+    fj(j,"}");
+}
+static double cnt_get(const char*b,const char*key){ char p[40]; snprintf(p,sizeof p,"\"%s\":",key); const char*q=strstr(b,p); double v=q?strtod(q+strlen(p),NULL):0; return v>0&&v<1e15?v:0; }
+static void cnt_load(void){
+    memset(&cnt,0,sizeof cnt); cnt.loaded=1; char b[700]; int fd=open(cnt_path,O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0;
+    const char*q=strstr(b,"\"counting_since_utc\":\""); if(q&&strlen(q)>42&&q[42]=='"') snprintf(cnt.since,21,"%s",q+22);
+    cnt.seq=(int64_t)cnt_get(b,"seq"); cnt.shots=(int64_t)cnt_get(b,"shots_total"); cnt.shorts=(int64_t)cnt_get(b,"short_events_total"); cnt.grinds=(int64_t)cnt_get(b,"grinds_total");
+    cnt.ground10=llround(cnt_get(b,"ground_g_total")*10); cnt.out10=llround(cnt_get(b,"brew_out_g_total")*10); cnt.water10=llround(cnt_get(b,"hot_water_g_total")*10);
+    cnt.steam_ms=(int64_t)cnt_get(b,"steam_s_total")*1000; cnt.pump_ms=(int64_t)cnt_get(b,"pump_s_total")*1000; cnt.on_ms=(int64_t)cnt_get(b,"on_s_total")*1000;
+}
+static void cnt_save(void){
+    char b[700], tmp[280], dir[256]; FJ j={b,sizeof b,0}; cnt_json(&j,1); if(j.k>=j.n-1) return; b[j.k++]='\n';
+    snprintf(dir,sizeof dir,"%s",cnt_path); char*s=strrchr(dir,'/'); if(s){ *s=0; mkdir(dir,0755); }
+    snprintf(tmp,sizeof tmp,"%s.tmp",cnt_path);
+    if(write_all(tmp,b,j.k,0)&&rename(tmp,cnt_path)==0) fsync_dir(cnt_path); else unlink(tmp);
+}
+static void fe_maint(int save){ char b[700]; FJ j={b,sizeof b,0}; if(save) cnt_save(); cnt_json(&j,0); fj_put(&j,"maintenance"); }
+/* ---- the grind: the dose is the settled weight after the stop ---- */
+static void gr_finish(void){
+    int w=fw_dose.w;
+    gd.st=0; gd.dose=w; gd.valid=w>=10; gd.done_t=gd.tstop; cnt.grinds++; if(w>0) cnt.ground10+=w; fe_maint(1);
+}
+static void gr_settle(ms_t now){ if(gd.st!=2) return; fw_step(&fw_dose,now); if(fw_dose.why) gr_finish(); }
+/* ---- §5.6 the shot record ---- */
+static CSamp br_samp(ms_t t){ CSamp c={(int32_t)t,(int16_t)s16(39),reg_seen[52]?reg[52]:0,reg_seen[51]?reg[51]:0}; return c; }
+static void br_push(CSamp c){
+    if(br.sub++%br.step) return;
+    if(br.n==CURVE_N){ for(int i=0;i<CURVE_N/2;i++) br.c[i]=br.c[2*i]; br.n=CURVE_N/2; br.step*=2; br.sub=1; }   /* the first sample stays the first */
+    br.c[br.n++]=c;
+}
+static void br_sample(ms_t now){
+    if(!br.st) return;
+    br_push(br_samp(now-br.t0));
+    if(br.st==1){ if(reg_seen[42]){ br.grp_sum+=reg[42]; br.grp_n++; } if(steam_bits()) br.steam=1; }
+}
+#define RG(w) (reg_seen[w]?(int)reg[w]:-1)
+static void br_start(ms_t t0,int late,ms_t now){
+    memset(&br,0,sizeof br); br.st=1; br.t0=t0; br.step=1; br.pre_end=-1; br.late=late; br.fault0=fe_stops(reg+34);
+    br.dose_t=grind_by_time()?-1:RG(4); br.yield_t=brew_by_time()?-1:RG(23); br.brew_set=RG(11); br.group_set=RG(114); br.grind_set=reg_seen[37]?s16(37):-1; br.w13=RG(13);
+    br.pi_on=reg_seen[112]?(reg[112]>>8?1:0):-1; br.pi_choice=reg_seen[112]?reg[112]&0xFF:-1; br.pi_s=reg_seen[113]&&!pi_manual()?reg[113]>>8:-1;
+    br.boiler0=RG(41); br.group0=RG(42);
+    if(gd.st==2) gr_finish();                                      /* the brew started before the grinds settled */
+    if(!late&&gd.valid&&t0-gd.done_t<=DOSE_WINDOW_MS){ br.dose=gd.dose; br.dose_g=1; br.dose_set=gd.dose_set; br.gr_ms=gd.dur_ms; br.gr_set=gd.grind_set; }
+    gd.valid=0;                                                    /* one grind is one shot's dose, never two */
+    for(int i=0;i<fe.n_pre;i++) br_push(fe.pre[i]);
+    fe.n_pre=0; if(!late) fe_event("shot_start",NULL,now);
+}
+static void br_stop(ms_t at,ms_t now){
+    br.st=2; br.tstop=at; br.w_stop=s16(39); fw_start(&fw_cup,now);
+    br.manual=stp.n_req>0&&stp.kind==ACT_BREW&&stp.t_req>=br.t0; br.timed=!br.manual&&brew_by_time()&&tm.sent&&tm.t0>=br.t0-1000;
+    cnt.seq++; if(br.lost) return;
+    char x[40]; snprintf(x,sizeof x,",\"seq\":%lld",(long long)cnt.seq); fe_event("shot_end",x,now); fe_live(now,1);
+}
+static void fe_uuid(char*o,size_t n){                              /* a random UUID (version 4); "" without /dev/urandom */
+    uint8_t r[16]; int fd=open("/dev/urandom",O_RDONLY), ok=fd>=0&&read(fd,r,16)==16; if(fd>=0) close(fd); o[0]=0; if(!ok) return;
+    r[6]=(uint8_t)((r[6]&0x0F)|0x40); r[8]=(uint8_t)((r[8]&0x3F)|0x80);
+    snprintf(o,n,"%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],r[10],r[11],r[12],r[13],r[14],r[15]);
+}
+static void fj_arr(FJ*j,const char*key,int what){
+    fj(j,",\"%s\":[",key); for(int i=0;i<br.n;i++){ const CSamp*c=&br.c[i], *q=i?&br.c[i-1]:NULL;
+        fj(j,"%s%d",i?",":"",what==0?(int)(c->t-(q?q->t:0)):(what==1?c->w-(q?q->w:0):(what==2?c->f:c->p))); }
+    fj(j,"]");
+}
+static void br_finish(const char*why,ms_t now){
+    static char b[12288]; FJ j={b,sizeof b,0}; char id[40], x[420]; FJ e={x,sizeof x,0};
+    int yield=fw_cup.w, settled=!strcmp(why,"stable");
+    ms_t dur=br.tstop-br.t0; int complete=!br.late&&!br.gap&&!br.lost, is_short=dur<15000||yield<20;
+    int ratio100=br.dose_g&&yield>0?(yield*100+br.dose/2)/br.dose:0, dose=br.dose_g?br.dose:br.dose_t;
+    if(!br.dose_g&&dose>0&&yield>0) ratio100=(yield*100+dose/2)/dose;
+    const char*reason="unknown", *src=NULL;
+    if(br.lost){} else if(br.manual){ reason="manual_stop"; src="confirmed"; } else if(br.timed){ reason="timeout"; src="confirmed"; }
+    else if(fe_stops(fe.e)&&!br.fault0){ reason="fault"; src="inferred"; }
+    else if(br.yield_t>0&&br.w_stop*100>=br.yield_t*85){ reason="target_weight"; src="inferred"; }   /* the controller stops a little early: the drips fill the rest */
+    else if(br.w13>0&&dur>=((ms_t)br.w13-1)*1000){ reason="timeout"; src="inferred"; }
+    ms_t pre=br.pi_on==0?0:(br.pre_end>=0?br.pre_end-br.t0:dur); int first=fdr.ms>=0&&llabs((long long)(fdr.t0-br.t0))<=1000?fdr.ms:-1;
+    fe_uuid(id,sizeof id);
+    fj(&j,"{\"schema\":\"merakiplus.shot/1\",\"source\":\"Meraki+\",\"seq\":%lld",(long long)cnt.seq); if(id[0]) fj(&j,",\"client_shot_id\":\"%s\"",id);
+    fj_time(&j,"start_utc",br.t0,now); if(fe_clock_ok()) fj_time(&j,"end_utc",br.tstop,now);
+    fj(&j,",\"clock_ok\":%s",fj_b(fe_clock_ok())); fj_s(&j,"uptime_s",br.t0);
+    fj(&j,",\"kind\":\"%s\",\"complete\":%s,\"completion_reason\":\"%s\"",is_short?"short":"espresso",fj_b(complete),reason); if(src) fj(&j,",\"completion_reason_source\":\"%s\"",src);
+    fj_s(&j,"duration_estimate_s",dur); fj(&j,",\"timing_basis\":\"brew_start_to_stop\""); if(!br.late) fj_s(&j,"preinfusion_s",pre); if(first>=0) fj_s(&j,"first_drip_s",first);
+    fj_10(&j,"settled_yield_g",yield); fj_10(&j,"yield_at_stop_g",br.w_stop); fj(&j,",\"yield_settled\":%s,\"yield_settle_ms\":%lld,\"yield_settle_reason\":\"%s\"",fj_b(settled),(long long)(now-br.tstop),why);
+    if(dose>0){ fj_10(&j,"dose_g",dose); fj(&j,",\"dose_source\":\"%s\"",br.dose_g?"measured":"target"); if(ratio100>0) fj(&j,",\"ratio\":%d.%02d",ratio100/100,ratio100%100); }
+    if(br.dose_t>=0) fj_10(&j,"dose_target_g",br.dose_t); if(br.yield_t>=0) fj_10(&j,"yield_target_g",br.yield_t);
+    if(br.brew_set>=0) fj_10(&j,"brew_set_c",br.brew_set); if(br.group_set>=0) fj(&j,",\"group_set_c\":%d",br.group_set); if(br.grind_set>=0) fj(&j,",\"grind_setting\":%d",br.grind_set);
+    if(br.pi_on>=0){ fj(&j,",\"pre_infusion\":{\"enabled\":%d,\"pressure_choice\":%d",br.pi_on,br.pi_choice); if(br.pi_s>=0) fj(&j,",\"duration_setting_s\":%d",br.pi_s); fj(&j,"}"); }
+    if(br.dose_g){ fj(&j,",\"grind_workflow\":{\"duration_estimate_s\":%.1f",(double)br.gr_ms/1000.0); if(br.dose_set>0) fj_10(&j,"dose_setting_g",br.dose_set); fj_10(&j,"settled_dose_g",br.dose);
+        if(br.gr_set>=0) fj(&j,",\"grind_setting\":%d,\"grind_setting_source\":\"observed\"",br.gr_set); fj(&j,"}"); }
+    fj(&j,",\"context\":{\"steam_during_brew\":%s}",fj_b(br.steam));
+    if(br.boiler0>=0&&br.group0>=0&&br.grp_n) fj(&j,",\"temps\":{\"brew_boiler_start_c\":%.1f,\"group_start_c\":%.1f,\"group_avg_c\":%.1f}",br.boiler0/10.0,br.group0/10.0,(double)br.grp_sum/(double)br.grp_n/10.0);
+    { long s[2]={0,0}, c[2]={0,0}; for(int i=0;i<br.n;i++) if(br.c[i].t<=dur){ int k=br.c[i].t>=pre; s[k]+=br.c[i].p; c[k]++; }   /* word 51 per phase */
+      if(reg_seen[51]&&c[1]){ fj(&j,",\"pump\":{"); if(c[0]) fj(&j,"\"preinfusion_raw\":%ld,",s[0]/c[0]); fj(&j,"\"extraction_raw\":%ld}",s[1]/c[1]); } }
+    fj(&j,",\"preset\":null,\"bean\":null,\"machine\":{\"model\":\"unknown\""); if(fe_fw()[0]) fj(&j,",\"controller_fw\":\"%s\"",fe_fw()); fj(&j,",\"ui_version\":\"%s\"}",&MERAKIPLUS_VERSION[1]);
+    int k0=j.k; fj(&j,"}"); fj_put(&j,"shot"); if(j.k<j.n) j.k=k0;  /* the summary = everything before the curve */
+    fj(&j,",\"curve\":{\"fidelity\":\"%s\",\"stop_ms\":%lld",br.step>1?"downsampled":"full",(long long)dur);
+    fj_arr(&j,"t",0); fj_arr(&j,"weight",1); fj_arr(&j,"flow_raw",2); fj_arr(&j,"pump_raw",3); fj(&j,"}}"); fj_put(&j,"shot/full");
+    fj(&e,",\"seq\":%lld",(long long)cnt.seq); if(id[0]) fj(&e,",\"client_shot_id\":\"%s\"",id);
+    fj(&e,",\"kind\":\"%s\",\"complete\":%s,\"completion_reason\":\"%s\"",is_short?"short":"espresso",fj_b(complete),reason); fj_s(&e,"duration_estimate_s",dur);
+    fj_10(&e,"settled_yield_g",yield); fj(&e,",\"yield_settled\":%s,\"yield_settle_reason\":\"%s\"",fj_b(settled),why);
+    if(dose>0){ fj_10(&e,"dose_g",dose); fj(&e,",\"dose_source\":\"%s\"",br.dose_g?"measured":"target"); if(ratio100>0) fj(&e,",\"ratio\":%d.%02d",ratio100/100,ratio100%100); }
+    if(is_short) cnt.shorts++; else cnt.shots++; if(yield>0) cnt.out10+=yield;
+    br.st=0; if(e.k<e.n) fe_event("shot_finished",x,now); fe_maint(1);
+}
+static void br_settle(ms_t now){ if(br.st!=2) return; fw_step(&fw_cup,now); if(fw_cup.why) br_finish(fw_cup.why,now); }
+/* ---- the activities' edges, every tick ---- */
+static void fe_begin(int a,int late,ms_t now){
+    ms_t t0=fe.a[a].t0; fe.a[a].live=1;
+    if(a==FA_GRIND){ if(gd.st==2) gr_finish(); memset(&gd,0,sizeof gd); gd.st=late?0:1; gd.t0=t0; gd.dose_set=grind_by_time()?0:(reg_seen[4]?reg[4]:0); gd.grind_set=reg_seen[37]?s16(37):-1; }
+    else if(a==FA_BREW||a==FA_WATER){
+        if(br.st==2) br_finish("interrupted",now);                 /* the scale is tared: the last shot's weight is what it was */
+        if(a==FA_BREW) br_start(t0,late,now);
+    }
+}
+static void fe_end(int a,ms_t now){
+    ms_t ms=now-fe.a[a].t0; fe.a[a].live=0;
+    if(a==FA_GRIND){ fe_event("grind_end",NULL,now); if(gd.st==1){ gd.st=2; gd.tstop=now; gd.dur_ms=(int)ms; fw_start(&fw_dose,now); } }
+    else if(a==FA_BREW){ if(br.st==1) br_stop(now,now); }
+    else if(a==FA_WATER){ fe_event("water_end",NULL,now); if(fe.water10>0) cnt.water10+=fe.water10; fe_maint(1); }
+    else { fe_event("steam_end",NULL,now); cnt.steam_ms+=ms; fe_maint(1); }
+}
+static void fe_alerts(ms_t now,int first){
+    for(int k=0;k<2;k++){ int r=reg_seen[62+k]&&reg[62+k]>=100; if(r&&!fe.rdy[k]&&!first) fe_event(k?"steam_ready":"brew_ready",NULL,now); fe.rdy[k]=r; }
+    if(!reg_seen[34]||!reg_seen[35]||!reg_seen[36]) return;
+    uint16_t e[3]={reg[34],reg[35],reg[36]};
+    if(memcmp(e,fe.e_c,sizeof e)){ memcpy(fe.e_c,e,sizeof e); fe.t_ec=now; }
+    if(!first&&now-fe.t_ec<1000) return;                            /* a new combination counts once it has held for 1 s */
+    int low=(e[2]&0x0001)!=0, f=fe_fault_bits(), chg=f&&((e[0]^fe.e[0])|(e[1]^fe.e[1])|((e[2]^fe.e[2])&~0x0001));
+    if(low!=fe.low&&(!first||low)) fe_event(low?"water_low":"water_ok",NULL,now);
+    if(chg){ char x[420]; FJ j={x,sizeof x,0}; fj_faults(&j); if(j.k<j.n) fe_event("fault",x,now); } else if(!f&&fe.fault&&!first) fe_event("fault_cleared",NULL,now);
+    fe.low=low; fe.fault=f!=0; memcpy(fe.e,e,sizeof e);
+}
+static void fe_edges(ms_t now){
+    int p=phase_main(now), first=!fe.init, r[FA_N]={p==PH_GRIND,p==PH_PRE||p==PH_EXT,p==PH_WATER,steam_bits()};
+    fe.init=1;
+    for(int a=0;a<FA_N;a++){
+        if(r[a]&&!fe.a[a].raw){
+            fe.a[a].t0=now; if(a==FA_BREW) fe.pre[0]=br_samp(0), fe.n_pre=1;
+            if(first){ if(a==FA_BREW&&br.lost) fe.a[a].live=1; else fe_begin(a,1,now); }   /* it ran before we looked; a brew whose record already ended with the link is not a second shot */
+        } else if(!r[a]&&fe.a[a].live) fe_end(a,now);
+        fe.a[a].raw=r[a];
+        if(r[a]&&!fe.a[a].live&&now-fe.a[a].t0>=SR_GLITCH_MS) fe_begin(a,0,now);
+    }
+    if(!r[FA_BREW]) br.lost=0;
+    if(r[FA_WATER]) fe.water10=s16(39)-(water_net.man?water_net.offset10:0);
+    if(br.st==1&&br.pre_end<0&&p==PH_EXT) br.pre_end=bp_t9>br.t0&&bp_t9<=now?bp_t9:(now-br.t0<=SR_GLITCH_MS+100?br.t0:now);
+    fe_alerts(now,first);
+}
+/* ---- the helper: start, reap, status ---- */
+enum { MQS_OFF=0, MQS_NOSETUP, MQS_CONNECTING, MQS_CONNECTED, MQS_DOWN, MQS_AUTH, MQS_NOTLOCAL, MQS_CONFIG, MQS_NOHELPER, MQS_FAILED };
+static double mono_raw_s(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return (double)t.tv_sec+(double)t.tv_nsec/1e9; }   /* the helper's clock (no SIM offset) */
+static const char* mq_helper(void){
+    static char b[360]; b[0]=0;
+#ifdef DEVICE_RT
+    snprintf(b,sizeof b,"%s/" MQ_HELPER,ota.dir[0]?ota.dir:OTA_DIR);
+#else
+    const char*e=getenv("MERAKIPLUS_SIM_MQTT_HELPER"); if(e) snprintf(b,sizeof b,"%s",e);   /* SIM / preview: only one that is named */
+#endif
+    return b;
+}
+static int mq_setup(void){ return mqc.host[0]&&mqc.has_id; }
+static int mq_want(void){ return mqc.enabled&&mq_setup(); }
+static void feed_reset(void){ fe.init=0; memset(fe.a,0,sizeof fe.a); fe.n_pre=0; br.st=br.lost=0; memset(&gd,0,sizeof gd); fe.last_state[0]=fe.last_recipe[0]=0; fe.t_state=-FEED_STATE_MS; fe.t_slow=0; fe.fw[0]=1; fe.lv=1; }
+static int mq_spawn(ms_t now){
+    char h[360], sp[420], lp[420]; snprintf(h,sizeof h,"%s",mq_helper()); if(!h[0]||access(h,X_OK)!=0) return 0;
+    snprintf(sp,sizeof sp,"%s",rp(MQ_STATUS)); snprintf(lp,sizeof lp,"%s",rp(MQ_LOG));
+    int s[2]; if(socketpair(AF_UNIX,SOCK_STREAM,0,s)!=0) return 0;
+    unlink(sp); fflush(stdout); fflush(stderr);
+    pid_t c=fork(); if(c<0){ close(s[0]); close(s[1]); return 0; }
+    if(c==0){
+        setsid(); if(chdir("/")!=0) _exit(126);
+        int nul=open("/dev/null",O_RDWR); dup2(s[1],0); if(nul>=0){ dup2(nul,1); dup2(nul,2); }
+        for(int fd=3;fd<1024;fd++) close(fd);                      /* the helper inherits none of our fds (fb, UART, touch) */
+        shutdown(0,SHUT_WR); signal(SIGINT,SIG_DFL); signal(SIGTERM,SIG_DFL);
+        execl(h,MQ_HELPER,mq_path,sp,lp,(char*)NULL); _exit(127);
+    }
+    close(s[1]); shutdown(s[0],SHUT_RD); fcntl(s[0],F_SETFD,FD_CLOEXEC); fcntl(s[0],F_SETFL,O_NONBLOCK);
+    feed_reset(); fe.fd=s[0]; fe.pid=(int)c; fe.t_spawn=now; fe.n_spawn++; fe.qn=0; fe.h_have=0;
+    return 1;
+}
+static void mq_status_read(void){
+    char b[200], s[16]; long p,d,r; double l; fe.h_have=0; int fd=open(rp(MQ_STATUS),O_RDONLY); if(fd<0) return;
+    int n=(int)read(fd,b,sizeof b-1); close(fd); if(n<=0) return; b[n]=0;
+    if(sscanf(b,"mqtt1 %15s %ld %ld %ld %lf",s,&p,&d,&r,&l)==5){ snprintf(fe.h_st,sizeof fe.h_st,"%s",s); fe.h_pub=p; fe.h_last=l; fe.h_have=1; }
+}
+/* mqtt.conf as we last read it. A change on disk (the setup tool, over the installer's channel) restarts the helper with the new file */
+static struct { int seen, have; long long mt, sz, ino; } mqf;
+static int mq_file_changed(void){
+    struct stat s; int h=stat(mq_path,&s)==0; long long mt=h?(long long)s.st_mtime:0, sz=h?(long long)s.st_size:0, ino=h?(long long)s.st_ino:0;
+    int c=!mqf.seen||h!=mqf.have||mt!=mqf.mt||sz!=mqf.sz||ino!=mqf.ino; mqf.seen=1; mqf.have=h; mqf.mt=mt; mqf.sz=sz; mqf.ino=ino; return c;
+}
+static void mz_service(ms_t now);
+static void mq_restart(ms_t now){ feed_end(); fe.stopped=fe.fails=0; fe.t_next=now; }
+static void mq_service(ms_t now){
+    if(now-fe.t_stat>=1000||now<fe.t_stat||!mqf.seen){
+        fe.t_stat=now; if(mq_file_changed()){ mq_conf_load(); mq_restart(now); }
+        const char*h=mq_helper(); fe.exists=h[0]&&access(h,X_OK)==0; if(mq_want()) mq_status_read(); else fe.h_have=0;
+    }
+    if(fe.pid>0){
+        int st_=0; pid_t r=waitpid(fe.pid,&st_,WNOHANG);
+        if(r!=0){ fe.pid=0; fe.n_exit++; int by_us=fe.fd<0; feed_end();
+            if(!by_us){ fe.fails=now-fe.t_spawn<30000?fe.fails+1:1; fe.stopped=fe.fails>=5; fe.t_next=now+(1000LL<<fe.fails); } }
+    }
+    if(!mq_want()) feed_end();
+    else if(!fe.pid&&fe.fd<0&&!fe.stopped&&now>=fe.t_next&&!mq_spawn(now)) fe.t_next=now+10000;
+}
+static int mq_state(void){
+    if(!mq_setup()) return MQS_NOSETUP;
+    if(!mqc.enabled) return MQS_OFF;
+    if(!fe.exists) return MQS_NOHELPER;
+    if(fe.stopped) return MQS_FAILED;
+    static const struct { const char*k; int s; } K[]={{"connected",MQS_CONNECTED},{"waiting",MQS_DOWN},{"auth",MQS_AUTH},{"not_local",MQS_NOTLOCAL},{"config",MQS_CONFIG}};
+    if(fe.h_have) for(unsigned i=0;i<sizeof K/sizeof K[0];i++) if(!strcmp(fe.h_st,K[i].k)) return K[i].s;
+    return MQS_CONNECTING;
+}
+/* SYSTEM › MQTT: the row's value (returns its colour) */
+static uint32_t mq_summary(char*o,size_t n){
+    static const short V[]={TX_E_OFF,TX_MQ_V_NOSETUP,TX_WF_V_CONN,TX_MQ_V_UP,TX_WF_V_DOWN,TX_MQ_V_CHECK,TX_MQ_V_CHECK,TX_MQ_V_CHECK,TX_MQ_V_CHECK,TX_MQ_V_CHECK};
+    int s=mq_state(); snprintf(o,n,"%s",TR(V[s])); return s==MQS_CONNECTED?C_OK:(s>=MQS_DOWN?C_WARN:C_TXT3);
+}
+/* SYSTEM › MQTT › TURN ON / TURN OFF */
+static void mq_toggle(ms_t now){
+    int on=!mqc.enabled, ok=mq_conf_enable(on); mqc.enabled=on; if(ok) mq_file_changed();   /* our own change is not a new file */
+    mq_restart(now); mq_service(now); static_dirty=1;
+    toast_show(TR(!ok?TX_T_OWN_NOFILE:(on?TX_T_MQ_ON:TX_T_MQ_OFF)),ok?C_OK:C_WARN,now);
+}
+/* the main loop's call: the helper, the counters, the edges, the samples, the records */
+static void feed_tick(ms_t now){
+    mq_service(now); mz_service(now);
+    if(!feed_on()){ if(fe.init||br.st) feed_reset(); fe.t_tick=now; return; }
+    if(!cnt.loaded) cnt_load();
+    int up=link_up(now)&&reg_seen[33]; ms_t dt=now-fe.t_tick; fe.t_tick=now; if(dt<0||dt>1000) dt=0;
+    if(up){ if(pw.state==PW_ON) cnt.on_ms+=dt; if(reg[33]&0x0002) cnt.pump_ms+=dt; fe_edges(now); }
+    else {
+        if(br.st==1) br.gap=1;
+        if(fe.init&&now-last_rx_ms>SHOT_LOST_MS){                     /* the controller is gone: a record ends here, incomplete if the brew still ran */
+            int run_=br.st==1; if(run_){ br.lost=1; br_stop(last_rx_ms,now); } if(br.st==2) br_finish("link_lost",now);
+            int lost=br.lost; fe.init=0; memset(fe.a,0,sizeof fe.a); fe.n_pre=0; memset(&gd,0,sizeof gd); br.lost=lost;
+        }
+    }
+    if(now-fe.t_sample>=FEED_SAMPLE_MS||now<fe.t_sample){
+        fe.t_sample=now;
+        int next=br.st==2&&(fe.a[FA_BREW].raw||fe.a[FA_WATER].raw);   /* the next run has tared the cup scale: that is no reading of this shot */
+        if(up){ if(br.st&&!next) br_sample(now); if((!br.st||next)&&fe.a[FA_BREW].raw&&!fe.a[FA_BREW].live&&fe.n_pre<4&&now>fe.a[FA_BREW].t0) fe.pre[fe.n_pre++]=br_samp(now-fe.a[FA_BREW].t0);
+                if(!next) br_settle(now); gr_settle(now); }
+        if(strcmp(fe_fw(),fe.fw)){ int boot=fe.fw[0]==1; fe_info(); if(boot) fe_maint(0); }
+        if(now-fe.t_slow>=1000){ fe.t_slow=now; fe_recipe(); }
+        if(now-fe.t_state>=FEED_STATE_MS) fe_state(now);
+        int run_=fe.a[FA_GRIND].live||fe.a[FA_BREW].live||fe.a[FA_WATER].live||fe.a[FA_STEAM].live;
+        if(up&&run_&&phase_active(phase_main(now))&&now-fe.t_live>=FEED_LIVE_MS) fe_live(now,0);
+        if(!run_&&fe.lv) fe_live_end(now);
+    }
+    feed_flush();
+}
 static void ui_touch(int ev,int x,int y,ms_t now){
     ui_kick=1;
     idle_kick(now);                                                  /* v6.16: every touch restarts the auto-off timer (stock touch_feedback_cb) */
@@ -9110,6 +9802,11 @@ static const short STAT_SET[NSS][3]={
 #define HG_ST_Y(c)   ((c)?292:298)
 #define SUB_W 336
 static HomeM hm;
+/* a start refused by a fault that the screen already names (HOME's sub-line, a feature page's live line): no toast on top of it */
+static int fault_shown(const char*g){
+    if(view!=V_MAIN||(g!=TR(TX_G_ERROR)&&g!=TR(TX_ER_E2_MILK))) return 0;
+    return page==PG_HOME?hm.ph==PH_ERROR||!strcmp(hm.sub,g):pg_feat(page);
+}
 static int steam_target(void){ return reg_seen[25]?reg[25]:sv(S_STEAMT); }
 #define MILK_RISE10 39     /* the milk probe keeps rising approx. 3.9 °C after auto-stop (650 -> 689 in ~11 s) */
 /* the hero filter (median-3 + EMA at a 10 Hz rate). key = phase<<8 | source word, set = setpoint/target: if either changes,
@@ -9188,6 +9885,7 @@ static void sr_model(HomeM*m,ms_t now){
         fmt_t10(a,sizeof a,sres.mtgt10,1);
         if(sres.sk==SK_WAND) snprintf(m->label,sizeof m->label,"%s",TR(TX_H_MILK_PROBE)); else snprintf(m->label,sizeof m->label,TR(TX_H_MILK_TGT),a);
         fmt_t10(m->hero,sizeof m->hero,sres.milk10,1); m->unit=t_unit();
+        if(sres.milk10<0){ snprintf(m->hero,sizeof m->hero,MILK_ERR); m->unit=""; }
         if(sres.sk==SK_AUTO&&sres.settle){ fmt_fix(b,sizeof b,use_c()?MILK_RISE10:MILK_RISE10*9/5,-1); snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_RISE),tb,b); }   /* only while it still rises */
         else snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
         m->gf=clampf((sres.milk10-200)/600.f,0,1); m->gmark=sres.sk==SK_WAND?-1:clampf((sres.mtgt10-200)/600.f,0,1);
@@ -9279,13 +9977,14 @@ static void home_model(ms_t now){
         }
         /* steam CONCURRENT with the main activity (e.g. flush during brew, work_sta 5327): weight and gauge
          * stay, the steam marker is shown, and the 3rd stat field becomes the milk temperature */
-        if(stm.kind!=SK_NONE&&phase_active(ph)){ m->conc=1; m->sk=stm.kind; ss+=SS_BREW_M-SS_BREW; fmt_t10(b,sizeof b,reg[48],1); snprintf(m->svv[2],16,"%s°",b); }
+        if(stm.kind!=SK_NONE&&phase_active(ph)){ m->conc=1; m->sk=stm.kind; ss+=SS_BREW_M-SS_BREW; fmt_t10(b,sizeof b,reg[48],1); snprintf(m->svv[2],16,"%s°",b); if(milk_bad()) snprintf(m->svv[2],16,MILK_ERR); }
     } else if(e==PH_STEAM){
         int sk=(ph==PH_DONE)?stm.last_kind:stm.kind, tgt=steam_target(); m->sk=sk;
         int mk=hero_v(ph<<8|48,reg[48],tgt*4+sk,now);              /* conditioned milk temperature */
         fmt_t10(m->hero,sizeof m->hero,mk,1); m->unit=t_unit(); ss=SS_STEAM;
         fmt_t10(a,sizeof a,tgt,1);
         m->gf=clampf((mk-200)/600.f,0,1);
+        if(milk_bad()){ snprintf(m->hero,sizeof m->hero,MILK_ERR); m->unit=""; m->gf=0; }   /* issue #88 */
         if(sk==SK_WAND){            /* momentary wand/flush: no target, no auto-stop expectation — not even above the target */
             snprintf(m->label,sizeof m->label,"%s",TR(TX_H_MILK_PROBE));
             if(ph==PH_DONE) snprintf(m->sub,sizeof m->sub,TR(TX_H_DONE_IN),tb);
@@ -9327,6 +10026,7 @@ static void home_model(ms_t now){
         case PH_HEAT:    fmt_t10(b,sizeof b,set+BREW_BOIL_OFS10,1); snprintf(m->sub,sizeof m->sub,TR(TX_H_HEATING_TO),b,a); break;   /* where the boiler is heading + what the coffee gets */
         default:         snprintf(m->sub,sizeof m->sub,TR(TX_H_SET_TO),a); break;
         }
+        if((ph==PH_READY||ph==PH_HEAT)&&milk_bad()) snprintf(m->sub,sizeof m->sub,"%s",err_text());   /* issue #88: usable, but say why steam is not */
         if(m->scale) snprintf(m->sub,sizeof m->sub,"%s",TR(TX_H_TARE));   /* issue #65 */
         fmt_t10(b,sizeof b,reg[42],0); snprintf(m->svv[0],16,"%s°",b);                    /* group · brew boiler · steam boiler */
         fmt_t10(b,sizeof b,reg[40],0); snprintf(m->svv[1],16,"%s°",b);
@@ -9436,7 +10136,7 @@ static void sr_clear(int why){ if(sres.on){ sres.on=0; sres.vis=0; sres.n_clear+
 static void sr_stamp(ms_t now){
     struct tm lt; sres.t_end=now; sres.clk=clk_now(&lt); sres.hh=sres.clk?lt.tm_hour:0; sres.mm=sres.clk?lt.tm_min:0;
 }
-static int sr_milk_now(void){ return reg[48]; }
+static int sr_milk_now(void){ return milk_bad()?-1:reg[48]; }   /* -1 = the probe is faulty: the result says ERR */
 /* copy the history ring's samples in [t0, t1] into the frozen curve (mode SRM_*: shot/water = flow + weight, grind = cp is the weight,
  * milk = cp is the milk temperature; cw is unused for the last two) */
 static void sr_curve(ms_t t0,ms_t t1,int mode){
@@ -9454,11 +10154,11 @@ static void sr_new(int k,ms_t now){
     memset(&sres,0,sizeof sres); sres.n_cap=c[0]+1; sres.n_shot=c[1]+(k==SRK_SHOT); sres.n_line=c[2]; sres.n_dismiss=c[3]; sres.n_clear=c[4]; sres.last_clear=lc;
     sres.on=1; sres.kind=k; sres.fd_ms=sres.ext_ms=-1; sr_stamp(now);
 }
-static int sr_weight(int src,int offset,ms_t now){ int w=wdbi(w_disp(src,now)-offset); return w<0?0:(w>9999?9999:w); }
+static int sr_weight(int w10){ int w=wdbi(w10); return w<0?0:(w>9999?9999:w); }
 static void sr_cap_shot(ms_t t0,ms_t now){
     long nshot=sres.n_shot;
     sr_new(SRK_SHOT,now); sres.dur_ms=(int)(now-t0);
-    sres.src=wsl.src; sres.yield10=sr_weight(sres.src,0,now); sres.settle=1;
+    fw_start(&fw_cup,now); sres.yield10=sr_weight(fw_cup.w); sres.settle=1;
     sres.tgt10=sv(S_BREWW); sres.brewt10=reg_seen[11]?reg[11]:sv(S_BREWT); sres.tm10=brew_by_time()?sv(S_BREWTIME):0;
     /* the dose: the grind measured since the previous shot (if it is recent and plausible), else the grind dose setting */
     if(srt.gr_end>=0&&srt.gr_shot==nshot&&now-srt.gr_end<=SR_DOSE_MAXAGE&&srt.gr_w10>=10){ sres.dose10=srt.gr_w10; sres.dose_meas=1; }
@@ -9471,16 +10171,17 @@ static void sr_cap_shot(ms_t t0,ms_t now){
 /* grind alone: the dose on the grind scale (word 38; it follows the settling grounds like srt.gr_w10), the time, the target, the grind size */
 static void sr_cap_grind(ms_t t0,ms_t now){
     sr_new(SRK_GRIND,now); sres.dur_ms=(int)(now-t0);
-    sres.src=38; sres.yield10=srt.gr_w10<0?0:(srt.gr_w10>9999?9999:srt.gr_w10); sres.settle=1;
+    sres.yield10=sr_weight(srt.gr_w10); sres.settle=1;
     sres.tgt10=sv(S_GRINDW); sres.size=s16(37); sres.tm10=grind_by_time()?sv(S_GRINDTIME):0;
     sr_curve(t0,now,SRM_GRIND);
 }
-/* hot water alone: the dispensed weight (the latched source, following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
+/* hot water alone: the dispensed weight (following the post-drip), the time, the target (0 = a MANUAL run), the boiler */
 static void sr_cap_water(ms_t t0,ms_t now){
     sr_new(SRK_WATER,now); sres.dur_ms=(int)(now-t0);
     sres.man=wd.man; sres.tgt10=wd.man?0:sv(S_HOTW); sres.boil10=reg[40];
-    sres.src=sres.man?39:wsl.src; sres.water_offset10=sres.man?water_net.offset10:0;
-    sres.yield10=sr_weight(sres.src,sres.water_offset10,now); sres.settle=1;
+    sres.water_offset10=sres.man?water_net.offset10:0;
+    fw_start(&fw_cup,now); fw_cup.w=w_disp(39,now);   /* filtered: the jet adds up to 2 g to the last reading */
+    sres.yield10=sr_weight(fw_cup.w-sres.water_offset10); sres.settle=1;
     sr_curve(t0,now,SRM_SHOT);
 }
 static void sr_cap_steam(int ms,int kind,ms_t now){
@@ -9505,7 +10206,7 @@ static void sr_track(ms_t now,int p){
             if(now-srt.t0<SR_GLITCH_MS){}                                                   /* a glitch: nothing ended */
             else if(srt.mk==ACT_BREW) sr_cap_shot(srt.t0,now);
             else if(srt.mk==ACT_WATER){ if(sres.on&&sres.kind==SRK_SHOT) sr_add_line(SRL_WATER,(int)(now-srt.t0)); else sr_cap_water(srt.t0,now); }   /* after a shot: a line; else its own result */
-            else if(srt.mk==ACT_GRIND){ srt.gr_end=now; srt.gr_w10=w_disp(wsl.src,now); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
+            else if(srt.mk==ACT_GRIND){ srt.gr_end=now; fw_start(&fw_dose,now); srt.gr_w10=wdbi(fw_dose.w); srt.gr_shot=sres.n_shot; sr_cap_grind(srt.t0,now); }
             srt.mk=mk; srt.t0=now; srt.clr=0;
             if(mk==ACT_BREW){ fdr.t0=now; fdr.t_ext=fdr.t_cand=-1; fdr.ms=-1; }       /* a new brew: first drops / pre-infusion end from here */
         }
@@ -9516,7 +10217,7 @@ static void sr_track(ms_t now,int p){
         }
         if(!srt.clr&&srt.mk!=ACT_NONE&&now-srt.t0>=SR_GLITCH_MS){                       /* a grind / brew that really started clears the result */
             srt.clr=1; if(srt.mk==ACT_GRIND) sr_clear(SRC_GRIND); else if(srt.mk==ACT_BREW) sr_clear(SRC_BREW); }
-        if(srt.mk==ACT_NONE&&srt.gr_end>=0&&now-srt.gr_end<SR_SETTLE_MS&&wsl.src==38){ int w=w_disp(38,now); if(w>srt.gr_w10) srt.gr_w10=w; }   /* the grounds settle */
+        if(srt.mk==ACT_NONE&&srt.gr_end>=0){ fw_step(&fw_dose,now); srt.gr_w10=wdbi(fw_dose.w); }   /* the grounds settle */
     }
     if(p==PH_OFFLINE) return;                                  /* steam_track ends steam on a link gap — not a real end either */
     int st=stm.kind!=SK_NONE;
@@ -9531,11 +10232,11 @@ static void sr_track(ms_t now,int p){
     srt.st_on=st;
     if(sres.on&&sres.settle){
         if(sres.kind==SRK_SHOT||sres.kind==SRK_WATER){
-            if(now-sres.t_end>SR_SETTLE_MS||srt.mk!=ACT_NONE||wsl.src!=sres.src) sres.settle=0;
-            else { int w=wdbi(w_disp(sres.src,now)-sres.water_offset10); if(w<sres.yield10-SR_LIFT10) sres.settle=0; else if(w>sres.yield10&&w<=9999) sres.yield10=w; }
-        } else if(sres.kind==SRK_GRIND){                        /* the grounds settle: the same running max as the dose for the next shot */
-            if(now-sres.t_end>SR_SETTLE_MS||srt.mk!=ACT_NONE) sres.settle=0;
-            else if(srt.gr_w10>sres.yield10&&srt.gr_w10<=9999) sres.yield10=srt.gr_w10;
+            if(srt.mk!=ACT_NONE) sres.settle=0;
+            else { fw_step(&fw_cup,now); sres.yield10=sr_weight(fw_cup.w-sres.water_offset10); if(fw_cup.why) sres.settle=0; }
+        } else if(sres.kind==SRK_GRIND){                        /* the grounds settle: the same weight as the dose for the next shot */
+            if(srt.mk!=ACT_NONE) sres.settle=0;
+            else { sres.yield10=sr_weight(srt.gr_w10); if(fw_dose.why) sres.settle=0; }
         } else {
             if(now-sres.t_end>SR_MSETTLE_MS||srt.mk!=ACT_NONE||st) sres.settle=0;
             else { int mt=sr_milk_now(); if(mt>sres.milk10) sres.milk10=mt; }
@@ -9945,7 +10646,7 @@ static void draw_home(ms_t now){
     }
     int gc=m->compact, sy=HG_SUB_Y(gc), cy=HG_CH_Y(gc), ch=HG_CH_H(gc), sty=HG_ST_Y(gc);
     if(W_begin(W_SUB,R(SUB_X0,sy-3,SUB_W,21),hi(hi(hi(hs(H0,m->sub),m->ph),m->res),gc))){
-        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
+        int sf=sub_font(m); text_c(CX,sf==F_S?sy:sy+2,m->sub,sf,(m->ph==PH_ERROR&&!m->res)?C_ERR:!strcmp(m->sub,TR(TX_ER_E2_MILK))?C_WARN:(m->res||phase_active(m->ph)||m->ph==PH_DONE?m->hi:C_TXT2),255); W_end();
     }
     if(m->res){ if(W_begin(W_CHART,R(CX-HINT_W/2,cy,HINT_W,ch),hi(hi(hi(hi(hi(hi(H0,0x5E5),(int)sres.n_cap),sres.n),sres.kind*8+sres.sk),(int)m->hi),gc))){ sr_chart(R(118,cy,244,ch)); W_end(); } }   /* issue #15: the frozen curve */
     else if(pi_end_shown(now)){                                       /* MANUAL, AUTO pre-infusion: the button in the chart's place */
@@ -10267,6 +10968,12 @@ static void dc_title(char*o,size_t n){
     char nm[NFC_TXT*2]=""; if(tagl.on) tag_display(tagl.card.t[CT_N1],nm,sizeof nm-4);
     snprintf(o,n,"%s \xC2\xB7 %s",TR(TX_DI_TITLE),nm[0]?nm:TR(tagl.on?TX_TAG_TITLE:TX_DI_NOPRE));
 }
+/* the line over SOUR | GOOD | BITTER: the question, or what the answer means — or that it changes nothing yet (the shot is off its time;
+ * the note under the buttons then has the dose change, so it cannot say it) */
+static const char* dc_cap(void){
+    int ts=di.last.on?di.last.taste:0; if(ts&&di.last.a.why==DW_TIMEFIRST&&di_changes()) return TR(TX_DI_N_TIMEFIRST);
+    return ts==DT_SOUR?TR(TX_DI_N_SOUR):(ts==DT_BITTER?TR(TX_DI_N_BITTER):(dc_taste_on()?TR(TX_DI_TASTE):""));
+}
 static void draw_dial(ms_t now){
     const DiBean*b=di_find(di.cur); uint32_t sg=di_sig(H0,now), hc; char tt[NFC_TXT*2+32],hd[64],sb[64],x1[16],x2[16]; int ar=0, ref=dc_ref();
     dc_title(tt,sizeof tt-4); fmt_fix(x2,sizeof x2,ref,1);
@@ -10301,7 +11008,7 @@ static void draw_dial(ms_t now){
         W_end();
     }
     { int ton=dc_taste_on(), ts=di.last.on?di.last.taste:0, ph=pressed(T_DT0)+pressed(T_DT1)*2+pressed(T_DT2)*4;
-      const char*cap=ts==DT_SOUR?TR(TX_DI_N_SOUR):(ts==DT_BITTER?TR(TX_DI_N_BITTER):(ton?TR(TX_DI_TASTE):""));
+      const char*cap=dc_cap();
       if(W_begin(W_XNOTE,R(60,220,360,71),hi(hi(hi(hi(hs(sg,cap),ton),ts),ph),ui_lang))){
         text_c(CX,228,cap,F_XS,C_TXT2,255);
         for(int k=0;k<3;k++){ Rect r=R(CX-158+k*108,DC_TY,DC_TW,DC_TH); int sel=ts==DT_SOUR+k, good=k==1;
@@ -10626,14 +11333,14 @@ static void presets_empty(int y){
     text_c(CX,y+136,TR(TX_PR_EMPTY1),F_S,C_TXT2,255); text_c(CX,y+159,TR(TX_PR_EMPTY2),F_XS,C_TXT2,255); text_c(CX,y+176,TR(TX_PR_EMPTY3),F_XS,C_TXT3,255);   /* the last line ends above the list's bottom fade */
 }
 /* the field's text as on screen: a Wi-Fi password is one * per character (also the SIM's state: a password is never logged) */
-static const char* kb_shown(void){ static char o[NFC_TXT+2]; if(kb.w!=KW_PSK) return kb.t; int k=0; for(;kb.t[k]&&k<(int)sizeof o-1;k++) o[k]='*'; o[k]=0; return o; }
+static const char* kb_shown(void){ static char o[NFC_TXT+2]; if(!KB_SEC) return kb.t; int k=0; for(;kb.t[k]&&k<(int)sizeof o-1;k++) o[k]='*'; o[k]=0; return o; }
 /* X_KBD: label · counter / the field / the keys (+ the pressed key, enlarged above the finger) */
 static void draw_kbd(ms_t now){
     draw_backch();
     int lim=kb_lim(kb.f), ng=utf8_glyphs(kb.t), full=now-kb.t_full<1500, tfull=full&&!kb_fits(kb.t)?0:full;
-    const char*lab=kb.w?TR(kb.w==KW_NAME?TX_WF_K_NAME:TX_WF_K_PSK):TR(kb.f==CT_N1?TX_PF_N1:(kb.f==CT_N2?TX_PF_N2:PF_TX[kb.f<=CT_O3?PF_O1+(kb.f-CT_O1):PF_F1+(kb.f-CT_F1)]));
-    int wv=kb.w==KW_PSK, rv=wv&&kb.rev, ep=wv&&tch.down&&!tch.moved&&tch.target==T_KREV;
-    char ds[NFC_TXT+4]; if(rv||kb.w==KW_NAME) snprintf(ds,sizeof ds,LC "%s",kb.t); else snprintf(ds,sizeof ds,"%s",kb_shown());   /* issue #52: a Wi-Fi password shows * until the eye is tapped (then lower case as typed) */
+    const char*lab=kb.w?TR(kb.w==KW_MADR?TX_MS_K_ADDR:kb.w==KW_MUSER?TX_MS_K_USER:kb.w==KW_NAME?TX_WF_K_NAME:TX_WF_K_PSK):TR(kb.f==CT_N1?TX_PF_N1:(kb.f==CT_N2?TX_PF_N2:PF_TX[kb.f<=CT_O3?PF_O1+(kb.f-CT_O1):PF_F1+(kb.f-CT_F1)]));
+    int wv=KB_SEC, rv=wv&&kb.rev, ep=wv&&tch.down&&!tch.moved&&tch.target==T_KREV;
+    char ds[NFC_TXT+4]; if(rv||(kb.w&&!wv)) snprintf(ds,sizeof ds,LC "%s",kb.t); else snprintf(ds,sizeof ds,"%s",kb_shown());   /* issue #52: a Wi-Fi password shows * until the eye is tapped (then lower case as typed) */
     char cnt[32]; snprintf(cnt,sizeof cnt,TR(TX_KB_MAX),ng,lim); int tagfull=tfull&&ng<lim&&kb.t[0]&&!kb.sel;
     if(W_begin(W_DCHG,R(56,72,368,KB_FY+46-72),hi(hi(hi(hs(hs(H0,kb.t),cnt),kb.sel*4+full*2+tagfull),ui_lang),kb.f+16*kb.w+64*rv+128*ep))){
         text_at(88,KB_FY-17,lab,F_XS,C_TXT3,255);
@@ -10653,8 +11360,9 @@ static void draw_kbd(ms_t now){
             if(!rv){ capsule(ex-9,ey-9,ex+9,ey+9,2.8f,ep?C_SURF:C_SURF2,255); capsule(ex-9,ey-9,ex+9,ey+9,1.1f,ec,255); } }
         W_end();
     }
-    int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=kb.w==KW_PSK||kb.t[0]||(!kb.w&&kb.f!=CT_N1);
+    int pk_=tch.down&&!tch.moved&&kb_is_key(tch.target)?tch.target-T_KEY0:-1, dok=KB_SEC||kb.t[0]||(!kb.w&&kb.f!=CT_N1);
     if(W_begin(W_DHERO,R(18,KB_FY+46,444,KB_Y0+4*KB_RP-(KB_FY+46)),hi(hi(hi(hi(hi(H0,pk_),kb.num),dok),ui_lang),kb.w*4+kb.caps))){
+        if(kb.w>=KW_MADR) text_c(CX,KB_FY+64,TR(kb.w==KW_MADR?TX_MS_KH_ADDR:kb.w==KW_MUSER?(mz_at_ha()?TX_MS_KH_USER:TX_MS_KH_USER2):TX_MS_KH_PSK),F_XS,kb.w==KW_MPSK?C_WARN:C_TXT3,255);   /* what belongs here */
         for(int k=0;k<KB_N;k++){ if(!kb_key_ok(k)) continue; Rect r=kb_key_r(k); int w=r.x1-r.x0, h=r.y1-r.y0, p=k==pk_, cx=(r.x0+r.x1)/2;
             if(k==KB_DONE){ if(dok) draw_pill_btn(r,TR(TX_KB_DONE),F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,p); else draw_pill_btn(r,TR(TX_KB_DONE),F_XS,C_SURF2,C_SURF,C_DIS,0); continue; }
             int cap=k==KB_SHIFT&&!kb.num?kb.caps:KC_OFF, in=cap?3:0;                                  /* ⇧: a ring for one capital, a filled key while they stay on */
@@ -10827,7 +11535,8 @@ static void draw_list(ms_t now){
     char ups[32]; uint32_t upc=upd_summary(ups,sizeof ups);
     char ras[32]; uint32_t rac=ra_summary(ras,sizeof ras,now);
     char wfs[64]; uint32_t wfc=wf_summary(wfs,sizeof wfs,now);       /* issue #52 */
-    if(page==PG_SYS) h=hi(hs(hi(hs(h,ras),(int)rac),wfs),(int)wfc);
+    char mqs[32]; uint32_t mqcol=mq_summary(mqs,sizeof mqs);
+    if(page==PG_SYS) h=hi(hs(hi(hs(hi(hs(h,ras),(int)rac),wfs),(int)wfc),mqs),(int)mqcol);
     if(page==PG_WLIST) h=hi(hi(h,(int)wl.sig),net.ssid_n*256+(net.ssid_n?(unsigned char)net.ssid[0]:0));   /* issue #52: the networks + which one is saved */
     if(page==PG_SYS){ char sm[40]; h=hi(hi(hi(h,bs.flag*8+bs.lock),switch_locked()),switch_mode()); for(int q=0;q<NSEC;q++){ sec_summary(q,sm,sizeof sm); h=hs(h,sm); } h=hi(hs(h,dgs),(int)dgc); h=hi(hs(h,ups),(int)upc); }
     Rect vr=R(60,LIST_VY0,360,vy1-LIST_VY0);
@@ -10835,7 +11544,7 @@ static void draw_list(ms_t now){
         char b[40]; int c0=-1,c1=-1;
         for(int k=0;k<n;k++){
             int y=row_y0(page,k)-sc;
-            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN&&rw[k].kind!=RK_REMOTE&&rw[k].kind!=RK_WIFI){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
+            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_CLEAN&&rw[k].kind!=RK_REMOTE&&rw[k].kind!=RK_WIFI&&rw[k].kind!=RK_MQTT){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
             if(y+ROW_H<LIST_VY0||y>vy1) continue;
             int pr=(k==prow);
             if(rw[k].kind==RK_SET){
@@ -10887,6 +11596,11 @@ static void draw_list(ms_t now){
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
                 text_at(94,y+18,TR(TX_WF_ROW),F_S,C_TXT,255);
                 text_r(366,y+20,wfs,F_XS,wfc,255);
+                text_at(380,y+19,">",F_XS,C_TXT3,255);
+            } else if(rw[k].kind==RK_MQTT){   /* MQTT: OFF / NOT SET UP / CONNECTED / ... */
+                rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+                text_at(94,y+18,TR(TX_MQ_ROW),F_S,C_TXT,255);
+                text_r(366,y+20,mqs,F_XS,mqcol,255);
                 text_at(380,y+19,">",F_XS,C_TXT3,255);
             } else if(rw[k].kind==RK_BEAN){   /* the bean library: name | its state (only when it says something) / roaster (or where it came from) | the recipe */
                 char nm[NFC_TXT*2], sb[NFC_TXT*2], rc[64], st[24]; uint32_t stc=lib_row_text(rw[k].a,nm,sizeof nm,sb,sizeof sb,rc,sizeof rc,st,sizeof st);
@@ -11056,6 +11770,174 @@ static uint32_t date_age(char*o,size_t n,int rd){ int a=bean_age(rd); if(a<0){ o
     if(a==0) snprintf(o,n,TR(TX_DT_TODAY),f); else if(a==1) snprintf(o,n,TR(TX_DT_YEST),f); else snprintf(o,n,TR(TX_DT_AGO),a,f); return fresh_col(a); }
 static void date_roasted(char*o,size_t n,int rd){ int y,m,d; dte_ymd(rd,&y,&m,&d); snprintf(o,n,TR(TX_DT_ROASTED),d,TR(TX_MO1+m-1)); }
 static void wv_texts(const char**hero,uint32_t*hc,char*st,size_t sn,uint32_t*stc,char*nt,size_t nn,uint32_t*ntc);
+/* ================= SYSTEM › MQTT › SET UP: from the machine, without a computer (docs/ui-guide.md §35) =================
+ * search -> FOUND (always asked; several brokers: pick one first) -> the login -> a test -> saved. The network work is short runs of the
+ * helper: --find (mDNS: who has a broker, where is Home Assistant; then one knock on what answered) and --try (one login). It never tries other
+ * addresses: most brokers do not announce themselves, so typing the address is a normal way in. Each writes one small result file in /tmp; the UI still has no network code.
+ *  - The first knock carries no login. A password is typed only for an address that answered as an MQTT broker.
+ *  - Nothing is saved before the broker has said yes: until then an older set-up keeps running.
+ *  - The settings go to the helper through a pipe, never as an argument or a file; the password is wiped when the view is left. */
+enum { MS_FIND=0, MS_PICK, MS_FOUND, MS_NONE, MS_HELP, MS_TRY, MS_FAIL, MS_OK };
+static const char*const MS_KEY[]={"search","pick","found","none","help","try","fail","ok"};
+enum { MZ_OK=0, MZ_AUTH, MZ_REF, MZ_TMO, MZ_NOTM, MZ_BRK, MZ_LOC, MZ_PROG };
+#define MZ_JOB_MS 16000          /* a run of the helper: 3 s of search + 4 knocks of 2.5 s at most */
+#define MZ_RESULT "/tmp/merakiplus_mqtt.setup"
+#define MB_SURE_MS 4000
+static struct { int on, st, st0, n, k, kn, login, typed, pid, nonet, port; ms_t t0; struct { char ip[20], name[40]; int port, kn; } f[4]; char net[20], host[20], ha[20], user[64], psk[68], id[16], base[34]; } mz;   /* ha: where Home Assistant answered, if it did */
+static ms_t mb_arm=-1000000;
+static void mz_wipe(void){ volatile char*q=mz.psk; for(size_t i=0;i<sizeof mz.psk;i++) q[i]=0; if(kb.w==KW_MPSK){ q=kb.t; for(size_t i=0;i<sizeof kb.t;i++) q[i]=0; } }
+static void mz_kill(void){ if(mz.pid>0){ kill(mz.pid,SIGKILL); waitpid(mz.pid,NULL,0); } mz.pid=0; }   /* our own one-shot run, never the feed's helper */
+static void mz_end(void){ mz_kill(); mz_wipe(); memset(&mz,0,sizeof mz); }
+static void mz_to(int st,ms_t now){ mz.st=st; mz.t0=now; if(view==V_SYS&&xsel==X_MQS){ static_dirty=1; ui_kick=1; } else sys_open(X_MQS,now); }
+static int mz_v4(const char*s,char*ip,size_t n,int*port){   /* a.b.c.d[:port], nothing else */
+    unsigned a[4]; int v=0, k=0, dg=0; const char*p=s;
+    for(;;p++){ if(*p>='0'&&*p<='9'){ if(++dg>3) return 0; v=v*10+(*p-'0'); continue; } if(!dg||v>255||k>3) return 0; a[k++]=(unsigned)v; v=dg=0; if(*p!='.') break; }
+    if(k!=4) return 0; *port=1883;
+    if(*p==':'){ long q=0; int d=0; for(p++;*p>='0'&&*p<='9'&&d<6;p++,d++) q=q*10+(*p-'0'); if(!d||q<1||q>65535) return 0; *port=(int)q; }
+    if(*p) return 0; snprintf(ip,n,"%u.%u.%u.%u",a[0],a[1],a[2],a[3]); return 1;
+}
+static int mz_private(const char*ip){ unsigned a=0,b=0; sscanf(ip,"%u.%u",&a,&b); return a==10||(a==172&&b>=16&&b<=31)||(a==192&&b==168)||(a==169&&b==254)||a==127; }   /* the helper checks it again */
+static void mz_newid(char*o,size_t n){   /* the saved id stays: the same device in Home Assistant */
+    char b[4096]; o[0]=0; if(mq_slurp(b,sizeof b)>0){ char*sv_=NULL; for(char*l=strtok_r(b,"\n",&sv_);l;l=strtok_r(NULL,"\n",&sv_)){ char*h=strchr(l,'#'); if(h) *h=0; char*e=strchr(l,'='); if(!e) continue; *e++=0; if(!strcmp(mq_trim(l),"id")) snprintf(o,n,"%.12s",mq_trim(e)); } }
+    memset(b,0,sizeof b); for(const char*c=o;*c;c++) if(!((*c>='a'&&*c<='z')||(*c>='A'&&*c<='Z')||(*c>='0'&&*c<='9')||*c=='-'||*c=='_')){ o[0]=0; break; }
+    if(!o[0]){ uint32_t v=0; int fd=open("/dev/urandom",O_RDONLY); if(fd>=0){ if(read(fd,&v,sizeof v)!=(ssize_t)sizeof v) v=0; close(fd); } if(!v) v=(uint32_t)(mono_raw_s()*1e6); snprintf(o,n,"%08x",v); }
+}
+static int mz_conf(char*d,size_t n){ return snprintf(d,n,"enabled = 1\nhost = %s\nport = %d\nid = %s\n%s%s%s%s%s%s",mz.host,mz.port,mz.id,mz.login?"user = ":"",mz.login?mz.user:"",mz.login?"\n":"",mz.login?"pass = ":"",mz.login?mz.psk:"",mz.login?"\n":""); }
+static int mz_run(int find,ms_t now){
+    const char*h=mq_helper(); char hp[360], out[420]; int s[2]; mz_kill(); snprintf(hp,sizeof hp,"%s",h); if(!hp[0]||access(hp,X_OK)!=0||pipe(s)!=0) return 0;
+    const char*ifn="wlan0"; snprintf(out,sizeof out,"%s",rp(MZ_RESULT)); unlink(out);
+#ifdef SIM_RT
+    { const char*e=getenv("MERAKIPLUS_SIM_MQTT_IF"); if(e) ifn=e; }
+#endif
+    char d[320]; int n=find?0:mz_conf(d,sizeof d); fflush(stdout); fflush(stderr);
+    pid_t c=fork(); if(c<0){ close(s[0]); close(s[1]); memset(d,0,sizeof d); return 0; }
+    if(c==0){ setsid(); if(chdir("/")!=0) _exit(126); int nul=open("/dev/null",O_RDWR); dup2(s[0],0); if(nul>=0){ dup2(nul,1); dup2(nul,2); }
+        for(int fd=3;fd<1024;fd++) close(fd);
+        signal(SIGINT,SIG_DFL); signal(SIGTERM,SIG_DFL);
+        if(find) execl(hp,MQ_HELPER,"--find",ifn,out,(char*)NULL); else execl(hp,MQ_HELPER,"--try",out,(char*)NULL);
+        _exit(127); }
+    close(s[0]); int ok=n==0||write(s[1],d,(size_t)n)==n; close(s[1]); memset(d,0,sizeof d);   /* far less than a pipe holds: never blocks */
+    mz.pid=(int)c; mz.t0=now; return ok;
+}
+static void mz_fail(int kn,ms_t now){ mz.kn=kn; mz_to(MS_FAIL,now); }
+static void mz_start(ms_t now){
+    if(ro_mode){ toast_show(TR(TX_G_RO),C_WARN,now); return; }
+    mz_end(); mz.on=1; mz_newid(mz.id,sizeof mz.id); snprintf(mz.user,sizeof mz.user,"merakiplus"); snprintf(mz.base,sizeof mz.base,"merakiplus"); mz.port=1883;
+    mz_to(MS_FIND,now); if(!mz_run(1,now)) mz_fail(MZ_PROG,now);
+}
+static void mz_close(ms_t now){ mz_end(); x_back=-1; sys_open(X_MQTT,now); }
+static void mz_kb(int w,ms_t now){
+    memset(&kb,0,sizeof kb); kb.w=w; kb.ret=-1;
+    if(w==KW_MADR){ if(mz.typed&&mz.host[0]&&mz.port!=1883) snprintf(kb.t,sizeof kb.t,"%s:%d",mz.host,mz.port); else if(mz.typed&&mz.host[0]) snprintf(kb.t,sizeof kb.t,"%s",mz.host);
+        else if(mz.n&&mz.f[mz.k].kn!=MZ_OK&&mz.f[mz.k].kn!=MZ_AUTH) snprintf(kb.t,sizeof kb.t,"%s:",mz.f[mz.k].ip);   /* found, no broker on 1883: only the port is missing */
+        else snprintf(kb.t,sizeof kb.t,"%s",mz.net); }                                                        /* the network's own part: only the last number is missing */
+    else snprintf(kb.t,sizeof kb.t,"%s",w==KW_MUSER?mz.user:mz.psk);
+    sys_open(X_KBD,now); x_back=X_MQS;
+}
+static void mz_kb_back(ms_t now){ if(kb.w==KW_MPSK){ mz_wipe(); mz_kb(KW_MUSER,now); } else if(kb.w==KW_MUSER&&mz.typed) mz_kb(KW_MADR,now); else mz_to(mz.st0,now); }
+static void mz_try(int login,ms_t now){ mz.login=login; mz_to(MS_TRY,now); if(!mz_run(0,now)) mz_fail(MZ_PROG,now); }
+static void mz_kb_done(ms_t now){
+    if(kb.w==KW_MADR){ char ip[20]; int po; if(!mz_v4(kb.t,ip,sizeof ip,&po)){ kb.t_full=now; toast_show(TR(TX_T_MS_ADDR),C_WARN,now); return; }
+        snprintf(mz.host,sizeof mz.host,"%s",ip); mz.port=po; mz.typed=1; if(!mz_private(ip)){ mz_fail(MZ_LOC,now); return; } mz_try(0,now); return; }
+    if(kb.w==KW_MUSER){ int ok=kb.t[0]!=0; for(const char*c=kb.t;*c;c++) ok&=(*c>='a'&&*c<='z')||(*c>='A'&&*c<='Z')||(*c>='0'&&*c<='9')||strchr("._-@",*c)!=NULL;
+        if(!ok){ kb.t_full=now; toast_show(TR(TX_T_MS_USER),C_WARN,now); return; } snprintf(mz.user,sizeof mz.user,"%.63s",kb.t); mz_kb(KW_MPSK,now); return; }
+    snprintf(mz.psk,sizeof mz.psk,"%s",kb.t); { volatile char*q=kb.t; for(size_t i=0;i<sizeof kb.t;i++) q[i]=0; } mz_try(1,now);
+}
+/* the broker said yes: mqtt.conf with the new address and login; id, base, discovery and live stay as they were */
+static int mz_save(void){
+    char old[4096], d[4200]; int on_=mq_slurp(old,sizeof old), n; n=snprintf(d,sizeof d,"# Meraki+ MQTT (docs/integrations.md §4.5) - set up on the display. Own file; never config.json.\n"); n+=mz_conf(d+n,sizeof d-(size_t)n);
+    if(on_>0){ char*sv_=NULL; for(char*l=strtok_r(old,"\n",&sv_);l;l=strtok_r(NULL,"\n",&sv_)){ char k[32]; snprintf(k,sizeof k,"%.31s",l); k[strcspn(k,"=#")]=0; char*t=mq_trim(k);
+        static const char*const KEEP[]={"base","discovery","discovery_prefix","live"}; for(int i=0;i<4;i++) if(!strcmp(t,KEEP[i])&&n<(int)sizeof d-80){ n+=snprintf(d+n,sizeof d-(size_t)n,"%.70s\n",l); char*e=strchr(l,'='); if(!i&&e){ e[1+strcspn(e+1,"#")]=0; snprintf(mz.base,sizeof mz.base,"%.32s",mq_trim(e+1)); } } } }
+    int ok=mq_conf_write(d,n); memset(old,0,sizeof old); memset(d,0,sizeof d); return ok;
+}
+static int mz_kn(const char*s){ static const char*const K[]={"ok","auth","refused","timeout","not_mqtt","broker_error","not_local"}; for(int i=0;i<7;i++) if(!strcmp(s,K[i])) return i; return MZ_PROG; }
+static void mz_result(ms_t now){
+    char b[1100]; int fd=open(rp(MZ_RESULT),O_RDONLY), n=fd>=0?(int)read(fd,b,sizeof b-1):0; if(fd>=0) close(fd); unlink(rp(MZ_RESULT)); if(n<0) n=0; b[n]=0;
+    if(mz.st==MS_TRY){ char s[16]; int kn=sscanf(b,"try1 %15s",s)==1?mz_kn(s):MZ_PROG;
+        if(kn==MZ_AUTH&&!mz.login){ mz.st=mz.st0; mz_kb(KW_MUSER,now); return; }           /* a broker, and it wants a login */
+        if(kn!=MZ_OK){ mz_fail(kn,now); return; }
+        if(!mz_save()){ mz_wipe(); toast_show(TR(TX_T_OWN_NOFILE),C_ERR,now); mz_fail(MZ_PROG,now); return; }
+        mz_wipe(); mq_file_changed(); mq_conf_load(); mq_restart(now); mz_to(MS_OK,now); return; }
+    char self[24]; int c=0; if(sscanf(b,"find1 %23s %d",self,&c)!=2){ mz_fail(MZ_PROG,now); return; }
+    mz.nonet=self[0]=='-'; { unsigned a[4]; int pl; if(sscanf(self,"%u.%u.%u.%u/%d",a,a+1,a+2,a+3,&pl)==5&&pl>=24) snprintf(mz.net,sizeof mz.net,"%u.%u.%u.",a[0]&255,a[1]&255,a[2]&255); }
+    int nb=0; for(char*l=strchr(b,'\n');l&&c>0&&mz.n<4;l=strchr(l,'\n'),c--){ l++; char ip[20],kn[16],fl[4],hx[130]="",ck[20]; int po, cp, k=mz.n; if(sscanf(l,"%19s %d %15s %3s %129s",ip,&po,kn,fl,hx)!=5) break;
+        if(!mz_v4(ip,ck,sizeof ck,&cp)||!mz_private(ip)||po<1||po>65535) continue;
+        if(!strcmp(fl,"ha")&&!mz.ha[0]) snprintf(mz.ha,sizeof mz.ha,"%s",ip);
+        mz.n++; snprintf(mz.f[k].ip,sizeof mz.f[0].ip,"%s",ip); mz.f[k].port=po; mz.f[k].kn=mz_kn(kn);
+        int o=0; for(int i=0;hx[i]&&hx[i+1]&&o<(int)sizeof mz.f[0].name-1;i+=2){ unsigned v; if(sscanf(hx+i,"%2x",&v)!=1) break; mz.f[k].name[o++]=(char)v; } mz.f[k].name[o]=0; }
+    for(int k=0;k<mz.n;k++) if(mz.f[k].kn==MZ_OK||mz.f[k].kn==MZ_AUTH) nb++;
+    if(nb){ int o=0; for(int k=0;k<mz.n;k++) if(mz.f[k].kn==MZ_OK||mz.f[k].kn==MZ_AUTH){ if(o!=k) mz.f[o]=mz.f[k]; o++; } mz.n=o; }   /* a broker somewhere: a Home Assistant without one is no choice */
+    mz.st0=!mz.n?MS_NONE:mz.n>1&&nb?MS_PICK:MS_FOUND; mz_to(mz.st0,now);
+}
+static void mz_service(ms_t now){
+    if(!mz.on) return;
+    if(!(view==V_SYS&&(xsel==X_MQS||(xsel==X_KBD&&kb.w>=KW_MADR)))){ mz_end(); return; }        /* the view was left: the run ends, the password is gone */
+    if(mz.pid<=0) return;
+    int s=0; pid_t r=waitpid(mz.pid,&s,WNOHANG); if(r!=0){ mz.pid=0; mz_result(now); } else if(now-mz.t0>MZ_JOB_MS){ mz_kill(); mz_fail(MZ_TMO,now); }
+}
+static int mz_nobr(void){ return mz.f[mz.k].kn!=MZ_OK&&mz.f[mz.k].kn!=MZ_AUTH; }
+static int mz_rows(void){ return mz.st==MS_PICK?mz.n:0; }
+static int mz_how(void){ return mz.st==MS_NONE&&!mz.nonet; }
+static int mz_typ(void){ return !mz.n&&!mz.nonet; }                                /* nothing announced itself: typing the address is the main button */
+static int mz_at_ha(void){ return mz.ha[0]&&!strcmp(mz.host,mz.ha); }
+static int mz_one(void){ return mz.st==MS_FIND||mz.st==MS_TRY||mz.st==MS_OK||(mz.st==MS_FAIL&&(mz.kn==MZ_LOC||mz.kn==MZ_PROG)); }
+/* T_ALT = the left (or the only) button, T_SAVE = the right one, the chevron / a swipe = back */
+static void mz_tap(int t,ms_t now){
+    int back=t==T_BACK||t==T_CANCEL, row=mz.st==MS_PICK&&t>=T_PT0&&t<=T_PT3; if(t==T_LOG&&mz_how()){ mz_to(MS_HELP,now); return; } if(!back&&!row&&t!=T_ALT&&t!=T_SAVE) return;
+    if(back){ if(mz.st==MS_HELP) mz_to(mz.st0,now); else if(mz.st==MS_FOUND&&mz.n>1) mz_to(mz.st0=MS_PICK,now); else mz_close(now); return; }
+    switch(mz.st){
+    case MS_PICK: if(t==T_ALT) mz_kb(KW_MADR,now); else if(t-T_PT0<mz.n){ mz.k=t-T_PT0; mz_to(mz.st0=MS_FOUND,now); } return;
+    case MS_FOUND: if(t==T_ALT){ if(mz.n>1) mz_to(mz.st0=MS_PICK,now); else mz_kb(KW_MADR,now); return; }
+        if(mz_nobr()){ mz_to(MS_HELP,now); return; }
+        snprintf(mz.host,sizeof mz.host,"%s",mz.f[mz.k].ip); mz.port=mz.f[mz.k].port; mz.typed=0; if(mz.f[mz.k].kn==MZ_OK) mz_try(0,now); else mz_kb(KW_MUSER,now); return;
+    case MS_NONE: case MS_HELP: if((t==T_ALT)!=mz_typ()) mz_kb(KW_MADR,now); else mz_start(now); return;
+    case MS_FAIL: if(mz.kn==MZ_PROG){ mz_close(now); return; }
+        if(mz.kn==MZ_AUTH){ if(t==T_ALT) mz_try(mz.login,now); else mz_kb(KW_MUSER,now); return; }   /* the wrong login: change it is the first choice */
+        if(t==T_ALT){ mz.typed=1; mz_kb(KW_MADR,now); } else mz_try(mz.login,now); return;
+    default: mz_close(now);
+    }
+}
+/* SYSTEM › MQTT › CHANGE BROKER */
+static void mb_tap(int t,ms_t now){
+    if(t==T_BACK||t==T_CANCEL){ mb_arm=-1000000; sys_open(X_MQTT,now); return; }
+    if(t==T_SAVE){ mb_arm=-1000000; mz_start(now); return; }
+    if(t!=T_ALT) return;
+    if(now-mb_arm>=MB_SURE_MS){ mb_arm=now; static_dirty=1; return; } if(now-mb_arm<PM_BOUNCE_MS) return;
+    mb_arm=-1000000; mz_end(); mz_newid(mz.id,sizeof mz.id); char d[80]; int n=snprintf(d,sizeof d,"enabled = 0\nid = %s\n",mz.id), ok=mq_conf_write(d,n); mz_end();   /* address, user and password go; the id stays: a new set-up is the same device */
+    if(ok){ mq_file_changed(); mq_conf_load(); mq_restart(now); mq_service(now); }
+    sys_open(X_MQTT,now); toast_show(TR(ok?TX_T_MB_GONE:TX_T_OWN_NOFILE),ok?C_OK:C_WARN,now);
+}
+static void mz_addr(char*o,size_t n,const char*h,int port){ if(port!=1883) snprintf(o,n,"%s:%d",h,port); else snprintf(o,n,"%s",h); }
+static void mz_text(SysT*t){
+    static char hv[64], sb[64], sx[80], ad[32]; mz_addr(ad,sizeof ad,mz.host,mz.port);
+    t->title=TR(TX_MS_TITLE); t->sub=""; t->hero=ad; t->status=""; t->note=""; t->l1=""; t->l2=""; t->c_status=C_TXT2; t->c_note=C_TXT2; t->c_l1=C_TXT3; t->ok=""; t->cancel=TR(TX_B_CANCEL);
+    switch(mz.st){
+    case MS_FIND: t->hero=TR(TX_MS_H_FIND); t->status=TR(TX_MS_S_FIND); t->c_status=C_ACC; t->note=TR(TX_MS_N_FIND); t->l1=TR(TX_MQ_F1); break;
+    case MS_PICK: t->title=TR(TX_MS_FOUND); t->sub=TR(TX_MS_SUB_PICK); t->hero=""; t->cancel=TR(TX_MS_B_OTHER); break;
+    case MS_FOUND: { const char*nm=mz.f[mz.k].name; char ip[32]; mz_addr(ip,sizeof ip,mz.f[mz.k].ip,mz.f[mz.k].port); t->title=TR(TX_MS_FOUND); t->sub=TR(!strcmp(mz.f[mz.k].ip,mz.ha)?TX_MS_HA:TX_MB_TITLE);
+        wf_vis(nm,(int)strlen(nm),hv,sizeof hv,F_M,296); t->hero=hv; snprintf(sb,sizeof sb,"%s",ip);
+        t->cancel=TR(mz.n>1?TX_MS_B_NEXT:TX_MS_B_OTHER);
+        if(mz_nobr()){ t->status=TR(TX_MS_S_NOBR); t->c_status=C_WARN; snprintf(sx,sizeof sx,"%s:%d",mz.f[mz.k].ip,mz.f[mz.k].port); t->note=sx; t->ok=TR(TX_MS_B_HOW); t->l1=TR(TX_MS_F1_NOBR); t->l2=TR(TX_MS_F2_NOBR); }
+        else { t->status=sb; t->note=TR(mz.f[mz.k].kn==MZ_AUTH?TX_MS_N_LOGIN:TX_MS_N_OPEN); t->ok=TR(TX_MS_B_USE); t->l1=TR(TX_MQ_F1); } }
+        break;
+    case MS_NONE: t->hero=TR(mz.nonet?TX_MS_H_NONET:TX_MS_H_NONE); t->status=TR(mz.nonet?TX_MS_S_NONET:TX_MS_S_NONE); if(mz.nonet) t->c_status=C_WARN; t->note=TR(mz.nonet?TX_MS_N_NONET:TX_MS_N_NONE);
+        t->cancel=TR(mz_typ()?TX_MS_B_AGAIN:TX_MS_B_OTHER); t->ok=TR(mz_typ()?TX_MS_B_TYPE:TX_MS_B_AGAIN); if(!mz.nonet){ t->l1=TR(TX_MS_F1_NONE); t->l2=TR(TX_MS_F2_NONE); } break;
+    case MS_HELP: t->title=TR(mz.n?TX_MS_HELP:TX_MS_GEN); t->cancel=TR(mz_typ()?TX_MS_B_AGAIN:TX_MS_B_OTHER); t->ok=TR(mz_typ()?TX_MS_B_TYPE:TX_MS_B_AGAIN); t->hero=""; if(!mz.n){ t->l1=TR(TX_MS_GF1); t->l2=TR(TX_MS_GF2); } break;
+    case MS_TRY: t->status=TR(TX_MS_S_TRY); t->c_status=C_ACC; break;
+    case MS_OK: { int q=mq_state(), up=q==MQS_CONNECTED; t->title=TR(TX_MQ_ROW); t->hero=TR(up?TX_MS_H_OK:TX_WF_V_CONN); snprintf(sx,sizeof sx,TR(TX_MS_S_OK),ad); t->status=sx; t->c_status=up?C_OK:C_ACC; t->cancel=TR(TX_KB_DONE);
+        if(mz.ha[0]){ t->note=TR(TX_MS_N_OK); t->l1=TR(TX_MS_F1_OK); t->l2=TR(TX_MS_F2_OK); } else { char ba[40]; snprintf(ba,sizeof ba,LC "%s",mz.base); snprintf(hv,sizeof hv-4,TR(TX_MS_N_OK2),ba,mz.id); fit_text(hv,F_XS,380); t->note=hv; t->l1=TR(TX_MS_F1_OK2); t->l2=TR(TX_MS_F2_OK2); } break; }
+    default: { static const short E[]={TX_MS_E_BRK,TX_MS_E_AUTH,TX_MS_E_REF,TX_MS_E_TMO,TX_MS_E_NOTM,TX_MS_E_BRK,TX_MS_E_LOC,TX_MQ_S_NOHELPER}, A[]={TX_MS_A_BRK,TX_MS_A_AUTH,TX_MS_A_REF,TX_MS_A_TMO,TX_MS_A_NOTM,TX_MS_A_BRK,TX_MS_A_LOC,TX_NONE};
+        t->title=TR(TX_MS_FAIL); t->sub=TR(mq_setup()?TX_MS_KEPT2:TX_MS_KEPT); if(mz.kn==MZ_REF){ snprintf(sx,sizeof sx,TR(TX_MS_E_REF),mz.port); t->status=sx; } else t->status=TR(E[mz.kn]);
+        t->c_status=C_WARN; t->note=TR(A[mz.kn]);
+        if(mz.kn==MZ_AUTH){ t->cancel=TR(TX_MS_B_RETRY); t->ok=TR(TX_MS_B_LOGIN); t->l1=TR(mz_at_ha()?TX_MS_HELP:TX_MS_F1_AUTH); t->l2=TR(mz_at_ha()?TX_MS_H3B:TX_MS_F2_AUTH); }
+        else { t->cancel=TR(mz.kn==MZ_PROG?TX_B_BACK:mz.kn==MZ_LOC?TX_MS_B_CHANGE:TX_MS_B_ADDR); t->ok=TR(TX_MS_B_RETRY); } }
+    }
+}
+static void mb_text(SysT*t,ms_t now){
+    static char ad[90]; char a[76]; int sure=now-mb_arm<MB_SURE_MS; if(mqc.port!=1883) snprintf(a,sizeof a,"%s:%d",mqc.host,mqc.port); else snprintf(a,sizeof a,"%s",mqc.host);
+    snprintf(ad,sizeof ad-4,"%s",a); fit_text(ad,F_M,296); t->title=TR(TX_MB_TITLE); t->sub=""; t->hero=ad; t->status=TR(mqc.login?TX_MB_S_LOGIN:TX_MB_S_NOLOGIN); t->c_status=C_TXT2; t->note=mqc.login?TR(TX_MB_N):""; t->c_note=C_TXT3;
+    t->l1=TR(TX_MB_F1); t->l2=TR(TX_MB_F2); t->cancel=TR(sure?TX_MS_B_SURE:TX_MS_B_FORGET); t->ok=TR(TX_MS_B_CHANGE);
+}
 static void sys_text(SysT*t){
     static char st[96],nt[96],sb[96]; int lock=sys_locked();
     memset(t,0,sizeof *t); t->c_status=C_TXT3; t->c_note=C_TXT2; t->c_l1=C_TXT3; t->cancel=TR(lock?TX_B_BACK:TX_B_CANCEL);
@@ -11188,6 +12070,17 @@ static void sys_text(SysT*t){
             else { snprintf(sv_,sizeof sv_,TR(TX_RA_S_LEFT),left/60,left%60); t->status=sv_; }
             t->l1=TR(TX_RA_F1_OPEN); t->l2=TR(TX_RA_F2_OPEN);
         }
+    } else if(xsel==X_MQTT){                        /* SYSTEM › MQTT: what is sent, where to, and the switch */
+        static const short ST_[]={TX_MQ_S_OFF,TX_MQ_S_NONE,TX_WF_S_CONN,TX_MQ_V_UP,TX_MQ_S_DOWN,TX_MQ_S_AUTH,TX_MQ_S_LOCAL,TX_MQ_S_CONF,TX_MQ_S_NOHELPER,TX_MQ_S_FAILED};
+        static char ms_[64], mn_[120]; int q=mq_state(), age=(int)(mono_raw_s()-fe.h_last);
+        t->title=TR(TX_MQ_ROW); t->sub=TR(TX_MQ_SUB); t->cancel=TR(TX_B_BACK); t->status=TR(ST_[q]); t->l1=TR(TX_MQ_F1); t->l2=TR(TX_MQ_F2);
+        t->c_status=q==MQS_CONNECTED?C_OK:(q>=MQS_DOWN?C_WARN:(q==MQS_CONNECTING?C_ACC:C_TXT2)); t->c_note=C_TXT2;
+        if(q==MQS_NOSETUP){ t->hero=TR(TX_E_OFF); t->note=TR(TX_MQ_N_SETUP); t->ok=TR(TX_WF_B_SET); return; }
+        if(q==MQS_CONNECTED&&fe.h_last>=0&&age>=0&&age<100){ snprintf(ms_,sizeof ms_,TR(TX_MQ_S_UP),age); t->status=ms_; }
+        t->hero=TR(mqc.enabled?TX_E_ON:TX_E_OFF); t->ok=TR(mqc.enabled?TX_MQ_B_OFF:TX_MQ_B_ON);
+        snprintf(mn_,sizeof mn_-4,TR(TX_MQ_N_BROKER),mqc.host); fit_text(mn_,F_XS,380); t->note=mn_;
+    } else if(xsel==X_MQS){ mz_text(t);
+    } else if(xsel==X_MQB){ mb_text(t,now_ms_ui);
     } else if(xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){         /* issue #52: SYSTEM › WI-FI */
         wf_text(t);
     } else if(xsel==X_PNUM||xsel==X_PMORE||xsel==X_PWRITE||xsel==X_KBD){   /* the preset editor's views: the preset's name under the title */
@@ -11367,6 +12260,18 @@ static void draw_sys(ms_t now){
             if(nl>4){ char m[64]; snprintf(m,sizeof m,TR(TX_UPD_I_MORE),nl-3); text_c(CX,y,m,F_XS,pm?C_TXT:C_ACC,255); }
             W_end();
         }
+    } else if(xsel==X_MQS&&mz.st==MS_PICK){          /* several brokers: a row each, the name and the address */
+        uint32_t h=hi(hi(H0,xsel),mz.n); for(int k=0;k<mz.n;k++) h=hi(hs(hs(h,mz.f[k].name),mz.f[k].ip),mz.f[k].port*2+pressed(T_PT0+k));
+        if(W_begin(W_DHERO,R(MR_X0-4,MR_Y0-2,MR_W+8,4*MR_P+2),h)){
+            for(int k=0;k<mz.n;k++){ int y=MR_Y0+k*MR_P, p=pressed(T_PT0+k); char ad[32], nm[64]; mz_addr(ad,sizeof ad,mz.f[k].ip,mz.f[k].port); rrect_g(MR_X0,y,MR_W,MR_P-6,18,p?C_SURF3:C_SURF2,p?C_SURF2:C_SURF,255);
+                float aw=text_wf(ad,F_XS); wf_vis(mz.f[k].name,(int)strlen(mz.f[k].name),nm,sizeof nm,F_S,(int)(MR_W-44-aw)); text_at(MR_X0+16,y+(MR_P-6-(int)FS[F_S].cap)/2,nm,F_S,C_TXT,255); text_r(MR_X0+MR_W-16,y+(MR_P-6-(int)FS[F_XS].cap)/2,ad,F_XS,C_TXT2,255); }
+            W_end(); }
+    } else if(xsel==X_MQS&&mz.st==MS_HELP){          /* what the owner does, in Home Assistant or with a broker of their own: three numbered steps */
+        if(W_begin(W_DHERO,R(50,112,380,166),hi(hi(hi(H0,xsel),ui_lang),mz.n>0))){
+            static const short LL[2][3][2]={{{TX_MS_G1,TX_MS_G1B},{TX_MS_G2,TX_MS_G2B},{TX_MS_G3,TX_MS_G3B}},{{TX_MS_H1,TX_MS_H1B},{TX_MS_H2,TX_MS_H2B},{TX_MS_H3,TX_MS_H3B}}}; const short(*L)[2]=LL[mz.n>0];
+            for(int k=0;k<3;k++){ int y=118+k*54; char nb[2]={(char)('1'+k),0}; ring(78,y+13,12,13.2f,mix(C_SURF,C_ACC,120),255); text_c(78,y+13-(int)FS[F_XS].cap/2,nb,F_XS,C_ACC,255);
+                text_at(104,y,TR(L[k][0]),F_XS,C_TXT,255); text_at(104,y+19,TR(L[k][1]),F_XS,C_TXT2,255); }
+            W_end(); }
     } else if(xsel==X_CLEAN){ draw_clean(now,&t);  /* the picture + what to do (it also draws the status + note) */
     } else if(xsel==X_TAG&&tcv.mode!=CV_NONE){       /* CoffeeSense NFC: name, origin, flavours, elevation · process · type · roast */
         char ln[4][NFC_TXT*4]; tag_display(tcv.c.t[CT_N1],ln[0],sizeof ln[0]-4); tag_join(ln[1],sizeof ln[1]-4,&tcv.c,CT_O1,CT_O3); tag_join(ln[2],sizeof ln[2]-4,&tcv.c,CT_F1,CT_F3); tag_meta(ln[3],sizeof ln[3]-4,&tcv.c);
@@ -11380,7 +12285,7 @@ static void draw_sys(ms_t now){
     } else {
         int f=sys_hero_font(t.hero);
         /* BOOT UI: the hero field must not overlap −/+ (x 46..122 / 358..434) — otherwise a hero redraw erases the button edges */
-        uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:C_TXT);   /* REMOTE ACCESS open / in use: amber */
+        uint32_t hc=lock?C_TXT2:(xsel==X_REMOTE&&ra_state()!=RA_CLOSED?C_WARN:(xsel==X_MQS&&mz.st==MS_OK&&mq_state()==MQS_CONNECTED?C_OK:C_TXT));   /* REMOTE ACCESS open / in use: amber */
         if(pair_boot()){                                  /* BOOT UI: ORIGINAL | MERAKI+ as two pills */
             if(W_begin(W_DHERO,R(56,144,368,82),hi(hi(hi(H0,x_edit),pressed(T_MINUS)*2+pressed(T_PLUS)),ui_lang+4))){ draw_pair(TR(TX_BN_ORIGINAL),TR(TX_BN_OURS),x_edit?1:0,1); W_end(); }
         } else if(W_begin(W_DHERO,xsel==X_BOOTUI||xsel==X_PNUM?R(122,128,236,90):R(92,128,296,90),hi(hi(hi(hs(H0,t.hero),lock),xsel),(int)hc))){
@@ -11406,11 +12311,12 @@ static void draw_sys(ms_t now){
             }
         }
     }
-    if(xsel!=X_CLEAN&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
+    int nost=xsel==X_CLEAN||(xsel==X_MQS&&(mz.st==MS_HELP||mz.st==MS_PICK));
+    if(!nost&&W_begin(W_DCHG,R(60,224,360,22),hi(hs(H0,t.status?t.status:""),(int)t.c_status))){ if(t.status) text_c(CX,228,t.status,F_XS,t.c_status,255); W_end(); }
     if(sw_ota_pill()){                               /* issue #43: SWITCH's warning is a button -> X_OTA */
         int po=pressed(T_OTAI), w=(int)text_wf(t.note,F_XS)+36;
         if(W_begin(W_XNOTE,R(40,246,400,36),hi(hi(hs(H0,t.note),po),ui_lang+2))){ draw_pill_btn(R(CX-w/2,250,w,28),t.note,F_XS,C_SURF3,C_SURF2,C_WARN,po); W_end(); }
-    } else if(xsel!=X_CLEAN&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
+    } else if(!nost&&W_begin(W_XNOTE,R(40,xsel==X_EXIT?238:250,400,22),hi(hs(H0,t.note),(int)t.c_note))){ text_c(CX,xsel==X_EXIT?242:254,t.note,F_XS,t.c_note,255); W_end(); }
     if(xsel==X_UPDI&&!lock){                        /* AT NEXT START | INSTALL NOW (wide pills; back = the chevron / a swipe) */
         int en=!upd_busy(), pa=pressed(T_ALT), ps=pressed(T_SAVE);
         if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hi(H0,pa),en),ui_lang))){
@@ -11428,7 +12334,16 @@ static void draw_sys(ms_t now){
         }
         return;
     }
-    int pca=pressed(T_CANCEL), stop=xsel==X_CLEAN&&(cln.st==CL_RUN||cln.st==CL_REST);   /* issue #25: STOP is the one button that matters there */
+    if(xsel==X_MQS&&mz.st==MS_PICK){ if(W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+10),hi(hi(H0,pressed(T_ALT)),ui_lang))){ draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),t.cancel,F_XS,C_SURF3,C_SURF2,C_TXT,pressed(T_ALT)); W_end(); } return; }
+    if(xsel==X_MQS&&mz_how()&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+10),hi(hi(H0,pressed(T_LOG)),ui_lang))){ draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),TR(TX_MS_B_HOW),F_XS,C_SURF2,C_SURF,C_TXT2,pressed(T_LOG)); W_end(); }
+    if((xsel==X_MQS||xsel==X_MQB)&&!one){            /* two wide pills; back = the chevron / a swipe */
+        int pa=pressed(T_ALT), ps=pressed(T_SAVE);
+        if(W_begin(W_CANCEL,R(CX-4-UPD_BTN_W,286,UPD_BTN_W,60),hi(hi(hs(H0,t.cancel),pa),ui_lang))){ draw_pill_btn(R(CX-4-UPD_BTN_W+4,292,UPD_BTN_W-8,48),t.cancel,F_XS,C_SURF3,C_SURF2,C_TXT,pa); W_end(); }
+        if(W_begin(W_SAVE,R(CX+4,286,UPD_BTN_W,60),hi(hi(hs(H0,t.ok),ps),ui_lang))){ draw_pill_btn(R(CX+8,292,UPD_BTN_W-8,48),t.ok,F_XS,rgb(250,204,140),rgb(232,174,100),C_ACCD,ps); W_end(); }
+        if(W_begin(W_XFOOT,R(70,392,340,40),hi(hs(hs(H0,t.l1),t.l2),(int)t.c_l1))){ text_c(CX,398,t.l1,F_XS,t.c_l1,255); text_c(CX,416,t.l2,F_XS,C_TXT3,255); W_end(); }
+        return;
+    }
+    int pca=pressed(xsel==X_MQS?T_ALT:T_CANCEL), stop=xsel==X_CLEAN&&(cln.st==CL_RUN||cln.st==CL_REST);   /* issue #25: STOP is the one button that matters there */
     if(xsel==X_CLEAN){                              /* the cleaning view: its buttons in the action dock, as on HOME (STOP is HOME's red one) */
         Rect rc=stop_pill(one?1:2,0), ro=stop_pill(2,1);
         if(W_begin(W_CANCEL,R(rc.x0-6,rc.y0-6,rc.x1-rc.x0+12,rc.y1-rc.y0+12),hi(hi(hi(hi(hs(H0,t.cancel),pca),one),stop),ui_lang))){
@@ -11450,9 +12365,12 @@ static void draw_sys(ms_t now){
     if(xsel==X_UPD&&upd_busy()) act_ok=0;          /* a check / download is running */
     if(xsel==X_TAG&&tagap.active) act_ok=0;          /* CoffeeSense NFC: an apply / clear is being pushed */
     if(!one&&W_begin(W_SAVE,R(244,286,136,60),hi(hi(hs(H0,t.ok),pressed(T_SAVE)),act_ok))){
-        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
+        if(act_ok) draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_OTA||xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_MQTT||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH?F_XS:F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pressed(T_SAVE));
         else draw_pill_btn(R(248,292,124,48),t.ok,xsel==X_UPD||xsel==X_TAG||xsel==X_REMOTE||xsel==X_WIFI||xsel==X_WIFIC?F_XS:F_S,C_SURF2,C_SURF,C_DIS,0);
         W_end();
+    }
+    if(xsel==X_MQTT&&mq_setup()&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+8),hi(hi(H0,pressed(T_LOG)),ui_lang+8))){   /* SYSTEM › MQTT › CHANGE BROKER */
+        draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),TR(TX_MS_B_BROKER),F_XS,C_SURF2,C_SURF,C_TXT2,pressed(T_LOG)); W_end();
     }
     if(xsel==X_UPD&&W_begin(W_LOGB,R(CX-LOGB_W/2-4,LOGB_Y-4,LOGB_W+8,LOGB_H+8),hi(hi(H0,pressed(T_LOG)),ui_lang))){   /* SYSTEM › UPDATES › CHANGELOG */
         draw_pill_btn(R(CX-LOGB_W/2,LOGB_Y,LOGB_W,LOGB_H),TR(TX_LOG_B),F_XS,C_SURF2,C_SURF,C_TXT2,pressed(T_LOG)); W_end();
@@ -12521,6 +13439,8 @@ static void sim_env(void){
     else snprintf(lib_path,sizeof lib_path,"%s/new_customer/merakiplus/library",sysroot);
     if((e=getenv("MERAKIPLUS_NFCBETAFILE"))){ if(strlen(e)>=sizeof nb_path) sim_die(2,"MERAKIPLUS_NFCBETAFILE is too long"); snprintf(nb_path,sizeof nb_path,"%s",e); }
     else snprintf(nb_path,sizeof nb_path,"%s/new_customer/merakiplus/nfc-beta",sysroot);
+    snprintf(mq_path,sizeof mq_path,"%s/new_customer/merakiplus/mqtt.conf",sysroot); snprintf(cnt_path,sizeof cnt_path,"%s/new_customer/merakiplus/journal/counters.json",sysroot);   /* MQTT */
+    if((e=getenv("MERAKIPLUS_SIM_FEED_LOG"))&&*e){ fe_tap=fopen(e,"a"); if(!fe_tap) sim_die(2,"MERAKIPLUS_SIM_FEED_LOG: cannot open %s",e); }
     if((e=getenv("MERAKIPLUS_SIM_CLOCK"))&&*e){ int64_t u=sim_parse_utc(e); if(u<0) sim_die(2,"MERAKIPLUS_SIM_CLOCK: expected YYYY-MM-DDTHH:MM:SSZ"); clk_off=u-(int64_t)time(NULL); }   /* the wall clock (UTC) */
     sim_env_path("MERAKIPLUS_SIM_TTY",sim_tty,sizeof sim_tty,1);
     sim_env_path("MERAKIPLUS_SIM_FB",sim_fb_path,sizeof sim_fb_path-8,1);
@@ -12789,14 +13709,15 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
         jb(&j,",\"unit\":"); jb_s(&j,set_unit(sel)); jb(&j,",\"saved\":"); jb_s(&j,b);
         jb(&j,",\"raw\":%d,\"min\":%d,\"max\":%d,\"step\":%d,\"locked\":%s,\"saving\":%s",edit_val,SET[sel].lo,SET[sel].hi,SET[sel].step,(SET[sel].flags&SF_LOCK)?"true":"false",sav.active?"true":"false");
     } else if(view==V_SYS){
-        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm","wifi_hidden"};
-        _Static_assert(sizeof XK/sizeof XK[0]==X_WIFIH+1,"XK: one key per X_*");
-        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_WIFIH)],x_edit,sys_locked()?"true":"false");
-        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"caps_lock\":%s,\"text\":",kb.w==KW_NAME?"wifi_name":kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false",kb.caps==KC_LOCK?"true":"false"); jb_s(&j,kb_shown()); if(kb.w==KW_PSK) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
+        static const char*const XK[]={"bootui","switch","exit","updates","install","tag","date","clean","remote","presets","kbd","number","more","write","ota","nfc_beta","wifi","wifi_connect","dial","remove","remove_confirm","wifi_hidden","mqtt","mqtt_setup","mqtt_broker"};
+        _Static_assert(sizeof XK/sizeof XK[0]==X_MQB+1,"XK: one key per X_*");
+        jb(&j,"\"x\":\"%s\",\"edit\":%d,\"locked\":%s",XK[clampi(xsel,0,X_MQB)],x_edit,sys_locked()?"true":"false");
+        if(xsel==X_KBD){ jb(&j,",\"kbd\":{\"field\":\"%s\",\"sel\":%s,\"num\":%d,\"caps\":%s,\"caps_lock\":%s,\"text\":",kb.w==KW_MADR?"mqtt_address":kb.w==KW_MUSER?"mqtt_user":kb.w==KW_MPSK?"mqtt_password":kb.w==KW_NAME?"wifi_name":kb.w?"wifi_password":CT_KEY[kb.f],kb.sel?"true":"false",kb.num,kb.caps?"true":"false",kb.caps==KC_LOCK?"true":"false"); jb_s(&j,kb_shown()); if(KB_SEC) jb(&j,",\"reveal\":%s",kb.rev?"true":"false"); jb(&j,"}"); }   /* the text stays masked here even when revealed on screen */
+        if(xsel==X_MQS) jb(&j,",\"setup\":\"%s\"",MS_KEY[mz.st]);
         if(xsel==X_PNUM) jb(&j,",\"number\":{\"field\":%d,\"value\":%d,\"was\":%d}",pn.f,pn.v,pn.v0);
         if(xsel==X_PMORE) jb(&j,",\"more\":{\"delete_armed\":%s,\"update_armed\":%s}",pm.del?"true":"false",pm.up?"true":"false");
         if(xsel==X_PWRITE){ jb(&j,",\"write\":{\"state\":\"%s\",\"uid\":\"%s\",\"kind\":\"%s\",\"n\":%d,\"of\":%d,\"sent\":%s,\"undo\":%s,\"err\":\"%s\",\"roast\":%s}",WV_KEY[wv.st],wv.uid,wv.kind,wv.n,wv.of,wv.sent?"true":"false",wv.st==WV_DONE&&wv.repl?"true":"false",wv.err,wv.rd?"true":"false"); }
-        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
+        if(xsel==X_UPD||xsel==X_UPDI||xsel==X_TAG||xsel==X_DATE||xsel==X_CLEAN||xsel==X_REMOTE||xsel==X_MQTT||xsel==X_MQS||xsel==X_MQB||xsel==X_PNUM||xsel==X_PWRITE||xsel==X_OTA||xsel==X_SWITCH||xsel==X_REMOVE||xsel==X_REMOVEC||xsel==X_WIFI||xsel==X_WIFIC||xsel==X_WIFIH){ SysT st_; sys_text(&st_); jb(&j,",\"title\":"); jb_s(&j,st_.title); jb(&j,",\"hero\":"); jb_s(&j,st_.hero?st_.hero:"");
             jb(&j,",\"status\":"); jb_s(&j,st_.status?st_.status:""); jb(&j,",\"note\":"); jb_s(&j,st_.note?st_.note:""); jb(&j,",\"ok\":"); jb_s(&j,st_.ok?st_.ok:""); }
     } else if(view==V_MAIN&&pg_list(page)){
         static const char*const SECK[]={"display","clock","schedule","stock","nfc"}; char lv[96]; page_live_text(page,lv,sizeof lv,now);
@@ -12823,6 +13744,10 @@ static void sim_state_emit(ms_t now,int force){   /* force=0: only if the line's
     { int fd=open(rn,O_RDONLY), have=fd>=0; if(have){ static char rb[1024]; int n=(int)read(fd,rb,sizeof rb-1); close(fd); if(n<0)n=0; rb[n]=0;
         char*q=strstr(rb,"boot_id="); if(q){ snprintf(stamp,sizeof stamp,"%s",q); stamp[strcspn(stamp,"\r\n")]=0; } }
       jb(&j,",\"restart_needed\":{\"file\":%s,\"pending\":%s,\"stamp\":",have?"true":"false",restart_pending()?"true":"false"); jb_s(&j,stamp); jb(&j,"}"); }
+    /* MQTT: the switch, the helper and the feed's counters */
+    { static const char*const MQK[]={"off","not_set_up","connecting","connected","down","auth","not_local","config","no_helper","failed"};
+      jb(&j,",\"mqtt\":{\"enabled\":%s,\"status\":\"%s\",\"helper_pid\":%d,\"spawns\":%ld,\"exits\":%ld,\"feed\":%s,\"lines\":%ld,\"dropped\":%ld,\"published\":%ld,\"shot_seq\":%lld,\"shot_state\":%d}",
+         mqc.enabled?"true":"false",MQK[mq_state()],fe.pid,fe.n_spawn,fe.n_exit,feed_on()?"true":"false",fe.n_lines,fe.n_drop,fe.h_have?fe.h_pub:0,(long long)cnt.seq,br.st); }
     /* link + write queue */
     jb(&j,",\"crc_bad\":%u,\"cmd6\":{\"ok\":%ld,\"retx\":%ld,\"fail\":%ld,\"block\":%ld},\"blok\":%ld,\"wq_n\":%d",rx_bad,wq.n_ok,wq.n_retx,wq.n_fail,wq.n_block,wq.n_block,wq.n);
     jb(&j,",\"boot_pushed\":%s,\"boot_push\":{\"enabled\":%s,\"sub1_len30\":\"%s\",\"sub112_len3\":\"%s\",\"runs\":%d}",(bp.state==BP_DONE&&bp.ra!=BPR_NOCFG&&bp.ra!=BPR_SKIP)?"true":"false",bp_on?"true":"false",sim_bpr(bp.ra),sim_bpr(bp.rb),bp.runs);
@@ -13050,6 +13975,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
         else if(!strcmp(name,"clean")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); clean_open(now); }          /* issue #25: SYSTEM > CLEANING */
         else if(!strcmp(name,"remote")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_REMOTE,now); }   /* SYSTEM > REMOTE ACCESS */
         else if(!strcmp(name,"wifi")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_WIFI,now); }       /* issue #52: SYSTEM > WI-FI */
+        else if(!strcmp(name,"mqtt")){ sim_set_page(PG_SYS); sec_open=-1; scroll[PG_SYS]=scroll_max(PG_SYS); sys_open(X_MQTT,now); }       /* SYSTEM > MQTT */
         else if(!strcmp(name,"wifi_list")){ sim_set_page(PG_SYS); sec_open=-1; sys_open(X_WIFI,now); tr.type=TR_NONE; wf_change(now); }   /* … > CHANGE: the network list */
         else ok=0;
         jb(&j,"{\"ok\":%s,\"page\":\"%s\"",ok?"true":"false",sim_page_key());
@@ -13169,7 +14095,10 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                     else if(k==KB_SHIFT) snprintf(nm,sizeof nm,"key_shift");
                     else { kb_glyph(k/10,k%10,g); snprintf(nm,sizeof nm,"key_%s",!strcmp(g,"\"")?"quote":(!strcmp(g,"\\")?"backslash":g)); }   /* JSON-safe names */
                     LT_R(nm,r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); }
-                if(kb.w==KW_PSK) LT_R("reveal",354,KB_FY-8,64,60); }
+                if(KB_SEC) LT_R("reveal",354,KB_FY-8,64,60); }
+            else if(view==V_SYS&&xsel==X_MQS&&mz_rows()){ for(int k=0;k<mz_rows();k++){ char nm[12]; snprintf(nm,sizeof nm,"broker_%d",k+1); LT_R(nm,MR_X0,MR_Y0+k*MR_P,MR_W,MR_P); } LT_R("other",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12); }
+            else if(view==V_SYS&&(xsel==X_MQB||(xsel==X_MQS&&!mz_one()))){ if(xsel==X_MQS&&mz_how()) LT_R("how",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12); LT_R("left",CX-4-UPD_BTN_W,284,UPD_BTN_W,64); LT_R("right",CX+4,284,UPD_BTN_W,64); }
+            else if(view==V_SYS&&xsel==X_MQS) LT_R("one",170,284,140,64);
             else if(view==V_SYS&&xsel==X_PMORE){ static const char*const MN[3]={"update","copy","delete"}; for(int k=0;k<3;k++) LT_R(MN[k],PM_X0,PM_Y0+k*PM_P,PM_W,PM_H); }
             else if(view==V_SYS&&xsel==X_PWRITE){ const char*l,*r; int rt, nb=wv_btns(&l,&r,&rt);
                 if(nb==1) LT_R(rt==T_SAVE?"done":"cancel",170,284+WV_D,140,64); else { int bw=wv_bw(), by=wv_by(); LT_R(wv.st==WV_VERIFY?"replace":"undo",CX-4-bw,by-6,bw,60); LT_R(wv.st==WV_VERIFY?"keep":"done",CX+4,by-6,bw,60); } }   /* the pair as drawn (wide for the replace question) */
@@ -13181,6 +14110,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
             else if(view==V_SYS&&xsel==X_TAG&&card_grind()){ LT_R("roast_date",CX-132,BC_DY-5,264,44); LT_R("clear",CX-132,BC_BY-3,130,52); LT_R("done",CX+2,BC_BY-3,130,52); }
             else { if(pair_detail()||pair_boot()){ for(int k=0;k<2;k++){ Rect r=pair_rect(k); LT_R(k?"plus":"minus",r.x0,r.y0,r.x1-r.x0,r.y1-r.y0); } }   /* a two-value choice: the pills keep the −/+ names */
                    else if(view==V_DETAIL||xsel==X_BOOTUI||xsel==X_PNUM){ LT_C("minus",84,184,42); LT_C("plus",396,184,42); } LT_R("cancel",100,284,136,64); LT_R("save",244,284,136,64); }
+            if(view==V_SYS&&xsel==X_MQTT&&mq_setup()) LT_R("broker",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
             if(view==V_SYS) LT_R("close",BACK_X0,BACK_Y0,BACK_W,BACK_H);
             if(view==V_SYS&&sw_ota_pill()) LT_R("updating_stock",60,244,360,38);
             if(view==V_SYS&&xsel==X_UPD) LT_R("changelog",CX-LOGB_W/2,LOGB_Y-6,LOGB_W,LOGB_H+12);
@@ -13214,7 +14144,7 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 static char NET_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(NET_LT[k],sizeof NET_LT[k],"net_%d",k);   /* issue #52: the network list, net_0 = the first row */   /* pick list rows: opt_0 = own text, opt_1 = none, opt_2.. the options in table order */
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
                 for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?(rw[k].a<0?"net_other":NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]):(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":"switch_now"))))))),64,y,352,ROW_H); }
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_MQTT?"mqtt":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?(rw[k].a<0?"net_other":NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]):(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":"switch_now"))))))),64,y,352,ROW_H); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -13426,6 +14356,7 @@ int main(int argc,char**argv){
         snd_tick(now);                     /* start jingle + per-boiler ready tones (display/audio only, no frames) */
         ota_step(now);                     /* healthy marker + one-time notices */
         upd_step(now);                     /* OTA: poll the updater the user started (status file + waitpid) */
+        feed_tick(now);                    /* MQTT: the read-only feed to the helper (no frames, never blocks) */
         nfc_step(now);                     /* CoffeeSense NFC: helper lifecycle + events + poll gate + the tag apply (single-word frames) */
 #ifdef DEVICE_RT
         ota_reload_step(now);              /* exec-reload into a newly installed release, when idle */
@@ -13463,6 +14394,7 @@ int main(int argc,char**argv){
     if(clean_live()&&ufd>=0&&!ro_mode){     /* issue #25: killed while the cleaning cycle was armed / running — never leave word 20 = 1 behind (best effort, no ACK wait) */
         uint16_t z=0; uint8_t b[16]; int n=build_write(b,20,&z,1); uart_send(b,n); uart_flush(); }
     ra_restore();                          /* remote access: Meraki+ stops being the UI -> telnet as the firmware has it */
+    feed_flush(); feed_end();              /* MQTT: the helper sees EOF, publishes "offline" and ends */
     SIM_EXIT
     if(ufd>=0) close(ufd);
     if(ifd>=0){ INP_UNGRAB close(ifd); }
@@ -13515,6 +14447,7 @@ static void sim_run(ms_t ms){
         if(pv_sched){ sched_step(sim_now); saver_step(sim_now); }   /* only where a scenario/selftest switches it on */
         snd_tick(sim_now);                 /* the sound engine (the preview build only logs) */
         upd_step(sim_now);                 /* OTA phase 3 (the selftest's fake updater) */
+        feed_tick(sim_now);                /* MQTT (the selftest captures the lines) */
         nfc_step(sim_now);                 /* CoffeeSense NFC (events injected by the selftest) */
         ra_step(sim_now);                  /* remote access (the model) */
         wl.on=view==V_MAIN&&page==PG_WLIST; net.scan_want=wl.on; if(!tch.down) wl_step(sim_now);   /* issue #52: the network list (the model's scan) */
@@ -15337,7 +16270,7 @@ static void st_v617(void){
       st_home(); tap(CX,PULL_Y+8); st_settle(); tap(240,row_y0(PG_SYS,SEC_STOCK)+25); st_settle(); int kb=row_find(PG_SYS,RK_X,X_BOOTUI);
       tap(240,row_y0(PG_SYS,kb)-(int)scroll[PG_SYS]+25); st_settle(); int x1=view==V_SYS&&xsel==X_BOOTUI; tap(CX,57); st_settle();
       tap(240,row_y0(PG_SYS,kb+1)-(int)scroll[PG_SYS]+25); st_settle(); int x2=view==V_SYS&&xsel==X_SWITCH; tap(CX,57); st_settle();
-      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+5;   /* issue #25: + CLEANING; + REMOTE ACCESS; issue #52: + WI-FI */
+      tap(240,row_y0(PG_SYS,SEC_STOCK)-(int)scroll[PG_SYS]+25); st_settle(); int cl=sec_open==-1&&scroll[PG_SYS]==0&&page_rows(PG_SYS)==nsec_vis()+6;   /* issue #25: + CLEANING; + REMOTE ACCESS; issue #52: + WI-FI; + MQTT */
       tap(240,row_y0(PG_SYS,nsec_vis())+25); st_settle(); int dg=page==PG_DIAG&&diag_from==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle(); int bs1=page==PG_SYS; tap(CX,PG_TITLE_Y+6); st_settle();
       st_check("SYSTEM: BOOT UI and SWITCH TO ORIGINAL NOW open from STOCK UI; a tap on the open header closes the section again; the DIAGNOSTICS row opens DIAGNOSTICS, whose chevron leads back to SYSTEM and from there to HOME",x1&&x2&&cl&&dg&&bs1&&page==PG_HOME&&wq.n==0&&txq_len==0);
       st_home(); tap(CX,PULL_Y+8); st_settle(); tap(240,row_y0(PG_SYS,SEC_DISPLAY)+25); st_settle(); int o1=sec_open==SEC_DISPLAY&&row_find(PG_SYS,RK_SET,S_UILANG)==1;
@@ -16211,7 +17144,7 @@ static void st_remote(void){
     /* ---- OPEN from the screen ---- */
     sim_reset(); memset(&wq,0,sizeof wq); txq_len=0; nav_open(PG_SYS,sim_now); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(100);
     int kr=row_find(PG_SYS,RK_REMOTE,0), yr=(int)(row_y0(PG_SYS,kr)-scroll[PG_SYS]); char v[32]; ra_summary(v,sizeof v,sim_now);
-    int r1=kr==page_rows(PG_SYS)-2&&row_find(PG_SYS,RK_WIFI,0)==kr+1&&yr>=LIST_VY0&&yr+ROW_H<=LIST_VY1&&!strcmp(v,TR(TX_RA_V_CLOSED));   /* issue #52: WI-FI follows it */
+    int r1=kr==page_rows(PG_SYS)-3&&row_find(PG_SYS,RK_WIFI,0)==kr+1&&yr>=LIST_VY0&&yr+ROW_H<=LIST_VY1&&!strcmp(v,TR(TX_RA_V_CLOSED));   /* issue #52: WI-FI follows it */
     tap(240,yr+25); st_settle(); SysT x; sys_text(&x);
     int r2=view==V_SYS&&xsel==X_REMOTE&&x.hero==TR(TX_RA_H_CLOSED)&&x.ok==TR(TX_RA_B_OPEN)&&x.cancel==TR(TX_B_BACK)&&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL;
     st_check("SYSTEM > REMOTE ACCESS is the row above WI-FI (in view once scrolled) and says CLOSED; it opens the view: CLOSED, OPEN | BACK",r1&&r2);
@@ -16270,10 +17203,10 @@ static void st_wifi_ui(const char*dir){
     /* the row + the view */
     sim_reset(); net_cfg_load(); memset(&wq,0,sizeof wq); txq_len=0; nav_open(PG_SYS,sim_now); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(100);
     int kr=row_find(PG_SYS,RK_WIFI,0), yr=(int)(row_y0(PG_SYS,kr)-scroll[PG_SYS]); wf_summary(v,sizeof v,sim_now);
-    int r1=kr==page_rows(PG_SYS)-1&&yr>=LIST_VY0&&yr+ROW_H<=LIST_VY1&&!strcmp(v,LC "ExampleAP");
+    int r1=kr==page_rows(PG_SYS)-2&&row_find(PG_SYS,RK_MQTT,0)==kr+1&&yr>=LIST_VY0&&yr+ROW_H<=LIST_VY1&&!strcmp(v,LC "ExampleAP");
     tap(240,yr+25); st_settle(); sys_text(&x);
     int r2=view==V_SYS&&xsel==X_WIFI&&!strcmp(x.hero,LC "ExampleAP")&&x.ok==TR(TX_WF_B_CHANGE)&&x.c_status==C_OK&&st_has(x.status,"192.168.1.100")&&x.l1==TR(TX_WF_F1_OK)&&x.l2==TR(TX_WF_F2_PSK)&&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL;
-    st_check("SYSTEM > WI-FI is the last row (in view once scrolled) and names the network; it opens the view: the name, CONNECTED · IP (green), WLAN0 OK, PASSWORD SAVED, CHANGE | BACK",r1&&r2);
+    st_check("SYSTEM > WI-FI is the row above MQTT (in view once scrolled) and names the network; it opens the view: the name, CONNECTED · IP (green), WLAN0 OK, PASSWORD SAVED, CHANGE | BACK",r1&&r2);
     /* CHANGE: the network list — the supplicant's cache at once, then a scan; one row per name, strongest first, hidden ones left out */
     int sc0=nm.n_scan; tap(310,316); uint32_t c=page_live_text(PG_WLIST,lt,sizeof lt,sim_now);
     int l1=view==V_MAIN&&page==PG_WLIST&&wl.n==1&&!strcmp(wl.b[0].ssid,"ExampleAP")&&nm.n_scan==sc0+1&&wl.scanning&&c==C_ACC&&!strcmp(lt,TR(TX_WL_FOUND1))&&!strcmp(page_title(PG_WLIST),TR(TX_WL_TITLE));
@@ -17017,7 +17950,7 @@ static void st_tm(const char*dir){
     st_check("GRIND by time 8.5 s: word 5 = 10; the icon says '8.5 S'; half way the ring is half full (time / set time); the STOP (" ST_V_GRIND ") 8.5..8.6 s after the grind bits; word 5 = 60 afterwards",
              gw&&lab&&ring&&el>=8500&&el<=8600&&gs&&reg[5]==60&&!tm.grind_dirty);
     printf("       stop sent %d ms after the grind bits\n",el);
-    { sim_run(SR_SETTLE_MS+500); home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S));
+    { sim_run(FW_SETTLE_MS+500); home_model(sim_now); fmt_fix(a,sizeof a,85,1); snprintf(b,sizeof b,"%s %s",a,TR(TX_U_S));
       int res=sres.on&&sres.kind==SRK_GRIND&&sres.tm10==85&&sres.vis&&hm.sl[1]==TR(TX_ST_TARGETR)&&!strcmp(hm.svv[1],b)&&fabsf(hm.gf-clampf(sres.dur_ms/8500.f/1.15f,0,1))<1e-4f;
       printf("       grind result: TARGET '%s' · ring %.3f · %d ms\n",hm.svv[1],hm.gf,sres.dur_ms);
       st_check("GRIND by time, the result: TARGET says the set time ('8.5 S', not the grind dose in g), the ring is time / set time, no weight target line",res); }
@@ -17116,6 +18049,44 @@ static void st_v622(void){
         LAY(text_wf(TR(TX_H_HOLD_WATER_MAN),F_XS),KB[KSUB].maxw,"HOME subline",TR(TX_H_HOLD_WATER_MAN));
         lang_set(kl); }
     st_check("v6.22 texts fit: 'MAN.' under the icon (52 px), the manual WATER page's title + lines, the HOME sublines (both languages)",ok);
+    sim_reset();
+}
+/* ============================ the milk probe's fault blocks only display steam (issue #88) ============================ */
+static void st_milk_fault(void){
+    printf("== selftest: milk sensor fault (issue #88: word 35 0x0010 alone blocks only steam from the display) ==\n");
+    int kl=ui_lang, ok=1, sk[2];
+    for(int lg=0;lg<NLANG;lg++){ st_home(); lang_set(lg); reg[35]=0x0010; sim_run(400); home_model(sim_now);
+        ok&=act.ph==PH_READY&&phase_raw(sim_now)==PH_READY&&!strcmp(hm.sub,TR(TX_ER_E2_MILK))&&!hm.hint1[0]
+          &&!act_guard(ACT_GRIND,sim_now)&&!act_guard(ACT_BREW,sim_now)&&!act_guard(ACT_WATER,sim_now)&&act_guard(ACT_STEAM,sim_now)==TR(TX_ER_E2_MILK);
+        reg[40]=612; sim_run(400); home_model(sim_now); ok&=act.ph==PH_HEAT&&!strcmp(hm.sub,TR(TX_ER_E2_MILK))&&act_guard(ACT_BREW,sim_now)==TR(TX_G_HEAT_BREW); }
+    lang_set(kl);
+    st_check("milk fault alone: READY / HEATING UP as usual, HOME's sub-line says MILK SENSOR FAULT; grind, brew and hot water may start, steam is refused with that text (all languages)",ok);
+    st_home(); reg[35]=0x0010; sim_run(400); toast.dur=0; toast.msg[0]=0; st_hold(ACT_X[ACT_STEAM],ACT_Y,700);
+    int s1=wq.n==0&&act.pending==ACT_NONE&&!toast.msg[0]&&!strcmp(hm.sub,TR(TX_ER_E2_MILK)); st_home(); reg[35]=0x0010; sim_run(400); st_hold(ACT_X[ACT_BREW],ACT_Y,700); int s2=wq.n>0&&act.pending==ACT_BREW;
+    st_check("hold on HOME: steam queues no frame, and no toast repeats the sub-line; brew is started",s1&&s2);
+    ok=1; for(int k=0;k<3;k++){ st_home(); reg[35]=k==1?0x0001:0x0010; sim_run(400); if(k<2) go_page(k?PG_BREW:PG_STEAM,-1,sim_now); else page=PG_HOME; sim_run(600); toast.dur=0; toast.msg[0]=0;
+        if(k==2){ hm.sub[0]=0; act_request(ACT_STEAM,sim_now); ok&=!strcmp(toast.msg,TR(TX_ER_E2_MILK)); }   /* HOME's sub-line says something else (a result, a weight): the toast says why */
+        else { char lv[96]; page_live_text(page,lv,sizeof lv,sim_now); activate(T_START,sim_now); ok&=!toast.msg[0]&&wq.n==0&&!strcmp(lv,TR(k?TX_G_ERROR:TX_ER_E2_MILK)); } }
+    st_home(); reg[35]=0x0001; sim_run(400); toast.dur=0; toast.msg[0]=0; st_hold(ACT_X[ACT_BREW],ACT_Y,700); ok&=wq.n==0&&!toast.msg[0]&&hm.ph==PH_ERROR;
+    st_check("START on a feature page and a hold on HOME while it says ERROR: no toast either (the reason is on the screen); if HOME's sub-line says something else, the toast does",ok);
+    ms_t t=st_home(); reg[22]=1; reg[35]=0x0010; st_s0(0x1307,0,0x000C,0,300,t+=100); ui_frame(t);
+    int b1=phase_raw(t)==PH_EXT&&stop_btns(t,sk)==1&&act_guard(ACT_STEAM,t)==TR(TX_ER_E2_MILK); reg[22]=0;
+    st_check("during a brew: STOP BREW stays, HOLD STEAM is refused with the same text",b1);
+    for(int bad=0;bad<2;bad++){ static const uint16_t MT[2]={0,6000}; char e1[16],e2[16],e3[16]; int g; t=st_home(); reg[48]=MT[bad]; reg[35]=0x0010;   /* whatever the probe reads */
+        for(int q=0;q<60;q++){ st_s0(0x4121,0,0x000D,1,MT[bad],t+=100); reg[35]=0x0010; ui_frame(t); } graph_push(t,0,39); home_model(t); snprintf(e1,16,"%s",hm.hero); g=hm.gf==0&&!hm.unit[0]&&g_n>0&&g_m[(g_head+GN-1)%GN]==0;
+        st_s0(0x0101,0,0x000C,0,MT[bad],t+=100); ui_frame(t); home_model(t); g&=!strcmp(hm.hero,"ERR"); for(int q=0;q<100;q++){ st_s0(0x0101,0,0x000C,0,MT[bad],t+=100); ui_frame(t); } home_model(t); snprintf(e2,16,"%s",hm.hero); g&=hm.res&&!hm.unit[0];
+        t=st_home(); reg[35]=0x0010; st_s0(0x5327,0,0x000D,1,MT[bad],t+=100); ui_frame(t); home_model(t); snprintf(e3,16,"%s",hm.svv[2]);
+        if(!g||strcmp(e1,"ERR")||strcmp(e2,"ERR")||strcmp(e3,"ERR")){ ok=0; printf("     probe %d: live '%s' result '%s' during a brew '%s' g %d\n",MT[bad],e1,e2,e3,g); } }
+    st_check("steam with the lever: ERR instead of the milk temperature (live, in the result and during a brew), no ring and a flat curve, whatever the probe reads",ok);
+    static const uint16_t X[][3]={{0x0001,0x0010,0},{0,0x0011,0},{0,0x0012,0},{0,0x0018,0},{0,0x1010,0},{0,0x8010,0},{0,0x0030,0},{0,0x0010,0x0001},{0,0x0010,0x0010}}; ok=1;
+    for(unsigned q=0;q<sizeof X/sizeof X[0];q++){ st_home(); reg[34]=X[q][0]; reg[35]=X[q][1]; reg[36]=X[q][2]; sim_run(400); int o=act.ph==PH_ERROR&&clean_guard(sim_now)==TR(TX_G_ERROR);
+        for(int k=0;k<4;k++) o&=act_guard(k,sim_now)==TR(TX_G_ERROR);
+        if(!o){ ok=0; printf("     not blocked: %X/%X/%X\n",X[q][0],X[q][1],X[q][2]); } }
+    st_check("together with any other error bit (also an unmapped one): ERROR, and every start and the cleaning cycle are blocked as before",ok);
+    st_home(); reg[35]=0x0010; reg[1]=1; sim_run(400); int z=phase_raw(sim_now)==PH_SLEEP; reg[1]=0; reg[33]=0x0001; sim_run(400); z&=phase_raw(sim_now)==PH_BEAN&&act_guard(ACT_BREW,sim_now)==TR(TX_G_BEAN); reg[33]=0x0101; sim_run(400);
+    st_check("sleep and a missing bean container are still recognised with the milk fault",z);
+    st_home(); reg[35]=0x0010; sim_run(400); int c=clean_guard(sim_now)==NULL; reg[35]=0; sim_run(400); home_model(sim_now);
+    st_check("the cleaning cycle may start; fault gone: the usual sub-line, steam may start",c&&strcmp(hm.sub,TR(TX_ER_E2_MILK))&&!act_guard(ACT_STEAM,sim_now));
     sim_reset();
 }
 /* ============================ water tank messages (issue #1; display only) ============================ */
@@ -18163,12 +19134,28 @@ static void st_dial(const char*dir){
       c.under[2]=550; a=di_eval(&p,&s,NULL,DT_SOUR,DW_NONE,&c); int y6=a.mv==DM_DIAL; c.under[2]=360;                           /* 1:3 already: no more water */
       st_check("taste: SOUR = more contact with the water, BITTER = less — the levers take turns: brew weight 2 g (+/- 4 g, inside 1:1.5..1:3), the target time 3 s (a dial hint), the temperature 1 °C (+/- 2 °C)",y1&&y2&&y3&&y4&&y5&&y6);
       s.t10=236; a=di_eval(&p,&s,NULL,DT_SOUR,DW_NONE,&c); int g1=a.mv==DM_DIAL&&a.why==DW_TIMEFIRST&&a.np.trim[2]==0&&a.np.ref10==0;
-      s.t10=250; a=di_eval(&p,&s,&m1,DT_SOUR,DW_NONE,&c); g1=g1&&a.mv==DM_DOSE&&a.np.trim[0]==2&&a.why==DW_TIMEFIRST&&a.np.trim[2]==0&&a.np.trim[1]==0&&a.np.tk==0;   /* ONE change a shot: the dose, not the dose and the brew weight */
-      a=di_eval(&p,&s,NULL,DT_BITTER,DW_NONE,&c); g1=g1&&a.v==DV_SETTLE&&a.why==DW_TIMEFIRST&&!memcmp(&a.np,&p,sizeof p);
+      s.t10=239; a=di_eval(&p,&s,&m1,DT_BITTER,DW_NONE,&c); g1=g1&&a.mv==DM_DIAL&&a.fin==1&&a.why==DW_TIMEFIRST&&a.np.trim[2]==0&&a.np.ref10==0;   /* 4.1 s: the grinder, whatever the taste */
       s.t10=272; a=di_eval(&p,&s,NULL,DT_GOOD,DW_NONE,&c); int g2=a.mv==DM_HOLD&&a.np.lock&&a.np.ref10==272&&a.np.rec==0;
       q=a.np; s.t10=275; a=di_eval(&q,&s,NULL,DT_NONE,DW_NONE,&c); int g3=a.v==DV_ON&&a.ref10==272&&a.np.lock;
       a=di_eval(&q,&s,NULL,DT_BITTER,DW_NONE,&c); int g4=!a.np.lock&&a.mv==DM_YIELD;
-      st_check("taste: a shot that ran off gets its time fixed first — its time advice stands alone, no taste lever on top; GOOD makes the shot's own time the bean's target (27.2 s) and holds it; a later SOUR / BITTER opens it again",g1&&g2&&g3&&g4); }
+      st_check("taste: a shot that ran off gets its time fixed first — its time advice stands alone, no taste lever on top; GOOD makes the shot's own time the bean's target (27.2 s) and holds it; a later SOUR / BITTER opens it again",g1&&g2&&g3&&g4);
+      /* 2.5 .. 4 s off and rated (issue #82): one shot is enough */
+      const DiShot*PV[]={NULL,&m0,&m2,&m1}; int f=1, x=1;
+      for(int k=0;k<4;k++){ s.t10=250; a=di_eval(&p,&s,PV[k],DT_SOUR,DW_NONE,&c); f=f&&a.v==DV_FAST&&a.mv==DM_DOSE&&a.np.trim[0]==2&&!a.np.trim[1]&&!a.np.trim[2]&&!a.np.ref10&&!a.np.tk&&!a.why;   /* ONE change a shot */
+          a=di_eval(&p,&s,PV[k],DT_BITTER,DW_NONE,&c); x=x&&a.mv==DM_YIELD&&a.np.trim[2]==-20&&!a.np.trim[0]&&!a.np.trim[1]&&a.np.ref10==250&&a.np.tk==2&&!a.np.rec&&!a.why;
+          s.t10=310; a=di_eval(&p,&s,PV[k],DT_BITTER,DW_NONE,&c); f=f&&a.v==DV_SLOW&&a.mv==DM_DOSE&&a.np.trim[0]==-2&&!a.np.trim[2]&&!a.np.ref10&&!a.why;
+          a=di_eval(&p,&s,PV[k],DT_SOUR,DW_NONE,&c); x=x&&a.mv==DM_YIELD&&a.np.trim[2]==20&&!a.np.trim[0]&&a.np.ref10==310&&!a.why; }
+      st_check("taste, 2.5 to 4 s off: a taste that fits the time (fast and SOUR, slow and BITTER) moves the dose on the first shot, whatever the shot before it was",f);
+      st_check("taste, 2.5 to 4 s off: a taste against the time (fast and BITTER, slow and SOUR) leaves the dose, makes the shot's time the target and moves the brew weight 2 g",x);
+      q=p; q.trim[0]=4; s.t10=250; a=di_eval(&q,&s,NULL,DT_SOUR,DW_NONE,&c); int l1=a.mv==DM_DIAL&&a.fin==1&&a.np.trim[0]==0&&!a.why; a=di_eval(&q,&s,&m1,DT_BITTER,DW_NONE,&c); l1=l1&&a.mv==DM_YIELD&&a.np.trim[0]==4;
+      q=p; q.trim[2]=-40; a=di_eval(&q,&s,NULL,DT_BITTER,DW_NONE,&c); int l2=a.mv==DM_TEMP&&a.np.trim[1]==-10&&!a.fin&&!a.np.rec&&a.np.ref10==250&&a.np.trim[2]==-40&&!a.np.tk;   /* the weight is at its -4 g: the temperature (the target has moved already) */
+      q.trim[1]=-20; a=di_eval(&q,&s,NULL,DT_BITTER,DW_NONE,&c); l2=l2&&a.mv==DM_LIMIT&&a.why==DW_LIMIT&&!a.np.rec;
+      q=p; q.tk=2; a=di_eval(&q,&s,NULL,DT_BITTER,DW_NONE,&c); int l3=a.mv==DM_YIELD&&a.np.tk==2;                                                            /* the weight, whichever lever is next */
+      q=p; q.lock=1; q.ref10=280; a=di_eval(&q,&s,NULL,DT_SOUR,DW_NONE,&c); int l4=a.mv==DM_DOSE&&a.np.lock&&a.np.ref10==280; a=di_eval(&q,&s,NULL,DT_BITTER,DW_NONE,&c); l4=l4&&a.mv==DM_YIELD&&!a.np.lock&&a.np.ref10==250;
+      c.dose_ok=0; a=di_eval(&p,&s,NULL,DT_SOUR,DW_NONE,&c); int l5=a.mv==DM_DIAL&&a.fin==1&&!a.why; a=di_eval(&p,&s,NULL,DT_BITTER,DW_NONE,&c); l5=l5&&a.mv==DM_YIELD&&a.np.ref10==250&&!a.np.rec; c.dose_ok=1;
+      pv=(DiShot){.t10=230,.y10=366,.d10=185,.g=15}; int l6=1; for(int t=DT_SOUR;t<=DT_BITTER;t+=DT_BITTER-DT_SOUR){ a=di_eval(&p,&s,&pv,t,DW_NONE,&c); l6=l6&&a.first&&a.v==DV_SETTLE&&a.mv==DM_NONE&&!a.np.ref10&&!a.np.trim[0]&&!a.np.trim[2]; }
+      q=p; q.ref10=150; c.x=1; s.t10=120; a=di_eval(&q,&s,NULL,DT_BITTER,DW_NONE,&c); st_check("... and in AUTO pre-infusion the new target can be under 15 s, the shot's own 12.0 s here",a.mv==DM_YIELD&&a.np.ref10==120); c.x=0; s.t10=250;
+      st_check("taste, 2.5 to 4 s off, the edges: the dose at its limit = one dial step, the weight at its limit = the temperature; a GOOD target stays with SOUR on a fast shot and gives way to BITTER; a grind by TIME moves the dial instead of the dose; the first shot after a grinder change still gets one more",l1&&l2&&l3&&l4&&l5&&l6); }
     /* (2) the file */
     { sim_reset(); int d=di.mode==DIM_ASK&&di.target==28&&di.n==0&&di.src==SCS_DEFAULT&&sv(S_DIALIN)==DIM_ASK&&sv(S_DIALTIME)==28;
       DiBean*b=di_get("1a2b3c4d"); b->p.ref10=272; b->p.lock=1; b->p.rec=13; b->p.gps10=40; b->p.tk=2; b->p.trim[0]=-2; b->p.trim[1]=10; b->p.trim[2]=20;
@@ -18188,7 +19175,7 @@ static void st_dial(const char*dir){
     /* (3) ASK FIRST: the shot is judged when its weight has settled; the verdict is on HOME; a change to the recipe waits for APPLY */
     { sim_reset(); sim_run(400); st_file_md5(cfg_path,m0); int cw0=cfg_writes; long ok0=wq.n_ok; int d0=sv(S_GRINDW);
       pv_dial_shot(25300); home_model(sim_now); char n0[160]; uint32_t c0=di_note(n0,sizeof n0,sim_now);
-      st_check("shot: the first miss (25.0 s against 28 s) changes nothing — 'PULL ONE MORE', and the card says what the next one like it does",di.last.on&&di.last.a.v==DV_SETTLE&&di.last.a.why==DW_AGAIN&&!di_changes()&&!di_pending()&&!strcmp(hm.dial,TR(TX_DI_SETTLE))&&!strcmp(n0,TR(TX_DI_N_AGAIN))&&c0==C_TXT2&&wq.n_ok==ok0);
+      st_check("shot: the first miss (25.0 s against 28 s) changes nothing — HOME asks 'FAST · TASTE?', and the card says what the next one like it does",di.last.on&&di.last.a.v==DV_SETTLE&&di.last.a.why==DW_AGAIN&&!di_changes()&&!di_pending()&&st_has(hm.dial,TR(TX_DI_FAST))&&st_has(hm.dial,TR(TX_DI_R_TASTE))&&!strcmp(n0,TR(TX_DI_N_AGAIN))&&c0==C_TXT2&&wq.n_ok==ok0);
       di_tb=25300; sim_tick=tick_dial; sim_t0=sim_now; long ne0=di.n_eval; sim_run(25300+2000); int early=di.n_eval==ne0&&!di_shown()&&sres.on&&sres.settle&&!hm.dial[0]; sim_run(5000); sim_tick=NULL;
       const DiAdv*a=&di.last.a; const DiBean*b=di_find("-");
       int j=di.last.on&&a->v==DV_FAST&&a->mv==DM_DOSE&&di.last.s.g==16&&abs(di.last.s.t10-250)<=2&&di.last.s.y10==366&&b&&b->n==2&&!strcmp(di.cur,"-");
@@ -18225,7 +19212,7 @@ static void st_dial(const char*dir){
       reg[37]=16; sim_run(300); home_model(sim_now); int back=dial_pill(&dp);
       if(!(hp&&htx&&aim&&hv&&gone&&back)) printf("     hp=%d htx=%d aim=%d hv=%d gone=%d back=%d\n",hp,htx,aim,hv,gone,back);
       st_check("the grinder hint: at rest HOME says 'SET GRINDER TO 15' in the bean pill's place (PRESETS keeps its round button), a tap opens the card, the GRIND page's ruler shows the number — until the dial reads 15; turned away again, it is back",hp&&htx&&aim&&hv&&gone&&back);
-      reg[37]=15; sim_run(300); pv_dial_shot(25300); int fs=di.last.a.first&&di.last.a.v==DV_SETTLE&&di.last.s.g==15&&!di_changes()&&di_find("-")->p.rec==0;
+      reg[37]=15; sim_run(300); pv_dial_shot(25300); home_model(sim_now); int fs=!strcmp(hm.dial,TR(TX_DI_SETTLE))&&di.last.a.first&&di.last.a.v==DV_SETTLE&&di.last.s.g==15&&!di_changes()&&di_find("-")->p.rec==0;
       st_check("the first shot at the new dial step (3 s off) changes nothing: PULL ONE MORE",fs);
       /* a manual SAVE of the row wins: the user's value is the row's value, the trim is spent */
       unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_AUTO); pv_dial_shot(25300); pv_dial_shot(25300); sr_dismiss(sim_now); sim_run(400); int t0=sv(S_GRINDW)==d0+2;
@@ -18256,12 +19243,29 @@ static void st_dial(const char*dir){
       sim_run(LIB_DEL_MS+500); int dis=!di.arm; tap(CX,DC_FY+6); sim_run(200); tap(CX,DC_FY+6); sim_run(400); DI_RD();
       st_check("RESET (a new bag) takes two taps within 4 s; then the bean's state is gone from the card and the file",rh&&armed&&dis&&!di_find("-")&&!st_has(rb,"[bean]")&&!strcmp(toast.msg,TR(TX_DI_T_RESET))&&hit_test(CX,DC_FY+6,sim_now)==T_NONE);
       sys_close(sim_now); sim_run(300); }
-    /* (5b) ASK FIRST: SOUR / BITTER on a shot off its time leave an APPLIED change applied (the time advice stands, nothing is sent back) */
+    /* (5b) ASK FIRST: a taste that asks for the dose change that is APPLIED already leaves it applied (nothing is sent back) */
     { unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); int d0=sv(S_GRINDW); pv_dial_shot(25300); pv_dial_shot(25300);
       int adv=di.last.on&&di_changes()&&!di.last.applied&&sv(S_GRINDW)==d0; di_apply(1); sim_run(400); int ap=di.last.applied&&sv(S_GRINDW)==d0+2;
       long np=di.n_push; di_taste(DT_SOUR); sim_run(400);
-      int kept=di.last.applied&&di.last.a.why==DW_TIMEFIRST&&sv(S_GRINDW)==d0+2&&di_find("-")->p.trim[0]==2&&di.n_push==np;
-      st_check("ASK FIRST: APPLY sets the dose advice; a SOUR answer on that off-target shot (GET THE TIME RIGHT FIRST) keeps it applied and sends nothing",adv&&ap&&kept);
+      int kept=di.last.applied&&!di.last.a.why&&sv(S_GRINDW)==d0+2&&di_find("-")->p.trim[0]==2&&di.n_push==np;
+      st_check("ASK FIRST: APPLY sets the dose advice; a SOUR answer on that fast shot asks for the same dose, so it stays applied and nothing is sent",adv&&ap&&kept);
+      pv_dial_shot(21300); int big=di.last.a.mv==DM_DIAL&&di_changes(); char bk[48]; snprintf(bk,sizeof bk,TR(TX_DI_C_DOSE0),"18.5");
+      for(int t=DT_SOUR;t<=DT_BITTER;t+=DT_BITTER-DT_SOUR){ di_taste(t); char nt[160]; di_note(nt,sizeof nt,sim_now); big=big&&di.last.a.why==DW_TIMEFIRST&&st_has(nt,bk)&&!strcmp(dc_cap(),TR(TX_DI_N_TIMEFIRST)); }
+      st_check("a shot 7 s fast: SOUR and BITTER both leave the grinder advice, and the card says why over the buttons (GET THE TIME RIGHT FIRST), also when the note under them has the dose going back",big);
+      if(view==V_SYS) sys_close(sim_now); sim_run(300);
+      /* one shot 3 s fast, rated on the card (issue #82) */
+      unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); int y0=sv(S_BREWW); pv_dial_shot(25300); int one=di.last.a.v==DV_SETTLE&&!di_changes(); tap(240,150); sim_run(500);
+      int tx=CX-158+DC_TW/2, ty=DC_TY+DC_TH/2; char nt[160]; tap(tx,ty); sim_run(400); di_note(nt,sizeof nt,sim_now); int fit=di_pending()&&st_has(nt,"18.5 > 18.7")&&dc_ref()==280&&!strcmp(dc_cap(),TR(TX_DI_N_SOUR));
+      tap(tx+216,ty); sim_run(400); di_note(nt,sizeof nt,sim_now); int ag=di_pending()&&st_has(nt,"36 > 34")&&!st_has(nt,"18.5")&&dc_ref()==di.last.s.t10&&!strcmp(dc_cap(),TR(TX_DI_N_BITTER));
+      tap(tx+216,ty); sim_run(400); int bk0=di.last.a.v==DV_SETTLE&&!di_changes()&&dc_ref()==280;                    /* taken back: as before */
+      tap(tx+216,ty); sim_run(400); di_apply(1); sim_run(600); int set=sv(S_BREWW)==y0-20&&sv(S_GRINDW)==d0&&di.app[2]==-20&&di.app[0]==0;
+      st_check("one shot 3 s fast on the card: SOUR = DOSE 18.5 > 18.7 G, BITTER = WEIGHT 36 > 34 G with the shot's time as the TARGET; the same answer again takes both back; APPLY sets the brew weight and not the dose",one&&fit&&ag&&bk0&&set);
+      if(view==V_SYS) sys_close(sim_now); sim_run(300); }
+    /* (5c) the dial is the taste's lever while the dose is trimmed: the dose goes back to the recipe with SOUR and with BITTER, and the card says "back" */
+    { unlink(di_path); sim_reset(); sim_run(400); pv_dial_mode(DIM_ASK); int d0=sv(S_GRINDW); pv_dial_shot(31300); home_model(sim_now); int tr=st_has(hm.dial,TR(TX_DI_SLOW))&&st_has(hm.dial,TR(TX_DI_R_TASTE)); pv_dial_shot(31300); di_apply(1); sim_run(400); tr=tr&&sv(S_GRINDW)==d0-2;
+      pv_dial_shot(28700); di_taste(DT_SOUR); di_apply(1); sim_run(400); pv_dial_shot(28700); int on=di.last.a.v==DV_ON&&di.last.a.mv==DM_NONE; char bk[48]; snprintf(bk,sizeof bk,TR(TX_DI_C_DOSE0),"18.5"); int ok=1;
+      for(int t=DT_SOUR;t<=DT_BITTER;t+=DT_BITTER-DT_SOUR){ di_taste(t); char nt[160]; di_note(nt,sizeof nt,sim_now); ok=ok&&di.last.a.mv==DM_DIAL&&di.last.a.fin==(t==DT_SOUR?1:-1)&&st_has(nt,bk)&&!st_has(nt,">")&&!strcmp(dc_cap(),TR(t==DT_SOUR?TX_DI_N_SOUR:TX_DI_N_BITTER)); }
+      st_check("SOUR = 1 FINER, BITTER = 1 COARSER on a shot on target whose dose was trimmed to 18.3 G: the line under both says DOSE BACK TO 18.5 G (the recipe's), not a dose change the taste asked for",tr&&on&&ok);
       if(view==V_SYS) sys_close(sim_now); sim_run(300); }
     /* (6) presets: the state belongs to the preset; its trims follow it on and off the machine; TO PRESET makes the dialled recipe the preset */
     { unlink(di_path); unlink(pre_path); unlink(lib_path); memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); sim_run(400); pv_dial_mode(DIM_AUTO);
@@ -18316,15 +19320,280 @@ static void st_dial(const char*dir){
           snprintf(t,sizeof t,TR(TX_DI_SUBX),"45.0","35.0"); if(text_w(t,F_XS)>330){ ok=0; printf("     [%s] '%s' is %d px (330)\n",LANG_CODE[lg],t,text_w(t,F_XS)); }
           { char h[48]; snprintf(h,sizeof h,TR(TX_DI_DOSE),"+0.2"); snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_SLOW),h); if(text_w(t,F_XS)>212){ ok=0; printf("     [%s] '%s' is %d px (212)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(TX_DI_ON),TR(TX_DI_R_TASTE)); if(text_w(t,F_XS)>212) ok=0;
+          for(int v=0;v<2;v++){ snprintf(t,sizeof t,"%s \xC2\xB7 %s",TR(v?TX_DI_SLOW:TX_DI_FAST),TR(TX_DI_R_TASTE)); if(text_w(t,F_XS)>212) ok=0; }
           static const short HD[]={TX_DI_ON,TX_DI_LOCKED,TX_DI_SETTLE,TX_DI_LIMIT,TX_DI_SKIP,TX_DI_NOSHOT}; for(unsigned k=0;k<sizeof HD/sizeof HD[0];k++) if(text_w(TR(HD[k]),F_M)>310){ ok=0; printf("     [%s] headline '%s'\n",LANG_CODE[lg],TR(HD[k])); }
           snprintf(t,sizeof t,TR(TX_DI_H_SET),40); if(text_w(t,F_M)>310||text_w(t,F_XS)+72>HINT_W+40) ok=0;
           { char a[48],b[48],c[48]; di_chg(a,sizeof a,0,185,187); di_chg(b,sizeof b,2,360,380); snprintf(c,sizeof c,TR(TX_DI_C_GRIND),30,29); if(lg==LANG_DE) snprintf(t,sizeof t,"%s",a); else snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356||text_w(c,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
+          { char a[48]; snprintf(a,sizeof a,TR(TX_DI_C_DOSE0),"18.5"); if(lg==LANG_DE) snprintf(t,sizeof t,"%s",a); else snprintf(t,sizeof t,"%s \xC2\xB7 %s",a,TR(TX_DI_PENDING)); if(text_w(t,F_XS)>356){ ok=0; printf("     [%s] note '%s' is %d px (356)\n",LANG_CODE[lg],t,text_w(t,F_XS)); } }
           snprintf(t,sizeof t,TR(TX_DI_REC),40); if(text_w(t,F_S)+22>130) ok=0; }
       lang_set(kl);
       st_check("texts: the verdict fits its pill (212 px), a headline the card (310 px), a change line the note (356 px), the ruler's tab — in both languages",ok); }
 #undef DI_RD
     unlink(di_path); unlink(pre_path); unlink(lib_path); snprintf(di_path,sizeof di_path,"%s",kdp); snprintf(pre_path,sizeof pre_path,"%s",kpp); snprintf(lib_path,sizeof lib_path,"%s",klp); snprintf(cfg_path,sizeof cfg_path,"%s",kcp);
     memset(&tagl,0,sizeof tagl); memset(&lib,0,sizeof lib); sim_reset(); settings_load();
+}
+/* ============================ MQTT / Home Assistant: mqtt.conf, the SYSTEM row + view, the feed's records ============================ */
+static char st_cap[262144];
+static void st_feed(int on){   /* capture the feed, from a fresh start */
+    feed_flush(); memset(&fe,0,sizeof fe); fe.fd=-1; feed_reset(); memset(&br,0,sizeof br); fe.t_tick=sim_now; st_cap[0]=0;
+    if(on){ fe.cap=st_cap; fe.capsz=(int)sizeof st_cap; fe.capn=0; }
+}
+/* the n-th (0-based) line of topic ch in the capture -> o (JSON only); n = -1: the last one. Returns the number of such lines. */
+static int st_line(const char*ch,int n,char*o,size_t on){
+    int c=0, cl=(int)strlen(ch); const char*p=st_cap, *w=NULL; if(o) o[0]=0;
+    for(const char*e;(e=strchr(p,'\n'));p=e+1) if(!strncmp(p,ch,(size_t)cl)&&p[cl]=='\t'){ if(n<0||c==n) w=p+cl+1; c++; }
+    if(w&&o) snprintf(o,on,"%.*s",(int)strcspn(w,"\n"),w);
+    return c;
+}
+static double st_jnum(const char*r,const char*key){ char k[64]; snprintf(k,sizeof k,"\"%s\":",key); const char*p=strstr(r,k); return p?strtod(p+strlen(k),NULL):-99999.0; }
+static int st_near(const char*r,const char*key,double want,double tol){ return fabs(st_jnum(r,key)-want)<=tol; }
+static int st_jstr(const char*r,const char*key,const char*want){ char k[96]; snprintf(k,sizeof k,"\"%s\":\"%s\"",key,want); return strstr(r,k)!=NULL; }
+static int st_jhas(const char*r,const char*key){ char k[64]; snprintf(k,sizeof k,"\"%s\":",key); return strstr(r,k)!=NULL; }
+static const char* st_events(void){                                /* the event types in order, comma-separated */
+    static char o[600]; size_t k=0; o[0]=0;
+    for(const char*p=st_cap;(p=strstr(p,"\"event_type\":\""))&&k<sizeof o-40;){ p+=14; k+=(size_t)snprintf(o+k,sizeof o-k,"%s%.*s",k?",":"",(int)strcspn(p,"\""),p); }
+    return o;
+}
+static long st_csum(const char*r,const char*arr,int*n){            /* the sum of a curve array and its length */
+    char k[48]; snprintf(k,sizeof k,"\"%s\":[",arr); const char*p=strstr(r,k); long s=0; *n=0; if(!p) return 0;
+    for(p+=strlen(k);*p&&*p!=']';(*n)++){ char*e; s+=strtol(p,&e,10); if(e==p) break; p=*e==','?e+1:e; }
+    return s;
+}
+/* a grind (0.4..9.9 s, 18.6 g), the portafilter leaves the grinder at 12 s, a brew from 13 s (tick_brew: 6.65 s pre-infusion, 34.4 g at the stop, 36.6 g settled) */
+static void tick_session(ms_t t){
+    if(t<12000){ tick_grind(t); return; }
+    reg[38]=0; if(t<13000){ reg[33]=0x0101; return; }
+    tick_brew(t-13000);
+}
+static ms_t st_off_at;
+static void tick_xstop(ms_t t){                                    /* extraction only; the controller stops 100 ms after a stop frame (STOP BREW or BREW TIME) */
+    if(!st_off_at&&(stp.n_req>0||tm.sent)) st_off_at=t+100;
+    int on=t>=300&&(!st_off_at||t<st_off_at); reg[33]=on?0x1307:0x0101; reg[51]=on?1340:10; reg[52]=on?200:0; if(on) reg[39]=(uint16_t)((t-300)/50); else if(t<300) reg[39]=0;
+}
+static int st_fault_on;
+static void tick_fault(ms_t t){                                    /* a brew sensor fault (word 35 bit 0) at 10 s: the controller stops the brew */
+    int on=t>=300&&t<10000; reg[33]=on?0x1307:0x0101; reg[51]=on?1340:5; if(on) reg[39]=(uint16_t)((t-300)/40); else if(t<300) reg[39]=0;
+    reg[35]=t>=10000&&st_fault_on?0x0001:0;
+}
+static void tick_milk0(ms_t t){ tick_fault(t); reg[35]|=0x0010; }                               /* issue #88: the milk sensor was faulty before the brew */
+static void tick_milk1(ms_t t){ tick_brew(t); reg[35]=t>=10000?0x0010:0; }                      /* ... or fails during it: the brew goes on */
+static void tick_lift(ms_t t){ tick_brew(t); if(t>=28900+2000) reg[39]=(uint16_t)(int16_t)-2; }
+/* a hand on the cup lf.at ms after the stop: lf.dw (0.1 g) more for lf.push ms, then off the scale for lf.off ms */
+static struct { int at,push,dw,off; } lf;
+static int lf_hand(ms_t d,int w){ return d<lf.at?w:(d<lf.at+lf.push?w+lf.dw:(d<lf.at+lf.push+lf.off?-932:w)); }
+static void tick_hand(ms_t t){ tick_brew(t); if(t>=28900) reg[39]=(uint16_t)lf_hand(t-28900,s16(39)); }
+static void tick_ghand(ms_t t){ tick_grind(t); if(t>=9900) reg[38]=(uint16_t)lf_hand(t-9900,s16(38)); }
+static void tick_topup(ms_t t){ tick_grind(t<12000?t:t-12000); }     /* a second grind 2 s after the first one's stop */
+static void tick_drip(ms_t t){ tick_brew(t); if(t>=28900) reg[39]=(uint16_t)(344+(t<36900?(t-28900)*52/8000:52)); }   /* it drips for 8 s: 34.4 -> 39.6 g */
+static void tick_twice(ms_t t){ if(t<31000) tick_brew(t); else tick_brew(t-31000+300); }          /* the next brew starts 2.4 s after the stop */
+static void st_brew(ms_t ms,void(*tick)(ms_t)){ st_home(); st_feed(1); sim_run(600); sim_tick=tick; sim_t0=sim_now; sim_run(ms); }
+static int st_wr(const char*path,const char*s,int mode){ unlink(path); int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,mode); if(fd<0) return 0; int ok=write(fd,s,strlen(s))==(ssize_t)strlen(s); close(fd); return ok; }
+static int st_rd(const char*path,char*b,int cap){ int fd=open(path,O_RDONLY); int n=fd>=0?(int)read(fd,b,(size_t)cap-1):0; if(fd>=0) close(fd); if(n<0) n=0; b[n]=0; return n; }
+/* SYSTEM › MQTT › SET UP: an answer of the helper, written by hand; everything after it is the real code (also used for the preview pictures) */
+static void pvm_res(const char*s){ write_all(rp(MZ_RESULT),s,(int)strlen(s),0); mz.pid=0; mz_result(sim_now); sim_run(600); }
+static void pvm_find(void){ mz_start(sim_now); mz.st=MS_FIND; static_dirty=1; sim_run(600); }
+static void st_mqtt(const char*dir){
+    printf("== selftest: MQTT / Home Assistant (docs/integrations.md: opt-in, mqtt.conf, SYSTEM > MQTT, the read-only feed's records) ==\n");
+    static char full[12288]; char kmq[256], kcn[256], p[600], b[1200], rec[4096], e[900], v[64]; SysT x; int kl=ui_lang; __typeof__(tm) ktm=tm;
+    strcpy(kmq,mq_path); strcpy(kcn,cnt_path); snprintf(mq_path,sizeof mq_path,"%s/mqtt.conf",dir); snprintf(cnt_path,sizeof cnt_path,"%s/journal/counters.json",dir); unlink(mq_path); unlink(cnt_path);
+    #define MQ_FRESH() do{ memset(&mqf,0,sizeof mqf); mq_service(sim_now); }while(0)
+    /* ---- 1. opt-in ---- */
+    st_home(); st_feed(0); MQ_FRESH(); nav_open(PG_SYS,sim_now); st_settle(); scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(100);
+    { int k=row_find(PG_SYS,RK_MQTT,0), y=(int)(row_y0(PG_SYS,k)-scroll[PG_SYS]); mq_summary(v,sizeof v);
+      int r1=k==page_rows(PG_SYS)-1&&y>=LIST_VY0&&y+ROW_H<=LIST_VY1&&!strcmp(v,TR(TX_MQ_V_NOSETUP));
+      tap(240,y+25); st_settle(); sys_text(&x);
+      st_check("no mqtt.conf: nothing is started, no feed; SYSTEM > MQTT is the last row and says NOT SET UP; its view offers SET UP",
+               r1&&!mq_want()&&!feed_on()&&!fe.pid&&view==V_SYS&&xsel==X_MQTT&&x.hero==TR(TX_E_OFF)&&x.status==TR(TX_MQ_S_NONE)&&x.note==TR(TX_MQ_N_SETUP)&&x.ok==TR(TX_WF_B_SET)
+               &&hit_test(310,316,sim_now)==T_SAVE&&hit_test(168,316,sim_now)==T_CANCEL); }
+    /* ---- 2. the switch writes one line of mqtt.conf and nothing else ---- */
+    { const char*c0="# broker set up by tools/merakiplus.py mqtt\nenabled   = 0\nhost      = 192.168.1.50\nport      = 1883\nuser      = merakiplus\npass      = PWMARKER-s3cret\nid        = 3fa9c2d1\nbase      = merakiplus\ndiscovery = 1\nlive      = 1";
+      char m0[33], c1[600], c2[600]; const char*l0="enabled   = 0\n"; const char*q=strstr(c0,l0);
+      for(int on=0;on<2;on++) snprintf(on?c1:c2,600,"%.*senabled = %d\n%s\n",(int)(q-c0),c0,on,q+strlen(l0));
+      st_wr(mq_path,c0,0600); cfg_read(); strcpy(m0,cfg_md5); int w0=cfg_writes; long nf0=wq.n_ok+wq.n;
+      st_home(); MQ_FRESH(); int off0=mq_state()==MQS_OFF&&!mq_want(); sys_open(X_MQTT,sim_now); st_settle(); sys_text(&x); int t0=x.hero==TR(TX_E_OFF)&&x.ok==TR(TX_MQ_B_ON)&&strstr(x.note,"192.168.1.50");
+      tap(310,316); st_settle(); st_rd(mq_path,b,sizeof b); struct stat s_; int md=stat(mq_path,&s_)==0&&(s_.st_mode&0777)==0600;
+      int on1=!strcmp(b,c1)&&md&&mq_want()&&!strcmp(toast.msg,TR(TX_T_MQ_ON)); sys_text(&x); on1=on1&&x.hero==TR(TX_E_ON)&&x.ok==TR(TX_MQ_B_OFF);
+      toast.dur=0; tap(310,316); st_settle(); st_rd(mq_path,b,sizeof b); int of1=!strcmp(b,c2)&&!mq_want()&&!strcmp(toast.msg,TR(TX_T_MQ_OFF)); cfg_read(); snprintf(p,sizeof p,"%s.tmp",mq_path);
+      st_check("TURN ON / TURN OFF rewrite only the 'enabled' line of mqtt.conf (host, user, password, id and the comment byte for byte, mode 0600, no .tmp left); config.json is not touched and no frame is sent",
+               off0&&t0&&on1&&of1&&access(p,F_OK)!=0&&!strcmp(cfg_md5,m0)&&cfg_writes==w0&&wq.n_ok+wq.n<=nf0+0);
+      int leak=memmem(&mqc,sizeof mqc,"PWMARKER",8)!=NULL||memmem(&fe,sizeof fe,"PWMARKER",8)!=NULL; st_check("the display keeps neither the broker's user nor the password in its MQTT state",!leak);
+      st_wr(mq_path,"enabled = 1\nhost = 192.168.1.100\nid = 3fa9c2d1\n",0600); mq_service(sim_now); int early=mqc.enabled==0; mq_service(sim_now+1100);
+      st_check("a new mqtt.conf from the setup tool is picked up within about a second, without a restart",early&&mq_want()&&!strcmp(mqc.host,"192.168.1.100"));
+      snprintf(mq_path,sizeof mq_path,"/nonexistent/merakiplus_selftest/mqtt.conf"); mqc.enabled=0; mq_toggle(sim_now);
+      st_check("a file that cannot be written: a warning, and the display goes by what the file says at the next look",!strcmp(toast.msg,TR(TX_T_OWN_NOFILE))); snprintf(mq_path,sizeof mq_path,"%s/mqtt.conf",dir); }
+    /* ---- 3. what the row and the view say about the helper ---- */
+    { char ks[sizeof sysroot]; strcpy(ks,sysroot); snprintf(sysroot,sizeof sysroot,"%s/mqroot",dir); mk_p(sysroot,"/tmp/x"); snprintf(p,sizeof p,"%s/tmp",sysroot); mkdir(p,0755); snprintf(p,sizeof p,"%s",rp(MQ_STATUS));
+      static const struct { const char*l; int st, tx; } S[]={{"mqtt1 connecting 0 0 0 -1.0 -\n",MQS_CONNECTING,TX_WF_S_CONN},{"mqtt1 connected 12 0 0 %.1f -\n",MQS_CONNECTED,0},{"mqtt1 waiting 12 1 0 %.1f x\n",MQS_DOWN,TX_MQ_S_DOWN},
+          {"mqtt1 auth 0 0 0 -1.0 auth\n",MQS_AUTH,TX_MQ_S_AUTH},{"mqtt1 not_local 0 0 0 -1.0 x\n",MQS_NOTLOCAL,TX_MQ_S_LOCAL},{"mqtt1 config 0 0 0 -1.0 x\n",MQS_CONFIG,TX_MQ_S_CONF}};
+      st_home(); MQ_FRESH(); view=V_SYS; xsel=X_MQTT; int nh=mq_state()==MQS_NOHELPER, ok=1;
+      for(unsigned q=0;q<sizeof S/sizeof S[0];q++){ snprintf(b,sizeof b,S[q].l,mono_raw_s()-7.4); st_wr(p,b,0644); fe.t_stat=-100000; mq_service(sim_now); fe.exists=1;
+          sys_text(&x); char w[64]; snprintf(w,sizeof w,TR(TX_MQ_S_UP),7); if(mq_state()!=S[q].st||strcmp(x.status,S[q].tx?TR(S[q].tx):w)){ ok=0; printf("     %s-> %d '%s'\n",b,mq_state(),x.status); } }
+      fe.stopped=1; int fl=mq_state()==MQS_FAILED; mq_restart(sim_now); fl=fl&&!fe.stopped;
+      st_check("the view follows the helper's status file: connecting, connected (sent 7 s ago), no contact, login refused, broker not on this network, settings file not valid; no program -> says so; 5 short runs -> stopped until the switch is used",nh&&ok&&fl);
+      ok=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg); static const short V[]={TX_E_OFF,TX_MQ_V_NOSETUP,TX_WF_V_CONN,TX_MQ_V_UP,TX_WF_V_DOWN,TX_MQ_V_CHECK};
+          for(unsigned q=0;q<sizeof V/sizeof V[0];q++) LAY(94+text_wf(TR(TX_MQ_ROW),F_S)+14+text_wf(TR(V[q]),F_XS),366,"SYSTEM > MQTT row",TR(V[q])); }
+      lang_set(kl); st_check("SYSTEM > MQTT: every value fits next to the name (EN + DA + DE)",ok); unlink(p); strcpy(sysroot,ks); view=V_MAIN; xsel=-1; unlink(mq_path); MQ_FRESH(); }
+    /* ---- 3b. SET UP on the display ---- */
+    { char ks[sizeof sysroot]; strcpy(ks,sysroot); snprintf(sysroot,sizeof sysroot,"%s/mqroot",dir); mk_p(sysroot,"/tmp/x"); snprintf(p,sizeof p,"%s/tmp",sysroot); mkdir(p,0755);
+      #define MZN "find1 192.168.1.100/24 "
+      #define MZT(s) do{ kb.t[0]=0; for(const char*q_=(s);*q_;q_++){ char g_[2]={*q_,0}; kb_type(g_,sim_now); } mz_kb_done(sim_now); }while(0)
+      #define MZTRY(s) do{ mz.st=MS_TRY; pvm_res("try1 " s "\n"); }while(0)
+      st_home(); MQ_FRESH(); pvm_find(); sys_text(&x); int a0=mz.st==MS_FIND&&hit_test(240,316,sim_now)==T_ALT&&x.status==TR(TX_MS_S_FIND);
+      pvm_res(MZN "0\n"); sys_text(&x); int a1=mz.st==MS_NONE&&x.ok==TR(TX_MS_B_TYPE)&&x.cancel==TR(TX_MS_B_AGAIN)&&x.c_status!=C_WARN&&hit_test(CX,LOGB_Y+10,sim_now)==T_LOG;
+      tap(CX,LOGB_Y+10); st_settle(); sys_text(&x); a1&=mz.st==MS_HELP&&x.title==TR(TX_MS_GEN)&&x.ok==TR(TX_MS_B_TYPE); tap(310,316); st_settle(); a1&=xsel==X_KBD&&kb.w==KW_MADR&&!strcmp(kb.t,"192.168.1.");
+      st_check("SET UP: the search can be cancelled; nothing announced itself -> no warning, TYPE ADDRESS is the main button (also in the help), with the network's part filled in",a0&&a1);
+      static const char*const BAD[]={"192.168.1.","169.254.1.300","1.2.3.4.5","192.168.1.50:","192.168.1.50:0","192.168.1.50:70000","192.168..5"}; int a2=1; for(unsigned q=0;q<sizeof BAD/sizeof BAD[0];q++){ toast.dur=0; MZT(BAD[q]); a2&=xsel==X_KBD&&!strcmp(toast.msg,TR(TX_T_MS_ADDR)); }
+      MZT("8.8.8.8"); a2&=xsel==X_MQS&&mz.st==MS_FAIL&&mz.kn==MZ_LOC; st_check("SET UP: an address that is none is refused on the keyboard; a public one never reaches the helper",a2);
+      pvm_find(); pvm_res(MZN "1\n192.168.1.50 1883 auth ha 4f757220486f757365\n"); sys_text(&x); int b0=mz.st==MS_FOUND&&!strcmp(x.hero,LC "Our House")&&x.sub==TR(TX_MS_HA)&&x.ok==TR(TX_MS_B_USE)&&access(mq_path,F_OK)!=0;
+      pvm_find(); pvm_res(MZN "3\n192.168.1.50 1883 refused ha 4f757220486f757365\n192.168.1.50 1884 ok - 41\n192.168.1.100 1883 auth - 42\n"); int b1=mz.st==MS_PICK&&mz.n==2&&hit_test(CX,MR_Y0+MR_P+20,sim_now)==T_PT1&&hit_test(CX,MR_Y0+2*MR_P+20,sim_now)==T_NONE;
+      tap(CX,MR_Y0+MR_P+20); st_settle(); b1&=mz.st==MS_FOUND&&mz.k==1; tap(168,316); st_settle(); b1&=mz.st==MS_PICK; tap(CX,57); st_settle(); b1&=xsel==X_MQTT;
+      pvm_find(); pvm_res(MZN "1\n192.168.1.50 1883 refused ha 41\n"); sys_text(&x); int b2=mz.st==MS_FOUND&&x.c_status==C_WARN&&x.ok==TR(TX_MS_B_HOW); tap(168,316); st_settle(); b2&=xsel==X_KBD&&!strcmp(kb.t,"192.168.1.50:");
+      st_check("SET UP: one result is always asked first; several are a list (a Home Assistant without a broker is no choice there); alone it says so and only the port is left to type",b0&&b1&&b2);
+      pvm_find(); pvm_res(MZN "9\n8.8.8.8 1883 ok - 41\n192.168.1.50 0 ok - 41\n192.168.1.50 70000 ok - 41\n169.254.1.300 1883 ok - 41\n"); int c0=mz.st==MS_NONE; pvm_find(); pvm_res("garbage\n"); c0&=mz.st==MS_FAIL; pvm_find(); pvm_res("find1 - 0\n"); sys_text(&x); c0&=mz.st==MS_NONE&&x.status==TR(TX_MS_S_NONET);
+      pvm_find(); pvm_res(MZN "9\n192.168.1.50 1 ok - 2573256e1b5b324a41414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141\n192.168.1.50 2 ok - 42\n192.168.1.50 3 ok - 42\n192.168.1.50 4 ok - 42\n192.168.1.50 5 ok - 42\n"); c0&=mz.st==MS_PICK&&mz.n==4&&strlen(mz.f[0].name)<sizeof mz.f[0].name;
+      st_check("SET UP: public, damaged or too many results are left out, a hostile name stays text of a fixed size; no network says so",c0);
+      /* a display that is set up: a failed change leaves mqtt.conf alone, a good one keeps id, base, discovery and live */
+      const char*c0_="# broker set up by tools/merakiplus.py mqtt\nenabled = 1\nhost = 192.168.1.100\nport = 1884\nuser = u\npass = old\nid = 3fa9c2d1\nbase = home/coffee\ndiscovery = 0\nlive = 0\n"; st_wr(mq_path,c0_,0600); MQ_FRESH();
+      sys_open(X_MQTT,sim_now); st_settle(); int d0=hit_test(CX,LOGB_Y+10,sim_now)==T_LOG; tap(CX,LOGB_Y+10); st_settle(); d0&=xsel==X_MQB; pvm_find(); pvm_res(MZN "0\n"); activate(T_SAVE,sim_now); MZT("192.168.1.50"); MZTRY("timeout"); sys_text(&x); d0&=mz.st==MS_FAIL&&x.sub==TR(TX_MS_KEPT2);
+      activate(T_SAVE,sim_now); MZTRY("auth"); d0&=xsel==X_KBD&&kb.w==KW_MUSER; MZT("coffee"); d0&=kb.w==KW_MPSK; MZT("a#PWMARKER = c"); MZTRY("auth"); d0&=mz.st==MS_FAIL&&mz.kn==MZ_AUTH; st_rd(mq_path,b,sizeof b); d0&=!strcmp(b,c0_)&&mq_want();
+      st_check("CHANGE BROKER: no answer, then a refused login: mqtt.conf is the same byte for byte and the old broker stays in use",d0);
+      activate(T_SAVE,sim_now); mz_kb_done(sim_now); MZT("a#PWMARKER = c"); MZTRY("ok"); st_rd(mq_path,b,sizeof b); struct stat sm; const char*nl=strchr(b,'\n');
+      st_check("CHANGE BROKER: the broker says yes -> the new address and login, a '#' in the password as typed; id, base, discovery and live stay; mode 0600",mz.st==MS_OK&&nl&&stat(mq_path,&sm)==0&&(sm.st_mode&0777)==0600
+               &&!strcmp(nl+1,"enabled = 1\nhost = 192.168.1.50\nport = 1883\nid = 3fa9c2d1\nuser = coffee\npass = a#PWMARKER = c\nbase = home/coffee\ndiscovery = 0\nlive = 0\n"));
+      int e0=!memmem(&mz,sizeof mz,"PWMARKER",8)&&!memmem(&kb,sizeof kb,"PWMARKER",8); pvm_find(); pvm_res(MZN "0\n"); activate(T_SAVE,sim_now); MZT("192.168.1.50"); MZTRY("auth"); MZT("coffee"); for(const char*q_="PWMARKER";*q_;q_++){ char g_[2]={*q_,0}; kb_type(g_,sim_now); }
+      e0&=memmem(&kb,sizeof kb,"PWMARKER",8)!=NULL&&!strchr(kb_shown(),'P'); sys_close(sim_now); sim_run(300); e0&=!memmem(&mz,sizeof mz,"PWMARKER",8)&&!memmem(&kb,sizeof kb,"PWMARKER",8)&&!mz.on;
+      st_check("SET UP: the password shows as * and is wiped after it is saved and when the view is left half-way",e0);
+      sys_open(X_MQB,sim_now); st_settle(); mb_arm=-1000000; tap(168,316); st_settle(); st_rd(mq_path,b,sizeof b); int f0=st_has(b,"host = 192.168.1.50"); sys_text(&x); f0&=x.cancel==TR(TX_MS_B_SURE); sim_run(MB_SURE_MS+300); tap(168,316); st_settle(); f0&=xsel==X_MQB; tap(168,316); sim_run(600); st_rd(mq_path,b,sizeof b);
+      st_check("FORGET: the second tap within 4 s removes address, user and password; the id stays, so a new set-up is the same device",f0&&!strcmp(b,"enabled = 0\nid = 3fa9c2d1\n")&&!mq_setup());
+      ro_mode=1; sys_open(X_MQTT,sim_now); st_settle(); int g0=sys_locked(); mz_start(sim_now); g0&=!mz.on; ro_mode=0; st_check("read-only mode: MQTT cannot be set up",g0);
+      int ok=1; for(int lg=0;lg<NLANG;lg++){ lang_set(lg); static const short S1[][2]={{TX_MS_G1,TX_MS_G1B},{TX_MS_G2,TX_MS_G2B},{TX_MS_G3,TX_MS_G3B},{TX_MS_H1,TX_MS_H1B},{TX_MS_H2,TX_MS_H2B},{TX_MS_H3,TX_MS_H3B}};
+          for(int q=0;q<6;q++) for(int r=0;r<2;r++) LAY(104+text_wf(TR(S1[q][r]),F_XS),CX+ring_half(118+(q%3)*54+r*19,14),"MQTT help step",TR(S1[q][r]));
+          static const short S2[]={TX_MS_H_FIND,TX_MS_H_NONE,TX_MS_H_NONET,TX_MS_H_OK}; for(int q=0;q<4;q++) LAY(text_wf(TR(S2[q]),F_M),296,"MQTT set-up hero",TR(S2[q]));
+          static const short S3[]={TX_MS_K_ADDR,TX_MS_K_USER}; for(int q=0;q<2;q++) LAY(text_wf(TR(S3[q]),F_XS),392-88-12-text_wf("63 / 63",F_XS),"MQTT keyboard label",TR(S3[q])); }
+      lang_set(kl); st_check("MQTT set-up: help steps, headings and keyboard labels fit (EN + DA + DE)",ok);
+      #undef MZN
+      #undef MZT
+      #undef MZTRY
+      mz_end(); strcpy(sysroot,ks); view=V_MAIN; xsel=-1; toast.dur=0; unlink(mq_path); MQ_FRESH(); }
+    /* ---- 4. a grind and a shot ---- */
+    cnt_load(); st_home(); for(int k=0;k<16;k++){ reg[96+k]=(uint16_t)('M'|('K'<<8)); reg_seen[96+k]=1; }      /* a serial-like block that must never be published */
+    st_feed(1); sim_run(600); sim_tick=tick_session; sim_t0=sim_now; sim_run(13000+28900+8000); sim_tick=NULL;
+    st_check("events of a grind and a shot, in order: grind_end, shot_start, shot_end, shot_finished (hot boilers and a full tank at the start are no events)",!strcmp(st_events(),"grind_end,shot_start,shot_end,shot_finished"));
+    int ns=st_line("shot",0,rec,sizeof rec), nf=st_line("shot/full",0,full,sizeof full);
+    st_check("one shot: seq 1, espresso, complete, target_weight (inferred), 28.6 s from start to stop, 6.65 s pre-infusion",
+             ns==1&&nf==1&&st_jstr(rec,"schema","merakiplus.shot/1")&&st_jstr(rec,"source","Meraki+")&&st_jnum(rec,"seq")==1&&st_jstr(rec,"kind","espresso")&&strstr(rec,"\"complete\":true")
+             &&st_jstr(rec,"completion_reason","target_weight")&&st_jstr(rec,"completion_reason_source","inferred")&&st_jstr(rec,"timing_basis","brew_start_to_stop")&&st_near(rec,"duration_estimate_s",28.6,0.11)&&st_near(rec,"preinfusion_s",6.65,0.11));
+    st_check("its yield: 34.4 g at the stop, 36.6 g settled ('stable' after 5 s); its dose: 18.6 g measured, ratio 1.97; start and end time",
+             st_near(rec,"yield_at_stop_g",34.4,0.11)&&st_near(rec,"settled_yield_g",36.6,0.01)&&strstr(rec,"\"yield_settled\":true")&&st_jstr(rec,"yield_settle_reason","stable")&&st_near(rec,"yield_settle_ms",5000,300)
+             &&st_near(rec,"dose_g",18.6,0.01)&&st_jstr(rec,"dose_source","measured")&&st_near(rec,"ratio",1.97,0.001)&&st_near(rec,"settled_dose_g",18.6,0.01)&&st_jhas(rec,"end_utc")&&strstr(rec,"\"clock_ok\":true"));
+    st_check("its settings: the words the controller reports at the start (brew set temperature = word 11 without the display's +5)",
+             st_near(rec,"dose_target_g",reg[4]/10.0,0.01)&&st_near(rec,"yield_target_g",reg[23]/10.0,0.01)&&st_near(rec,"brew_set_c",reg[11]/10.0,0.01)&&st_jnum(rec,"group_set_c")==reg[114]&&st_jnum(rec,"grind_setting")==reg[37]&&st_jhas(rec,"pre_infusion"));
+    { const char*id=strstr(rec,"\"client_shot_id\":\""); size_t L=strlen(rec);
+      st_check("client_shot_id is a version 4 UUID; 'shot' is 'shot/full' without the curve, key for key",id&&id[18+14]=='4'&&strchr("89ab",id[18+19])&&id[18+36]=='"'&&!st_jhas(rec,"curve")&&!strncmp(full,rec,L-1)&&!strncmp(full+L-1,",\"curve\":{",10)); }
+    { int nt,nw,nfl,np; long s1=st_csum(full,"t",&nt), s2=st_csum(full,"weight",&nw); st_csum(full,"flow_raw",&nfl); st_csum(full,"pump_raw",&np);
+      st_check("the curve: 4 samples a second in four arrays of one length, t and weight as differences (their sums are the end time and 36.6 g), stop_ms = the brew time",
+               nt>=128&&nt==nw&&nt==nfl&&nt==np&&s2==366&&s1>=33000&&s1<=34200&&st_jstr(full,"fidelity","full")&&st_near(full,"stop_ms",28600,110)&&st_near(rec,"preinfusion_raw",358,10)&&st_near(rec,"extraction_raw",1350,60)); }
+    st_line("event",-1,e,sizeof e);
+    st_check("shot_finished carries seq, the shot id, complete, yield_settled and yield_settle_reason next to time, yield, dose and ratio",st_jstr(e,"event_type","shot_finished")&&st_jnum(e,"seq")==1&&st_jhas(e,"client_shot_id")&&strstr(e,"\"complete\":true")
+             &&strstr(e,"\"yield_settled\":true")&&st_jstr(e,"yield_settle_reason","stable")&&st_near(e,"settled_yield_g",36.6,0.01)&&st_near(e,"dose_g",18.6,0.01)&&st_near(e,"ratio",1.97,0.001)&&st_near(e,"duration_estimate_s",28.6,0.11));
+    { int nl=st_line("live",60,e,sizeof e); int up=st_near(e,"power_w",st_jnum(e,"pump_raw")/10.0,0.01)&&st_jstr(e,"phase","extraction")&&st_jhas(e,"cup_flow_gs"); st_line("live",nl-2,b,sizeof b); int quiet=1, nc=0, n9; char q[300];
+      for(int i=0;i<nl;i++){ st_line("live",i,q,sizeof q); if(!st_jhas(q,"t_s")){ nc++; quiet&=st_jstr(q,"activity","idle")&&!st_jhas(q,"power_w")&&!st_jhas(q,"brew_weight_g")&&!st_jhas(q,"cup_flow_gs")&&!st_jhas(q,"flow_raw"); } }
+      st_line("live",0,q,sizeof q); quiet&=!st_jhas(q,"t_s"); st_line("live",-1,q,sizeof q); quiet&=!st_jhas(q,"t_s"); sim_run(8000); n9=st_line("live",-1,NULL,0);
+      st_check("live values do not stay: one closing record without samples at the feed's start, after the grind and after the brew, then nothing more while the machine is idle",quiet&&nc==3&&n9==nl);
+      st_check("live: about 2 a second while something runs, power_w = word 51 / 10, the last sample of a brew is 'done'; nothing in the feed is called a pressure (pressure_choice is the setting)",nl>=73&&nl<=85&&up&&st_jstr(b,"phase","done")
+               &&!strstr(st_cap,"_bar")&&!strstr(st_cap,"pressure_est")&&!strstr(st_cap,"\"pressure\"")); }
+    { int n=st_line("state",0,b,sizeof b); int ni=st_line("info",0,e,sizeof e);
+      st_check("state: only on a change (idle, grind, idle, brew, idle); info once: version, controller firmware, what this machine reports",n==5&&st_jstr(b,"activity","idle")&&strstr(b,"\"brew_ready\":true")&&strstr(b,"\"water_low\":false,\"faults\":[],\"e1\":0")&&st_near(b,"brew_boiler_c",99.9,0.3)
+               &&ni==1&&st_jstr(e,"ui_version",&MERAKIPLUS_VERSION[1])&&strstr(e,"\"caps\":[\"temps\""));
+      n=st_line("recipe",0,b,sizeof b); st_check("recipe: once, the targets the next start uses, brew set temperature without the display's +5",n==1&&st_near(b,"dose_target_g",sv(S_GRINDW)/10.0,0.01)&&st_near(b,"yield_target_g",sv(S_BREWW)/10.0,0.01)&&st_near(b,"brew_set_c",sv(S_BREWT)/10.0,0.01)&&strstr(b,"\"steam\":{\"gear\":"));
+      n=st_line("maintenance",-1,b,sizeof b); st_rd(cnt_path,e,sizeof e);
+      st_check("maintenance after each activity: 1 shot, 1 grind, 18.6 g ground, 36.6 g brewed; kept in journal/counters.json",n>=3&&st_jnum(b,"shots_total")==1&&st_jnum(b,"short_events_total")==0&&st_jnum(b,"grinds_total")==1&&st_near(b,"ground_g_total",18.6,0.01)&&st_near(b,"brew_out_g_total",36.6,0.01)&&st_jnum(b,"pump_s_total")>=28
+               &&st_jnum(e,"shots_total")==1&&st_jnum(e,"seq")==1); }
+    { char ssid[100]=""; cfg_read(); if(!cfg_find_str(cfgbuf,cfglen,"ssid",ssid,sizeof ssid)) ssid[0]=0; int tot=0,bad=0;
+      for(const char*q=st_cap,*z;(z=strchr(q,'\n'));q=z+1){ const char*t=memchr(q,'\t',(size_t)(z-q)); int d=0; tot++; if(!t||t[1]!='{'||z[-1]!='}'){ bad++; continue; } for(const char*c=t+1;c<z;c++){ d+=(*c=='{'||*c=='[')-(*c=='}'||*c==']'); if(d<0) break; } bad+=d!=0||!!memmem(t,(size_t)(z-t),",,",2)||!!memmem(t,(size_t)(z-t),"{,",2); }
+      st_check("every line is '<topic>\\t{...}'; no serial block, no Wi-Fi name, no password, no register dump in any of them",tot>80&&!bad&&!strstr(st_cap,"MKMK")&&!strstr(st_cap,"PWMARKER")&&(!ssid[0]||!strstr(st_cap,ssid))&&!strstr(st_cap,"\"reg")); }
+    /* ---- 5. the dose: one grind is one shot's ---- */
+    fe.capn=0; st_cap[0]=0; sim_tick=tick_brew; sim_t0=sim_now; sim_run(28900+8000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+    int one=st_jstr(rec,"dose_source","target")&&st_near(rec,"dose_g",reg[4]/10.0,0.01)&&!st_jhas(rec,"grind_workflow")&&st_jnum(rec,"seq")==2;
+    st_brew(12000,tick_grind); sim_tick=NULL; reg[38]=0; reg[33]=0x0101; sim_run(DOSE_WINDOW_MS+3000); sim_tick=tick_brew; sim_t0=sim_now; sim_run(28900+8000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+    st_check("a second shot without a new grind does not reuse the dose (target, no grind_workflow); a grind more than 5 minutes old is not this shot's either",one&&st_jstr(rec,"dose_source","target")&&!st_jhas(rec,"grind_workflow"));
+    { st_home(); st_feed(1); reg_seen[4]=0; sim_run(600); sim_tick=tick_brew; sim_t0=sim_now; sim_run(28900+8000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e); reg_seen[4]=1;
+      st_check("no grind and no target: dose_g, dose_source and ratio are left out of the shot and of shot_finished, never sent as 0",!st_jhas(rec,"dose_g")&&!st_jhas(rec,"dose_source")&&!st_jhas(rec,"ratio")&&!st_jhas(e,"dose_g")&&!st_jhas(e,"ratio")&&st_jhas(rec,"settled_yield_g")); }
+    /* ---- 6. how a brew ends ---- */
+    st_off_at=0; st_brew(11000,tick_xstop); stop_request(ACT_BREW,sim_now); sim_run(8000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+    st_check("STOP BREW on the screen: manual_stop, confirmed; 10.8 s is 'short', and still complete",st_jstr(rec,"completion_reason","manual_stop")&&st_jstr(rec,"completion_reason_source","confirmed")&&st_jstr(rec,"kind","short")&&strstr(rec,"\"complete\":true"));
+    { int kb=SET[S_BREWMODE].val, kt=SET[S_BREWTIME].val; st_home(); st_feed(1); SET[S_BREWMODE].val=2; SET[S_BREWTIME].val=200; st_off_at=0; sim_run(600); sim_tick=tick_xstop; sim_t0=sim_now; sim_run(30000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("recipe",-1,b,sizeof b);
+      SET[S_BREWMODE].val=kb; SET[S_BREWTIME].val=kt;
+      st_check("BREW MODE = TIME: ended by the display's own timer at 20 s = timeout, confirmed; no yield target; the recipe says mode time, 20.0 s",st_jstr(rec,"completion_reason","timeout")&&st_jstr(rec,"completion_reason_source","confirmed")&&st_near(rec,"duration_estimate_s",20.2,0.4)&&!st_jhas(rec,"yield_target_g")
+               &&strstr(b,"\"brew\":{\"mode\":\"time\",\"time_target_s\":20.0")); }
+    st_fault_on=1; st_brew(16000,tick_fault); st_fault_on=0; sim_run(3000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",2,e,sizeof e);
+    { const char*ev=st_events(); int k=!strcmp(ev,"shot_start,shot_end,fault,shot_finished,fault_cleared"); if(!k) printf("     %s\n",ev);
+      st_check("a sensor fault ends the brew: reason fault (inferred); the events fault (names and raw codes) and fault_cleared",k&&st_jstr(rec,"completion_reason","fault")&&strstr(e,"\"faults\":[\"brew_boiler_sensor\"],\"e1\":0,\"e2\":1,\"e3\":0")); }
+    st_fault_on=1; st_brew(16000,tick_milk0); st_fault_on=0; sim_run(3000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
+    { int m0=st_jstr(rec,"completion_reason","fault"); st_brew(28900+8000,tick_milk1); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); reg[35]=0;
+      st_check("a milk sensor fault does not end a brew: with it there from the start, another fault is still the reason; if it appears during the brew, the reason is target_weight",m0&&st_jstr(rec,"completion_reason","target_weight")); }
+    st_brew(28900+4000,tick_lift); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e);
+    st_check("the cup is lifted 2 s after the stop: the record ends early with the weight before the lift, cup_removed, not settled, still complete",st_near(rec,"settled_yield_g",36.6,0.25)&&strstr(rec,"\"yield_settled\":false")&&st_jstr(rec,"yield_settle_reason","cup_removed")&&strstr(rec,"\"complete\":true")&&st_jstr(e,"yield_settle_reason","cup_removed")&&strstr(e,"\"yield_settled\":false"));
+    { static const struct { int at,push,dw,off; const char*why,*name; } HD[]={
+          {2000,500,144,99999,"cup_removed","a grab that presses 14.4 g on the cup for 0.5 s, then the lift"},
+          {2000,600,144,0,"stable","a push of 14.4 g for 0.6 s, the cup stays: the record does not end early"},
+          {2000,2000,144,0,"stable","a push that lasts 2 s, the cup stays: its weight goes away with the hand"},
+          {4600,600,144,0,"stable","a push at the moment the weight would have been final"},
+          {2000,0,0,99999,"cup_removed","the cup is lifted, no spike"},
+          {2000,0,0,500,"stable","the cup is moved: off the scale for 0.5 s and back"}};
+      for(unsigned q=0;q<sizeof HD/sizeof HD[0];q++){ lf.at=HD[q].at; lf.push=HD[q].push; lf.dw=HD[q].dw; lf.off=HD[q].off; st_brew(28900+12000,tick_hand); sim_tick=NULL; int n=st_line("shot",0,rec,sizeof rec);
+          int k=n==1&&st_near(rec,"settled_yield_g",36.6,0.01)&&st_near(rec,"yield_at_stop_g",34.4,0.11)&&st_jstr(rec,"yield_settle_reason",HD[q].why)&&sres.yield10==366&&!sres.settle&&di.ps.y10==366;
+          if(!k) printf("     %d record(s), %.1f g %.40s, HOME %d, dial-in %d\n",n,st_jnum(rec,"settled_yield_g"),strstr(rec,"\"yield_settle_reason\"")?strstr(rec,"\"yield_settle_reason\""):"",sres.yield10,di.ps.y10);
+          snprintf(b,sizeof b,"%s: 36.6 g in the record, on HOME and for dial-in, %s",HD[q].name,HD[q].why); st_check(b,k); } }
+    st_brew(28900+14000,tick_drip); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+    if(sres.yield10!=396) printf("     record %.1f g, HOME %d\n",st_jnum(rec,"settled_yield_g"),sres.yield10);
+    st_check("it drips for 8 s after the stop: followed to the end, 39.6 g in the record and on HOME",st_near(rec,"settled_yield_g",39.6,0.01)&&st_jstr(rec,"yield_settle_reason","stable")&&sres.yield10==396);
+    lf.at=1000; lf.push=400; lf.dw=200; lf.off=99999; st_brew(9900+7000,tick_ghand); sim_tick=NULL; st_line("maintenance",-1,b,sizeof b);
+    if(gd.dose!=186||srt.gr_w10!=186) printf("     record %d, HOME %d / %d\n",gd.dose,srt.gr_w10,sres.yield10);
+    st_check("the portafilter is grabbed (20 g for 0.4 s) and lifted 1 s after the grind: the dose is 18.6 g in the record and on HOME",gd.valid&&gd.dose==186&&srt.gr_w10==186&&sres.yield10==186);
+    { int64_t g0=cnt.grinds, w0=cnt.ground10; st_brew(12000+9900+7000,tick_topup); sim_tick=NULL; st_check("a second grind 2 s after the first: both are counted",cnt.grinds==g0+2&&cnt.ground10==w0+2*186); }
+    st_brew(31000+28900+8000,tick_twice); sim_tick=NULL; { int n=st_line("shot",0,rec,sizeof rec); st_line("shot",1,b,sizeof b);
+      st_check("the next brew starts before the weight has settled: two shots, the first one 'interrupted' with its own weight",n==2&&st_jstr(rec,"yield_settle_reason","interrupted")&&st_jnum(rec,"settled_yield_g")>=34.4&&st_jnum(b,"seq")==st_jnum(rec,"seq")+1&&st_jstr(b,"yield_settle_reason","stable")); }
+    st_brew(15000,tick_brew); sim_link=0; sim_run(6000); { int n0=st_line("shot",0,rec,sizeof rec); st_line("event",-1,e,sizeof e); st_line("live",-1,b,sizeof b); sim_link=1; sim_run(20000); sim_tick=NULL; int n1=st_line("shot",0,NULL,0);
+      st_check("and its live values are closed: the last live record has no samples and no activity",st_jhas(b,"uptime_s")&&!st_jhas(b,"t_s")&&!st_jhas(b,"power_w")&&!st_jhas(b,"activity"));
+      st_check("the controller goes silent during a brew: one record, link_lost, not complete, reason unknown; the rest of that brew is not a second shot",n0==1&&n1==1&&st_jstr(rec,"yield_settle_reason","link_lost")&&strstr(rec,"\"complete\":false")&&st_jstr(rec,"completion_reason","unknown")&&strstr(e,"\"complete\":false")); }
+    st_home(); sim_tick=tick_brew; sim_t0=sim_now; sim_run(12000); st_feed(1); sim_run(16900+8000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+    st_check("switched on in the middle of a brew: the record is not complete and has no pre-infusion time; no shot_start",strstr(rec,"\"complete\":false")&&!st_jhas(rec,"preinfusion_s")&&!strncmp(st_events(),"shot_end,",9));
+    /* ---- 7. what is not a shot ---- */
+    { int64_t s0=cnt.seq, h0=cnt.shots, r0=cnt.shorts; st_home(); st_feed(1); sim_run(600); reg[20]=1; cl_lever=1; cl_t0=-1; sim_tick=tick_clean; sim_t0=sim_now; sim_run(32000); int pulsed=reg[20]==0; cl_lever=0; sim_run(1000); sim_tick=NULL;
+      st_check("the back-flush cleaning cycle (the controller's brew bits, four pulses): no shot, no event, no counter",pulsed&&!st_line("shot",0,NULL,0)&&!st_events()[0]&&cnt.seq==s0&&cnt.shots==h0&&cnt.shorts==r0); }
+    st_brew(28000,tick_water); sim_tick=NULL; reg[33]=0x0101; sim_run(1000); { char w[600]; snprintf(w,sizeof w,"%s",st_events()); st_line("maintenance",-1,b,sizeof b); double g=st_jnum(b,"hot_water_g_total"); st_brew(20000,tick_steam); sim_tick=NULL; sim_base(); sim_run(2000); st_line("maintenance",-1,b,sizeof b);
+      if(strcmp(w,"water_end")||!strstr(st_events(),"steam_end")) printf("     water: %s (%.1f g) steam: %s\n",w,g,st_events());
+      st_check("hot water and steam: water_end, steam_end and their counters, no shot",!strcmp(w,"water_end")&&g>10&&strstr(st_events(),"steam_end")&&st_jnum(b,"steam_s_total")>=5&&!st_line("shot",0,NULL,0)); }
+    { st_home(); reg[62]=60; reg[63]=60; reg[36]=0x0001; st_feed(1); sim_run(1500); reg[62]=100; sim_run(500); reg[63]=100; sim_run(500); reg[36]=0; sim_run(1500); reg[36]=0x0001; sim_run(1500); const char*ev=st_events(); st_line("state",0,b,sizeof b);
+      st_check("boilers and tank: water_low (also when it is low at the start), brew_ready, steam_ready, water_ok, water_low; a low tank is no fault",!strcmp(ev,"water_low,brew_ready,steam_ready,water_ok,water_low")&&strstr(b,"\"water_low\":true,\"faults\":[]")&&strstr(b,"\"brew_ready\":false")); }
+    { st_home(); st_feed(1); sim_run(600); sim_link=0; sim_run(9000); sim_link=1; st_line("state",-1,b,sizeof b);
+      st_check("no controller: the state record keeps uptime_s and leaves everything else out",st_jhas(b,"uptime_s")&&!st_jhas(b,"activity")&&!st_jhas(b,"brew_boiler_c")&&!st_jhas(b,"brew_ready")&&!st_jhas(b,"water_low")); }
+    /* ---- 8. the clock ---- */
+    { st_home(); clk_fake=0; st_feed(1); sim_run(600); sim_tick=tick_brew; sim_t0=sim_now; sim_run(15000); clk_fake=PV_CLK; sim_run(13900+7000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec);
+      const char*a=strstr(rec,"\"start_utc\":\"2026-11-18T"), *z=strstr(rec,"\"end_utc\":\"2026-11-18T"); int h0,m0,s0,h1,m1,s1; int ok=a&&z&&sscanf(a+24,"%d:%d:%d",&h0,&m0,&s0)==3&&sscanf(z+22,"%d:%d:%d",&h1,&m1,&s1)==3&&abs((h1-h0)*3600+(m1-m0)*60+s1-s0-29)<=1&&strstr(rec,"\"clock_ok\":true");
+      st_home(); clk_fake=0; st_feed(1); sim_run(600); sim_tick=tick_brew; sim_t0=sim_now; sim_run(28900+7000); sim_tick=NULL; st_line("shot",0,rec,sizeof rec); clk_fake=PV_CLK;
+      st_check("a clock that is set during the brew does not split the record; without a valid clock clock_ok is false and end_utc is left out",ok&&strstr(rec,"\"clock_ok\":false")&&!st_jhas(rec,"end_utc")); }
+    /* ---- 9. a long brew, the queue, and the frames ---- */
+    { st_off_at=0; st_brew(95000,tick_xstop); stop_request(ACT_BREW,sim_now); sim_run(8000); sim_tick=NULL; int nt; st_line("shot/full",0,full,sizeof full); long s=st_csum(full,"t",&nt);
+      st_check("a 95 s brew: the curve is thinned out to its budget ('downsampled') and still covers the whole time",nt<=CURVE_N&&nt>=CURVE_N/2&&st_jstr(full,"fidelity","downsampled")&&s>=98000&&s<=100500&&full[strlen(full)-1]=='}'); }
+    { int s[2]; st_feed(0); int ok=socketpair(AF_UNIX,SOCK_STREAM,0,s)==0; if(ok){ fcntl(s[0],F_SETFL,O_NONBLOCK); fe.fd=s[0]; memset(b,'x',900); ms_t t0=now_ms(); for(int k=0;k<2000;k++) feed_put("live",b,900); ms_t dt=now_ms()-t0;
+        int drop=fe.n_drop>0&&fe.qn<=FD_Q&&dt<1000&&fe.fd>=0; close(s[1]); feed_flush(); st_check("a helper that does not read: lines are dropped and counted, the display never waits; one that is gone closes the feed",drop&&fe.fd<0); } }
+    { uint8_t f[2][sizeof last_tx]; int fn[2]; long ok_[2];
+      for(int on=0;on<2;on++){ st_home(); st_feed(on); sim_run(400); act_request(ACT_BREW,sim_now); sim_tick=tick_brew; sim_t0=sim_now; sim_run(36000); sim_tick=NULL; memcpy(f[on],last_tx,sizeof last_tx); fn[on]=last_tx_len; ok_[on]=wq.n_ok+wq.n_fail*1000; }
+      st_check("observe only: a brew started on the screen sends the same frames with the feed on and off",fn[0]==fn[1]&&fn[0]>0&&!memcmp(f[0],f[1],(size_t)fn[0])&&ok_[0]==ok_[1]&&st_line("shot",0,NULL,0)==1); }
+    #undef MQ_FRESH
+    st_feed(0); unlink(cnt_path); unlink(mq_path); strcpy(mq_path,kmq); strcpy(cnt_path,kcn); memset(&cnt,0,sizeof cnt); memset(&mqf,0,sizeof mqf); memset(&mqc,0,sizeof mqc); lang_set(kl); tm=ktm; sim_reset();
+}
+/* --feed-demo: the feed of a canned session (a grind, a shot, steam, hot water, the tank taken out) for tests/test_mqtt.py and tools/mqtt_demo.py */
+static int feed_demo(void){
+    snprintf(mq_path,sizeof mq_path,"/nonexistent/merakiplus_feed_demo_mqtt.conf"); snprintf(cnt_path,sizeof cnt_path,"/nonexistent/merakiplus_feed_demo_counters");
+    st_home(); cnt_load(); cnt.seq=417; cnt.shots=390; cnt.shorts=27; cnt.grinds=402; st_feed(1); sim_run(600);
+    sim_tick=tick_session; sim_t0=sim_now; sim_run(13000+28900+8000);
+    sim_tick=tick_steam; sim_t0=sim_now; sim_run(32000+12000);
+    sim_tick=tick_water; sim_t0=sim_now; sim_run(9300+3000);
+    sim_tick=NULL; reg[36]=0x8000; sim_run(6000); reg[36]=0; sim_run(6000);
+    fputs(st_cap,stdout); st_feed(0); return 0;
 }
 static int selftest(const char*cfgsrc){
     int base_lang=ui_lang;
@@ -18778,10 +20047,10 @@ static int selftest(const char*cfgsrc){
       /* v6.17: SYSTEM > STOCK UI. Closed: 5 rows (4 sections + DIAGNOSTICS), no scrolling. A tap on the STOCK UI header opens it and
        * brings it to the top; BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows. */
       mock_boot_b(root); page=PG_SYS; sec_open=-1; scroll[PG_SYS]=0;
-      int closed=page_rows(PG_SYS)==nsec_vis()+5&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=4*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_find(PG_SYS,RK_REMOTE,0)==nsec_vis()+3&&row_find(PG_SYS,RK_WIFI,0)==nsec_vis()+4&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;
+      int closed=page_rows(PG_SYS)==nsec_vis()+6&&scroll_max(PG_SYS)>0&&scroll_max(PG_SYS)<=5*ROW_P&&row_find(PG_SYS,RK_X,X_BOOTUI)<0&&row_find(PG_SYS,RK_DIAG,0)==nsec_vis()&&row_find(PG_SYS,RK_UPD,0)==nsec_vis()+1&&row_find(PG_SYS,RK_CLEAN,0)==nsec_vis()+2&&row_find(PG_SYS,RK_REMOTE,0)==nsec_vis()+3&&row_find(PG_SYS,RK_WIFI,0)==nsec_vis()+4&&row_find(PG_SYS,RK_MQTT,0)==nsec_vis()+5&&row_y0(PG_SYS,nsec_vis())+ROW_H<=LIST_VY1;
       activate(T_ROW0+SEC_STOCK,tn); ns=row_find(PG_SYS,RK_X,X_BOOTUI);
       int yb=(int)(row_y0(PG_SYS,ns)-scroll[PG_SYS])+25, ys=(int)(row_y0(PG_SYS,ns+1)-scroll[PG_SYS])+25;
-      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25) + REMOTE ACCESS + WI-FI (issue #52; at most four rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
+      st_check("SYSTEM: closed = 4 section headers + DIAGNOSTICS (fully in view) + UPDATES (OTA phase 3) + CLEANING (issue #25) + REMOTE ACCESS + WI-FI (issue #52) + MQTT (at most five rows of scrolling); tapping STOCK UI opens it at the top: BOOT UI and SWITCH TO ORIGINAL NOW are its first two rows, both hittable (v6.16: rows 16 and 17 of one list)",
                closed&&sec_open==SEC_STOCK&&ns==SEC_STOCK+1&&row_find(PG_SYS,RK_X,X_SWITCH)==ns+1&&hit_test(240,yb,tn)==T_ROW0+ns&&hit_test(240,ys,tn)==T_ROW0+ns+1&&ys+25<LIST_VY1&&yb-25>=LIST_VY0);
       activate(T_ROW0+ns,tn); tr.type=0;
       st_check("BOOT UI opens with the current choice (flag set -> MERAKIPLUS)",view==V_SYS&&xsel==X_BOOTUI&&x_edit==1&&x_orig==1);
@@ -18834,6 +20103,7 @@ static int selftest(const char*cfgsrc){
     st_clean();                        /* issue #25 */
     st_remote();
     st_wifi_ui(dir);                   /* issue #52 */
+    st_mqtt(dir);
     st_remove(dir);                    /* issue #52 */
     st_cleanrem(dir);                  /* issue #25 */
     printf("== selftest: layout (all states, both languages: text within ring/circle/field) ==\n");
@@ -18929,7 +20199,7 @@ static int selftest(const char*cfgsrc){
       { int ktu=SET[S_TUNIT].val; uint16_t kr[REGN]; int ks[REGN]; memcpy(kr,reg,sizeof reg); memcpy(ks,reg_seen,sizeof reg_seen); ms_t klr=last_rx_ms; char lv[96];
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; reg[38]=(uint16_t)-9999; reg[40]=reg[42]=reg[47]=reg[48]=1500; reg_seen[38]=reg_seen[40]=reg_seen[42]=reg_seen[47]=reg_seen[48]=1; reg[33]=0x0101; reg[34]=reg[35]=reg[36]=0; reg[1]=0; last_rx_ms=1000000000L;
             for(int pg=PG_GRIND;pg<=PG_SYS;pg++){ page_live_text(pg,lv,sizeof lv,1000000000L); LAY(text_wf(lv,F_XS),LIVE_W,"page live line",lv); LAY(text_wf(lv,F_XS),2*chord_half(PG_LIVE_Y,11)-12,"page live line (chord)",lv); } }
-        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_DV_VERSION_RO};
+        { static const short gl[]={TX_G_RO,TX_G_NOLINK,TX_G_ERROR,TX_ER_E2_MILK,TX_G_SLEEP,TX_G_BUSY,TX_G_NOCFG,TX_G_OOR,TX_DV_VERSION_RO};
           for(size_t i=0;i<sizeof gl/sizeof gl[0];i++) LAY(text_wf(TR(gl[i]),F_XS),LIVE_W,"page live line (guard text)",TR(gl[i])); }
         memcpy(reg,kr,sizeof reg); memcpy(reg_seen,ks,sizeof reg_seen); last_rx_ms=klr;
         for(int tu=0;tu<2;tu++){ SET[S_TUNIT].val=tu; int kv[4]={SET[S_GRINDW].val,SET[S_BREWW].val,SET[S_HOTW].val,SET[S_STEAMT].val};
@@ -19086,6 +20356,7 @@ static int selftest(const char*cfgsrc){
     st_pi(dir); st_pa(dir);
     st_v622();
     st_v624();
+    st_milk_fault();
     st_bean();                         /* bean container (work_sta bit 8) */
     st_grind_size();                   /* the grinder size ruler (GRIND page) */
     st_splash();                       /* the boot splash (the machine, no ring) */
@@ -19136,6 +20407,43 @@ static void bench(void){
     for(int i=0;i<300;i++){ double a=msnow(); sim_run(100); double d=msnow()-a; if(d>mx)mx=d; n++; }
     printf("bench screensaver (machine + z's, 10/s): avg %.3f ms/frame, max %.3f ms (host)%s\n",(msnow()-t0)/n,mx,svr.on?"":" — NOT SHOWN"); pv_sched=0; svr.on=0;
 }
+/* SYSTEM › MQTT › SET UP, every screen in order; the helper's answers are written by hand, everything after them is the real code */
+static void pvm_type(const char*q){ for(;*q;q++){ char g[2]={*q,0}; kb_type(g,sim_now); } static_dirty=1; sim_run(300); }
+static void pvm_mqtt(const char*root,const char*st,int port,const char*login){
+    char c[200],l[100],sp[420]; snprintf(c,sizeof c,"enabled = 1\nhost = 192.168.1.50\nport = %d\nid = 3fa9c2d1\n%s",port,login); write_all(mq_path,c,(int)strlen(c),0); snprintf(sp,sizeof sp,"%s/tmp",root); mkdir(sp,0755);
+    memset(&mqf,0,sizeof mqf); mq_service(sim_now); fe.t_next=sim_now+1000000; setenv("MERAKIPLUS_SIM_MQTT_HELPER","/bin/sh",1);
+    snprintf(l,sizeof l,"mqtt1 %s 418 0 0 %.1f -\n",st,mono_raw_s()-3.2); write_all(rp(MQ_STATUS),l,(int)strlen(l),0); fe.t_stat=-100000; sim_run(300);
+}
+static void pv_mqtt_scenes(const char*out,const char*root){
+#define NET "192.168.1.100/24"
+#define BR_ "192.168.1.100 1883 auth - 576f726b73686f70\n"
+#define HA_ "192.168.1.50 1883 auth ha 4f757220486f757365\n"
+#define HA_NO "192.168.1.50 1883 refused ha 4f757220486f757365\n"
+#define PV_GONE() do { unsetenv("MERAKIPLUS_SIM_MQTT_HELPER"); unlink(rp(MQ_STATUS)); unlink(mq_path); mb_arm=-1000000; memset(&mqf,0,sizeof mqf); sim_run(1200); sys_open(X_MQTT,sim_now); sim_run(300); } while(0)
+    char sp[420]; snprintf(sp,sizeof sp,"%s/tmp",root); mkdir(sp,0755); unlink(mq_path); sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; sim_run(300);
+    sys_open(X_MQTT,sim_now); sim_run(600); dump(out,"01_mqtt_not_set_up"); pvm_find(); dump(out,"02_searching");
+    pvm_res("find1 " NET " 0\n"); dump(out,"03_no_broker_announced_itself"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"04_type_the_address"); pvm_type("50"); mz_kb_done(sim_now); mz.st=MS_TRY; static_dirty=1; sim_run(600); dump(out,"05_connecting");
+    pvm_res("try1 auth\n"); dump(out,"06_user_name"); kb_key(KB_DONE,sim_now); sim_run(600); pvm_type("beans4breakfast"); dump(out,"07_password"); mz_kb_done(sim_now);
+    pvm_mqtt(root,"connected",1883,"user = merakiplus\npass = x\n"); mz_to(MS_OK,sim_now); snprintf(mz.id,sizeof mz.id,"3fa9c2d1"); static_dirty=1; sim_run(600); dump(out,"08_connected");
+    activate(T_ALT,sim_now); sim_run(600); dump(out,"09_mqtt_on"); activate(T_LOG,sim_now); sim_run(600); dump(out,"25_change_broker"); activate(T_ALT,sim_now); sim_run(300); dump(out,"26_forget_sure"); PV_GONE();
+    pvm_find(); pvm_res("find1 " NET " 0\n"); activate(T_LOG,sim_now); sim_run(600); dump(out,"10_how_to_add_one"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 1\n" BR_); dump(out,"11_a_broker_announced_itself"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 1\n" HA_); dump(out,"12_home_assistant"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"13_user_name_home_assistant");
+    pvm_mqtt(root,"connected",1883,"user = merakiplus\npass = x\n"); mz_to(MS_OK,sim_now); sim_run(600); dump(out,"14_connected_home_assistant"); mz_close(sim_now); PV_GONE();
+    pvm_find(); pvm_res("find1 " NET " 1\n" HA_NO); dump(out,"15_home_assistant_no_broker"); activate(T_SAVE,sim_now); sim_run(600); dump(out,"16_how_to_home_assistant"); activate(T_ALT,sim_now); sim_run(600); dump(out,"17_only_the_port_is_missing");
+    pvm_type("1884"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 refused\n"); dump(out,"21_no_broker_on_port"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 2\n" HA_ "192.168.1.100 1884 ok - 476172616765\n"); dump(out,"18_several_brokers"); activate(T_PT0+1,sim_now); sim_run(600); dump(out,"19_picked_no_login_needed"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 0\n"); activate(T_SAVE,sim_now); pvm_type("50"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 auth\n"); kb_key(KB_DONE,sim_now); pvm_type("wrong"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 auth\n"); dump(out,"20_wrong_login"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 0\n"); activate(T_SAVE,sim_now); pvm_type("50"); mz_kb_done(sim_now); mz.st=MS_TRY; pvm_res("try1 timeout\n"); dump(out,"22_nothing_answers");
+    activate(T_ALT,sim_now); kb.t[0]=0; pvm_type("8.8.8.8"); mz_kb_done(sim_now); sim_run(600); dump(out,"23_not_on_your_network"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 - 0\n"); dump(out,"24_no_wifi"); mz_close(sim_now); sim_run(300);
+    pvm_find(); pvm_res("find1 " NET " 4\n192.168.1.50 1883 auth - 41c3a4257325736e1b5b324a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a\n192.168.100.151 18830 ok - 412076657279206c6f6e672062726f6b6572206e616d65\n" BR_ "192.168.1.50 1884 auth - 4b69746368656e\n"); dump(out,"27_four_brokers_long_names"); activate(T_PT0,sim_now); sim_run(600); dump(out,"28_name_made_to_cause_trouble"); mz_close(sim_now);
+#undef NET
+#undef BR_
+#undef HA_
+#undef HA_NO
+#undef PV_GONE
+}
 int main(int argc,char**argv){
     if(getenv("MERAKIPLUS_MOCK_STOCK")) return mock_stock_main(argv[0]);
     self_bin=argv[0];
@@ -19149,7 +20457,9 @@ int main(int argc,char**argv){
     snprintf(clr_path,sizeof clr_path,"%s/_preview_clean",out); unlink(clr_path);   /* issue #25: likewise (and no record left from an earlier run) */
     snprintf(pre_path,sizeof pre_path,"%s/_preview_presets",out);         /* CoffeeSense NFC: likewise */
     if(strcmp(out,"--selftest")){ snprintf(lib_path,sizeof lib_path,"%s/_preview_library",out); unlink(lib_path); snprintf(nb_path,sizeof nb_path,"%s/_preview_nfcbeta",out); }   /* the bean library (PRESETS) */
-    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(di_path,sizeof di_path,"/nonexistent/merakiplus_preview_dialin"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); return selftest(cfgsrc); }
+    if(!strcmp(out,"--selftest")){ snprintf(clr_path,sizeof clr_path,"/nonexistent/merakiplus_preview_clean"); snprintf(sched_path,sizeof sched_path,"/nonexistent/merakiplus_preview_schedule"); snprintf(snd_path,sizeof snd_path,"/nonexistent/merakiplus_preview_sound"); snprintf(tmd_path,sizeof tmd_path,"/nonexistent/merakiplus_preview_timing"); snprintf(di_path,sizeof di_path,"/nonexistent/merakiplus_preview_dialin"); snprintf(pre_path,sizeof pre_path,"/nonexistent/merakiplus_preview_presets"); snprintf(mq_path,sizeof mq_path,"/nonexistent/merakiplus_preview_mqtt.conf"); snprintf(cnt_path,sizeof cnt_path,"/nonexistent/merakiplus_preview_counters"); return selftest(cfgsrc); }
+    snprintf(mq_path,sizeof mq_path,"%s/_preview_mqtt.conf",out); snprintf(cnt_path,sizeof cnt_path,"%s/_preview_counters",out);   /* MQTT: likewise */
+    if(!strcmp(out,"--feed-demo")){ snprintf(cfg_path,sizeof cfg_path,"%s",cfgsrc); return feed_demo(); }
     if(!strcmp(out,"--dump-table")){ dump_table(); return 0; }
     if(!strcmp(out,"--remove-in")&&argv[argc-1]!=out){       /* tests/test_installer.py: REMOVE MERAKI+'s file work in a test root (no UI, no process) */
         snprintf(sysroot,sizeof sysroot,"%s",argv[argc-1]); if(sysroot[0]!='/'||!sysroot[1]) return 2;
@@ -19174,6 +20484,7 @@ int main(int argc,char**argv){
     printf("preview language: %s (%s)\n",LANG_CODE[pv_lang],STR[pv_lang][TX_UL_EN+pv_lang]);
     if(getenv("MERAKIPLUS_PV_RESULT_ONLY")){ pv_result_scenes(out); return 0; }
     if(getenv("MERAKIPLUS_PV_REMOVE_ONLY")){ pv_remove_scenes(out); return 0; }
+    if(getenv("MERAKIPLUS_PV_MQTT_ONLY")){ pv_mqtt_scenes(out,pvr); return 0; }    /* SYSTEM › MQTT › SET UP */
     if(getenv("MERAKIPLUS_PV_DIAL_ONLY")){ pv_dial_scenes(out); return 0; }       /* dial-in: only its scenes (dev loop) */   /* issue #15: only the result scenes (dev loop) */
 
     sim_reset(); view=V_SPLASH; ui_start=sim_now; sim_run(1300); dump(out,"00_splash");
@@ -19547,6 +20858,14 @@ int main(int argc,char**argv){
     kb_done(sim_now); sim_run(600); dump(out,"233_wifi_list_connect_to");
     sim_reset(); net_cfg_load(); nm.wpa_pid=0; page=PG_SYS; sim_run(300); sys_open(X_WIFI,sim_now); sim_run(400); activate(T_SAVE,sim_now); sim_run(900); dump(out,"234_wifi_list_starting");
     memset(&upd,0,sizeof upd); ota.pend[0]=0; view=V_MAIN; page=PG_HOME; xsel=-1;
+    /* SYSTEM > MQTT: the row, not set up, off, connected, no contact, login refused */
+    { unlink(mq_path); sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; sim_run(600); dump(out,"235_system_mqtt_row"); sys_open(X_MQTT,sim_now); sim_run(600); dump(out,"236_mqtt_not_set_up"); sys_close(sim_now);
+      static const struct { const char*st,*row,*f; } M[]={{NULL,NULL,"237_mqtt_off"},{"connected","238_system_mqtt_connected","239_mqtt_connected"},{"waiting",NULL,"240_mqtt_no_contact"},{"auth","241_system_mqtt_check","242_mqtt_login_refused"}};
+      for(unsigned k=0;k<sizeof M/sizeof M[0];k++){ char c[120],l[100],sp[420]; snprintf(c,sizeof c,"enabled = %d\nhost = 192.168.1.50\nid = 3fa9c2d1\n",M[k].st!=NULL); write_all(mq_path,c,(int)strlen(c),0); mk_p(pvr,"/tmp/x"); snprintf(sp,sizeof sp,"%s/tmp",pvr); mkdir(sp,0755); snprintf(sp,sizeof sp,"%s",rp(MQ_STATUS));
+          sim_reset(); memset(&mqf,0,sizeof mqf); page=PG_SYS; scroll[PG_SYS]=scroll_max(PG_SYS); static_dirty=1; mq_service(sim_now); fe.t_next=sim_now+1000000; setenv("MERAKIPLUS_SIM_MQTT_HELPER","/bin/sh",1);   /* it is there, and never started */
+          if(M[k].st){ snprintf(l,sizeof l,"mqtt1 %s 418 0 0 %.1f -\n",M[k].st,mono_raw_s()-3.2); write_all(sp,l,(int)strlen(l),0); fe.t_stat=-100000; }
+          if(M[k].row){ sim_run(600); dump(out,M[k].row); } sys_open(X_MQTT,sim_now); sim_run(600); dump(out,M[k].f); unlink(sp); unsetenv("MERAKIPLUS_SIM_MQTT_HELPER"); }
+      unlink(mq_path); sim_reset(); view=V_MAIN; page=PG_HOME; xsel=-1; }
 #undef PV_UPD12
     return 0;
 }

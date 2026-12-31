@@ -1,7 +1,7 @@
 # Dial-in — the shot adjusts itself (specification)
 
 Status: **implemented; ASK FIRST and AUTO checked on one Gen 2 (§9).** The rules are covered by the
-selftest (`st_dial`) and four simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from,
+selftest (`st_dial`) and five simulator scenarios (`dial_in_*`). The numbers in §3 are rules of thumb to start from,
 not measurements of this machine. The idea of a dial-in that belongs to a CoffeeSense bean was first proposed in [pull
 request #29](https://github.com/thomasgrastein/merakitech-plus/pull/29) (a design proposal by matzex); this builds on
 it. How it looks is in [ui-guide.md](ui-guide.md) §32.
@@ -35,15 +35,16 @@ display cannot turn the grinder. So:
 
 1. **Taste decides.** GOOD makes this shot's time the bean's target, whatever the TARGET TIME row says. SOUR means
    under-extracted (more contact with the water), BITTER over-extracted (less).
-2. **Time first, taste second.** A shot far off its time says little about the recipe, so SOUR / BITTER on such a shot
-   only adds a note (*GET THE TIME RIGHT FIRST*); the advice stays the grinder.
+2. **Time first, taste second — unless the time is close.** A shot far off its time says little about the recipe, so
+   SOUR / BITTER on such a shot only adds a note (*GET THE TIME RIGHT FIRST*); the advice stays the grinder. On a shot
+   2.5–4 s off the taste counts (§3): it confirms the dose change, or it says that the time was not the problem.
 3. **One change at a time.** Every shot gives one piece of advice. Mixed changes cannot be told apart afterwards, so
-   a taste answer on a shot that is off its time does not add a second change on top of the time advice.
+   a taste answer on a shot that is off its time never adds a second change on top of the time advice.
 4. **The smallest lever that is big enough.** A small error is a dose trim (0.2 g), a large one a dial step. The dose
    returns to the recipe whenever the dial moves, so trims do not pile up.
 5. **One shot is not a trend.** Home espresso scatters by a couple of seconds from shot to shot, so the on-target
-   window is wide (± 2.5 s) and a middling miss only moves the dose when the shot before it missed the same way. A big
-   miss is answered at once. (Machines that correct on every shot are known to send their owners back and forth; the
+   window is wide (± 2.5 s) and a middling miss only moves the dose when the shot before it missed the same way, or when
+   the taste says the same. A big miss is answered at once. (Machines that correct on every shot are known to send their owners back and forth; the
    commercial ones average several shots — §10.)
 6. **The first shot after a dial change is not trusted fully** (grounds of the old setting are still in the chute): it
    gets 1.5 s more slack, and a middling miss is answered with *PULL ONE MORE* instead of a change.
@@ -63,7 +64,7 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 | brew by time (BREW MODE = TIME), PRE-INFUSION = MANUAL, or an END tapped by hand in AUTO | — | not judged at all |
 | \|e\| ≤ 2.5 s | ON TARGET | none; the result asks *TASTE?* |
 | 2.5 s < \|e\| ≤ 4.0 s, and the shot before missed the same way | FAST / SLOW | dose ± 0.2 g (more coffee = a slower shot); at the dose limit: 1 dial step |
-| same, but the first miss (no shot before, it was on target, or it missed the other way) | PULL ONE MORE | none; *ONE MORE LIKE THIS MOVES THE DOSE* |
+| same, but the first miss (no shot before, it was on target, or it missed the other way) | PULL ONE MORE (HOME asks *FAST · TASTE?* / *SLOW · TASTE?*) | none unless it is rated (see *Taste*); *ONE MORE LIKE THIS MOVES THE DOSE* |
 | same, first shot after a dial change | PULL ONE MORE | none: one more shot |
 | \|e\| > 4.0 s (5.5 s on the first shot after a dial change) | FAST / SLOW | grinder, at once: `round(|e| / s-per-step)` steps, 1..4, finer when fast; the dose trim goes back to 0 |
 | the dial is at the end of its range | — | *THE GRINDER IS AT ITS END* |
@@ -72,12 +73,19 @@ A pure function of the bean's state before the shot, the shot, the shot before i
 different dial position, the measured value (1..8 s per step) is averaged in (kept within 1.5..6 s). With GRIND MODE =
 TIME the dose cannot be trimmed by weight, so the dose rows are skipped: beyond 2.5 s the grinder moves.
 
-**Taste** (only on a shot that counts and is on target, i.e. inside the 2.5 s window; on any other shot SOUR /
-BITTER leave the time advice as it is and add *GET THE TIME RIGHT FIRST*):
+**Taste** (only on a shot that counts). GOOD always works; what SOUR / BITTER do depends on how far off the shot is:
+
+| Shot | Taste | Advice |
+|---|---|---|
+| on target (\|e\| ≤ 2.5 s) | SOUR / BITTER | one lever, in turn (below) |
+| 2.5 s < \|e\| ≤ 4.0 s, the taste fits the time | fast and SOUR, slow and BITTER | dose ± 0.2 g at once, without a second miss; at the dose limit, or with GRIND MODE = TIME: the grinder |
+| 2.5 s < \|e\| ≤ 4.0 s, the taste is against it | fast and BITTER, slow and SOUR | the dose stays; this shot's time becomes the target and the **brew weight** moves 2 g (BITTER: less, SOUR: more), with no room left the temperature 1 °C |
+| further off, or \|e\| > 2.5 s on the first shot after a dial change | SOUR / BITTER | the time advice stays as it is, with the note *GET THE TIME RIGHT FIRST* |
+
 
 * **GOOD** — the bean is *DIALLED IN*: `target = this shot's time` (15..45 s), locked. Later shots are held against
   it. With a preset, the button becomes TO PRESET (§6).
-* **SOUR / BITTER** — one lever per answer, in turn, skipping one that has no room left:
+* **SOUR / BITTER** on target — one lever per answer, in turn, skipping one that has no room left:
   1. **Brew weight ± 2 g** (max ± 4 g, ratio kept within 1:1.5..1:3). Sour: more.
   2. **Target time ± 3 s** (15..45 s) with the grinder hint that goes with it. Sour: longer, so finer.
   3. **Brew temperature ± 1 °C** (max ± 2 °C). Sour: hotter.
@@ -219,5 +227,6 @@ grinder is a recommendation. None of them asks about taste after a shot.
 | Commercial (WMF, Eversys, Mahlkönig Sync, Dalla Corte) | re-timed after every grind move | motorised | never act on one shot (averages of about five, or several misses in a row); a dead band around the target (WMF: ± 20 %) |
 
 What dial-in takes from this: clamped steps (1..4), slack for the first shot after a dial change, a message instead
-of "finer" at the end of the dial, a wide on-target window, and no dose change on a single miss. What it does that
+of "finer" at the end of the dial, a wide on-target window, and no dose change on a single miss
+unless the taste asks for it. What it does that
 none of them do: the taste answer moves the target.

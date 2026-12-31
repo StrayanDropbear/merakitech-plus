@@ -34,6 +34,11 @@ FAILS = []
 N = [0]
 PROD = ROOT / "build" / "merakiplus_upd_host"
 EXIT = {"signature": 3, "format": 4, "older": 5, "asset": 6}
+# A throwaway key (passphrase "test-passphrase-only"), chosen because the wrong passphrase "wrong-0" decrypts it to valid
+# padding, as about 1 wrong passphrase in 256 does: OpenSSL then reports no "bad decrypt". Kept without its PEM labels.
+PADDING_KEY = ("MIGTME8GCSqGSIb3DQEFDTBCMCEGCSsGAQQB2kcECzAUBAjJMKHV5I8JqgICQAACAQgCAQEwHQYJYIZIAWUDBAEqBBD8o82dCqMc"
+               "V3PnW9BkGr80BEACszpuPWJabNh7GhCCg+aM77zfyHpp2Wd1drpcIyoh2+azS4F3lijGmClSMbRy/7NcwkqpEfB37XuvDDgqZGrk")
+PADDING_KEY_PUB = "95c0f7f98b79754e163a4dc75ae28902f40d6012e7b76cd927beaaad9bb4f223"
 
 
 def check(name, cond, detail=""):
@@ -138,7 +143,8 @@ def run(work, arm):
     check("every asset listed with size + sha256", {e["name"] for e in m["assets"]} == set(assets)
           and all(re.fullmatch(r"[0-9a-f]{64}", e["sha256"]) for e in m["assets"]))
     check("release section = UI, sound helper, WAVs (like the installer's release directory)",
-          [e["name"] for e in m["release"]] == ["demo_v9", "merakiplus_snd", "merakiplus_upd", "merakiplus_nfc"] + ["audio/" + n for n in st.AUDIO_ASSETS])
+          [e["name"] for e in m["release"]] == ["demo_v9", "merakiplus_snd", "merakiplus_upd", "merakiplus_nfc"]
+          + [n for n in mp.MQTT_HELPER if n in mp.BIN_MD5] + ["audio/" + n for n in st.AUDIO_ASSETS])
     check("platform section = launcher, switcher, shim", sorted(e["src"] for e in m["platform"]) ==
           ["grab_shim.so", "merakiplus_boot", "switcher"])
     check("base_url pins the tag", m["base_url"].endswith(f"/releases/download/v{mp.VERSION}/"))
@@ -306,6 +312,35 @@ def run(work, arm):
         except sr.Fail as e:
             check("encrypted key refuses a wrong passphrase", "passphrase" in str(e), str(e))
 
+    def refused(key, passin_file=None, **env):
+        """the message sign_bytes fails with; None if it signed"""
+        try:
+            with mock.patch.dict(os.environ, env):
+                sr.sign_bytes(key, data, passin_file)
+        except sr.Fail as e:
+            return str(e)
+
+    pem = lambda label, b64: f"-----BEGIN {label}-----\n" + "\n".join(re.findall(".{1,64}", b64)) + f"\n-----END {label}-----\n"
+    pk = enc / "padding.pem"
+    pk.write_text(pem("ENCRYPTED " + "PRIVATE KEY", PADDING_KEY))
+    wrong = enc / "wrong-0"
+    wrong.write_text("wrong-0\n")
+    before = {p.name: p.read_bytes() for p in enc.iterdir()}
+    check("a key whose wrong passphrase gives valid padding: the right one signs",
+          mp.ed25519_verify(bytes.fromhex(PADDING_KEY_PUB), data, sr.sign_bytes(pk, data, pw)))
+    e = refused(pk, wrong)
+    check("a wrong passphrase that gives valid padding is refused, and the message says so",
+          e is not None and "wrong passphrase, or a damaged" in e, e)
+    check("a refused passphrase changes no file", {p.name: p.read_bytes() for p in enc.iterdir()} == before)
+    noprov = work / "noprov.cnf"
+    noprov.write_text("openssl_conf = i\n[i]\nproviders = p\n[p]\nnull = n\n[n]\nactivate = 1\n")
+    e = refused(pk, pw, OPENSSL_CONF=str(noprov))
+    check("a broken OpenSSL is not called a wrong passphrase", e is not None and "passphrase" not in e, e)
+    junk = work / "junk.pem"
+    junk.write_text(pem("PRIVATE" + " KEY", "A" * 64))
+    e = refused(junk)
+    check("a bad key without a passphrase is not called a wrong passphrase", e is not None and "passphrase" not in e, e)
+
     print("== launcher rule (docs/ota-plan.md §5.6): what the manifest states, and the question when the launcher changed ==")
     check("manifest: requires.launcher and every launcher a signed release shipped", m["requires"] == {"launcher": sr.LAUNCHER_MIN}
           and [(e["version"], e["sha256"]) for e in m["launchers"]] == list(sr.LAUNCHERS), (m["requires"], m["launchers"]))
@@ -379,8 +414,9 @@ def run(work, arm):
           "manifest.unsigned.json" in pub_assets and "manifest.json" not in pub_assets and "manifest.sig" not in pub_assets)
     check("published assets = files + MD5SUMS + SHA256SUMS + manifest.unsigned.json",
           sorted(pub_assets) == sorted(files + ["MD5SUMS", "SHA256SUMS", "manifest.unsigned.json"]), pub_assets)
+    unpinned = [n for n in mp.MQTT_HELPER if n not in mp.BIN_MD5]      # not in bin/ before its first release PR; the workflow's cp fails without it
     check("every published binary/sound/notes file is one sign_release.py knows how to verify",
-          all(f in sr.COMMITTED_ONLY or f in mp.AUDIO_MD5 or f in st.BIN_ASSETS or f in (sr.NOTES, sr.NOTICES, sr.PYZ) for f in files))
+          all(f in sr.COMMITTED_ONLY or f in mp.AUDIO_MD5 or f in st.BIN_ASSETS or f in (sr.NOTES, sr.NOTICES, sr.PYZ) or f in unpinned for f in files))
     check("release.yml publishes THIRD-PARTY-NOTICES (BearSSL / Zig std / musl, MIT) with the binaries, and the sign tool "
           "compares it with the file at the commit", sr.NOTICES in files and "cp THIRD-PARTY-NOTICES dist/" in wf
           and "THIRD-PARTY-NOTICES@commit == asset" in (ROOT / "tools/sign_release.py").read_text())
@@ -388,6 +424,7 @@ def run(work, arm):
     check("release.yml writes notes.txt with release_notes.py --device (fails without valid 'On the machine') BEFORE "
           "the sums and the manifest", gen is not None and "notes.txt" in files and wf.index(gen.group(0)) < wf.index("md5sum $files"))
     if step:
+        files = [f for f in files if f not in unpinned]
         dist = work / "dist"
         st.make_dist(dist)
         cmd = step.group(1).replace("$VERSION", mp.VERSION).replace('"$COMMIT"', "0" * 40).replace('"$RELEASED"', "2026-11-23")

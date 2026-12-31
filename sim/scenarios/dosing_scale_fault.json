@@ -151,13 +151,6 @@
       "value": "ERROR"
     },
     {
-      "kind": "state",
-      "path": "toast.id",
-      "t": 5.9,
-      "window": 0.4,
-      "equals": "TX_G_ERROR"
-    },
-    {
       "kind": "sim_log",
       "assert": "no_writes_between",
       "t0": 4,

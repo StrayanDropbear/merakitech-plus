@@ -238,7 +238,7 @@ Five scenarios have expectations that are tied to the reference client's synthet
 |---|---|---|---|
 | `idle` | color point (240,20) = page band; the middle region = phase background | gauge arc in the phase gradient; dark background with white hero text | 2 colors (the point (240,8) = phase ring passes unchanged) |
 | `grind` | touch (130,160) = GRIND in the reference layout | GRIND is (150,372) | 1 event (coordinate) |
-| `fault_e1` | a brew is started during an active error, the MCU safety-stops it | the start is blocked: *ERROR ACTIVE · START BLOCKED*, no frame is sent | 1 check |
+| `fault_e1` | a brew is started during an active error, the MCU safety-stops it | the start is blocked, no frame is sent (no toast: HOME names the fault, issue #88) | 1 check |
 | `out_of_spec` | the boot push sends out-of-spec values, the sim logs them | the frame policy rejects the block (BLOCK ≥ 1); the sim never sees the value | 1 check |
 | `settings_save_matrix` | parity_spec word for word for all parameters | PRE-INF. TIME = `sub113 len1` (not `sub112 len2`); GRIND MODE = `sub2 len1` (not `len2` with start word 3); SAVE of an unchanged value writes nothing; PAUSE TIME is locked; BRIGHTNESS 0 is left out; `init`/`patch` are not exposed | 16 checks |
 | `replay_v3` (**timing, not behavior**) | a 10 Hz state stream: no line falls in the window's last milliseconds | one line per changed frame (up to 30/s): the window `word51 ∈ [300,420]` in [14.5 ; 15.0] ends 10–20 ms before the pressure jump (measured 15.01 / 15.02 / 14.99 s) and is therefore sometimes hit | 1 check: the window end 15.0 → 14.9 |
@@ -506,7 +506,7 @@ The contract and ADDENDUM v6.4/v6.5/v6.6 (UI work stream) are unchanged. Full do
 * **`mcu_sim.py` — event `mcu_version`:** `{"type":"mcu_version","version":"V5.1.2"}` (copy = the same), `"copy":"V5.1.3"` (mismatch), `"copy":null` (88..95 untouched), `"version":""` (not reported). Survives a controller reset. Logged `mcu_version` (`dosing` = the stock rule `> 5.1.2`). A write of word 16 ≠ 0 while the reported version is not > 5.1.2 is logged **`legacy_word16`**.
 * **`mcu_sim.py` — hot water:** a write of **word 19 = 1 alone** (sub19 len1, word 9 = 0, word 16 = 0) starts MANUAL hot water (+0.18 s, as hotwater-ctl `0x1B8C`: `active = word19 | word16`). MANUAL has no weight stop and no timeout; word 19 = 0 stops it. A **scale fault alone** (word 35 & `0x1400`, nothing else in 34/35/36) stops AUTO (word 16 = 0, reason `scale fault …`) but not MANUAL; any other error bit still safety-stops. `sim/selftest.py` T16 (9 checks) → 204/0.
 * **merakiplus SIM build, state JSON `water`:** `mcu_ver` (the string as reported, upper case, `""` when empty/not polled), `ver_state` (`none | ok | bad | copy`), `ver_dosing` (version > 5.1.2), `dosing` (+ no scale fault), `scale_fault`, `start` (`auto | manual` — what the next start sends), `run_manual` (the running/last water run is MANUAL), `rows` (rows on the WATER page: 2 or 0), `fault_n`, `fault_stops` (word 16 = 0 frames sent on a scale fault), `diag_ver` (DIAGNOSTICS › CONTROLLER › FIRMWARE as drawn), `diag_wd` (`TX_DV_WD_AUTO | TX_DV_WD_MAN | TX_DV_WD_FAULT`). ctrl `action water` sends the manual frame when `start` is `manual`; `water_stop` on a controller not > 5.1.2 sends word 19 = 0 only.
-* **Scenarios** (all `ui_only`): `dosing_version_detect` (18 s, 28 checks: V5.1.4 → dosing, DIAGNOSTICS values, WATER page 2 rows, the unchanged AUTO frame, weight stop, no word 19 write), `dosing_gated_old_mcu` (36 s, 44 checks: V5.1.2 → no rows, START → `sub19 [1]`, runs past the target with no stop, STOP → `sub19 [0]`, no word 16 / sub9 write ever; at runtime empty → manual, copy mismatch → manual, V5.1.4 → 2 rows; config `hotWaterMode` stays 1, no config write), `dosing_scale_fault` (34 s, 34 checks: AUTO dose stopped by a scale fault, manual only + `TX_DV_WD_FAULT`, start refused with `TX_G_ERROR`, dosing again after the fault; MANUAL on V5.1.2 keeps running through a 0x0400 fault, STOP = `sub19 [0]`). All three fail against the v6.21 SIM build.
+* **Scenarios** (all `ui_only`): `dosing_version_detect` (18 s, 28 checks: V5.1.4 → dosing, DIAGNOSTICS values, WATER page 2 rows, the unchanged AUTO frame, weight stop, no word 19 write), `dosing_gated_old_mcu` (36 s, 44 checks: V5.1.2 → no rows, START → `sub19 [1]`, runs past the target with no stop, STOP → `sub19 [0]`, no word 16 / sub9 write ever; at runtime empty → manual, copy mismatch → manual, V5.1.4 → 2 rows; config `hotWaterMode` stays 1, no config write), `dosing_scale_fault` (34 s, 33 checks: AUTO dose stopped by a scale fault, manual only + `TX_DV_WD_FAULT`, start refused with no frame, dosing again after the fault; MANUAL on V5.1.2 keeps running through a 0x0400 fault, STOP = `sub19 [0]`). All three fail against the v6.21 SIM build.
 * `--quick` is unchanged.
 
 ## ADDENDUM v6.23 — auto off default 30 min (state.sched.auto_off)
@@ -522,7 +522,7 @@ The contract and ADDENDUM v6.4/v6.5/v6.6 (UI work stream) are unchanged. Full do
 **Applies to:** the merakiplus SIM build's state JSON (one additive key) and the new scenario `sim/scenarios/fault_water_tank.json`. The contract above is unchanged.
 
 * **merakiplus SIM build, state JSON `err`:** `null` while words 34/35/36 are all 0; otherwise `{"id": "<TX_ER_…>", "code": "E1|E2|E3|?"}` — the string id of HOME's error sub-line (`err_id()`, language-neutral) and the dimmed code. v6.24 adds `TX_ER_E3_TANK` (word 36 & `0x8000`), `TX_ER_E3_LOW` (word 36 & `0x0001`), `TX_ER_E2_NOFLOW` (word 35 & `0x8000`) after the existing ids; every other unmapped bit stays `TX_ER_UNKNOWN` / `?`.
-* **`fault_water_tank`** (`ui_only`, 22 s, 35 checks): `fault` events `e3 = 32768` (3–7 s), `e3 = 1` (10–13 s), `e2 = 32768` (16–19 s) via the existing `mcu_sim.py` fault injection; asserts `err.id` / `err.code`, `shown.sub` contains `TANK` (true in EN and DA) and never `UNKNOWN` / `UKENDT` while the tank is missing, `toast.id = TX_G_ERROR` for a brew start with no frame sent, READY + `err = null` after each fault. Fails against the v6.23 SIM build (22/35).
+* **`fault_water_tank`** (`ui_only`, 22 s, 35 checks): `fault` events `e3 = 32768` (3–7 s), `e3 = 1` (10–13 s), `e2 = 32768` (16–19 s) via the existing `mcu_sim.py` fault injection; asserts `err.id` / `err.code`, `shown.sub` contains `TANK` (true in EN and DA) and never `UNKNOWN` / `UKENDT` while the tank is missing, no toast for a brew start (HOME names the fault, issue #88) and no frame sent, READY + `err = null` after each fault. Fails against the v6.23 SIM build (22/35).
 * No runner, `mcu_sim.py` or timing change; `--quick` is unchanged.
 
 ## ADDENDUM v6.26 — CoffeeSense NFC read (ctrl `nfc`, state.nfc, `coffeesense_*`)
@@ -706,7 +706,8 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **Scenarios** (all `ui_only`): `dial_in_hint` (108 s: FAST · 2 FINER, the HOME hint until the dial is there, then on
   target; nothing pushed), `dial_in_auto_dose` (146 s: the first 3 s miss changes nothing, the second makes AUTO send
   word 4 = 187, UNDO 185, APPLY 187), `dial_in_taste` (116 s: SOUR → APPLY → word 23 = 380, GOOD locks, RESET takes it
-  back) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
+  back), `dial_in_taste_early` (50 s: one shot 3 s fast; SOUR offers the dose, BITTER the brew weight with the shot's time as the
+  target; APPLY → word 23 = 340, word 4 never written) and `dial_in_preset` (158 s: two misses, then the trim on top of a tapped tag's recipe, GOOD, TO PRESET writes
   `pw` 190 into the library without a frame), `dial_in_auto_preinfusion` (58 s: a 28 s shot whose extraction ran fast). Each checks that word 37 is
   never written and that `config.json` is unchanged.
 
@@ -739,3 +740,35 @@ unchanged. Background: [docs/presets-spec.md](../docs/presets-spec.md) §4–§7
 * **ctrl `hang`:** `{"cmd":"hang","ms":N}` stalls the main loop for N ms, then replies `{ok, stalled_ms}`. Without `ms`
   the loop stalls for good and there is no reply: with the watchdog armed the process ends with SIGALRM after interval +
   grace and appends one line to `<root>/tmp/merakiplus_hang.log`. Used by `tests/test_hang.py` only.
+
+## MQTT / Home Assistant (docs/integrations.md, docs/ui-guide.md §35)
+
+* **Environment (SIM build):** `MERAKIPLUS_SIM_MQTT_HELPER=<path>` names the helper to start; without it there is none.
+  `MERAKIPLUS_SIM_FEED_LOG=<file>` appends every feed line (`<topic>\t<JSON>`), also with MQTT off.
+* **Scenario key `mqtt`:** `{"broker": true, "conf": {…} | null, "helper": true, "feed_log": true}`. The runner starts the mock broker
+  `sim/mqtt_broker.py` and writes `mqtt.conf`: the defaults plus `conf` (`null` as a value removes that key, `"conf": null` = no file). Needs
+  `build/merakiplus_mqtt_host` from `./build.sh host`. For the set-up on the display: `"auth": [user, password]` (any other login is refused),
+  `"second_broker": true` (another one, without a login) and `"search": [{"kind": "mqtt" | "ha", "name", "port": "broker" | "second" | n}]`, what answers the
+  search (`[]` = nothing). Home Assistant's address is tried on the broker's port, or on `"home_port"`.
+* **Set-up environment (host build of the helper only, `-DMQTT_TESTNET`):** `MERAKIPLUS_TEST_MDNS=<port>` asks 127.0.0.1 instead of the mDNS group,
+  `MERAKIPLUS_TEST_PORT=<port>` replaces 1883; `MERAKIPLUS_SIM_MQTT_IF=<interface>` (SIM build) replaces `wlan0`. The runner sets all three with `search`.
+* **State:** `shown.x` = `mqtt_setup` with `shown.setup` = `search` | `pick` | `found` | `none` | `help` | `try` | `fail` | `ok`, or `mqtt_broker` (CHANGE / FORGET);
+  `shown.kbd.field` = `mqtt_address` | `mqtt_user` | `mqtt_password` (its text is masked). In a `kbd` text `{broker}` is the mock broker's port.
+* **Event `op: "mqtt"`:** `action` = `outage_on` | `outage_off` | `inject_publish` (a PUBLISH sent to the helper, which must hang up).
+* **Expect kinds:** `mqtt` (messages on a topic: `min` / `max`, `qos`, `retain`, `where`, `json`, `present`, `absent`, `payload`, `"retained": true` = only what a client that subscribes at the end gets), `mqtt_packets`
+  (packet types, connections, last will, `sessions` = accepted logins of the feed, `refused` = refused logins, `no_secret`) and `feed` (the UI's own lines). `"broker": "second"` looks at the second broker. In `json` and `where`, `[a, b]` is a range.
+* **ctrl `page`:** `mqtt` opens *SYSTEM › MQTT*; **`layout`:** the row is `mqtt`, the buttons `cancel` / `save` and `broker` (CHANGE BROKER). In the set-up: `left` / `right`, `one` (a single
+  button), `how` (HOW TO ADD ONE), `broker_1` to `broker_4` and `other` in the list.
+* **Expect `file`:** also `lines` (each is a line of the file; `{broker}` / `{second}` = the ports), `max_lines` and `mode` ("0600").
+* **Scenarios:** `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`, `mqtt_setup_typed`, `mqtt_setup_found`, `mqtt_change_fails`, `mqtt_change_broker`.
+
+## ADDENDUM issue #88 — the milk sensor fault alone (`mcu_sim.py`, `fault_e2`, `fault_milk_sensor`)
+
+* **`mcu_sim.py`:** word 35 = `0x0010` with words 34 and 36 at 0 stops only latched (display) steam, reason `E2 milk NTC`.
+  Grind, brew, hot water and the wand run. Any other error bit stops everything, as before.
+* **State:** `phase` is not `ERROR` for that bit alone; `err` still reports `TX_ER_E2_MILK` / `E2`.
+* **`fault_e2`** now starts steam from the display without the wand (with the wand on, the start was refused and the
+  scenario only saw the wand's steam) and expects READY after the stop. **`fault_milk_sensor`** (`ui_only`, 39 s) is new.
+* **Toast:** a start refused by a fault that the page already names (HOME's sub-line, a feature page's live line) shows none;
+  `TX_G_ERROR` / `TX_ER_E2_MILK` appear only where the page does not say it, e.g. HOLD STEAM during a brew.
+* **`shown.hero`** is `ERR` while steaming, and in the steam result, with that bit set.

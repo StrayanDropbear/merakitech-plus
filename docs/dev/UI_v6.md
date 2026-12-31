@@ -393,6 +393,7 @@ The files that belong to this UI, as they are in this repository:
 | File | Contents |
 |---|---|
 | `src/merakiplus.c` | the UI, one source for the device build and the SIM build (`-DMERAKIPLUS_SIM`) |
+| `src/merakiplus_mqtt.c` | the publish-only MQTT helper ([integrations.md](../integrations.md) §4.4) |
 | `bin/merakiplus` | the shipped device binary, see [bin/README.md](../../bin/README.md) |
 | `build.sh` | builds the device, SIM and preview binaries and the self-tests → `build/` |
 | `sim/` | the simulated MCU and the E2E runner: [README](../../sim/README.md), contract [CONTRACT.md](../../sim/CONTRACT.md) |

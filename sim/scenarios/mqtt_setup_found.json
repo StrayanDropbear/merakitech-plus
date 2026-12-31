@@ -1,0 +1,260 @@
+{
+  "name": "mqtt_setup_found",
+  "description": "SYSTEM > MQTT > SET UP after FORGET, with Home Assistant (its broker wants a login) and a second broker (none): the list, NOT THIS ONE, the other one. It connects under the old random id. Then CHANGE BROKER > FORGET: one tap only asks, the second removes address, user and password and keeps the id",
+  "ui_only": true,
+  "duration_s": 32,
+  "mqtt": {
+    "conf": {
+      "enabled": 0,
+      "host": null,
+      "port": null,
+      "user": null,
+      "pass": null,
+      "base": null,
+      "discovery": null,
+      "live": null
+    },
+    "auth": [
+      "merakiplus",
+      "beans #4 x"
+    ],
+    "second_broker": true,
+    "search": [
+      {
+        "kind": "ha",
+        "name": "Our House",
+        "port": 8123
+      },
+      {
+        "kind": "mqtt",
+        "name": "Attic",
+        "port": "broker"
+      },
+      {
+        "kind": "mqtt",
+        "name": "Workshop",
+        "port": "second"
+      }
+    ]
+  },
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "page",
+      "name": "mqtt"
+    },
+    {
+      "t": 2.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 6.3,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "list"
+    },
+    {
+      "t": 6.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "broker_2",
+      "ms": 90
+    },
+    {
+      "t": 8,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    },
+    {
+      "t": 9.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "broker_1",
+      "ms": 90
+    },
+    {
+      "t": 11,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "found"
+    },
+    {
+      "t": 11.2,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 12.7,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 13.7,
+      "target": "ui",
+      "cmd": "kbd",
+      "text": "beans #4 x"
+    },
+    {
+      "t": 14.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 19.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "one",
+      "ms": 90
+    },
+    {
+      "t": 21,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "broker",
+      "ms": 90
+    },
+    {
+      "t": 22.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    },
+    {
+      "t": 23.3,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "sure"
+    },
+    {
+      "t": 24,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "t": 6,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "pick"
+    },
+    {
+      "kind": "state",
+      "t": 7.5,
+      "window": 0.5,
+      "path": "shown.hero",
+      "equals": "Workshop"
+    },
+    {
+      "kind": "state",
+      "t": 9,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "pick"
+    },
+    {
+      "kind": "state",
+      "t": 10.5,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "found"
+    },
+    {
+      "kind": "state",
+      "t": 10.5,
+      "window": 0.5,
+      "path": "shown.hero",
+      "equals": "Our House"
+    },
+    {
+      "kind": "state",
+      "t": 12.3,
+      "window": 0.5,
+      "path": "shown.kbd.field",
+      "equals": "mqtt_user"
+    },
+    {
+      "kind": "state",
+      "t": 18,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "ok"
+    },
+    {
+      "kind": "state",
+      "t": 18.5,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "state",
+      "t": 22,
+      "window": 0.5,
+      "path": "shown.x",
+      "equals": "mqtt_broker"
+    },
+    {
+      "kind": "state",
+      "t": 23.5,
+      "window": 0.5,
+      "path": "shown.x",
+      "equals": "mqtt_broker"
+    },
+    {
+      "kind": "state",
+      "t": 23.5,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "state",
+      "t": 27,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "not_set_up"
+    },
+    {
+      "kind": "state",
+      "t": 29,
+      "window": 0.5,
+      "path": "mqtt.helper_pid",
+      "equals": 0
+    },
+    {
+      "kind": "mqtt_packets",
+      "sessions": 1,
+      "refused": 1,
+      "will": false,
+      "no_secret": true
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/availability",
+      "min": 2,
+      "payload": "offline"
+    },
+    {
+      "kind": "file",
+      "path": "new_customer/merakiplus/mqtt.conf",
+      "exists": true,
+      "mode": "0600",
+      "text": "enabled = 0\nid = e2e0test\n"
+    }
+  ]
+}

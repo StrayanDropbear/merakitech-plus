@@ -59,6 +59,7 @@ import os
 import pathlib
 import random
 import re
+import secrets
 import shutil
 import socket
 import sys
@@ -118,6 +119,7 @@ AUDIO_SHA256 = {
     "ready_extract.wav": "f8dbf35ce5789480cfe183bc2002a01984b219719cef0f0f0b08ddc0ef537499",
     "ready_steam.wav": "85bd297c597f9239829cb5db1dc67fc6ce6dbef910a7972555ad0826377f91f1",
 }
+MQTT_HELPER = ("merakiplus_mqtt",)           # the publish-only MQTT helper: installed once the tables above list it (its first release)
 MERAKIPLUS_MARK = "@(#)merakiplus "        # embedded in every Meraki+ binary (src/merakiplus.c MERAKIPLUS_MARK)
 LAUNCHER_MARK = "@(#)merakiplus-launcher "  # only in the launcher (src/merakiplus_boot.c)
 RELOAD_MARK = "/tmp/merakiplus_reload"     # a UI that contains this string can exec-reload itself
@@ -137,6 +139,8 @@ SND_HELPER = OURDIR + "/merakiplus_snd"                 # plays a sound via the 
 AUDIO_DIR = OURDIR + "/audio"                           # start.wav, ready_extract.wav, ready_steam.wav
 SWITCHER, SHIM = BOOTDIR + "/switcher", BOOTDIR + "/grab_shim.so"
 # release directories + the launcher's state (docs/ota-plan.md §5.2)
+MQTT_CONF = OURDIR + "/mqtt.conf"                       # MQTT settings with the broker password (mode 0600, never config.json); revert removes it
+MQTT_STATUS = "/tmp/merakiplus_mqtt.status"             # written by the MQTT helper (RAM)
 NFC_KEY = OURDIR + "/nfc.key"                           # CoffeeSense NFC: an optional user-supplied key file (never shipped); revert removes it
 REL_DIR = OURDIR + "/rel"                               # rel/<version>-<sha8>/{demo_v9, merakiplus_snd, audio/, MANIFEST}
 OTA_DIR = OURDIR + "/ota"
@@ -350,6 +354,7 @@ class Device:
         self.p = prefix                 # test hook: path prefix for the mock device (tests/)
         self.sock = None
         self.changed = False            # set once anything on the display was modified
+        self.private = False            # push_private(): nothing about the file is printed or logged
         self._sha = None                # does the display's busybox have sha256sum? (probed once)
 
     # -- low level --
@@ -409,8 +414,8 @@ class Device:
                 pass
         self.sock = None
 
-    def sh(self, cmd, timeout=30, check=True):
-        """Run one shell command, return (rc, output). Raises Abort on transport failure."""
+    def sh(self, cmd, timeout=30, check=True, secret=False):
+        """Run one shell command, return (rc, output). Raises Abort on transport failure. secret: its output is not logged."""
         if self.sock is None:
             self.connect()
         tag = "%08x" % random.getrandbits(32)
@@ -444,7 +449,7 @@ class Device:
         except ValueError:
             body = text
         rc = int(m.group(1))
-        self.o.debug(f"  rc={rc} " + body[-1500:])
+        self.o.debug(f"  rc={rc} " + ("(output not shown)" if secret or self.private else body[-1500:]))
         if check and rc != 0:
             raise Abort(f"Command failed on the display (rc={rc}): {cmd[:120]}\n{body[-600:]}")
         return rc, body.strip("\n")
@@ -486,9 +491,9 @@ class Device:
         return self.sh(f"grep -q -F {pats} {self.d(path)} 2>/dev/null && echo Y || echo N",
                        check=False)[1].strip().endswith("Y")
 
-    def read(self, path):
+    def read(self, path, secret=False):
         """Byte-exact download (cat through the pty would mangle tabs/newlines)."""
-        _, out = self.sh(f"gzip -c {self.d(path)} | base64", timeout=60)
+        _, out = self.sh(f"gzip -c {self.d(path)} | base64", timeout=60, secret=secret)
         b64 = "".join(l.strip() for l in out.splitlines() if re.fullmatch(r"[A-Za-z0-9+/=]+", l.strip()))
         return gzip.decompress(base64.b64decode(b64))
 
@@ -531,6 +536,14 @@ class Device:
                          f"case \"$e\" in */{name}|*'/{name} (deleted)') echo \"P ${{d##*/}}\";; esac; done", check=False)
         return [int(l.split()[1]) for l in out.splitlines() if l.startswith("P ") and l.split()[1].isdigit()]
 
+    def push_private(self, local_bytes, dest):
+        """push() for a file with a password: mode 600 from the first byte, no checksum of it on the screen or in a log."""
+        self.private = True
+        try:
+            return self.push(local_bytes, dest, mode="600")
+        finally:
+            self.private = False
+
     def push(self, local_bytes, dest, mode="755"):
         """Raw upload via the display's busybox `nc -l`, written to dest.part on dest's own
         filesystem, md5-verified (+ SHA-256 when available), synced, then renamed over dest.
@@ -546,13 +559,14 @@ class Device:
         dpath = self.d(dest)
         part = dpath + ".part"
         if self.dry:
-            self.o.say(f"  [dry-run] would upload {len(local_bytes)} bytes (md5 {want}) -> {dest}")
+            self.o.say(f"  [dry-run] would upload {len(local_bytes)} bytes" + ("" if self.private else f" (md5 {want})") + f" -> {dest}")
             return want
         last_err = None
         self.changed = True
         for attempt in range(3):
             port = random.randint(40000, 49999)
-            _, out = self.sh(f"rm -f {part}; nohup nc -l -p {port} > {part} 2>/dev/null & echo NCPID=$!; sleep 1")
+            fresh = f"rm -f {part}" + ("" if mode == "755" else f"; : > {part}; chmod {mode} {part}")   # a private file is private from the start
+            _, out = self.sh(f"{fresh}; nohup nc -l -p {port} > {part} 2>/dev/null & echo NCPID=$!; sleep 1")
             ncpid = (re.search(r"NCPID=(\d+)", out) or [None, ""])[1]
             sent = False
             for _ in range(10):
@@ -587,10 +601,10 @@ class Device:
                 self.sh(f"mv -f {part} {dpath} && sync")             # ... then the atomic rename
                 if self.md5(dest) != want or (self.has_sha256() and self.sha256(dest) != want256):
                     raise Abort(f"checksum mismatch after rename: {dest}")
-                self.o.debug(f"push ok {dest} {want}")
+                self.o.debug(f"push ok {dest}" + ("" if self.private else f" {want}"))
                 return want
             self.sh(f"rm -f {part}", check=False)
-            last_err = last_err or f"md5 {got} != {want}"
+            last_err = last_err or ("checksum mismatch" if self.private else f"md5 {got} != {want}")
             self.o.warn(f"upload attempt {attempt + 1} failed ({last_err}); retrying")
         raise Abort(f"Could not upload {dest}: {last_err}")
 
@@ -1449,6 +1463,9 @@ def cmd_install(dev, o, args):
     check_arm_elf(upd, "merakiplus_upd")
     nfc = get_binary("merakiplus_nfc", args, o)                  # CoffeeSense NFC: the tag reader (SYSTEM > NFC TAGS)
     check_arm_elf(nfc, "merakiplus_nfc")
+    mqtt = [(n, get_binary(n, args, o)) for n in MQTT_HELPER if n in BIN_MD5]   # the MQTT helper (SYSTEM > MQTT; off by default)
+    for n, b in mqtt:
+        check_arm_elf(b, n)
     boot = get_binary("merakiplus_boot", args, o)                # the launcher (/new_customer/demo_v9)
     check_arm_elf(boot, "merakiplus_boot")
     sounds = {n: get_binary(n, args, o, sub="audio") for n in AUDIO_MD5}
@@ -1462,10 +1479,10 @@ def cmd_install(dev, o, args):
     # the release's signed manifest (Ed25519, offline key) must list every file we install
     max_seq = ota_max_seq(st["ota"])
     signed = check_signed_release(args, o, {"merakiplus": merakiplus, "merakiplus_snd": snd, "merakiplus_upd": upd, "merakiplus_nfc": nfc, "merakiplus_boot": boot,
-                                            **sounds, **extra}, max_seq)
+                                            **dict(mqtt), **sounds, **extra}, max_seq)
     rel = rel_name(VERSION, merakiplus)
     rel_exe = f"{REL_DIR}/{rel}/demo_v9"
-    files = [("demo_v9", merakiplus), ("merakiplus_snd", snd), ("merakiplus_upd", upd), ("merakiplus_nfc", nfc)] + [("audio/" + n, b) for n, b in sounds.items()]
+    files = [("demo_v9", merakiplus), ("merakiplus_snd", snd), ("merakiplus_upd", upd), ("merakiplus_nfc", nfc)] + mqtt + [("audio/" + n, b) for n, b in sounds.items()]
     man = manifest(VERSION, files)
     # free space: the new release + the launcher (+ its upload) + a migrated copy of the running build + margin
     need_kb = (sum(len(b) for _, b in files) * 2 + len(boot) * 2 + sum(map(len, extra.values()))) // 1024 + 512
@@ -1900,10 +1917,10 @@ def cmd_revert(dev, o, args):
         dev.w(f"rm -rf {dev.d(OURDIR)} {dev.d(LEGACY_DIR)} && sync")
         o.ok(f"{OURDIR} removed (backups, language file and settings backups included)")
     else:
-        dev.w(f"rm -f {dev.d(STAGE)} {dev.d(STATE)} {dev.d(SND_HELPER)} {dev.d(LAUNCHER_NEW)} {dev.d(NFC_KEY)}; "
+        dev.w(f"rm -f {dev.d(STAGE)} {dev.d(STATE)} {dev.d(SND_HELPER)} {dev.d(LAUNCHER_NEW)} {dev.d(NFC_KEY)} {dev.d(MQTT_CONF)}; "
               f"rm -rf {dev.d(AUDIO_DIR)} {dev.d(REL_DIR)} {dev.d(OTA_DIR)}; sync")
-        o.say(f"  backups kept in {BOOTDIR} (remove with --purge); the launcher's releases ({REL_DIR}), its state and "
-              f"the sound player were removed")
+        o.say(f"  backups kept in {BOOTDIR} (remove with --purge); the launcher's releases ({REL_DIR}), its state, "
+              f"the sound player and the MQTT settings with the broker password were removed")
     dev.w(f"rm -f {dev.d(HMARK)} {dev.d(RELOAD)} {dev.d(LAUNCH_VOL)}")
 
     o.step("6/6 Verifying", brief="Checking the result")
@@ -1920,6 +1937,137 @@ def cmd_revert(dev, o, args):
         raise Abort("Meraki+ is still running")
     o.say("\nDone. The display runs the stock UI; Meraki+ is removed.",
           brief="\n  Done. Meraki+ is removed; the display shows the original screen again.")
+
+
+# ============================================================ MQTT / Home Assistant setup (docs/integrations.md §4.5)
+MQTT_KEYS = ("enabled", "host", "port", "user", "pass", "id", "base", "discovery", "discovery_prefix", "live")
+MQTT_ACL = """  Recommended broker setup (Mosquitto): a dedicated user that may only PUBLISH to its own topics and read nothing:
+      user merakiplus
+      topic write merakiplus/#
+      topic write homeassistant/device/merakiplus_{id}/config
+  The password is stored on the display and crosses your network unencrypted (plain MQTT, no TLS). With this rule a stolen
+  password allows fake coffee data and nothing else. Do not reuse a password."""
+
+
+def mqtt_parse(text):
+    """mqtt.conf -> {key: value} ('#' comments, 'key = value'; unknown keys are kept). The password is the rest of its line after
+    '= ', as in the helper and on the display: a '#' or a space in it belongs to it."""
+    out = {}
+    for line in text.split("\n"):
+        k, eq, v = line.rstrip("\r").partition("=")
+        if eq and k.strip() == "pass":
+            out["pass"] = v[1:] if v.startswith(" ") else v
+            continue
+        line = line.split("#", 1)[0]
+        if "=" in line:
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+def mqtt_text(c):
+    lines = ["# Meraki+ MQTT (docs/integrations.md §4.5) — written by tools/merakiplus.py mqtt. Own file; never config.json.",
+             "# SYSTEM > MQTT on the display: TURN ON / OFF changes only the 'enabled' line, CHANGE BROKER writes the file anew."]
+    lines += [f"{k} = {c[k]}" for k in MQTT_KEYS if c.get(k, "") != ""]
+    lines += [f"{k} = {v}" for k, v in c.items() if k not in MQTT_KEYS and v != ""]
+    return "\n".join(lines) + "\n"
+
+
+def mqtt_local(host):
+    """(ok, addresses): the same rule as the helper — private, link-local, unique-local or loopback; a name must resolve to such"""
+    def loc(a):
+        ip = ipaddress.ip_address(a.split("%")[0])
+        if ip.version == 6 and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if ip.version == 4:
+            return any(ip in ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "127.0.0.0/8"))
+        return ip == ipaddress.ip_address("::1") or ip in ipaddress.ip_network("fc00::/7") or ip in ipaddress.ip_network("fe80::/10")
+    try:
+        try:
+            addrs = [str(ipaddress.ip_address(host))]
+        except ValueError:
+            addrs = sorted({ai[4][0] for ai in socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)})
+        return bool(addrs) and all(loc(a) for a in addrs), addrs
+    except (OSError, ValueError):
+        return False, []
+
+
+def cmd_mqtt(dev, o, args):
+    """write /new_customer/merakiplus/mqtt.conf over the installer's channel (or show / disable it). Read-only feature:
+    the display only PUBLISHES; nothing here opens a port on it."""
+    o.step("1/3 Reading the display (read-only)")
+    st = inspect(dev)
+    if not st.get("b_ours"):
+        o.warn("Meraki+ is not installed in slot B — the settings are written anyway and used once Meraki+ is installed")
+    elif not dev.sh(f"ls {dev.d(REL_DIR)}/*/{MQTT_HELPER[0]} 2>/dev/null; true", check=False)[1].strip():
+        o.warn("the installed Meraki+ has no MQTT helper: update Meraki+ first, until then nothing is sent")
+    cur = mqtt_parse(dev.read(MQTT_CONF, secret=True).decode("utf-8", "replace")) if dev.exists(MQTT_CONF) else {}
+    if args.show:
+        o.say(f"  {MQTT_CONF}: " + ("missing (MQTT is OFF)" if not cur else ""))
+        for k in MQTT_KEYS:
+            if k in cur:
+                o.say(f"    {k:17s}= " + (("(set)" if cur[k] else "(empty)") if k == "pass" else cur[k]))
+        _, s = dev.sh(f"cat {dev.d(MQTT_STATUS)} 2>/dev/null; true", check=False)
+        m = re.search(r"mqtt1 (\S+) (\d+) (\d+) (\d+)", s)
+        o.say("  helper: " + (f"{m.group(1)} · {m.group(2)} published · {m.group(3)} dropped · {m.group(4)} reconnects" if m else "not running"))
+        return
+    if args.disable:
+        if not cur:
+            o.ok("MQTT is already off (no mqtt.conf)")
+            return
+        new = dict(cur, enabled="0")
+    else:
+        if not args.host:
+            raise Abort("Give the broker with --host ADDR (an address on your own network), or use --show / --disable.")
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,63}", args.host):
+            raise Abort(f"--host {args.host!r} is not an address or a name. Nothing was changed.")
+        ok, addrs = mqtt_local(args.host)
+        if not ok:
+            raise Abort(f"The broker {args.host} ({', '.join(addrs) or 'does not resolve'}) is not on your local network. Meraki+ only "
+                        f"publishes to a private, link-local or unique-local address (docs/integrations.md R3). Nothing was changed.")
+        for k, v, pat in (("user", args.user or "", r"[A-Za-z0-9_.@-]{0,63}"), ("base", args.base, r"(?=.{1,32}\Z)[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*"),
+                          ("discovery_prefix", args.discovery_prefix, r"[A-Za-z0-9_-]{1,32}")):
+            if not re.fullmatch(pat, v):
+                raise Abort(f"--{k.replace('_', '-')} {v!r}: at most {63 if k == 'user' else 32} letters, digits, _ and - (also . @ in --user, / inside --base). "
+                            "Nothing was changed.")
+        if not 1 <= args.broker_port <= 65535:
+            raise Abort("--broker-port must be 1..65535")
+        pw = ""
+        if args.password_file:
+            pw = pathlib.Path(args.password_file).read_text().rstrip("\r\n")
+        elif args.user and not args.no_password:
+            import getpass
+            pw = getpass.getpass(f"  Broker password for {args.user} (not shown, not logged; empty = none): ")
+            if pw and getpass.getpass("  Again: ") != pw:
+                raise Abort("The two passwords differ. Nothing was changed.")
+        if any(ord(ch) < 32 for ch in pw) or len(pw) > 95 or "#" in pw or pw != pw.strip():
+            raise Abort("The password must be printable, at most 95 characters, without '#' and without leading/trailing spaces "
+                        "(mqtt.conf is 'key = value' text). Nothing was changed.")
+        if addrs != [args.host]:
+            o.warn(f"{args.host} is a name: the display must be able to look it up as well (names ending in .local usually do not work there). "
+                   f"Its address now: {', '.join(addrs)}")
+        mid = cur.get("id") if re.fullmatch(r"[A-Za-z0-9_-]{1,12}", cur.get("id", "")) else secrets.token_hex(4)
+        new = {"enabled": "1", "host": args.host, "port": str(args.broker_port), "user": args.user or "", "pass": pw, "id": mid,
+               "base": args.base, "discovery": "0" if args.no_discovery else "1", "discovery_prefix": args.discovery_prefix,
+               "live": "0" if args.no_live else "1"}
+    o.step("2/3 Writing " + MQTT_CONF + " (mode 600)")
+    for k in MQTT_KEYS:
+        if new.get(k, "") != "":
+            o.say(f"    {k:17s}= " + ("(set)" if k == "pass" else new[k]))
+    if not dev.dry and not confirm("  Write these MQTT settings to the display?", args.yes):
+        raise Abort("Cancelled by user. Nothing was changed.")
+    dev.push_private(mqtt_text(new).encode(), MQTT_CONF)
+    o.ok(f"mqtt.conf written ({'MQTT ON' if new.get('enabled') == '1' else 'MQTT OFF'}); Meraki+ picks it up within a few seconds")
+    if not dev.dry:
+        dev.sh(f"touch {dev.d(RA_CLOSE_REQ)}", check=False)      # remote access: closed as soon as this session ends
+    o.step("3/3 Next")
+    if new.get("enabled") == "1":
+        o.say("  On the display: SYSTEM > MQTT says CONNECTED once the broker accepts the login. TURN OFF there stops it.")
+        o.say(f"  Home Assistant: the device 'Meraki' appears under Settings > Devices & services > MQTT. "
+              f"Topics: {new['base']}/{new['id']}/#")
+        o.say(MQTT_ACL.format(id=new["id"]))
+    else:
+        o.say("  The helper publishes 'offline' and stops. Retained data stays on the broker until you clear it there.")
 
 
 # ============================================================ scan / status
@@ -2251,6 +2399,19 @@ def main(argv=None):
     p.add_argument("--purge", action="store_true", help="also delete /new_customer/merakiplus (backups, language, settings backups)")
     p = sub.add_parser("status", help="read-only overview")
     common(p)
+    p = sub.add_parser("mqtt", help="set up MQTT / Home Assistant publishing (writes mqtt.conf on the display)")
+    common(p)
+    p.add_argument("--host", help="the broker's address on your network (private / link-local / unique-local only)")
+    p.add_argument("--broker-port", type=int, default=1883, help="the broker's port (default 1883, plain MQTT)")
+    p.add_argument("--user", help="broker user (recommended: a dedicated publish-only user)")
+    p.add_argument("--password-file", help="read the broker password from this file instead of asking")
+    p.add_argument("--no-password", action="store_true", help="the broker user has no password")
+    p.add_argument("--base", default="merakiplus", help="topic base (default merakiplus)")
+    p.add_argument("--discovery-prefix", default="homeassistant", help="Home Assistant discovery prefix (default homeassistant)")
+    p.add_argument("--no-discovery", action="store_true", help="do not publish the Home Assistant discovery document")
+    p.add_argument("--no-live", action="store_true", help="do not publish the 2/s live samples during an activity")
+    p.add_argument("--disable", action="store_true", help="switch MQTT off (keeps the other settings)")
+    p.add_argument("--show", action="store_true", help="show the settings (password hidden) and the helper's status; change nothing")
     p = sub.add_parser("scan", help="find displays on the local network")
     p.add_argument("--subnet")
     p = sub.add_parser("verify-release", help="verify a downloaded release (manifest.json + manifest.sig + assets)")
@@ -2294,6 +2455,10 @@ def main(argv=None):
             if args.dry_run:
                 o.say("DRY-RUN: reads only, nothing on the display will be changed.", brief=True)
             cmd_revert(dev, o, args)
+        elif args.cmd == "mqtt":
+            if args.dry_run:
+                o.say("DRY-RUN: reads only, nothing on the display will be changed.", brief=True)
+            cmd_mqtt(dev, o, args)
         if logfile:
             o.say(f"Log: {logfile}", brief=f"\n  Details are in the log: {logfile}")
         return 0
