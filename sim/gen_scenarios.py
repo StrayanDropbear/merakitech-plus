@@ -291,30 +291,29 @@ SCENARIOS.append(base(
       "t0": 3, "t1": 42}]))
 
 # ---------------------------------------------------------------- faults E1/E2/E3
-# merakiplus's act_guard blocks start during an active error (DA toast
-# 'FEJL AKTIV · START SPÆRRET') — no start frame is sent, so the sim has no brew to
+# merakiplus's act_guard blocks start during an active error (HOME says ERROR and
+# why, so there is no toast) — no start frame is sent, so the sim has no brew to
 # safety-stop. Ref oracle (unguarded start → MCU stop): sim_ui_profile-ref.json.
 SCENARIOS.append(base(
-    "fault_e1", "E1 (group >110°): error UI + brew start BLOCKED (act_guard toast)", 12,
+    "fault_e1", "E1 (group >110°): error UI + brew start BLOCKED (act_guard)", 12,
     [sim_ev(3, {"type": "fault", "e1": 32, "dur": 5}),
      ui(4, "action", name="brew"), snap(5, "error")],
     [{"kind": "phase", "t": 5, "window": 1.5, "value": "ERROR"},
      {"kind": "word", "word": 34, "t": 5, "window": 1.5, "value": 32},
-     {"kind": "toast", "t": 4.5, "window": 1.0, "contains": "FEJL AKTIV"},
+     {"kind": "state", "path": "toast", "t": 4.7, "window": 0.6, "equals": None, "mode": "all"},
      {"kind": "word", "word": 22, "t": 6.5, "window": 1, "value": 0},
      {"kind": "phase", "t": 9.5, "window": 1.5, "value": "READY"}]))
 
 SCENARIOS.append(base(
-    "fault_e2", "E2 bit4 (milk NTC): steam is safety-stopped", 16,
-    [sim_ev(1, {"type": "wand", "on": True}),
-     ui(2, "action", name="steam"),
+    "fault_e2", "E2 bit4 (milk NTC): display steam is safety-stopped; the machine stays usable (issue #88)", 16,
+    [ui(2, "action", name="steam"),
      sim_ev(5, {"type": "fault", "e2": 16, "dur": 4}),
      snap(6.5, "error")],
     [{"kind": "phase", "t": 3.5, "window": 1, "value": "STEAM"},
-     {"kind": "phase", "t": 6.5, "window": 1.5, "value": "ERROR"},
+     {"kind": "phase", "t": 6.5, "window": 1.5, "value": "READY"},
      {"kind": "word", "word": 35, "t": 6.5, "window": 1.5, "value": 16},
      {"kind": "sim_log", "assert": "activity_stop", "activity": "steam",
-      "reason_contains": "fault", "t0": 4.5, "t1": 7},
+      "reason_contains": "E2 milk NTC", "t0": 4.5, "t1": 7},
      {"kind": "phase", "t": 11, "window": 1.5, "value": "READY"}]))
 
 SCENARIOS.append(base(

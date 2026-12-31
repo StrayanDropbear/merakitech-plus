@@ -463,7 +463,7 @@ bits. The bits below have a text. Evidence: static analysis of the Gen 1 control
   flow. Every other unmapped bit still reads *UNKNOWN FAULT* (code `?`) — DIAGNOSTICS shows the raw E1 / E2 / E3
   values in any case.
 * **Display only:** the phase is still ERROR while any of words 34/35/36 ≠ 0, so starts stay blocked (*ERROR ACTIVE ·
-  START BLOCKED*); no frame, frame-policy rule or guard changes for this. Unlike the stock UI, which only
+  START BLOCKED*; the one exception is the milk sensor, §36); no frame, frame-policy rule or guard changes for this. Unlike the stock UI, which only
   shows an icon, Meraki+ therefore also blocks starts while the tank is low.
 * **Tests:** UI self-test section *v6.24 water tank messages* (14 bit combinations × EN/DA, guards unchanged, clear →
   READY, text widths); SIM scenario `fault_water_tank` (SIM state `err.id` / `err.code`).
@@ -512,10 +512,12 @@ drops · brew temp; a grind and hot water show the weight and the time; steam sh
 * **Captured at the end, not live.** Time = the brew's own duration (pre-infusion + extraction). DROPS = the time from
   the brew start to the first 0.3 g that stays in the cup for 0.5 s (*--* if none came). BREW TEMP = the brew setpoint
   (word 11). DOSE = the grind measured since the previous shot (≤ 30 min old), otherwise the grind dose setting. The
-  yield follows the post-drip for 5 s as a running maximum (the weight stop is predictive, the cup keeps gaining a
-  little; lifting the cup does not lower it); the steam result's milk temperature likewise for 12 s (it keeps rising
-  ~4 °C after an auto-stop). A grind's weight follows the settling grounds for 5 s the same way (this is also the
-  measured dose of the next shot), hot water's weight the post-drip. Grind size (word 37) and the boiler temperature
+  yield follows the post-drip until the scale is steady, 5 to 15 s after the stop (the weight stop is predictive, the
+  cup keeps gaining a little). A hand that presses on the cup does not count: a jump of more than 0.5 g has to hold for
+  1 s (two readings in the first second, while the flow still runs out). When the cup is lifted, the last weight before that
+  stays. The MQTT shot record and dial-in take the same weight. A grind's weight follows the settling grounds the same way
+  (this is also the measured dose of the next shot), hot water's weight the post-drip. The steam result's milk temperature
+  follows as a running maximum for 12 s (it keeps rising ~4 °C after an auto-stop). Grind size (word 37) and the boiler temperature
   are taken at the end. The curve is copied out of the history ring at the end (the live chart keeps only 40 s). A
   grind / brew / water phase shorter than 0.6 s is a status glitch: it neither clears nor captures anything.
 * **Persistent** — no timeout. It goes away when you tap **✕**, when a **grind or a brew starts**, or when the machine
@@ -965,8 +967,9 @@ of a shot: it speaks on the result that is already there, and everything else is
 
 1. **Pull a shot.** Nothing to set up; DIAL-IN MODE is ASK FIRST out of the box.
 2. **The result says it** (§24). The small TIME label over the shot time becomes a pill with the verdict and the one
-   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *PULL ONE MORE ›* (a first, middling miss: nothing changes
-   yet), *ON TARGET · TASTE? ›*. Amber when something should change,
+   thing to do: *FAST · 2 FINER ›*, *SLOW · DOSE −0.2 G ›*, *FAST · TASTE? ›* or *SLOW · TASTE? ›* (a first,
+   middling miss: rate it and one shot is enough, dial-in.md §3), *PULL ONE MORE ›* (the first shot
+   after a grinder change), *ON TARGET · TASTE? ›*. Amber when something should change,
    green when on target. The sub-line (*DOSE 18.5 G · 1:2.0*) and everything else stay as they are. A shot that does
    not count says *NOT COUNTED* on the pill (the card says why); a brew by time shows the plain result.
 3. **A tap on the pill or the time opens the dial-in card** (below). Tapping nothing is fine too: the advice is
@@ -985,9 +988,9 @@ of a shot: it speaks on the result that is already there, and everything else is
 | 92 | the advice, big: *1 FINER →*, *DOSE +0.2 G*, *WEIGHT +2 G*, *TEMP +1°*, *ON TARGET*, *DIALLED IN*, *PULL ONE MORE*, *NOT COUNTED*. The arrow points the way the ruler's marker has to move (FINE is right, as on the hopper) |
 | 124 | *23.9 S · TARGET 28.0 S* |
 | 150–215 | **the time ruler**: target ± 10 s, a tick per second, the green band = on target, the green line = the target, dots = the bean's earlier shots (green = tasted GOOD), the tab = this shot (amber outside the band) |
-| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT* |
+| 234 | *HOW DID IT TASTE?* — or what the answer means: *SOUR: MORE WATER CONTACT*, *BITTER: LESS WATER CONTACT*. On a shot more than 4 s off its time whose dose trim ends, *GET THE TIME RIGHT FIRST*: both answers leave the advice as it is |
 | 249 | **SOUR · GOOD · BITTER**. One can be lit; tapping it again takes it back. Dim on a shot that does not count |
-| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
+| 302 | what changes, as from > to: *DOSE 18.5 > 18.7 G · TAP APPLY* (amber), *· DONE* (green) once applied, *DOSE BACK TO 18.5 G* when the dial moves and a dose trim ends (dial-in.md §2, 4), *GRINDER 16 > 15*, or a note (*GET THE TIME RIGHT FIRST*, *THE GRINDER IS AT ITS END*, *THIS SHOT IS THE TARGET NOW*) |
 | 317 | **APPLY** (amber, only when something waits), then **UNDO · DONE**; **TO PRESET** when the bean is dialled in and its preset differs (dial-in.md §6); otherwise **DONE** |
 | 377 | *RESET DIAL-IN* — two taps (*TAP AGAIN TO RESET*): the bean's trims, target and shots are forgotten |
 
@@ -1005,7 +1008,8 @@ same way everywhere.
 
 Self-test section *dial-in*: the advice table, the levers' turn order and limits, the layer and its frames, ASK FIRST
 vs AUTO, UNDO, a row saved by the user, the bean switch, TO PRESET, RESET, the file (round trip, bad values), the
-rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`, `dial_in_preset`.
+rows, the pills and the hit targets. Scenarios: `dial_in_hint`, `dial_in_auto_dose`, `dial_in_taste`,
+`dial_in_taste_early`, `dial_in_preset`.
 
 ## 33. Manual and automatic pre-infusion (PRE-INFUSION = MANUAL, AUTO)
 
@@ -1085,3 +1089,111 @@ original files back and the stock UI starts. How it works underneath: [boot.md](
 Self-test section *REMOVE MERAKI+*; scenario `remove_merakiplus`; `tests/test_installer.py` compares the files it leaves
 with those of `revert --purge` after a real install on the mock display. Tested on a Gen 2 (2026-12-23): removed twice, every original file back, the switcher
 stopped, a restart afterwards starts the stock UI. A power cut during the removal was only simulated.
+
+## 35. MQTT and Home Assistant
+
+Meraki+ can send what the machine does to an MQTT broker on your own network: temperatures, readiness, faults, counters, and a
+record of every shot. Home Assistant then shows the machine as a device by itself. **It is off until you set it up, it only
+sends, and nothing on the network can control the machine through it.** Topics and records: [integrations.md](integrations.md)
+§5 and §6. Tested in the simulator with a real Mosquitto broker and Home Assistant 2026.12.3. The set-up on the display has not yet been run
+on a machine.
+
+**Set it up on the machine.** You need an MQTT broker on your network. With Home Assistant that is its Mosquitto app (Settings ›
+Apps, formerly Add-ons) plus the MQTT integration. Then:
+
+1. *SYSTEM › MQTT › SET UP*. The machine asks your network, for at most 3 s, whether an MQTT broker or Home Assistant is there, and
+   tries port 1883 at the address Home Assistant answers from. It never tries other addresses.
+2. What you do next depends on what it finds:
+
+   | It shows | You do |
+   |---|---|
+   | FOUND, a name and an address | USE THIS, or OTHER BROKER |
+   | a list | tap yours (at most four are listed) |
+   | FOUND, but NO MQTT BROKER ANSWERS THERE | HOW TO ADD ONE lists the steps in Home Assistant. For a broker on another port or device: OTHER BROKER |
+   | YOUR BROKER? NO BROKER ANNOUNCED ITSELF | TYPE ADDRESS. This is normal: most brokers without Home Assistant do not announce themselves. Your router's device list shows the address; the first part is filled in on most home networks. Another port than 1883 goes behind it, as `:1884` |
+
+3. Type the user name (*merakiplus* is filled in) and the password. A broker without a login skips this.
+4. CONNECTED: the machine has logged in once and only now saved the settings. In Home Assistant the device *Meraki* appears under
+   Settings › Devices & services › MQTT. For other programs the screen shows the topic to read.
+
+NOT CONNECTED says what went wrong: the login, the address, the port, or an address outside your network. Nothing is saved then, and
+a broker that was already set up stays in use.
+
+**Which login.** With Home Assistant, add a separate user for the machine (Settings › People › Users) and **do not make it an
+administrator**. Mosquitto accepts Home Assistant's users, so there is nothing more to set up. The catch: such a user can also sign in to
+Home Assistant, and by default read and write every topic on the broker. The stricter way is a login of the broker's own, in the Mosquitto
+app's configuration under *Logins*: it does not open Home Assistant. On any Mosquitto, access rules can also limit it to its own topics:
+
+```
+user merakiplus
+topic write merakiplus/#
+topic write homeassistant/device/merakiplus_<id>/config
+```
+
+The `<id>` is on the CONNECTED screen, behind `merakiplus/`, if Home Assistant was not found, and in `mqtt --show` (below).
+
+**CHANGE BROKER**, under the on/off button, goes through the same steps; the old broker stays in use until the new one has accepted the
+login. **FORGET** (two taps) removes the address, the user name and the password. The machine's random id and its counters stay, so after a new
+set-up Home Assistant sees the same device. The old broker keeps the last records, with the machine marked offline
+([how to remove them](integrations.md#10-security-review)).
+
+**From a computer instead.** The command does the same and has a few more options. A display that was set up with it needs nothing new after an
+update. Open *SYSTEM › REMOTE ACCESS*, then run:
+
+```sh
+python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus
+```
+
+It asks for the password, shows neither it nor its length, and prints the access rules with your `<id>`. Use the broker's IP address:
+names ending in `.local` usually do not work there. `--broker-port` sets another port, `--show` prints the settings without the password,
+`--disable` switches MQTT off, `--no-live` leaves out the values sent twice a second during an activity, `--no-discovery` leaves out Home
+Assistant's own document.
+
+**Other programs.** openHAB with its Home Assistant binding (5.2 or newer) can find the machine by itself. In Node-RED you read the topics with an
+*mqtt in* node. ioBroker makes a state for each topic; the values are inside its JSON. This is from their documentation, not tried here.
+
+**SYSTEM › MQTT** is one row; its value is the state. The view has TURN ON or TURN OFF, and CHANGE BROKER below it.
+
+| Row | View | Meaning |
+|---|---|---|
+| NOT SET UP | NO BROKER SAVED | SET UP |
+| OFF | NOTHING IS SENT | the settings are kept |
+| CONNECTING | the same | |
+| CONNECTED | CONNECTED · SENT 3 S AGO | |
+| OFFLINE | NO CONTACT WITH THE BROKER | it tries again, at most a minute apart |
+| CHECK | the reason | the broker refused the login, its address is not on your own network, the settings are not valid, or the helper is missing or keeps stopping |
+
+* **A shot** is what HOME calls a brew; a cleaning cycle is not one. The record is sent when the weight in the cup has settled, at most 15 s after
+  the stop. A brew under 15 s or 2 g is kept as `short`.
+* **The dose** is the weighed one if the grind ended at most 5 min before the brew. Otherwise the target is sent, marked as such. HOME
+  accepts a grind up to 30 min old, so the two can differ after a long pause.
+* **The live values** (power, cup weight and flow, off by default in Home Assistant) are *unknown* while nothing runs.
+* **The counters** (shots, grinds, coffee, hot water, steam time) start at the first use and count only while MQTT is on.
+* **When the broker is away**, brewing goes on as usual. Up to 32 events are kept and sent later; of the shot records only the newest.
+* **The password** is stored on the display and crosses your network unencrypted, so do not reuse one. The display never shows it after it is saved. `./revert.sh` and
+  *REMOVE MERAKI+* delete it.
+
+**Try it without the machine:** `./build.sh host`, then `python3 tools/mqtt_demo.py --host <broker-address>` plays a grind, a shot, steam and a tank fault
+through the real helper as the device `demo0001`.
+
+Self-test sections *MQTT*; `tests/test_mqtt.py`; scenarios `mqtt_shot`, `mqtt_broker_outage`, `mqtt_off_default`, `mqtt_stop_brew`, `mqtt_toggle`, `mqtt_setup_typed`,
+`mqtt_setup_found`, `mqtt_change_fails` and `mqtt_change_broker`.
+
+## 36. Milk sensor fault (issue #88)
+
+The controller reports a broken milk temperature sensor as word 35 bit 4 (`0x0010`, code E2). When that is the **only**
+error bit, the machine stays usable:
+
+| | With only the milk sensor fault |
+|---|---|
+| Grind, brew, hot water, cleaning cycle | start as usual |
+| Steam from the display (HOME, the STEAM page, HOLD STEAM during a brew) | refused: it stops at the milk temperature, which is not known. The screen already says *MILK SENSOR FAULT*, so a pop-up says it only where the screen does not (HOLD STEAM, or a shot result on HOME) |
+| Steam with the lever | not controlled by Meraki+, unchanged; the screen and the result show *ERR* instead of the milk temperature, with an empty ring and a flat curve |
+| HOME | *READY* / *HEATING UP* as usual, with *MILK SENSOR FAULT* in amber in the sub-line (a shot result, an activity or a weight on the scale takes that line while it is shown); DIAGNOSTICS shows E2 |
+
+* **Any other bit** in words 34 / 35 / 36, alone or together with this one, is still ERROR and blocks every start.
+* **Evidence:** issue #88, an owner's machine with this fault: the stock UI brews and grinds and blocks only automatic
+  steam, and the extraction lever still brews in Meraki+. For hot water, the controller's own error masks do not include
+  the bit ([water-dosing-compat.md §1.1](water-dosing-compat.md#11-hot-water-control-0x1b8c-called-every-10-ms-cycle)).
+  Not yet run with this change on a machine with that fault.
+* **Tests:** UI self-test section *milk sensor fault*; scenarios `fault_milk_sensor` and `fault_e2`.

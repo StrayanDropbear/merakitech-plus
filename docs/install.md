@@ -216,10 +216,11 @@ recognized. Please share your result in an issue — what to include: [compatibi
 ```
  /customer/          slot A — original UI (demo_v9), NEVER touched by Meraki+
  /new_customer/      slot B — Meraki+'s launcher is installed here as demo_v9
-   merakiplus/rel/   one directory per version (UI, sound player, sounds, MANIFEST): current + previous
+   merakiplus/rel/   one directory per version (UI, helpers, sounds, MANIFEST): current + previous
    merakiplus/ota/   the launcher's state (current / previous / trial) and its log
    merakiplus/boot/  backups (demo_v9.vendor, demo.sh.bak), install state, gesture switcher
    merakiplus/       own settings (lang, schedule, sound)
+   merakiplus/mqtt.conf  the MQTT settings with the broker password, only if you set MQTT up
  /customer/new       boot flag: if present, slot B starts at boot (only with --persist)
  /customer/test.sh   the manufacturer's watchdog: restarts "demo_v9" if it disappears
 ```
