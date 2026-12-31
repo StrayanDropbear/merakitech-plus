@@ -34,6 +34,11 @@ FAILS = []
 N = [0]
 PROD = ROOT / "build" / "merakiplus_upd_host"
 EXIT = {"signature": 3, "format": 4, "older": 5, "asset": 6}
+# A throwaway key (passphrase "test-passphrase-only"), chosen because the wrong passphrase "wrong-0" decrypts it to valid
+# padding, as about 1 wrong passphrase in 256 does: OpenSSL then reports no "bad decrypt". Kept without its PEM labels.
+PADDING_KEY = ("MIGTME8GCSqGSIb3DQEFDTBCMCEGCSsGAQQB2kcECzAUBAjJMKHV5I8JqgICQAACAQgCAQEwHQYJYIZIAWUDBAEqBBD8o82dCqMc"
+               "V3PnW9BkGr80BEACszpuPWJabNh7GhCCg+aM77zfyHpp2Wd1drpcIyoh2+azS4F3lijGmClSMbRy/7NcwkqpEfB37XuvDDgqZGrk")
+PADDING_KEY_PUB = "95c0f7f98b79754e163a4dc75ae28902f40d6012e7b76cd927beaaad9bb4f223"
 
 
 def check(name, cond, detail=""):
@@ -306,6 +311,35 @@ def run(work, arm):
             check("encrypted key refuses a wrong passphrase", False)
         except sr.Fail as e:
             check("encrypted key refuses a wrong passphrase", "passphrase" in str(e), str(e))
+
+    def refused(key, passin_file=None, **env):
+        """the message sign_bytes fails with; None if it signed"""
+        try:
+            with mock.patch.dict(os.environ, env):
+                sr.sign_bytes(key, data, passin_file)
+        except sr.Fail as e:
+            return str(e)
+
+    pem = lambda label, b64: f"-----BEGIN {label}-----\n" + "\n".join(re.findall(".{1,64}", b64)) + f"\n-----END {label}-----\n"
+    pk = enc / "padding.pem"
+    pk.write_text(pem("ENCRYPTED " + "PRIVATE KEY", PADDING_KEY))
+    wrong = enc / "wrong-0"
+    wrong.write_text("wrong-0\n")
+    before = {p.name: p.read_bytes() for p in enc.iterdir()}
+    check("a key whose wrong passphrase gives valid padding: the right one signs",
+          mp.ed25519_verify(bytes.fromhex(PADDING_KEY_PUB), data, sr.sign_bytes(pk, data, pw)))
+    e = refused(pk, wrong)
+    check("a wrong passphrase that gives valid padding is refused, and the message says so",
+          e is not None and "wrong passphrase, or a damaged" in e, e)
+    check("a refused passphrase changes no file", {p.name: p.read_bytes() for p in enc.iterdir()} == before)
+    noprov = work / "noprov.cnf"
+    noprov.write_text("openssl_conf = i\n[i]\nproviders = p\n[p]\nnull = n\n[n]\nactivate = 1\n")
+    e = refused(pk, pw, OPENSSL_CONF=str(noprov))
+    check("a broken OpenSSL is not called a wrong passphrase", e is not None and "passphrase" not in e, e)
+    junk = work / "junk.pem"
+    junk.write_text(pem("PRIVATE" + " KEY", "A" * 64))
+    e = refused(junk)
+    check("a bad key without a passphrase is not called a wrong passphrase", e is not None and "passphrase" not in e, e)
 
     print("== launcher rule (docs/ota-plan.md §5.6): what the manifest states, and the question when the launcher changed ==")
     check("manifest: requires.launcher and every launcher a signed release shipped", m["requires"] == {"launcher": sr.LAUNCHER_MIN}
