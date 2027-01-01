@@ -783,7 +783,7 @@ under STOCK UI is therefore called *HIDE CLEAN GUIDE*, so the name is not confus
 DESCALE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row in *SYSTEM › MAINTENANCE*
 (value: *RINSE* while descaler is inside, *DUE*, the last time, or *GUIDE*), open a view
 with the last date and the days left. Only a guide followed to its end records the day. *RESET REMINDER*, the last row of
-*MAINTENANCE*, does it by hand, for an owner who descales their own way (*MARK AS DESCALED TODAY*; two taps within 4 s, refused
+*MAINTENANCE*, does it by hand, for an owner who descales their own way (*DESCALED WITHOUT THE GUIDE?*; two taps within 4 s, refused
 while descaler is inside); no frame is sent. The interval is the owner's choice because it depends on the water: the manufacturer
 suggests quarterly as a starting point for filtered water, and more often for hard water.
 

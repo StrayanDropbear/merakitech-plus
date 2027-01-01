@@ -2689,7 +2689,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  /* the guide (brew side): four steps; the water is the lever's, through the group head */ \
  X(TX_DS_GNOTE, KNOTE, "ONLY COUNTS ONCE THE GUIDE IS FINISHED", "KUN EN FÆRDIG GUIDE GEMMES") \
  X(TX_DS_RST, K0, "RESET REMINDER", "NULSTIL PÅMINDELSE") \
- X(TX_DS_RSTS, KXSUB, "MARK AS DESCALED TODAY", "TÆLLER SOM AFKALKET I DAG") \
+ X(TX_DS_RSTS, KXSUB, "DESCALED WITHOUT THE GUIDE?", "AFKALKET UDEN GUIDEN?") \
  X(TX_DS_T_RST, KT, "REMINDER RESET", "PÅMINDELSE NULSTILLET") \
  X(TX_DS_B_GUIDE, KBTNS, "GUIDE", "GUIDE") \
  X(TX_DS_B_NEXT, KBTNS, "NEXT", "NÆSTE") \
@@ -6303,7 +6303,10 @@ static int row_find(int pg,int kind,int a){ Row r[ROW_MAX]; int n=rows_get(pg,r)
 #define FEAT_VY1 342       /* v6.17: a feature page's list ends above its START pill */
 static int list_vy1(int pg){ return pg_feat(pg)?FEAT_VY1:LIST_VY1; }
 static int page_rows(int pg){ Row r[ROW_MAX]; return rows_get(pg,r); }
-static int row_y0(int pg,int k){ (void)pg; return LIST_Y0+k*ROW_P; }   /* content coordinate (before scroll) */
+#define ROW_TALL 16         /* RESET REMINDER is this much taller: its title sits as in the one-line rows around it, its second line below */
+static int row_tall(int pg){ if(pg!=PG_SYS||sec_open!=SEC_MAINT) return ROW_MAX; Row r[ROW_MAX]; int n=rows_get(pg,r), k=0; while(k<n&&!(r[k].kind==RK_X&&r[k].a==X_DESCR)) k++; return k; }
+static int row_h(int pg,int k){ return k==row_tall(pg)?ROW_H+ROW_TALL:ROW_H; }
+static int row_y0(int pg,int k){ return LIST_Y0+k*ROW_P+(k>row_tall(pg)?ROW_TALL:0); }   /* content coordinate (before scroll); k = the number of rows: the end of the list */
 /* where a page's close chevron leads: DIAGNOSTICS back to where it was opened from (SYSTEM, or HOME via the error hint), the rest to HOME */
 static int diag_from=PG_SYS;
 static int pr_from=PG_HOME;                      /* PRESETS: back to HOME or SYSTEM, where it was opened from */
@@ -6330,7 +6333,7 @@ static float scroll_max(int pg){
     if(pg==PG_DIAG) return DG_BOTTOM-(LIST_VY1-14);
     if(pg==PG_LOG){ float m=log_bottom()-(LIST_VY1-14); return m>0?m:0; }   /* the CHANGELOG page */
     if(!pg_list(pg)) return 0;
-    int n=page_rows(pg); float m=n*ROW_P-8-(list_vy1(pg)-LIST_VY0-20); return m>0?m:0;
+    int n=page_rows(pg); float m=row_y0(pg,n)-LIST_Y0-8-(list_vy1(pg)-LIST_VY0-20); return m>0?m:0;
 }
 
 /* ---- formatting ---- */
@@ -7330,7 +7333,7 @@ static int hit_test(int x,int y,ms_t now){
     if(pg_list(page)){
         if(y>=LIST_VY0&&y<list_vy1(page)&&x>=64&&x<416){
             int n=page_rows(page);
-            for(int k=0;k<n;k++){ float ry=row_y0(page,k)-scroll[page]; if(y>=ry-4&&y<ry+ROW_H+4) return T_ROW0+k; }
+            for(int k=0;k<n;k++){ float ry=row_y0(page,k)-scroll[page]; if(y>=ry-4&&y<ry+row_h(page,k)+4) return T_ROW0+k; }
         }
         if(pg_feat(page)&&in_r(x,y,CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H)) return T_START;
         return T_NONE;
@@ -11020,8 +11023,8 @@ static void draw_list(ms_t now){
         char b[40]; int c0=-1,c1=-1;
         for(int k=0;k<n;k++){
             int y=row_y0(page,k)-sc;
-            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_REMOTE&&rw[k].kind!=RK_WIFI){ if(c0<0) c0=y; c1=y+ROW_H; }   /* the open section's rows */
-            if(y+ROW_H<LIST_VY0||y>vy1) continue;
+            if(page==PG_SYS&&rw[k].kind!=RK_SEC&&rw[k].kind!=RK_DIAG&&rw[k].kind!=RK_UPD&&rw[k].kind!=RK_REMOTE&&rw[k].kind!=RK_WIFI){ if(c0<0) c0=y; c1=y+row_h(page,k); }   /* the open section's rows */
+            if(y+row_h(page,k)<LIST_VY0||y>vy1) continue;
             int pr=(k==prow);
             if(rw[k].kind==RK_SET){
                 int i=rw[k].a; const Setting*s=&SET[i]; int lock=(s->flags&SF_LOCK)!=0;
@@ -11033,7 +11036,7 @@ static void draw_list(ms_t now){
                 int xr=lock?388:372;
                 if(*u&&s->kind==K_NUM){ int uw=text_w(u,F_XS); text_r(xr,y+21,u,F_XS,C_TXT3,255); xr-=uw+6; }
                 int vf=F_M, room=0;
-                if(s->kind==K_ENUM||(s->flags&SF_HHMM)||i==S_TZ){ vf=row_val_font(lab,b,xr,&room); if(vf==F_XS) fit_text(b,F_XS,room); }   /* clock times, zone label */   /* long enum names: M -> S -> XS -> … */
+                if(s->kind==K_ENUM||(s->flags&SF_HHMM)||i==S_TZ){ vf=row_val_font(lab,b,xr,&room); if(vf==F_XS) fit_text(b,F_XS,room); if(vf==F_XS&&i==S_DESCREM) xr+=2; }   /* (DESCALE REMINDER: closer to the chevron, away from its long name) */   /* clock times, zone label */   /* long enum names: M -> S -> XS -> … */
                 text_r(xr,y+(vf==F_M?16:(vf==F_S?18:20)),b,vf,oor?C_ERR:(lock?C_TXT3:C_ACC),255); xr-=text_w(b,vf);
                 if(s->hint&&!lock&&!oor) text_r(xr-7,y+21,"≈",F_XS,C_WARN,255);                   /* estimate marker */
                 if(!lock) text_at(380,y+19,">",F_XS,C_TXT3,255);
@@ -11046,11 +11049,12 @@ static void draw_list(ms_t now){
                 else text_at(380,y+19,">",F_XS,C_TXT3,255);
             } else if(rw[k].kind==RK_X){     /* system actions: two-line rows (label + explanation) */
                 const char*label,*sub,*val; int lock; xrow_text(rw[k].a,&label,&sub,&val,&lock);
-                rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
-                text_at(94,y+10,label,F_S,lock?C_TXT2:C_TXT,255);
-                text_at(94,y+31,sub,F_XS,lock?C_WARN:C_TXT3,255);
+                int rh=row_h(page,k), tall=rh>ROW_H;
+                rrect_g(72,y,336,rh,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
+                text_at(94,y+(tall?18:10),label,F_S,lock?C_TXT2:C_TXT,255);
+                text_at(94,y+(tall?42:31),sub,F_XS,lock?C_WARN:C_TXT3,255);
                 if(val) text_r(lock?388:372,y+8,val,F_M,lock?C_TXT3:C_ACC,255);
-                if(!lock) text_at(380,y+(val?12:19),">",F_XS,C_TXT3,255);
+                if(!lock) text_at(380,y+(val?12:19)+(rh-ROW_H)/2,">",F_XS,C_TXT3,255);
             } else if(rw[k].kind==RK_UPD){   /* the UPDATES entry w. the version / what is new */
                 rrect_g(72,y,336,ROW_H,16,pr?C_SURF3:C_SURF2,pr?C_SURF2:C_SURF,255);
                 text_at(94,y+18,TR(TX_UPD_ROW),F_S,C_TXT,255);
@@ -11114,7 +11118,7 @@ static void draw_list(ms_t now){
         edge_fade(vr,1,1);
         W_end();
     }
-    draw_scroll_ind(n*ROW_P);
+    draw_scroll_ind(row_y0(page,n)-LIST_Y0);
     if(pg_feat(page)) draw_start(now);
 }
 
@@ -13432,8 +13436,8 @@ static void sim_dispatch(const char*line,char*out,size_t on,ms_t now){
                 static const char*const PFK[NPF]={"type","o1","o2","o3","el","pr","rl","f1","f2","f3","picture"}; static char OPT_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(OPT_LT[k],sizeof OPT_LT[k],"opt_%d",k);
                 static char NET_LT[ROW_MAX][12]; for(int k=0;k<ROW_MAX;k++) snprintf(NET_LT[k],sizeof NET_LT[k],"net_%d",k);   /* issue #52: the network list, net_0 = the first row */   /* pick list rows: opt_0 = own text, opt_1 = none, opt_2.. the options in table order */
                 Row rw[ROW_MAX]; int nr=rows_get(page,rw), vy1=list_vy1(page);
-                for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+ROW_H>vy1+4) continue;
-                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_DESC?"descale":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":(rw[k].a==X_DESCR?"descale_reset":"switch_now")))))))),64,y,352,ROW_H); }
+                for(int k=0;k<nr;k++){ int y=(int)(row_y0(page,k)-scroll[page]); if(y<LIST_VY0-4||y+row_h(page,k)>vy1+4) continue;
+                    LT_R(rw[k].kind==RK_SET?sim_param_id(rw[k].a):(rw[k].kind==RK_SEC?SECK[rw[k].a]:(rw[k].kind==RK_DIAG?"diag":(rw[k].kind==RK_UPD?"updates":rw[k].kind==RK_CLEAN?"clean":rw[k].kind==RK_DESC?"descale":rw[k].kind==RK_REMOTE?"remote":rw[k].kind==RK_WIFI?"wifi":rw[k].kind==RK_BEAN?BEAN_LT[(k-(nr&&rw[0].kind==RK_NEW)+ROW_MAX)%ROW_MAX]:rw[k].kind==RK_NEW?"new":rw[k].kind==RK_PF?PFK[clampi(rw[k].a,0,NPF-1)]:rw[k].kind==RK_OPT?OPT_LT[clampi(rw[k].a,0,ROW_MAX-1)]:rw[k].kind==RK_NET?NET_LT[clampi(rw[k].a,0,ROW_MAX-1)]:(rw[k].a==X_BOOTUI?"boot_ui":(rw[k].a==X_TAG?"bean_card":(rw[k].a==X_PRESET?"presets":(rw[k].a==X_REMOVE?"remove":(rw[k].a==X_DESCR?"descale_reset":"switch_now")))))))),64,y,352,row_h(page,k)); }
                 if(pg_feat(page)) LT_R("start",CX-START_HIT_W/2,START_HIT_Y,START_HIT_W,START_HIT_H);
             } else if(page==PG_DIAG){ int py=(int)(DG_GRAPH+12-scroll[PG_DIAG]); if(py-8>=LIST_VY0&&py+36<=LIST_VY1) LT_R("graph",CX-150,py-8,300,44); }
         }
@@ -16840,6 +16844,9 @@ static void st_descale(const char*dir){
       tap(240,262); st_settle(); tap(310,316); st_settle(); b=b&&dg.st==DG_WARN; tap(168,DOCK_TY); st_settle(); b=b&&dg.st==0&&view==V_SYS; tap(168,316); st_settle(); DSC_READ(); home_model(sim_now);
       st_check("a tap on the pill opens DESCALING; BACK, and BACK twice out of the guide, records nothing: the pill stays",a&&b&&view==V_MAIN&&dsc_due()&&dsc.last==0&&hm.hint3!=NULL&&!strcmp(rb,want)); sim_run(3000); dg.pi=0; wq.n=0; q=wq.n_ok; last_tx_len=0;
       st_home(); dsc.since=t0-90; page=PG_SYS; sec_open=SEC_MAINT; int k0=row_find(PG_SYS,RK_X,X_DESCR); scroll[PG_SYS]=(k0-2)*ROW_P; st_settle();
+      { int y=row_y0(PG_SYS,k0)-(int)scroll[PG_SYS], m=(int)scroll_max(PG_SYS); int t=row_y0(PG_SYS,k0-1)+ROW_P==row_y0(PG_SYS,k0)&&row_y0(PG_SYS,k0+1)==row_y0(PG_SYS,k0)+ROW_P+ROW_TALL
+          &&hit_test(240,y+ROW_H+ROW_TALL-1,sim_now)==T_ROW0+k0&&hit_test(240,y+ROW_P+ROW_TALL+1,sim_now)==T_ROW0+k0+1; sec_open=SEC_SCHED; t=t&&row_y0(PG_SYS,k0+1)==row_y0(PG_SYS,k0)+ROW_P&&m-(int)scroll_max(PG_SYS)==ROW_TALL; sec_open=SEC_MAINT;
+        st_check("MAINTENANCE: RESET REMINDER is the one taller row: what follows moves down with it, its whole height takes the tap, the list scrolls that much further",t); }
 #define RTAP() do{ tap(240,row_y0(PG_SYS,k0)-(int)scroll[PG_SYS]+25); st_settle(); }while(0)
       RTAP(); int c=k0>0&&dsc_due()&&!strcmp(toast.msg,TR(TX_DI_RESET2)); sim_run(4500); RTAP(); c=c&&dsc_due(); dsc.step=1; RTAP(); c=c&&dsc_due()&&!strcmp(toast.msg,TR(TX_G_DESC)); dsc.step=0; sim_run(4500); RTAP(); RTAP(); page=PG_HOME; sec_open=-1; home_model(sim_now); DSC_READ();
       snprintf(want,sizeof want,"remind=3\nlast=%d\nsince=%d\n",t0,t0); desc_row_text(rv,sizeof rv);
@@ -16947,7 +16954,7 @@ static void st_descale(const char*dir){
           static const short GH[]={TX_DS_FSTEAM,TX_DS_OH,TX_DS_5H,TX_DS_4R,TX_DS_2P,TX_DS_4E,TX_DS_1H,TX_DS_2H,TX_DS_3H,TX_DS_4H,TX_CL_H_LEVER,TX_DS_RH,TX_CL_S_BACK}; for(int k=0;k<13;k++) LAY(text_wf(TR(GH[k]),F_S)+(k<4?0:30),k<4?372:340,"the guide's instruction under the picture (F_S, + the step's ring)",TR(GH[k]));
           static const short GNT[]={TX_DS_3N,TX_DS_4L,TX_DS_4M,TX_DS_5N,TX_DS_REFILL,TX_DS_FSTEAM}; for(int k=0;k<6;k++) LAY(text_wf(TR(GNT[k]),F_XS),349,"the guide's note beside the gauge",TR(GNT[k]));
           LAY(text_wf(TR(TX_DS_AS),F_M),384,"the alert's headline (F_M, inside the ring)",TR(TX_DS_AS));
-          LAY(text_wf(TR(TX_DS_RST),F_S),366-94,"RESET REMINDER row",TR(TX_DS_RST));
+          LAY(text_wf(TR(TX_DS_RST),F_S),366-94,"RESET REMINDER row",TR(TX_DS_RST)); LAY(text_wf(TR(TX_DS_RSTS),F_XS),366-94,"RESET REMINDER row: second line",TR(TX_DS_RSTS));
           LAY(text_wf(TR(TX_DS_C_RINSE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_RINSE));
           LAY(text_wf(TR(TX_DS_C_DUE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_DUE));
           { const char*rv[]={v,TR(TX_CL_V_YDAY),TR(TX_DS_4H),TR(TX_DS_B_GUIDE)}; for(int k=0;k<4;k++) LAY(text_wf(TR(TX_DS_TITLE),F_S)+text_wf(rv[k],F_XS)+16,366-94,"DESCALING row: label + value",rv[k]); }
