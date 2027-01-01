@@ -818,7 +818,9 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   HOME is shown with descaler inside (after *LATER*), not on the other pages. It is off between the rinse's jugs: with it on, the extraction lever would run the back-flush program,
   which is also what it does on HOME then. While the lever's water runs the lock cannot be on; the controller holds the refill during a
   brew, but the steam lever works. Hence the warning before the first step, *DO NOT USE THE STEAM LEVER* in red under every run, and, if it is
-  moved, the warning sign, *MOVE BOTH LEVERS BACK* and the repeating tone until both are back.
+  moved, an alert titled *WARNING*: the warning sign,
+  *MOVE STEAM LEVER BACK NOW!*, the whole ring pulsing red and the tone every 2.5 s until that lever is back. During a run the alert then stays, steady and without its tone,
+  with *MOVE THE BREW LEVER BACK* until that one is back too.
 - **Pre-infusion is off** while the guide is open: the controller reads words 112/113 for a lever brew too. The stock UI's own frame (sub112
   len2) with the switch at 0; *START* waits until the controller reports it. The settings are not changed, and go back to the
   controller when the guide is left (or with the boot push after a restart).

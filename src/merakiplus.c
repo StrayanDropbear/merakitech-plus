@@ -2695,7 +2695,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DS_B_NEXT, KBTNS, "NEXT", "NÆSTE") \
  X(TX_DS_B_WARN, KBTNS, "GOT IT", "FORSTÅET") \
  X(TX_DS_WS, KGL, "IT PULLS DESCALER INTO THE STEAM BOILER", "DAMP TRÆKKER AFKALKER IND I SIN KEDEL") \
- X(TX_DS_WB, KGL, "STEAM DRAWS DESCALER INTO THE BOILER", "DAMP TRÆKKER AFKALKER IND I SIN KEDEL") \
+ X(TX_DS_WB, KGL, "DESCALER IS ENTERING THE STEAM BOILER", "DER KOMMER AFKALKER I DAMPKEDLEN") \
  X(TX_DS_WN, KNOTE, "THE RINSE CAN'T FLUSH IT BACK OUT", "GUIDEN KAN IKKE SKYLLE DET UD IGEN") \
  X(TX_DS_WR, KGF, "IT DRAWS DESCALER INTO THE BOILER", "DET TRÆKKER AFKALKER IND") \
  X(TX_DS_WF, KNOTE, "LEAVE IT ALONE UNTIL YOU'RE FINISHED", "LAD DET VÆRE, TIL GUIDEN ER FÆRDIG") \
@@ -2733,7 +2733,12 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DS_RH, K0, "STOPS AT 400 G", "LØBER TIL 400 G") \
  X(TX_DS_RS, KGL, "THEN MOVE THE LEVER BACK", "FLYT SÅ GREBET TILBAGE") \
  X(TX_DS_RD, KGL, "400 G DONE", "400 G ER LØBET") \
- X(TX_DS_BOTH, K0, "MOVE BOTH LEVERS BACK", "FLYT BEGGE GREB TILBAGE") \
+ X(TX_DS_AT, KSYST, "WARNING", "ADVARSEL") \
+ X(TX_DS_AS, K0, "MOVE STEAM LEVER BACK NOW!", "DAMPGREBET TILBAGE NU!") \
+ X(TX_DS_AN, KNOTE, "IT CAN'T BE RINSED OUT AGAIN", "DET KAN IKKE SKYLLES UD IGEN") \
+ X(TX_DS_AL, KGF, "THEN MOVE THE BREW LEVER BACK TOO", "FLYT SÅ OGSÅ BRYGGREBET TILBAGE") \
+ X(TX_DS_AB, K0, "MOVE THE BREW LEVER BACK", "FLYT BRYGGREBET TILBAGE") \
+ X(TX_DS_ABS, KGL, "THE STEAM LEVER IS BACK", "DAMPGREBET ER TILBAGE") \
  X(TX_DS_DRY, KGL, "NO WATER COMING OUT · CHECK THE TANK", "INTET VAND I KANDEN · SE TIL TANKEN") \
  X(TX_DS_REFILL, KNOTE, "REFILL · THEN TAP START AGAIN", "FYLD DEN · TRYK SÅ PÅ START IGEN") \
  X(TX_DS_OH, K0, "TURN THE MACHINE OFF AND ON AGAIN", "SLUK OG TÆND MASKINEN") \
@@ -3695,6 +3700,7 @@ enum { DB_NONE=0, DB_FULL, DB_TANK, DB_DRY };   /* 400 g have run, the tank is l
 #define DG_JUMP_MS 1000
 #define DG_DRY_MS 6000          /* less than 1 g in this time: no more water */
 #define DG_TONE_MS 2500         /* the tone's repeat until the levers are back */
+#define DG_PULSE_MS 1000     /* the alert ring: one pulse */
 static struct { int st,run,w,w0,wl,wg,got,back,off,low,steam,lock,pi,ask; ms_t t0,t_st,t_tx,t_end,t_w,t_j,t_tone,t_pi; } dg;
 static int clr_today(void){ struct tm lt; return clk_now(&lt)?(int)days_civil(lt.tm_year+1900,lt.tm_mon+1,lt.tm_mday):0; }   /* 0 = the clock is not set */
 static void care_load(CareRec*r,const char*path,int def,int max){
@@ -6830,7 +6836,7 @@ static void dg_step(ms_t now,int p){
     } else if(dg.run==1&&dg.st!=4&&now-dg.t0>=DG_WAIT_MS){ dg.run=0; dg.t_st=now; static_dirty=1; toast_show(TR(TX_CL_T_TIMEOUT),C_WARN,now); }
     if(dg.st==4&&dg.run!=2&&rest&&(dg.got>=DG_RINSE||(dg.got>=DG_RINSED&&(dg.low||dg_tank())))){ dg_finish(now); return; }
     int sb=dg.st!=DG_WARN&&(dg_wand()||(dg.steam&&dg.run==2)); if(sb!=dg.steam){ dg.steam=sb; static_dirty=1; }
-    if(!dg.steam&&!dg.back) dg.t_tone=-DG_TONE_MS; else if(now-dg.t_tone>=DG_TONE_MS){ dg.t_tone=now; snd_preview(now); }
+    if(!(dg.steam&&dg_wand())&&!dg.back) dg.t_tone=-DG_TONE_MS; else if(now-dg.t_tone>=DG_TONE_MS){ dg.t_tone=now; snd_preview(now); }
     dg_hold(now,p);
 }
 /* ================= SYSTEM › UPDATES (docs/ota-plan.md §8, §5.5) =================
@@ -9572,7 +9578,9 @@ static void arc_targets(ms_t now){
             else if(wr){ garc.c_hi=wv.st==WV_MOVED?C_WARN:C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=wv.of>0?clampf((float)wv.n/wv.of,0,1):0; }
         } else {
             garc.c_hi=C_ACC; garc.c_lo=rgb(120,80,36); garc.f_t=0;
-            if(dg_flow()||(dg_view()&&((dg.st==4&&dg.got)||dg.st==DG_DONE))){ garc.vis=1; garc.f_t=clampf(dg_total()/(float)dg_goal(),0,1); if(dg.steam) garc.c_hi=garc.c_lo=C_ERR; else if(dg.back>=DB_TANK) garc.c_hi=garc.c_lo=C_WARN; else if(dg.back||dg.st==DG_DONE){ garc.c_hi=ph_hi(PH_DONE); garc.c_lo=ph_lo(PH_DONE); } }   /* the descaling guide: up to 400 g; the soak that is left */
+            if(dg_view()&&dg.steam){                 /* the steam lever's alert: the whole ring, pulsing until that lever is back */
+                float q=dg_wand()?0.5f+0.5f*cosf((float)(now%DG_PULSE_MS)/DG_PULSE_MS*6.2832f):1; garc.vis=1; garc.f_t=1; garc.c_hi=garc.c_lo=lerpc(rgb(84,26,30),C_ERR,lroundf(q*6)/6.f); }
+            else if(dg_flow()||(dg_view()&&((dg.st==4&&dg.got)||dg.st==DG_DONE))){ garc.vis=1; garc.f_t=clampf(dg_total()/(float)dg_goal(),0,1); if(dg.back>=DB_TANK) garc.c_hi=garc.c_lo=C_WARN; else if(dg.back||dg.st==DG_DONE){ garc.c_hi=ph_hi(PH_DONE); garc.c_lo=ph_lo(PH_DONE); } }   /* the descaling guide: up to 400 g; the soak that is left */
             else if(dg_view()&&dg.st==3){ garc.vis=1; garc.f_t=clampf(dg_soak_left(now)/(float)DG_SOAK_MS,0,1); }
             if(xsel==X_CLEAN&&cln.st>=CL_ARMING&&cln.st<=CL_DONE){ garc.vis=1;                              /* issue #25: the time left to move the lever (drains), then the cycle (fills) */
                 if(cln.st==CL_ARMING) garc.f_t=1;
@@ -11302,7 +11310,9 @@ static void sys_text(SysT*t){
                     else { snprintf(st,sizeof st,TR(TX_DS_4F),dg.got/10); t->status=st; t->note=TR(TX_DS_4M); } }
                 else { t->note=TR(TX_DS_FSTEAM); t->c_note=C_ERR; t->l1=TR(TX_DS_WR); }
             }
-            if(dg.steam){ t->hero=TR(TX_DS_BOTH); t->status=TR(TX_DS_WB); t->c_status=C_ERR; t->note=TR(TX_DS_WN); t->c_note=C_ERR; t->l1=""; return; }
+            if(dg.steam){                           /* the alert; during a run it stays until the brew lever is back too */
+                int open=dg_wand(); t->title=TR(TX_DS_AT); t->hero=TR(open?TX_DS_AS:TX_DS_AB); t->status=TR(open?TX_DS_WB:TX_DS_ABS); t->c_status=open?C_ERR:C_TXT2;
+                t->note=open?TR(TX_DS_AN):""; t->c_note=C_ERR; t->l1=open&&run==2?TR(TX_DS_AL):""; t->c_l1=C_ERR; return; }
             if(run) return;
             if(dg.st==2&&dsc.step){ snprintf(st,sizeof st,TR(TX_DS_3P),dg.got/10); t->status=st; t->c_status=C_WARN; t->note=TR(TX_DS_3Q); t->cancel=TR(TX_CL_B_START); }
             if(dg.st==4){ t->cancel=TR(TX_DS_B_LATER); if(dg.ask) t->status=TR(TX_DS_4A);
@@ -11526,12 +11536,12 @@ static void clean_dots(float cx,float y,int np,uint32_t on,int halo){
         else ring(dx,y,4,5,C_LINE,255); }
 }
 static void step_dots(int n,int k){ for(int j=0;j<n;j++){ float dx=CX-6*(n-1)+12*j; if(j==k) disc(dx,CL_IL_Y+138,3.5f,C_ACC,255); else disc(dx,CL_IL_Y+138,2.5f,C_SURF3,255); } }
-/* under the picture: what to do (with step k's number in a ring, k<0: none) and the line under it */
+/* under the picture: what to do (with step k's number in a ring, -1: none, -2: none and larger, the alert) and the line under it */
 static void pic_caption(const char*a,uint32_t ca,const char*b,uint32_t cb,int k){
     if(!W_begin(W_DCHG,R(40,CL_A_Y-6,400,46),hi(hi(hi(hi(hs(hs(H0,a),b),(int)ca),(int)cb),k),ui_lang))) return;
     if(k>=0){ char nb[2]={(char)('1'+k),0}; float tw=text_wf(a,F_S), x=CX-(tw+30)/2;
         ring(x+10,CL_A_Y+7,10,11,mix(C_SURF,C_ACC,120),255); text_c((int)x+10,CL_A_Y+2,nb,F_XS,C_ACC,255); text_at(x+30,CL_A_Y,a,F_S,ca,255); }
-    else text_c(CX,CL_A_Y,a,F_S,ca,255);
+    else text_c(CX,k==-2?CL_A_Y-5:CL_A_Y,a,k==-2?F_M:F_S,ca,255);
     text_c(CX,CL_B_Y,b,F_XS,cb,255);
     W_end();
 }
@@ -11569,7 +11579,8 @@ static void draw_desc(ms_t now,const SysT*t){
         if(W_begin(W_DHERO,R(60,CL_IL_Y-2,360,146),hi(H0,DG_WARN))){ int y=CL_IL_Y+8; const float X[3]={CX,CX+66,CX-66}, Y[3]={y+4,y+116,y+116};
             for(int k=0;k<3;k++) capsule(X[k],Y[k],X[(k+1)%3],Y[(k+1)%3],4,C_ERR,255);
             capsule(CX,y+44,CX,y+76,5,C_ERR,255); disc(CX,y+97,6.5f,C_ERR,255); W_end(); }
-        pic_caption(t->hero,C_ERR,t->status,st==DG_WARN?C_TXT:t->c_status,-1); return; }
+        if(dg.steam) pic_caption(t->hero,C_TXT,t->status,t->c_status,-2); else pic_caption(t->hero,C_ERR,t->status,C_TXT,-1);
+        return; }
     if(st==DG_DONE){                                                                                                                         /* a tick */
         if(W_begin(W_DHERO,R(60,CL_IL_Y-2,360,146),hi(H0,DG_DONE))){ int y=CL_IL_Y+64; ring(CX,y,50,55,C_OK,255);
             capsule(CX-23,y+2,CX-7,y+19,4,C_OK,255); capsule(CX-7,y+19,CX+24,y-17,4,C_OK,255); W_end(); }
@@ -16864,7 +16875,7 @@ static void st_descale(const char*dir){
       tap(310,DOCK_TY); st_settle(); sys_text(&x); a=a&&dg.st==1&&x.hero==TR(TX_DS_1H)&&x.ok==TR(TX_DS_B_NEXT)&&sys_pic();
       reg[33]=0x0111; wq.n=0; dg.t_tx=-5000; sim_run(1500); int b=wq.n==0; reg[33]=0x0101; sim_run(200); b=b&&Q1(20,1)&&frame_trig_audit(&wq.q[0],I_CLEAN)&&dg.lock;
       wq.n=0; reg[20]=1; sim_run(200); sys_text(&x); b=b&&x.l1==TR(TX_DS_FLOCK)&&dg_lock()&&!pw_busy()&&!nfc_want_poll(sim_now); sim_run(4000); b=b&&wq.n==0;
-      reg[44]=0x000D; sim_run(200); sys_text(&x); b=b&&x.hero==TR(TX_DS_BOTH)&&dg.steam; reg[44]=0x000C; sim_run(200); sys_text(&x); b=b&&x.hero==TR(TX_DS_1H)&&!dg.steam;
+      reg[44]=0x000D; sim_run(200); sys_text(&x); b=b&&x.hero==TR(TX_DS_AS)&&x.title==TR(TX_DS_AT)&&!x.l1[0]&&dg.steam; reg[44]=0x000C; sim_run(200); sys_text(&x); b=b&&x.hero==TR(TX_DS_1H)&&!dg.steam;
       st_check("guide: ADD DESCALER locks the steam boiler (word 20 = 1), but not while a boiler fills up; the footer says so, nothing takes it off, the power button still works; the steam lever moved all the same: back with it",a&&b);
       tap(310,DOCK_TY); st_settle(); sys_text(&x); a=dg.st==2&&x.ok==TR(TX_CL_B_START)&&x.cancel==TR(TX_B_BACK); tap(168,DOCK_TY); st_settle(); a=a&&dg.st==1&&wq.n==0; cln.n_disarm=0;
       tap(CX,BACK_Y0+BACK_H/2); st_settle(); { int g[]={100,200, 300,205, 420,205}; st_drag(g,3); } st_settle(); { int g[]={240,120, 240,250, 240,400}; st_drag(g,3); } st_settle(); a=a&&dg.st==1&&dg_view()&&hit_test(CX,BACK_Y0+BACK_H/2,sim_now)==T_NONE&&wq.n==0;
@@ -16880,9 +16891,12 @@ static void st_descale(const char*dir){
       a=a&&dg.w==2100&&x.hero==TR(TX_DS_RH)&&!strcmp(x.title,TR(TX_DS_TITLE)); tap(CX,BACK_Y0+BACK_H/2); st_settle(); a=a&&dg_view(); { int g[]={100,200, 300,205, 420,205}; st_drag(g,3); } st_settle(); a=a&&dg_view();
       a=a&&snd.n[SE_PREVIEW]==nb;
       st_check("guide: the lever's water: DESCALING with its weight (from the tare), DO NOT USE THE STEAM LEVER in red, no button, no way out but the lever; step=1 is on flash",a);
-      reg[33]=0x5327; sim_run(100); sys_text(&x); a=x.hero==TR(TX_DS_BOTH)&&x.c_status==C_ERR&&snd.n[SE_PREVIEW]==nb+1; sim_run(2*DG_TONE_MS); a=a&&snd.n[SE_PREVIEW]==nb+3; reg[33]=0x1307; sim_run(DG_TONE_MS); sys_text(&x); a=a&&x.hero==TR(TX_DS_BOTH)&&snd.n[SE_PREVIEW]==nb+4;
+      dg.t_w=sim_now+20000; reg[33]=0x5327; sim_run(100); sys_text(&x); a=x.hero==TR(TX_DS_AS)&&x.status==TR(TX_DS_WB)&&x.note==TR(TX_DS_AN)&&x.l1==TR(TX_DS_AL)&&x.title==TR(TX_DS_AT)&&x.c_status==C_ERR&&snd.n[SE_PREVIEW]==nb+1;
+      { int lv=0; uint32_t c=0; for(int k=0;k<20;k++){ sim_run(50); arc_targets(sim_now); lv+=garc.c_hi!=c; c=garc.c_hi; } a=a&&lv>=8&&garc.vis&&garc.f_t==1; }
+      sim_run(2*DG_TONE_MS-1000); a=a&&snd.n[SE_PREVIEW]==nb+3; reg[33]=0x1307; sim_run(DG_TONE_MS); sys_text(&x); a=a&&dg.steam&&x.hero==TR(TX_DS_AB)&&x.status==TR(TX_DS_ABS)&&!x.l1[0]&&snd.n[SE_PREVIEW]==nb+3;
+      for(int k=0;k<20;k++){ sim_run(50); arc_targets(sim_now); a=a&&garc.c_hi==C_ERR&&garc.f_t==1; }
       LEVER(0,0x4121); sim_run(300); a=a&&dg.run==2; reg[44]=0x000D; LEVER(0,0x0101); sim_run(300); a=a&&dg.run==2; reg[44]=0x000C; LEVER(0,0x0101); sim_run(300); sys_text(&x); a=a&&dg.st==2&&!dg.run&&!dg.steam&&dg.got==2100&&x.note==TR(TX_DS_3Q)&&x.cancel==TR(TX_CL_B_START)&&sys_one()&&hit_test(CX,DOCK_TY,sim_now)==T_CANCEL; nb=snd.n[SE_PREVIEW];
-      st_check("guide: the steam lever moved: MOVE BOTH LEVERS BACK and a tone every 2.5 s until both are back; stopped at 210 g the count stays and START is the only button",a&&wq.n==1&&wq.q[0].sub==20);
+      st_check("guide: the steam lever moved: MOVE STEAM LEVER BACK NOW! with a pulsing ring and a tone every 2.5 s until it is back, then the brew lever; the alert goes when both are back; stopped at 210 g the count stays and START is the only button",a&&wq.n==1&&wq.q[0].sub==20);
       wq.n=0; reg[20]=1; sim_run(100); tap(310,DOCK_TY); wq.n=0; reg[20]=0; sim_run(600); reg[39]=0; LEVER(1,0x1307); sim_run(3500); reg[36]=1; sim_run(300); sys_text(&x); a=dg.back==DB_TANK&&x.hero==TR(TX_CL_S_BACK)&&x.status==TR(TX_DS_LOW)&&x.note==TR(TX_DS_REFILL)&&snd.n[SE_PREVIEW]==nb+1; sim_run(DG_TONE_MS); a=a&&snd.n[SE_PREVIEW]==nb+2;
       reg[36]=0x8000; sim_run(100); sys_text(&x); a=a&&x.status==TR(TX_ER_E3_TANK); reg[36]=0; dg_pour(100); sim_run(1500); a=a&&dg.back==DB_NONE; sim_run(DG_DRY_MS); sys_text(&x); a=a&&dg.back==DB_DRY&&x.hero==TR(TX_CL_S_BACK)&&x.status==TR(TX_DS_DRY);
       LEVER(0,0x0101); reg[36]=1; sim_run(300); wq.n=0; tap(310,DOCK_TY); a=a&&dg.st==2&&!dg.run&&dg.got==2200&&!strcmp(toast.msg,TR(TX_DS_LOW)); reg[36]=0; wq.n=0; dg.got=2100; sim_run(300); nb=snd.n[SE_PREVIEW];
@@ -16936,8 +16950,9 @@ static void st_descale(const char*dir){
 #undef LEVER
 #undef Q1
     { int ok=1,kl=ui_lang; for(int lg=0;lg<NLANG;lg++){ char v[48],f[80]; lang_set(lg); snprintf(v,sizeof v,TR(TX_CL_V_DAYS),999);
-          static const short GH[]={TX_DS_FSTEAM,TX_DS_OH,TX_DS_5H,TX_DS_4R,TX_DS_2P,TX_DS_4E,TX_DS_1H,TX_DS_2H,TX_DS_3H,TX_DS_4H,TX_CL_H_LEVER,TX_DS_RH,TX_CL_S_BACK,TX_DS_BOTH}; for(int k=0;k<14;k++) LAY(text_wf(TR(GH[k]),F_S)+(k<4?0:30),k<4?372:340,"the guide's instruction under the picture (F_S, + the step's ring)",TR(GH[k]));
+          static const short GH[]={TX_DS_FSTEAM,TX_DS_OH,TX_DS_5H,TX_DS_4R,TX_DS_2P,TX_DS_4E,TX_DS_1H,TX_DS_2H,TX_DS_3H,TX_DS_4H,TX_CL_H_LEVER,TX_DS_RH,TX_CL_S_BACK}; for(int k=0;k<13;k++) LAY(text_wf(TR(GH[k]),F_S)+(k<4?0:30),k<4?372:340,"the guide's instruction under the picture (F_S, + the step's ring)",TR(GH[k]));
           static const short GNT[]={TX_DS_3N,TX_DS_4L,TX_DS_4M,TX_DS_5N,TX_DS_REFILL,TX_DS_FSTEAM}; for(int k=0;k<6;k++) LAY(text_wf(TR(GNT[k]),F_XS),349,"the guide's note beside the gauge",TR(GNT[k]));
+          LAY(text_wf(TR(TX_DS_AS),F_M),384,"the alert's headline (F_M, inside the ring)",TR(TX_DS_AS)); LAY(text_wf(TR(TX_DS_AB),F_M),384,"the alert's headline (F_M, inside the ring)",TR(TX_DS_AB));
           LAY(text_wf(TR(TX_DS_RST),F_S),366-94,"RESET REMINDER row",TR(TX_DS_RST));
           LAY(text_wf(TR(TX_DS_C_RINSE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_RINSE));
           LAY(text_wf(TR(TX_DS_C_DUE),F_XS)+72,HINT_W-8,"HOME pill (field 304)",TR(TX_DS_C_DUE));

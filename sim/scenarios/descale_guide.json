@@ -1,6 +1,6 @@
 {
   "name": "descale_guide",
-  "description": "The descaling guide from the reminder's pill to the rinse. GUIDE is refused while the tank is low (TANK IS LOW), then opens with the steam warning, which has to be confirmed, and switches pre-infusion off (sub112 len2). ADD DESCALER locks the steam boiler (word 20 = 1): the steam lever does nothing. START takes the lock off and asks for the lever; the lever's water (no start frame, past the 99 g and 60 s of a brew) shows as DESCALING with its weight; a steam lever moved meanwhile asks for both back until both are; what has run counts, and START is the only button (no soak before 400 g). In the second run no more water arrives for 6 s: MOVE THE LEVER BACK until it does; at 400 g again. Then the soak: word 1 = 1 (standby, both boilers off), the screen stays; END SOAK needs two taps, then TURN THE MACHINE OFF AND ON AGAIN, never word 1 = 0; after the restart the rinse opens by itself; LATER leaves it for HOME, which says FINISH THE RINSE and in red DO NOT USE THE STEAM LEVER, keeps steam locked (the steam lever does nothing) and refuses a coffee, with the pre-infusion as set; a tap opens the rinse again, with pre-infusion off and steam locked. The reminder is still due",
+  "description": "The descaling guide from the reminder's pill to the rinse. GUIDE is refused while the tank is low (TANK IS LOW), then opens with the steam warning, which has to be confirmed, and switches pre-infusion off (sub112 len2). ADD DESCALER locks the steam boiler (word 20 = 1): the steam lever does nothing. START takes the lock off and asks for the lever; the lever's water (no start frame, past the 99 g and 60 s of a brew) shows as DESCALING with its weight; a steam lever moved meanwhile brings the alert MOVE STEAM LEVER BACK NOW!, then asks for the brew lever until both are back; what has run counts, and START is the only button (no soak before 400 g). In the second run no more water arrives for 6 s: MOVE THE LEVER BACK until it does; at 400 g again. Then the soak: word 1 = 1 (standby, both boilers off), the screen stays; END SOAK needs two taps, then TURN THE MACHINE OFF AND ON AGAIN, never word 1 = 0; after the restart the rinse opens by itself; LATER leaves it for HOME, which says FINISH THE RINSE and in red DO NOT USE THE STEAM LEVER, keeps steam locked (the steam lever does nothing) and refuses a coffee, with the pre-infusion as set; a tap opens the rinse again, with pre-infusion off and steam locked. The reminder is still due",
   "duration_s": 182,
   "ui_only": true,
   "ui_env": {
@@ -567,14 +567,14 @@
       "path": "shown.hero",
       "t": 42,
       "window": 0.8,
-      "equals": "MOVE BOTH LEVERS BACK"
+      "equals": "MOVE STEAM LEVER BACK NOW!"
     },
     {
       "kind": "state",
       "path": "shown.hero",
       "t": 45,
       "window": 0.8,
-      "equals": "MOVE BOTH LEVERS BACK"
+      "equals": "MOVE THE BREW LEVER BACK"
     },
     {
       "kind": "state",
