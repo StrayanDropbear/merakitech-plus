@@ -1,6 +1,6 @@
 {
   "name": "descale_rinse",
-  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so the guide opens by itself (a cleaning is due as well) and goes on with the 20 seconds that are left, in standby. At 0:00 SWITCH THE MACHINE OFF AND ON; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. START once, then the lever alone starts each of the jugs of 400 g: no button, steam not locked. The jug (600 g) is set down after the lever, emptied between the runs, and lifted and put back while the water runs: its weight never counts. In the fourth jug the tank runs dry after more than 1.5 l: DESCALING FINISHED, the day is recorded by itself (step and soak gone), CLOSE, the pre-infusion is back as set and coffee may be started again. None of it is a shot. The lever's water runs three times as fast as on a machine",
+  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so the guide opens by itself (a cleaning is due as well) and goes on with the 20 seconds that are left, in standby. At 0:00 SWITCH THE MACHINE OFF AND ON; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. START once, then the lever alone starts each of the jugs of 400 g: no button, steam not locked. The jug (600 g) is set down after the lever, emptied between the runs, and lifted and put back while the water runs: its weight never counts. A run without water in between brings the tone, but TANK TOO LOW only stands there while the controller reports it. In the fourth jug the tank runs dry after more than 1.5 l: DESCALING FINISHED, the day is recorded by itself (step and soak gone), CLOSE, the pre-infusion is back as set and coffee may be started again. None of it is a shot. The lever's water runs three times as fast as on a machine",
   "duration_s": 200,
   "ui_only": true,
   "ui_env": {
@@ -114,6 +114,22 @@
       "ms": 90
     },
     {
+      "t": 71.5,
+      "target": "sim",
+      "event": {
+        "type": "dry",
+        "on": true
+      }
+    },
+    {
+      "t": 72,
+      "target": "sim",
+      "event": {
+        "type": "lever_on",
+        "rate": 200
+      }
+    },
+    {
       "t": 74,
       "target": "sim",
       "event": {
@@ -128,6 +144,27 @@
       "x": 310,
       "y": 412,
       "ms": 90
+    },
+    {
+      "t": 83,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "no-water"
+    },
+    {
+      "t": 84,
+      "target": "sim",
+      "event": {
+        "type": "lever_off"
+      }
+    },
+    {
+      "t": 84.3,
+      "target": "sim",
+      "event": {
+        "type": "dry",
+        "on": false
+      }
     },
     {
       "t": 86,
@@ -503,8 +540,43 @@
       "kind": "state",
       "path": "descale.run",
       "t": 80,
-      "window": 0.8,
+      "window": 0.6,
+      "equals": 2
+    },
+    {
+      "kind": "state",
+      "path": "descale.back",
+      "t": 83.4,
+      "window": 0.6,
+      "equals": 3
+    },
+    {
+      "kind": "state",
+      "path": "shown.status",
+      "t": 83.4,
+      "window": 0.6,
+      "equals": "NO WATER IN THE JUG · CHECK THE TANK"
+    },
+    {
+      "kind": "state",
+      "path": "descale.run",
+      "t": 85.4,
+      "window": 0.6,
       "equals": 1
+    },
+    {
+      "kind": "state",
+      "path": "shown.hero",
+      "t": 85.4,
+      "window": 0.6,
+      "equals": "EMPTY THE JUG"
+    },
+    {
+      "kind": "state",
+      "path": "shown.note",
+      "t": 85.4,
+      "window": 0.6,
+      "equals": "PUT IT BACK · THEN MOVE THE LEVER"
     },
     {
       "kind": "state",

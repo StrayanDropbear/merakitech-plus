@@ -824,12 +824,12 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   controller when the guide is left (or with the boot push after a restart).
 - **The tank during a run.** The controller lets its pump run dry in a lever brew (seen on a Gen 2). When it reports the tank low or missing,
   or less than 1 g more reaches the scale within 6 s, the guide says *MOVE THE LEVER BACK*, why, and repeats the tone. The count stays;
-  *START* is refused until there is water.
+  *START* is refused while the tank is reported low. After the run *TANK TOO LOW* stands only while the controller reports it, as on HOME: water can also be missing because the jug was.
 - **Nothing but its own buttons leaves the guide:** no chevron, no swipe. *BACK* works until descaler runs; then only the rinse's
   *CLOSE* does, before its *START*. HOME then says *DO NOT USE THE STEAM LEVER* in red where the brew temperature was (under an error's hint if there is one) and *RINSE THE
   MACHINE* (a tap opens the rinse), until the rinse is finished. While descaler is inside, the guide opens by itself whenever the machine is switched on.
 - **The rinse is 2 l,** a full tank: the top of the 1 to 2 l in the video, and about six times the 350 ml brew boiler. A tank gives a little less,
-  so an empty tank from 1.5 l on ends it too; before that, *TANK TOO LOW · FILL IT FIRST*, and the count goes on. The count is not saved: after a switch-off the
+  so an empty tank from 1.5 l on ends it too (reported low, or the water ran into the jug and stopped; not if no jug was there or it was lifted off); before that, *TANK TOO LOW · FILL IT FIRST*, and the count goes on. The count is not saved: after a switch-off the
   rinse starts at 0.
 - **The soak is the controller's standby,** word 1 = 1: both boilers off, the display on. A recording of the stock UI shows 12 minutes
   of it (0 W, both boilers cooling). It can only be left by restarting the controller: after word 1 = 0 it reports the bean container

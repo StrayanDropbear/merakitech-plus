@@ -638,7 +638,7 @@
       "path": "shown.status",
       "t": 70,
       "window": 0.8,
-      "equals": "NO MORE WATER · CHECK THE TANK"
+      "equals": "NO WATER IN THE JUG · CHECK THE TANK"
     },
     {
       "kind": "state",

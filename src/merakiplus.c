@@ -2730,7 +2730,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DS_RS, KST, "THEN MOVE THE LEVER BACK", "FLYT SÅ GREBET TILBAGE") \
  X(TX_DS_RD, KST, "400 G HAVE RUN", "400 G ER LØBET") \
  X(TX_DS_BOTH, K0, "MOVE BOTH LEVERS BACK", "FLYT BEGGE GREB TILBAGE") \
- X(TX_DS_DRY, KST, "NO MORE WATER · CHECK THE TANK", "INTET VAND MERE · SE TIL TANKEN") \
+ X(TX_DS_DRY, KST, "NO WATER IN THE JUG · CHECK THE TANK", "INTET VAND I KANDEN · SE TIL TANKEN") \
  X(TX_DS_REFILL, KNOTE, "FILL IT · THEN TAP START AGAIN", "FYLD DEN · TRYK SÅ PÅ START IGEN") \
  X(TX_DS_OH, K0, "SWITCH THE MACHINE OFF AND ON", "SLUK OG TÆND MASKINEN") \
  X(TX_DS_OS, KST, "WITH THE POWER BUTTON ON THE MACHINE", "MED TÆNDKNAPPEN PÅ MASKINEN") \
@@ -3692,7 +3692,7 @@ enum { DB_NONE=0, DB_FULL, DB_TANK, DB_DRY };   /* 400 g have run, the tank is l
 #define DG_JUMP_MS 1000
 #define DG_DRY_MS 6000          /* less than 1 g in this time: no more water */
 #define DG_TONE_MS 2500         /* the tone's repeat until the levers are back */
-static struct { int st,run,w,w0,wl,wg,got,back,low,steam,lock,pi,ask; ms_t t0,t_st,t_tx,t_end,t_w,t_j,t_tone,t_pi; } dg;
+static struct { int st,run,w,w0,wl,wg,got,back,off,low,steam,lock,pi,ask; ms_t t0,t_st,t_tx,t_end,t_w,t_j,t_tone,t_pi; } dg;
 static int clr_today(void){ struct tm lt; return clk_now(&lt)?(int)days_civil(lt.tm_year+1900,lt.tm_mon+1,lt.tm_mday):0; }   /* 0 = the clock is not set */
 static void care_load(CareRec*r,const char*path,int def,int max){
     r->remind=def; r->last=0; r->since=0; r->step=0; r->soak=0; r->src=SCS_DEFAULT;
@@ -6724,6 +6724,8 @@ static void clean_step(ms_t now){
 static int dg_total(void){ return dg.got+dg.w; }
 static int dg_goal(void){ return dg.st==4?DG_RINSE:DG_POUR; }
 static int dg_tank(void){ return (reg[36]&0x8001)||(reg[35]&0x8000); }   /* low, missing or no flow */
+static int dg_tank_tx(void){ return err_id()==TX_ER_E3_LOW?TX_DS_LOW:err_id(); }
+static int dg_empty(void){ return dg.back==DB_TANK||(dg.back==DB_DRY&&dg.w>=50&&!dg.off); }   /* the run ends on an empty tank: reported, or the water ran into the jug and stopped (no jug there, or lifted off: not known) */
 static ms_t dg_soak_left(ms_t now){ return dg.t_end-now; }
 static void dg_go(int st,ms_t now){ dg.st=st; dg.run=0; dg.w=0; dg.got=0; dg.ask=0; dg.back=0; dg.low=0; dg.steam=0; dg.t_st=now; static_dirty=1; ui_kick=1; }
 static void dg_soak(ms_t left,ms_t now){ dg_go(3,now); dg.t_end=now+left; dg.t_tx=0; dg.t0=-10000; }
@@ -6803,8 +6805,8 @@ static void dg_step(ms_t now,int p){
     if(rest&&dg.run!=2) dg_pi(0,now);
     if(p==PH_PRE||p==PH_EXT){
         int w=(int16_t)reg[39];                                /* raw: the display filter lags behind a jug */
-        if(dg.run!=2){ dg.run=2; dg.t0=now; dg.w=dg.wg=0; dg.w0=dg.wl=w; dg.t_j=now; dg.t_w=now+4000; dg.ask=0; if(dg.st!=4) dg.st=2; if(!dsc.step){ dsc.step=1; dsc_save(); } static_dirty=1; }
-        if(abs(w-dg.wl)>=DG_JUMP) dg.t_j=now;                  /* the jug set down or lifted, or the controller's tare: water is never that fast */
+        if(dg.run!=2){ dg.run=2; dg.t0=now; dg.w=dg.wg=0; dg.w0=dg.wl=w; dg.t_j=now; dg.t_w=now+4000; dg.ask=dg.off=0; if(dg.st!=4) dg.st=2; if(!dsc.step){ dsc.step=1; dsc_save(); } static_dirty=1; }
+        if(abs(w-dg.wl)>=DG_JUMP){ dg.t_j=now; dg.off=w<dg.wl&&now-dg.t0>=3000; }                  /* the jug set down or lifted, or the controller's tare: water is never that fast */
         if(now-dg.t_j<DG_JUMP_MS) dg.w0+=w-dg.wl;              /* so the zero goes along until the scale is steady; the same as the lever is moved */
         dg.wl=w;
         if(now-dg.t0<3000&&w<dg.w0) dg.w0=w;                   /* the controller tares at the start */
@@ -6814,7 +6816,7 @@ static void dg_step(ms_t now,int p){
         if(b!=dg.back){ dg.back=b; static_dirty=1; }
     } else if(dg.run==2){
         if(!dg_wand()){                                        /* both levers are back */
-            dg.got+=dg.w; dg.w=0; dg.run=dg.st==4; dg.low=dg.back>=DB_TANK; dg.back=0; dg.t_st=now; static_dirty=1;
+            dg.low=dg_empty(); dg.got+=dg.w; dg.w=0; dg.run=dg.st==4; dg.back=0; dg.t_st=now; static_dirty=1;
             if(dg.st==2&&dg.got>=DG_FULL) dg_soak_start(now); }
     } else if(dg.run==1&&dg.st!=4&&now-dg.t0>=DG_WAIT_MS){ dg.run=0; dg.t_st=now; static_dirty=1; toast_show(TR(TX_CL_T_TIMEOUT),C_WARN,now); }
     if(dg.st==4&&dg.run!=2&&rest&&(dg.got>=DG_RINSE||(dg.got>=DG_RINSED&&(dg.low||dg_tank())))){ dg_finish(now); return; }
@@ -11280,11 +11282,11 @@ static void sys_text(SysT*t){
             if(run){                                /* the lever: to the right, then back */
                 static const short B[4][2]={{TX_DS_RH,TX_DS_RS},{TX_CL_S_BACK,TX_DS_RD},{TX_CL_S_BACK,TX_DS_LOW},{TX_CL_S_BACK,TX_DS_DRY}}; const short*b=B[dg.back];
                 t->hero=TR(run==1?TX_CL_H_LEVER:b[0]); t->status=TR(run==1?TX_DS_LS:b[1]); t->cancel=TR(TX_B_CANCEL); if(dg.back) t->c_status=C_WARN;
-                if(dg.back==DB_TANK) t->status=TR(err_id()==TX_ER_E3_LOW?TX_DS_LOW:err_id());
+                if(dg.back==DB_TANK) t->status=TR(dg_tank_tx());
                 if(dg.st==4&&run==2&&!dg.back){ t->hero=TR(TX_DS_4R); t->status=TR(TX_DS_4T); }
-                if(dg.back>=DB_TANK&&!(dg.st==4&&dg_total()>=DG_RINSED)) t->note=TR(dg.st==4?TX_DS_4L:TX_DS_REFILL);
+                if(dg.back>=DB_TANK&&!(dg.st==4&&dg_total()>=DG_RINSED&&dg_empty())) t->note=TR(dg.st==4?TX_DS_4L:TX_DS_REFILL);
                 else if(run==1&&dg.got){            /* the next jug: no START, the lever again */
-                    t->hero=TR(TX_DS_4E); if(dg.low||dg_tank()){ t->status=TR(TX_DS_LOW); t->c_status=C_WARN; t->note=TR(TX_DS_4L); }
+                    t->hero=TR(TX_DS_4E); if(dg_tank()){ t->status=TR(dg_tank_tx()); t->c_status=C_WARN; t->note=TR(TX_DS_4L); }   /* as the controller reports it now, like HOME */
                     else { snprintf(st,sizeof st,TR(TX_DS_4F),dg.got/10); t->status=st; t->note=TR(TX_DS_4M); } }
                 else { t->note=TR(TX_DS_FSTEAM); t->c_note=C_ERR; t->l1=TR(TX_DS_WR); }
             }
@@ -16898,14 +16900,16 @@ static void st_descale(const char*dir){
 #define END() do{ LEVER(0,0x0101); reg[36]=0; sim_run(600); sys_text(&x); DSC_READ(); }while(0)
       RUN(2000,0); ok=ok&&x.hero==TR(TX_DS_4R)&&x.status==TR(TX_DS_4T)&&!dg.back; dg_pour(4010); sim_run(1500); ok=ok&&dg.back==DB_FULL; END(); snprintf(f1,sizeof f1,TR(TX_DS_4F),401); ok=ok&&dg.got==4010&&x.hero==TR(TX_DS_4E)&&!strcmp(x.status,f1)&&x.note==TR(TX_DS_4M)&&x.l1==TR(TX_DS_FSTEAM)&&x.c_l1==C_ERR&&strstr(rb,"step=")!=NULL;
       wq.n=0; sim_run(DG_WAIT_MS+5000); ok=ok&&dg.run==1&&wq.n==0&&hit_test(168,DOCK_TY,sim_now)==T_NONE&&hit_test(310,DOCK_TY,sim_now)==T_NONE;
-      RUN(4000,0); END(); RUN(4000,0); END(); ok=ok&&dg.got==12010&&dg.st==4; RUN(2000,1); ok=ok&&dg.back==DB_TANK&&x.note==TR(TX_DS_4L); END(); ok=ok&&dg.st==4&&dg.got==14010&&x.status==TR(TX_DS_LOW)&&x.note==TR(TX_DS_4L)&&strstr(rb,"step=")!=NULL;
+      RUN(4000,0); END(); RUN(4000,0); END(); ok=ok&&dg.got==12010&&dg.st==4; RUN(2000,1); ok=ok&&dg.back==DB_TANK&&x.note==TR(TX_DS_4L); LEVER(0,0x0101); sim_run(600); sys_text(&x); ok=ok&&dg.run==1&&x.status==TR(TX_DS_LOW)&&x.note==TR(TX_DS_4L); END(); ok=ok&&dg.st==4&&dg.got==14010&&x.status!=TR(TX_DS_LOW)&&x.note==TR(TX_DS_4M)&&strstr(rb,"step=")!=NULL;
       if(!ok) printf("     rinse: st %d got %d back %d hero '%s' status '%s'\n",dg.st,dg.got,dg.back,x.hero,x.status);
-      st_check("guide: rinsing 400 g at a time towards 2000 g: the tone per jug, EMPTY THE JUG with the count; the tank empty before 1.5 l: fill it, the count goes on; START once, then the lever alone, with no button and no time limit",ok); ok=1;
+      st_check("guide: rinsing 400 g at a time towards 2000 g: the tone per jug, EMPTY THE JUG with the count; the tank empty before 1.5 l: fill it while the controller says so, the count goes on; START once, then the lever alone, with no button and no time limit",ok); ok=1;
       { dg.got=0; ok=dg.run==1; reg[39]=0; LEVER(1,0x1307); sim_run(300); reg[39]=(uint16_t)6000; sim_run(50); reg[39]=6220; sim_run(50); reg[39]=6240; sim_run(2000); int e0=dg.w; dg_pour(6240+1000); sim_run(500); int e1=dg.w;   /* the jug (624 g) set down after the lever */
         reg[39]=3000; sim_run(50); reg[39]=(uint16_t)-20; sim_run(1500); int e2=dg.w; reg[39]=3000; sim_run(50); reg[39]=6250; sim_run(1500); dg_pour(6250+1000); sim_run(500); int e3=dg.w; END();                                  /* lifted and put back while it runs */
-        ok=ok&&e0==0&&e1==1000&&e2==1000&&e3>=1980&&e3<=2020; reg[39]=6200; sim_run(300); LEVER(1,0x1107); sim_run(1500); reg[39]=0; sim_run(1500); int e4=dg.w; dg_pour(500); sim_run(500); int e5=dg.w; END(); ok=ok&&e4==0&&e5==500;   /* there before the lever; the controller tares late */
+        ok=ok&&e0==0&&e1==1000&&e2==1000&&e3>=1980&&e3<=2020; reg[39]=6200; sim_run(300); LEVER(1,0x1107); sim_run(1500); reg[39]=0; sim_run(1500); int e4=dg.w; dg_pour(500); sim_run(500); int e5=dg.w; END(); ok=ok&&e4==0&&e5==500;
+        dg.got=16000; reg[39]=0; LEVER(1,0x1307); sim_run(11000); sys_text(&x); ok=ok&&dg.back==DB_DRY&&x.status==TR(TX_DS_DRY)&&x.note==TR(TX_DS_4L); END(); ok=ok&&dg.st==4&&dg.run==1&&x.status!=TR(TX_DS_LOW)&&x.note==TR(TX_DS_4M);   /* no jug at all */
+        reg[39]=6000; LEVER(1,0x1307); sim_run(3500); dg_pour(7000); reg[39]=20; sim_run(8000); int e6=dg.back==DB_DRY&&dg.w==1000; END(); ok=ok&&e6&&dg.st==4&&x.status!=TR(TX_DS_LOW);   /* lifted off and not put back */   /* there before the lever; the controller tares late */
         if(!ok) printf("     jug: %d %d %d %d, %d %d, got %d\n",e0,e1,e2,e3,e4,e5,dg.got);
-        st_check("guide: the jug's weight never counts: set down after the lever, lifted and put back while the water runs, there before it with a late tare",ok); ok=1; }
+        st_check("guide: the jug's weight never counts: set down after the lever, lifted and put back while the water runs, there before it with a late tare; missing or lifted off for good, the water is not seen: the tone, but neither TANK TOO LOW after it nor FINISHED",ok); ok=1; }
       for(int k=0;k<2;k++){ if(!k) dg.got=14010; if(k){ sys_close(sim_now); st_settle(); dsc.step=2; dg.st=0; desc_open(sim_now); st_settle(); dg.got=16010; }
           nt=snd.n[SE_PREVIEW]; RUN(k?4000:2000,!k); ok=ok&&x.note!=TR(TX_DS_REFILL)&&dg.st==4; END(); sys_text(&x); ok=ok&&dg_view()&&dg.st==DG_DONE&&x.hero==TR(TX_DS_5H)&&x.cancel==TR(TX_CL_B_CLOSE)&&sys_one()&&snd.n[SE_PREVIEW]==nt+2&&!dsc.step&&dsc.last==t0&&!strstr(rb,"step")&&!strstr(rb,"soak");
           if(!ok) printf("     finish %d: st %d got %d tones %ld\n",k,dg.st,dg.got,snd.n[SE_PREVIEW]-nt); }
