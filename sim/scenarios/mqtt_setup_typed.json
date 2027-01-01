@@ -1,0 +1,316 @@
+{
+  "name": "mqtt_setup_typed",
+  "description": "SYSTEM > MQTT > SET UP by taps when no broker announces itself (the normal case without Home Assistant): the help and back, SEARCH AGAIN, then the typed address. The broker wants a login: a wrong password is refused and nothing is saved, the right one (with '#' and a space) connects and is saved with mode 0600. TURN OFF and TURN ON keep it",
+  "ui_only": true,
+  "duration_s": 42,
+  "mqtt": {
+    "conf": null,
+    "auth": [
+      "merakiplus",
+      "beans #4 x"
+    ],
+    "search": []
+  },
+  "events": [
+    {
+      "t": 1.5,
+      "target": "ui",
+      "cmd": "page",
+      "name": "mqtt"
+    },
+    {
+      "t": 2.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 7.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "how",
+      "ms": 90
+    },
+    {
+      "t": 9,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "close",
+      "ms": 90
+    },
+    {
+      "t": 10.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    },
+    {
+      "t": 15.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "no-broker-announced"
+    },
+    {
+      "t": 16,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 17.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "clear": true,
+      "text": "127.0.0.1:{broker}"
+    },
+    {
+      "t": 18.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 20.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 21.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "text": "wrong"
+    },
+    {
+      "t": 22.3,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 24.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "wrong-password"
+    },
+    {
+      "t": 25,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 26.3,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 27.3,
+      "target": "ui",
+      "cmd": "kbd",
+      "clear": true,
+      "text": "beans #4 x"
+    },
+    {
+      "t": 28,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "password"
+    },
+    {
+      "t": 28.3,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 31.5,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "connected"
+    },
+    {
+      "t": 32,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "one",
+      "ms": 90
+    },
+    {
+      "t": 33.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    },
+    {
+      "t": 36.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "save",
+      "ms": 90
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "t": 3.7,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "search"
+    },
+    {
+      "kind": "state",
+      "t": 6.8,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "none"
+    },
+    {
+      "kind": "state",
+      "t": 8.5,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "help"
+    },
+    {
+      "kind": "state",
+      "t": 10,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "none"
+    },
+    {
+      "kind": "state",
+      "t": 11.7,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "search"
+    },
+    {
+      "kind": "state",
+      "t": 15.3,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "none"
+    },
+    {
+      "kind": "state",
+      "t": 17,
+      "window": 0.5,
+      "path": "shown.kbd.field",
+      "equals": "mqtt_address"
+    },
+    {
+      "kind": "state",
+      "t": 20,
+      "window": 0.5,
+      "path": "shown.kbd.field",
+      "equals": "mqtt_user"
+    },
+    {
+      "kind": "state",
+      "t": 20,
+      "window": 0.5,
+      "path": "shown.kbd.text",
+      "equals": "merakiplus"
+    },
+    {
+      "kind": "state",
+      "t": 21.2,
+      "window": 0.5,
+      "path": "shown.kbd.field",
+      "equals": "mqtt_password"
+    },
+    {
+      "kind": "state",
+      "t": 24,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "fail"
+    },
+    {
+      "kind": "state",
+      "t0": 1,
+      "t1": 24.5,
+      "path": "mqtt.status",
+      "equals": "not_set_up",
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "t": 28,
+      "window": 0.15,
+      "path": "shown.kbd.text",
+      "equals": "**********"
+    },
+    {
+      "kind": "state",
+      "t": 31,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "ok"
+    },
+    {
+      "kind": "state",
+      "t": 31.2,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "state",
+      "t": 33,
+      "window": 0.5,
+      "path": "shown.x",
+      "equals": "mqtt"
+    },
+    {
+      "kind": "state",
+      "t": 35.5,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "off"
+    },
+    {
+      "kind": "state",
+      "t": 40,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "mqtt_packets",
+      "sessions": 2,
+      "refused": 2,
+      "no_secret": true
+    },
+    {
+      "kind": "state",
+      "t0": 1,
+      "t1": 40,
+      "path": "config_writes",
+      "equals": 0,
+      "mode": "all"
+    },
+    {
+      "kind": "file",
+      "path": "new_customer/merakiplus/mqtt.conf",
+      "exists": true,
+      "mode": "0600",
+      "lines": [
+        "enabled = 1",
+        "host = 127.0.0.1",
+        "port = {broker}",
+        "user = merakiplus",
+        "pass = beans #4 x"
+      ],
+      "max_lines": 7
+    }
+  ]
+}

@@ -59,7 +59,7 @@ Meraki. Read the [full disclaimer](DISCLAIMER.md) before you install.
 - A CoffeeSense tag is applied once per tap; stock re-applies a tag left on the reader every 200 ms,
   overwriting your edits.
 - MQTT and Home Assistant: the machine can send its state and every shot to a broker on your own network. Off by default,
-  send only ([set it up](docs/ui-guide.md#35-mqtt-and-home-assistant)).
+  send only, set up on the display ([how](docs/ui-guide.md#35-mqtt-and-home-assistant)).
 - Updates are signed and roll back by themselves; vendor updates are unsigned.
 - The display's passwordless root telnet is closed while Meraki+ runs, and opened from the screen
   for 15 min when you need it; stock leaves it open.
@@ -137,7 +137,7 @@ Settings you saved stay in effect in the stock UI; how to undo them: [docs/insta
 - **Releases are signed** offline by the maintainer (Ed25519, key `26f673cde8584ba0`), and the
   installer and the on-display updater refuse anything unsigned, modified or older
   ([docs/signing.md](docs/signing.md)).
-- **Meraki+ opens no new ports** (REMOTE ACCESS starts the display's own telnet) and contacts no servers except your own MQTT broker, if you set one up, and GitHub when you tap CHECK NOW
+- **Meraki+ opens no new ports** (REMOTE ACCESS starts the display's own telnet) and contacts no servers except your own MQTT broker, if you set one up (the set-up asks your network for one), and GitHub when you tap CHECK NOW
   (if the display's DNS servers do not answer, it asks your router for GitHub's address, and
   1.1.1.1 or 8.8.8.8 if the router has no DNS service).
 - **The CoffeeSense key is not in this repository.** The NFC helper finds it in the stock program on

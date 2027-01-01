@@ -8,7 +8,8 @@ connections (a broker outage), send an unsolicited PUBLISH to the client (the he
 
     python3 sim/mqtt_broker.py --port 1883 [--log broker.jsonl]     # run it by hand and point mqtt.conf at this machine
 
-Used by tests/test_mqtt.py and sim/run_e2e.py (scenarios with an "mqtt" block).
+MdnsResponder plays the mDNS answers for the set-up on the display. Used by tests/test_mqtt.py and sim/run_e2e.py (scenarios with an
+"mqtt" block).
 """
 import argparse
 import json
@@ -27,13 +28,14 @@ def _str(b, i):
 
 
 class MockBroker:
-    def __init__(self, host="127.0.0.1", port=0, connack_rc=0, log_path=None):
+    def __init__(self, host="127.0.0.1", port=0, connack_rc=0, log_path=None, auth=None):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.sock.bind((host, port))
         self.sock.listen(8)
         self.port = self.sock.getsockname()[1]
         self.connack_rc = connack_rc
+        self.auth = auth             # (user, password): any other login gets "not authorized"
         self.packets = []            # every packet from any client, in order (dicts)
         self.retained = {}
         self.connections = 0
@@ -150,9 +152,11 @@ class MockBroker:
             if flags & 0x40:
                 p, i = _str(body, i)
                 d["password"] = p.decode()            # kept so a test can check it never appears ELSEWHERE
+            rc = self.connack_rc or (5 if self.auth and (d.get("user"), d.get("password")) != tuple(self.auth) else 0)
+            d["rc"] = rc
             self._record(d)
-            c.sendall(bytes([0x20, 2, 0, self.connack_rc]))
-            return self.connack_rc == 0
+            c.sendall(bytes([0x20, 2, 0, rc]))
+            return rc == 0
         if t == 3:                                            # PUBLISH
             qos = (first >> 1) & 3
             topic, i = _str(body, 0)
@@ -231,6 +235,48 @@ class MockBroker:
                 c.close()
             except OSError:
                 pass
+
+
+def _name(*labels):
+    return b"".join(bytes([len(x)]) + x for x in (p.encode() for p in labels)) + b"\0"
+
+
+class MdnsResponder:
+    """answers the helper's --find questions on 127.0.0.1 (one packet per service, address 127.0.0.1): the host build asks this port
+    instead of the mDNS group (MERAKIPLUS_TEST_MDNS). services = [(kind, name, port)], kind "mqtt" or "ha"."""
+    SVC = {"mqtt": _name("_mqtt", "_tcp", "local"), "ha": _name("_home-assistant", "_tcp", "local")}
+
+    def __init__(self, services=()):
+        self.services = list(services)
+        self.asked = []
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind(("127.0.0.1", 0))
+        self.port = self.sock.getsockname()[1]
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        while True:
+            try:
+                q, src = self.sock.recvfrom(1500)
+            except OSError:
+                return
+            kind = next((k for k, n in self.SVC.items() if n in q), "?")
+            self.asked.append(kind)
+            for k, name, port in self.services:
+                if k != kind:
+                    continue
+                inst, host = bytes([len(name.encode())]) + name.encode() + self.SVC[k], _name("box", "local")
+                srv = struct.pack(">HHH", 0, 0, port) + host
+                rr = self.SVC[k] + struct.pack(">HHIH", 12, 1, 10, len(inst)) + inst
+                rr += inst + struct.pack(">HHIH", 33, 1, 10, len(srv)) + srv
+                rr += host + struct.pack(">HHIH", 1, 1, 10, 4) + bytes([127, 0, 0, 1])
+                try:
+                    self.sock.sendto(q[:2] + b"\x84\0" + struct.pack(">HHHH", 1, 1, 0, 2) + q[12:] + rr, src)
+                except OSError:
+                    return
+
+    def close(self):
+        self.sock.close()
 
 
 def main():

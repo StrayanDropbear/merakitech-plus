@@ -1,0 +1,244 @@
+{
+  "name": "mqtt_change_fails",
+  "description": "A display set up with the computer command (its own port, id and counters) after an update: connected at once with nothing to redo. CHANGE BROKER: the search, a port without a broker, then the right address with a wrong password. Both fail, and the working connection and mqtt.conf stay as they were",
+  "ui_only": true,
+  "duration_s": 36,
+  "mqtt": {
+    "conf": {},
+    "auth": [
+      "merakiplus",
+      "E2E-PWMARK-7c1d"
+    ],
+    "search": [],
+    "home_port": 1
+  },
+  "sandbox_files": {
+    "new_customer/merakiplus/journal/counters.json": "{\"schema\":\"merakiplus.maintenance/1\",\"counting_since_utc\":\"2026-12-01T08:00:00Z\",\"shots_total\":41,\"short_events_total\":0,\"grinds_total\":43,\"ground_g_total\":770.5,\"brew_out_g_total\":1480.0,\"hot_water_g_total\":0,\"steam_s_total\":0,\"pump_s_total\":1100,\"on_s_total\":9000,\"seq\":41}\n"
+  },
+  "events": [
+    {
+      "t": 3,
+      "target": "ui",
+      "cmd": "page",
+      "name": "mqtt"
+    },
+    {
+      "t": 4,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "broker",
+      "ms": 90
+    },
+    {
+      "t": 5.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 10.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "right",
+      "ms": 90
+    },
+    {
+      "t": 12,
+      "target": "ui",
+      "cmd": "kbd",
+      "clear": true,
+      "text": "127.0.0.1:1"
+    },
+    {
+      "t": 13,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 16,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "no-broker-on-port"
+    },
+    {
+      "t": 16.5,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "left",
+      "ms": 90
+    },
+    {
+      "t": 18,
+      "target": "ui",
+      "cmd": "kbd",
+      "clear": true,
+      "text": "127.0.0.1:{broker}"
+    },
+    {
+      "t": 19,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 21.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 22.5,
+      "target": "ui",
+      "cmd": "kbd",
+      "text": "wrong"
+    },
+    {
+      "t": 23.3,
+      "target": "ui",
+      "cmd": "kbd",
+      "done": true
+    },
+    {
+      "t": 26,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "wrong-password"
+    },
+    {
+      "t": 27,
+      "target": "ui",
+      "cmd": "touch",
+      "layout": "close",
+      "ms": 90
+    },
+    {
+      "t": 29,
+      "target": "runner",
+      "op": "snapshot",
+      "label": "still-connected"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "state",
+      "t": 2.5,
+      "window": 0.5,
+      "path": "mqtt.status",
+      "equals": "connected"
+    },
+    {
+      "kind": "state",
+      "t": 5,
+      "window": 0.5,
+      "path": "shown.x",
+      "equals": "mqtt_broker"
+    },
+    {
+      "kind": "state",
+      "t": 6.7,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "search"
+    },
+    {
+      "kind": "state",
+      "t": 10,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "none"
+    },
+    {
+      "kind": "state",
+      "t": 15.5,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "fail"
+    },
+    {
+      "kind": "state",
+      "t": 17.5,
+      "window": 0.5,
+      "path": "shown.kbd.field",
+      "equals": "mqtt_address"
+    },
+    {
+      "kind": "state",
+      "t": 21,
+      "window": 0.5,
+      "path": "shown.kbd.field",
+      "equals": "mqtt_user"
+    },
+    {
+      "kind": "state",
+      "t": 25.5,
+      "window": 0.5,
+      "path": "shown.setup",
+      "equals": "fail"
+    },
+    {
+      "kind": "state",
+      "t": 28.5,
+      "window": 0.5,
+      "path": "shown.x",
+      "equals": "mqtt"
+    },
+    {
+      "kind": "state",
+      "t0": 2.5,
+      "t1": 33,
+      "path": "mqtt.status",
+      "equals": "connected",
+      "mode": "all"
+    },
+    {
+      "kind": "state",
+      "t0": 2.5,
+      "t1": 33,
+      "path": "mqtt.spawns",
+      "equals": 1,
+      "mode": "all"
+    },
+    {
+      "kind": "mqtt_packets",
+      "sessions": 1,
+      "refused": 2,
+      "no_secret": true
+    },
+    {
+      "kind": "mqtt",
+      "topic": "{base}/maintenance",
+      "min": 1,
+      "json": {
+        "shots_total": [
+          41,
+          41
+        ],
+        "grinds_total": [
+          43,
+          43
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "path": "new_customer/merakiplus/mqtt.conf",
+      "exists": true,
+      "mode": "0600",
+      "lines": [
+        "# e2e",
+        "enabled = 1",
+        "host = 127.0.0.1",
+        "port = {broker}",
+        "user = merakiplus",
+        "pass = E2E-PWMARK-7c1d",
+        "id = e2e0test",
+        "base = merakiplus",
+        "discovery = 1",
+        "live = 1"
+      ],
+      "max_lines": 10
+    }
+  ]
+}

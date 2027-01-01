@@ -285,8 +285,9 @@ loses lines, it does not slow the UI. This binding is built only if somebody wil
 
 | Property | Design |
 |---|---|
-| Build | Static musl ARMv7 binary, no vendor libraries, part of every release and of the signed manifest ([signing.md](signing.md)). 83 KB, without TLS. |
+| Build | Static musl ARMv7 binary, no vendor libraries, part of every release and of the signed manifest ([signing.md](signing.md)). 90 KB, without TLS. |
 | Protocol | MQTT 3.1.1 over TCP. It can send CONNECT, PUBLISH (QoS 0 and 1), PINGREQ and DISCONNECT, and understands CONNACK, PUBACK and PINGRESP. **The binary contains no SUBSCRIBE packet.** Any other packet from the broker ends the connection. |
+| Set-up on the display | Two short runs, started only from *SYSTEM › MQTT › SET UP*. `--find` sends the mDNS questions `_mqtt._tcp` and `_home-assistant._tcp` from an ordinary UDP port, for at most 3 s; the answers come back to that port (RFC 6762 §6.7), so it joins no multicast group and listens on no port. It then connects once, without a login, to what answered: the announced broker, or port 1883 at Home Assistant's address. Only addresses in the display's own subnet count, and it tries no others. `--try` makes one login with the settings from its standard input, publishes nothing and has no last will. Each writes one small result file in `/tmp`, without the password. |
 | Input | Its standard input (the feed) and its configuration file. Nothing else: no arguments from the network, no environment from the network, no shell. |
 | Local-only check | The broker name is resolved, and the connection is refused unless the address is private, link-local or unique-local. There is no override in the first version (R3). |
 | Session | Clean session, keep-alive 30 s, a last-will message `offline` on the availability topic. Reconnect with a delay from 2 s up to 60 s, with jitter. |
@@ -312,10 +313,13 @@ discovery_prefix = homeassistant
 live      = 1
 ```
 
-* The file is created from your computer with the installer's existing channel:
+* *SYSTEM › MQTT › SET UP* on the display writes the file, once the broker has accepted the login ([ui-guide §35](ui-guide.md#35-mqtt-and-home-assistant)).
+  A change there keeps `id`, `base`, `discovery`, `discovery_prefix` and `live`. FORGET leaves only `enabled = 0` and `id`.
+* The password is the rest of its line after `= `: a `#` or a space in it belongs to it. On every other line `#` starts a comment.
+* It can also be created from your computer, with the installer's existing channel:
   `python3 tools/merakiplus.py mqtt --ip <display-ip> --host <broker-address> --user merakiplus`. It asks for the
   password without echo, supports `--dry-run`, and never writes the password to its log. It refuses a broker that is not on
-  your own network. The screen shows the status and an on/off button (*SYSTEM › MQTT*); it changes only the `enabled` line.
+  your own network. TURN ON and TURN OFF on the display change only the `enabled` line.
 * `./revert.sh` and *REMOVE MERAKI+* on the display delete the file. `mqtt --disable` turns the feature off and keeps the
   settings, `mqtt --show` shows them without the password. A second setup keeps the `id`.
 * The stock `config.json` is never read for this and never written (R5).
@@ -793,7 +797,7 @@ of what the installer pushes.
 | Rule | How the design keeps it | How it is tested |
 |---|---|---|
 | R1 read-only | The UI has shut down its receiving direction (§4.2). The helper has no SUBSCRIBE and treats an incoming PUBLISH as an error. Discovery has no command topic. The feed sends no controller frames. | A mock broker asserts that no SUBSCRIBE is ever sent and that an injected PUBLISH closes the connection. A test parses the discovery document for command keys. The frame-policy self-test shows an unchanged set of frames with the feed on and off. |
-| R2 outbound-only | The helper never calls bind, listen or accept. Binding B is a UNIX socket with no network address. | By reading the source: it has no bind, listen or accept. |
+| R2 outbound-only | The helper never calls bind, listen or accept, also not for the search during the set-up (§4.4). Binding B is a UNIX socket with no network address. | By reading the source: it has no bind, listen or accept. |
 | R3 local | The broker address must be private, link-local or unique-local. No cloud endpoint exists in the code. | Self-test of the address check with public, private and mapped addresses; the helper and the setup command refuse a public broker. |
 | R4 opt-in | No file, or `enabled = 0`, means the helper is not started. | Scenario `mqtt_off_default`: no helper process, no connection to a running broker, the same frames. |
 | R5 own file | `mqtt.conf` under `/new_customer/merakiplus/`; `config.json` untouched. | Scenario `mqtt_toggle`: `config.json` is never written. |
@@ -805,9 +809,10 @@ of what the installer pushes.
 
 | Risk | Detail | Mitigation |
 |---|---|---|
-| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. Meraki+ closes telnet while it runs ([remote-access.md](remote-access.md)), but the stock UI opens it again, and anyone who got in once may have read the file. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. Keep the machine on an IoT network, as the README already says. |
+| **The password can be read by anyone on your network** | The display has the manufacturer's open root telnet ([README](../README.md#security-and-ota)), so file permissions on `mqtt.conf` protect nothing against someone on the same network. Meraki+ closes telnet while it runs ([remote-access.md](remote-access.md)), but the stock UI opens it again, and anyone who got in once may have read the file. | Use a **dedicated broker user** for the machine that may only publish to its own topics. Then a stolen password allows fake coffee data and nothing else. The setup tool prints this advice and a sample access rule. With Home Assistant the display suggests a separate Home Assistant user, which is easier but can also sign in there and, by default, use every topic: do not make it an administrator, or use a login of the Mosquitto app's own ([ui-guide §35](ui-guide.md#35-mqtt-and-home-assistant)). Keep the machine on an IoT network, as the README already says. |
 | **Plain MQTT** | In phase 1 the password and data cross your network unencrypted, because the device has no TLS a helper can rely on. | Same as above; do not reuse a password. Phase 3 adds TLS with a pinned broker certificate, using the TLS client planned for the updater ([ota-plan.md](ota-plan.md)), with no dependence on the clock. |
-| **Setup channel** | The configuration is pushed over the same unencrypted channel the installer uses. | Nothing new; stated in the tool's output. |
+| **Setup channel** | From a computer, the configuration is pushed over the same unencrypted channel the installer uses. | Set it up on the display, or nothing new; stated in the tool's output. |
+| **A false answer to the search** | Any device on your network can say it is a broker or Home Assistant, under any name. | Nothing is used without your tap, the address is shown, it must be in the own subnet, and the first contact carries no login. The name is shown as text of a fixed length. |
 | **Data on the broker** | Retained records show when coffee is made. Home Assistant keeps history. | Local only. Switching MQTT off leaves them there. To remove one, publish an empty retained message with a user that may write it: `mosquitto_pub -h <broker> -r -n -t merakiplus/<id>/shot`. |
 | **A hostile or broken broker** | It can only send bytes to the helper. | Fixed-size parser for three packet types; anything else disconnects. The helper has no path to the UI. |
 | **A fake machine** | Someone with the password could publish false states. | Consequence limited to wrong data. Do not let safety depend on these values; the README already says this about pressure and weight. |
