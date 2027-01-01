@@ -510,7 +510,7 @@
     {
       "kind": "state",
       "path": "phase",
-      "t": 76,
+      "t": 70,
       "window": 0.8,
       "equals": "READY"
     },
