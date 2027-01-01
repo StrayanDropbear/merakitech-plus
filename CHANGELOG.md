@@ -7,7 +7,6 @@ All notable changes to Meraki+. All dates are 2026.
 - PRE-INFUSION: AUTO ends by weight
 - Fix: a frozen screen restarts
 - Fix: a stuck update trial ends
-- Fix: no minus weight on empty scale
 - Hidden Wi-Fi: OTHER NETWORK
 - Caps key: 1 tap one, 2 taps stay on
 - Internal: update screen text fix
