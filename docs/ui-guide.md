@@ -1046,8 +1046,8 @@ the stock UI then runs its own timed pre-infusion.
 frame, the same confirmation, saved as `preinf=auto`. HOME says *UNTIL 1.0 G IS IN THE CUP*; the button stays, so you can end it earlier.
 
 * **PRE-INF. WEIGHT** (0.5 to 4 g in 0.5 g steps, default 1.0) takes the place of PRE-INF. TIME. It is Meraki+'s own: `preinf_w=` in `timing`.
-* **The trigger** is PRE-INF. WEIGHT more on the brew scale (word 39) than at the start of the brew, in 3 of 4 readings within 0.4 s. One low
-  reading does not start the wait again: the scale wobbles, and that made AUTO a second or more late. The start is not the controller's
+* **The trigger:** AUTO ends pre-infusion as soon as 3 out of 4 readings of the brew scale (word 39) within 0.4 s are at least PRE-INF. WEIGHT higher
+  than at the start of the brew. The reading jumps around a little even when nothing changes in the cup, so a short dip does not delay it. The start is not the controller's
   zero but the mean of the 2nd second of the brew: in the UART recordings the scale rests as low as −0.9 g during pre-infusion and wobbles
   by up to ± 0.6 g. With that wobble, 0.5 g ends about 1 in 150 pre-infusions that run the whole
   30 s without coffee, and 1 g none. If it were twice as strong, 0.5 g would end about 1 in 4 and 1 g about 1 in 100 (all calculated). That is why there
