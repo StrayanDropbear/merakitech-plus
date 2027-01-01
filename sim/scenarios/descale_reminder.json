@@ -1,6 +1,6 @@
 {
   "name": "descale_reminder",
-  "description": "The descaling reminder. The record file says the count started 95 days ago and the reminder is at its default of 3 months: HOME shows the DESCALING IS DUE pill (descale.due). A tap on it opens DESCALING from HOME; the chevron and BACK change nothing. SYSTEM > MAINTENANCE > RESET REMINDER: the first tap asks, the second records the day (last = since = today, age 0) and the pill is gone. DESCALE REMINDER = 1 month and OFF are saved in the same file. Throughout: no cleaning or start word is sent and the phase stays READY",
+  "description": "The descaling reminder. The record file says the count started 95 days ago and the reminder is at its default of 3 months: HOME shows the TIME TO DESCALE pill (descale.due). A tap on it opens DESCALING from HOME; the chevron and BACK change nothing. SYSTEM > MAINTENANCE > RESET REMINDER: the first tap asks, the second records the day (last = since = today, age 0) and the pill is gone. DESCALE REMINDER = 1 month and OFF are saved in the same file. Throughout: no cleaning or start word is sent and the phase stays READY",
   "duration_s": 25,
   "ui_only": true,
   "ui_env": {

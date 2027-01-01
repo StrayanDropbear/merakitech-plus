@@ -101,7 +101,7 @@ The power is under DIAGNOSTICS → POWER · WORD 51 ([registermap.md](registerma
 | **Page header** (every page but HOME) | 160..319 × 14..79 (160 × 66 px: chevron + title) | tap = back · pull down = back: the page moves down with the finger over the screen it returns to (SYSTEM: push up instead) |
 | Swipe right (every page and editor but HOME) | anywhere, not started on −/+; ≥ 60 px, started horizontally (axis lock in the first 14 px), ≤ ~30° skew | back: the view moves right with the finger over the screen it returns to; let go short of half way, or with the drag more than ~30° off, and it comes back (an editor keeps its unsaved value). A swipe left does nothing; HOME's only drag is SYSTEM's pull down |
 | List row k | x 64..416, y center 121 + 58·k − scroll (feature pages: the list ends at y 342, SYSTEM at 394) | tap = the editor / open-close the section / the system action / DIAGNOSTICS; vertical drag scrolls |
-| START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **tap** = start, on release (the UI returns to HOME). Opening the page was the deliberate step; HOME's icons and HOLD·STEAM keep the 650 ms hold. Before: HOLD TO START, a 650 ms hold (v6.17-v6.27). A drag that starts on it starts nothing · blocked = a toast with the reason · while the boiler heats the pill is an amber heating bar (*HEATING · 63 %*, §27) |
+| START (feature pages) | 116..363 × 344..403 (248 × 60 px; pill 232 × 48) | **tap** = start, on release (the UI returns to HOME). Opening the page was the deliberate step; HOME's icons and HOLD·STEAM keep the 650 ms hold. Before: HOLD TO START, a 650 ms hold (v6.17-v6.27). A drag that starts on it starts nothing · blocked = a toast with the reason · while the boiler heats the pill is an amber heating bar (*HEATING · 63%*, §27) |
 | BOOT UI / SWITCH TO ORIGINAL NOW | the first two rows of SYSTEM › STOCK UI | tap opens the system action |
 | REMOVE MERAKI+ | the last row of SYSTEM › STOCK UI | tap opens the first of two questions (§33) |
 | *UPDATING STOCK? TAP HERE FIRST* (SWITCH TO ORIGINAL NOW, only while BOOT UI = ORIGINAL) | 60..419 × 244..281 (the amber pill under the status line) | tap opens *UPDATING STOCK?*: set BOOT UI to MERAKI+ before switching, or a stock update replaces Meraki+ (issue #43); the footer suggests waiting until the update is confirmed on GitHub. Its SET BOOT UI opens BOOT UI with MERAKI+ picked; BACK / SAVE there, and BACK on the sheet, return to SWITCH, where the pill is gone once the flag is set |
@@ -180,7 +180,7 @@ reported as *CONFIG OUT OF SPEC*, and 92.0–96.0 in Meraki+ sent 920..960, whic
 | DAYLIGHT SAVING | `sumtime` | 0..1 | OFF / ON | 2 | **PROVEN** |
 | HIDE CLEAN GUIDE | `clearTip` | 0..1 | OFF / ON | 2 | **PROVEN** — the stock cleaning tutorial's "don't show next time" box, not a reminder (§28) |
 | **CLEANING REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/clean`, `remind=`)* | 0..1 | OFF / ON | — | merakiplus's own setting, under MAINTENANCE: the monthly *CLEANING IS DUE* line on HOME |
-| **DESCALE REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/descale`, `remind=`)* | 0..6 | OFF / 1..6 months | — | merakiplus's own setting, under MAINTENANCE: the *DESCALING IS DUE* line on HOME |
+| **DESCALE REMINDER** (§28) | *(none — its own file `/new_customer/merakiplus/descale`, `remind=`)* | 0..6 | OFF / 1..6 months | — | merakiplus's own setting, under MAINTENANCE: the *TIME TO DESCALE* line on HOME |
 | TIME FORMAT | `timemode` | 0..1 | **0 = 12-HOUR / 1 = 24-HOUR** | 3 | **PROVEN** [`update_time` 0xD5944: `model[0x59]` is XORed with 1 at 0xD5970] |
 | AUTO TIME | `Automatically` | 0..1 | OFF / ON | 3 | **PROVEN** |
 | TIME ZONE | `timeZone` | — | `UTC+01:00` + place names | 3 | **LOCKED** (set in the stock UI) |
@@ -701,7 +701,7 @@ comes back while something runs (and for 40 s after a brew or hot water, when th
 
 **Blocked start.** A hold on BREW, WATER or STEAM (or a tap on START, or a hold on HOLD·STEAM during a brew) while its boiler heats sends
 nothing and shows *BREW BOILER HEATING* / *STEAM BOILER HEATING* (*BRYGKEDLEN VARMER OP* / *DAMPKEDLEN VARMER OP*). On the feature
-page the live line keeps its temperatures, in amber, and START is an amber bar that fills with the boiler (*HEATING · 63 %*).
+page the live line keeps its temperatures, in amber, and START is an amber bar that fills with the boiler (*HEATING · 63%*).
 
 **No hold progress.** There is no ring filling around a held icon, and HOLD·STEAM does not fill — the finger
 covers them. The sub-line still says what a hold will do (*HOLD · BREW 36.0 G*); the switch to the STOP button confirms the start.
@@ -779,11 +779,11 @@ The stock UI's config flag `clearTip` is **not** a reminder: it is its cleaning 
 under STOCK UI is therefore called *HIDE CLEAN GUIDE*, so the name is not confused with the reminder.
 
 **The descaling reminder** works the same way with a file of its own, `/new_customer/merakiplus/descale` (same format,
-`remind` = 0 for OFF or the months, 1–6, default 3; a month counts as 30 days). When it is due, HOME's pill says *DESCALING
-IS DUE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row in *SYSTEM › MAINTENANCE*
+`remind` = 0 for OFF or the months, 1–6, default 3; a month counts as 30 days). When it is due, HOME's pill says *TIME TO
+DESCALE*; if a cleaning is due as well, the cleaning goes first. The pill, and the *DESCALING* row in *SYSTEM › MAINTENANCE*
 (value: *RINSE* while descaler is inside, *DUE*, the last time, or *GUIDE*), open a view
 with the last date and the days left. Only a guide followed to its end records the day. *RESET REMINDER*, the last row of
-*MAINTENANCE*, does it by hand, for an owner who descales their own way (*COUNTS AS DESCALED TODAY*; two taps within 4 s, refused
+*MAINTENANCE*, does it by hand, for an owner who descales their own way (*MARK AS DESCALED TODAY*; two taps within 4 s, refused
 while descaler is inside); no frame is sent. The interval is the owner's choice because it depends on the water: the manufacturer
 suggests quarterly as a starting point for filtered water, and more often for hard water.
 
@@ -793,14 +793,14 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 
 | Step | The owner | Meraki+ |
 |---|---|---|
-| *GUIDE* | has plain water in the tank | refuses while the tank is low or missing (*TANK TOO LOW · FILL IT FIRST*), a boiler heats or fills up, or anything runs, so both boilers are full before descaler goes in |
+| *GUIDE* | has plain water in the tank | refuses while the tank is low or missing (*TANK IS LOW · REFILL IT FIRST*), a boiler heats or fills up, or anything runs, so both boilers are full before descaler goes in |
 | *DO NOT USE THE STEAM LEVER* | reads the warning, *GOT IT* | a red warning sign: steam pulls descaler into the steam boiler, and this guide can't rinse it out of there. Switches pre-infusion off |
-| 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | locks the steam boiler (*STEAM IS LOCKED*), waits for *NEXT* |
-| 2 *PLACE A JUG* | 500 ml or more under the group head, no portafilter; *START*, then moves the extraction lever, and back at 400 g | *MOVE THE LEVER*, then *DESCALING* with the weight up to 400 g, *MOVE THE LEVER BACK* and a tone every 2.5 s until it is |
+| 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | locks the steam boiler (*STEAM IS LOCKED FOR NOW*), waits for *NEXT* |
+| 2 *REMOVE THE PORTAFILTER* / *PLACE A JUG*, in turn with the picture | 500 ml or more under the group head, no portafilter; *START*, then moves the extraction lever, and back at 400 g | *MOVE THE LEVER*, then *DESCALING* with the weight up to 400 g, *MOVE THE LEVER BACK* and a tone every 2.5 s until it is |
 | 3 *SOAKING* | cleans the tank meanwhile, 2 L of fresh water | both boilers off, 30:00 counting down. *END SOAK* (two taps) ends it early |
-| *SWITCH THE MACHINE OFF AND ON* | does that with the machine's power button | a tone; waits; then the rinse opens by itself |
-| 4 *RINSE* | *START* once, then the lever; empties the jug every 400 g, about five times | *HEATING* until the boiler is hot; *CLOSE* (for HOME) and *START*. After *START* there is no button: the lever as before, under the title *RINSING*, and *EMPTY THE JUG* in between, until the rinse is finished or the machine is switched off. The weight and the rim count to 2000 g over all jugs, with the tone at each 400 g |
-| *DESCALING FINISHED* | *CLOSE* | at 2000 g, or when the tank is empty from 1500 g on: a tone, a tick; the day is already saved |
+| *TURN THE MACHINE OFF AND ON AGAIN* | does that with the machine's power button | a tone; waits; then the rinse opens by itself |
+| 4 *RINSE* | *START* once, then the lever; empties the jug every 400 g, about five times | *HEATING UP* until the boiler is hot; *LATER* (for HOME) and *START*. After *START* there is no button: the lever as before, under the title *RINSING*, and *EMPTY THE JUG* in between, until the rinse is finished or the machine is switched off. The weight and the rim count to 2000 g over all jugs, with the tone at each 400 g |
+| *DESCALING COMPLETE* | *CLOSE* | at 2000 g, or when the tank is empty from 1500 g on: a tone, a tick; the day is already saved |
 
 - **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): the
   tank's lid comes off and a bottle tips descaler in; the portafilter is turned out and a jug goes under the group; the lever; the water running into the jug, beside its
@@ -815,7 +815,7 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 - **The steam boiler is locked** between the runs: word 20 = 1, the back-flush arm frame, makes the controller hold steam, hot water and
   the boiler refill ([protocol.md §5.3](protocol.md)). The steam boiler fills from the same tank, and only its refill could take
   descaler there. The lock goes on only with the machine at rest and no refill running (work_sta bits 4 + 9), off at *START*. It is also on while
-  HOME is shown with descaler inside (after *CLOSE*), not on the other pages. It is off between the rinse's jugs: with it on, the extraction lever would run the back-flush program,
+  HOME is shown with descaler inside (after *LATER*), not on the other pages. It is off between the rinse's jugs: with it on, the extraction lever would run the back-flush program,
   which is also what it does on HOME then. While the lever's water runs the lock cannot be on; the controller holds the refill during a
   brew, but the steam lever works. Hence the warning before the first step, *DO NOT USE THE STEAM LEVER* in red under every run, and, if it is
   moved, the warning sign, *MOVE BOTH LEVERS BACK* and the repeating tone until both are back.
@@ -824,12 +824,12 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   controller when the guide is left (or with the boot push after a restart).
 - **The tank during a run.** The controller lets its pump run dry in a lever brew (seen on a Gen 2). When it reports the tank low or missing,
   or less than 1 g more reaches the scale within 6 s, the guide says *MOVE THE LEVER BACK*, why, and repeats the tone. The count stays;
-  *START* is refused while the tank is reported low. After the run *TANK TOO LOW* stands only while the controller reports it, as on HOME: water can also be missing because the jug was.
+  *START* is refused while the tank is reported low. After the run *TANK IS LOW* stands only while the controller reports it, as on HOME: water can also be missing because the jug was.
 - **Nothing but its own buttons leaves the guide:** no chevron, no swipe. *BACK* works until descaler runs; then only the rinse's
-  *CLOSE* does, before its *START*. HOME then says *DO NOT USE THE STEAM LEVER* in red where the brew temperature was (under an error's hint if there is one) and *RINSE THE
-  MACHINE* (a tap opens the rinse), until the rinse is finished. While descaler is inside, the guide opens by itself whenever the machine is switched on.
+  *LATER* does, before its *START*. HOME then says *DO NOT USE THE STEAM LEVER* in red where the brew temperature was (under an error's hint if there is one) and *FINISH THE
+  RINSE* (a tap opens the rinse), until the rinse is finished. While descaler is inside, the guide opens by itself whenever the machine is switched on.
 - **The rinse is 2 l,** a full tank: the top of the 1 to 2 l in the video, and about six times the 350 ml brew boiler. A tank gives a little less,
-  so an empty tank from 1.5 l on ends it too (reported low, or the water ran into the jug and stopped; not if no jug was there or it was lifted off); before that, *TANK TOO LOW · FILL IT FIRST*, and the count goes on. The count is not saved: after a switch-off the
+  so an empty tank from 1.5 l on ends it too (reported low, or the water ran into the jug and stopped; not if no jug was there or it was lifted off); before that, *TANK IS LOW · REFILL IT FIRST*, and the count goes on. The count is not saved: after a switch-off the
   rinse starts at 0.
 - **The soak is the controller's standby,** word 1 = 1: both boilers off, the display on. A recording of the stock UI shows 12 minutes
   of it (0 W, both boilers cooling). It can only be left by restarting the controller: after word 1 = 0 it reports the bean container
@@ -837,7 +837,7 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   waits. The soak's start is saved (`soak=`, UTC seconds), so after a power cut or a switch-off the guide goes on with the minutes that
   are left; once it has soaked (`step=2`), always with the rinse.
   Without a set clock it asks for the 30 minutes instead (*ONLY AFTER 30 MIN OF SOAKING*).
-- **`step=1` is written once descaler runs** and removed when the rinse is finished. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
+- **`step=1` is written once descaler runs** and removed when the rinse is finished. Until then HOME's pill says *FINISH THE RINSE*, before a cleaning
   that is due, and every start from Meraki+ is refused (*DESCALER INSIDE · RINSE FIRST*). The stock UI knows nothing of it.
 - **The steam boiler is not descaled.** The manufacturer's deep method empties it through plugs under the machine.
 - **On a machine:** earlier versions were tried on a Gen 2 (V5.1.4); this one has not run on a machine yet. Not known:

@@ -1,6 +1,6 @@
 {
   "name": "descale_rinse",
-  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so the guide opens by itself (a cleaning is due as well) and goes on with the 20 seconds that are left, in standby. At 0:00 SWITCH THE MACHINE OFF AND ON; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. START once, then the lever alone starts each of the jugs of 400 g: no button, steam not locked. The jug (600 g) is set down after the lever, emptied between the runs, and lifted and put back while the water runs: its weight never counts. A run without water in between brings the tone, but TANK TOO LOW only stands there while the controller reports it. In the fourth jug the tank runs dry after more than 1.5 l: DESCALING FINISHED, the day is recorded by itself (step and soak gone), CLOSE, the pre-infusion is back as set and coffee may be started again. None of it is a shot. The lever's water runs three times as fast as on a machine",
+  "description": "The descaling guide after the machine was switched off and on during the soak: the record file has the soak's start, so the guide opens by itself (a cleaning is due as well) and goes on with the 20 seconds that are left, in standby. At 0:00 TURN THE MACHINE OFF AND ON AGAIN; the controller restarts (the display keeps running here): the rinse, once the boiler is hot. START once, then the lever alone starts each of the jugs of 400 g: no button, steam not locked. The jug (600 g) is set down after the lever, emptied between the runs, and lifted and put back while the water runs: its weight never counts. A run without water in between brings the tone, but TANK IS LOW only stands there while the controller reports it. In the fourth jug the tank runs dry after more than 1.5 l: DESCALING COMPLETE, the day is recorded by itself (step and soak gone), CLOSE, the pre-infusion is back as set and coffee may be started again. None of it is a shot. The lever's water runs three times as fast as on a machine",
   "duration_s": 200,
   "ui_only": true,
   "ui_env": {
@@ -434,7 +434,7 @@
       "path": "shown.hero",
       "t": 55,
       "window": 0.8,
-      "equals": "RINSES TO 2000 G"
+      "equals": "RINSING · 2000 G TOTAL"
     },
     {
       "kind": "state",
@@ -484,7 +484,7 @@
       "path": "shown.note",
       "t": 70,
       "window": 0.8,
-      "equals": "PUT IT BACK · THEN MOVE THE LEVER"
+      "equals": "PUT IT BACK · THEN MOVE THE LEVER AGAIN"
     },
     {
       "kind": "word",
@@ -555,7 +555,7 @@
       "path": "shown.status",
       "t": 83.4,
       "window": 0.6,
-      "equals": "NO WATER IN THE JUG · CHECK THE TANK"
+      "equals": "NO WATER COMING OUT · CHECK THE TANK"
     },
     {
       "kind": "state",
@@ -576,7 +576,7 @@
       "path": "shown.note",
       "t": 85.4,
       "window": 0.6,
-      "equals": "PUT IT BACK · THEN MOVE THE LEVER"
+      "equals": "PUT IT BACK · THEN MOVE THE LEVER AGAIN"
     },
     {
       "kind": "state",
@@ -641,7 +641,7 @@
       "path": "shown.hero",
       "t": 182,
       "window": 0.8,
-      "equals": "DESCALING FINISHED"
+      "equals": "DESCALING COMPLETE"
     },
     {
       "kind": "state",

@@ -11,7 +11,7 @@ All notable changes to Meraki+. All dates are 2026.
 ### Added
 - **SYSTEM › MAINTENANCE** holds *CLEANING*, *CLEANING REMINDER* (before: *SCHEDULE*), *DESCALING*, *DESCALE REMINDER*
   and *RESET REMINDER*. Closed, it says *DUE* or *RINSE* when something needs doing. *DIAGNOSTICS* is now one short scroll down.
-- **A descaling reminder.** Some months after the last descaling HOME shows a pill, *DESCALING IS DUE*. A tap opens
+- **A descaling reminder.** Some months after the last descaling HOME shows a pill, *TIME TO DESCALE*. A tap opens
   *DESCALING*, which shows the last date and the days left. Finishing the guide restarts the count; so does *RESET REMINDER* (two taps).
   *DESCALE REMINDER* sets the months (OFF, 1–6, default 3). The record is its own file, `/new_customer/merakiplus/descale`; without one the count starts the first
   day with a set clock.
@@ -23,14 +23,15 @@ All notable changes to Meraki+. All dates are 2026.
   steam lever was moved. Between the runs it holds the steam boiler (word 20 = 1), so no descaler gets there; pre-infusion is off meanwhile. The
   30-minute soak runs on the machine with both boilers off (word 1 = 1, new intent `I_SOAK`); only a restart ends that standby, so the
   guide then asks to switch the machine off and on, and the rinse opens by itself. The rinse is 2 l, 400 g per jug, with the total on the screen; then *DESCALING
-  FINISHED*, and the day is saved. *START* is needed once; after it the lever alone starts each jug, and the jug's own weight is not counted.
-  The guide can't be swiped away; *CLOSE*, before that *START*, leaves the rinse for HOME. From the first descaler until the rinse is finished, also
-  after the machine was switched off, HOME says *RINSE THE MACHINE* and, in red, *DO NOT USE THE STEAM LEVER*, keeps steam locked, and Meraki+ starts nothing.
+  COMPLETE*, and the day is saved. *START* is needed once; after it the lever alone starts each jug, and the jug's own weight is not counted.
+  The guide can't be swiped away; *LATER*, before that *START*, leaves the rinse for HOME. From the first descaler until the rinse is finished, also
+  after the machine was switched off, HOME says *FINISH THE RINSE* and, in red, *DO NOT USE THE STEAM LEVER*, keeps steam locked, and Meraki+ starts nothing.
 - Self-test section *descaling reminder* (with the guide); scenarios `descale_reminder`, `descale_guide` and `descale_rinse`; `mcu_sim.py`
   models a brew started with the lever, a tank that runs dry, and that only a restart ends the standby (`sleep_wake`,
   `audio_boot_hot_no_ready` now restart the controller).
 ### Fixed
 - The letter C took more room than it is drawn, so *DESCALING* read as *DESC ALING*.
+- The gap between a number and its unit (*400 G*, *95 DAYS*) is the same after every digit. *HEATING · 63%* has no space before the percent sign.
 
 ## [6.30] — 2026-12-23
 **Dial-in: every shot is judged against a target time and the result says the one thing to change. Wi-Fi can be set up on
