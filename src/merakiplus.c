@@ -2726,7 +2726,7 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DS_5H, K0, "DESCALING COMPLETE", "AFKALKNING FÆRDIG") \
  X(TX_DS_5S, KGL, "%d G RINSED", "SKYLLET · %d G") \
  X(TX_DS_5N, KNOTE, "REMINDER RESTARTS FROM TODAY", "PÅMINDELSEN TÆLLER FRA I DAG") \
- X(TX_DS_5F, KGF, "COFFEE AND STEAM ARE READY TO USE", "KAFFE OG DAMP VIRKER IGEN") \
+ X(TX_DS_5F, KGF, "BREW AND STEAM ARE READY TO USE", "KAFFE OG DAMP VIRKER IGEN") \
  X(TX_DS_4A, KGL, "ONLY AFTER 30 MIN OF SOAKING", "FØRST EFTER 30 MIN. VIRKETID") \
  X(TX_DS_RINSING, KSYST, "RINSING", "SKYLNING") \
  X(TX_DS_LS, KGL, "TO THE RIGHT TO START THE WATER", "TIL HØJRE · VANDET LØBER") \
@@ -2739,13 +2739,11 @@ enum { K0=0, KT, KSUB, KLAB, KCHIP, KBTN, KBTNS, KTITLE, KPSUB, KSPL, KDL, KDV, 
  X(TX_DS_OH, K0, "TURN THE MACHINE OFF AND ON AGAIN", "SLUK OG TÆND MASKINEN") \
  X(TX_DS_OS, KGL, "USE THE POWER BUTTON ON THE MACHINE", "MED TÆNDKNAPPEN PÅ MASKINEN") \
  X(TX_DS_ON, KNOTE, "THE RINSE STARTS AUTOMATICALLY", "SKYLNINGEN ÅBNER SÅ SELV") \
- X(TX_DS_B_SOAK, KBTN, "SOAK", "VIRK") \
  X(TX_DS_B_END, KBTN, "END SOAK", "AFSLUT") \
  X(TX_DS_B_LATER, KBTN, "LATER", "SENERE") \
  X(TX_DS_T_END, KT, "TAP AGAIN TO END THE SOAK", "TRYK IGEN FOR AT AFSLUTTE") \
  X(TX_DS_FLOCK, KGF, "STEAM IS LOCKED FOR NOW", "DAMP ER LÅST") \
  X(TX_DS_FSTEAM, K0, "DO NOT USE THE STEAM LEVER", "BRUG IKKE DAMPGREBET") \
- X(TX_DS_FSAFE, KGF, "DON'T BREW OR STEAM YET", "INGEN KAFFE ELLER DAMP ENDNU") \
  X(TX_DS_FBREW, KGF, "DOESN'T DESCALE THE STEAM BOILER", "IKKE TIL DAMPKEDLEN") \
  X(TX_DS_C_RINSE, KST, "FINISH THE RINSE", "SKYL MASKINEN") \
  X(TX_G_DESC, KT, "DESCALER INSIDE · RINSE FIRST", "AFKALKER I MASKINEN · SKYL FØRST") \
@@ -6588,7 +6586,8 @@ static int sys_locked(void){ return xsel==X_BOOTUI? bs.lock!=BL_OK : (xsel==X_SW
 static int dg_flow(void){ return dg_view()&&dg.run==2; }                  /* the lever's water runs: only the lever stops it, so there is no button */
 static int dg_nobtn(void){ return dg_flow()||(dg_view()&&(dg.st==DG_OFF||(dg.st==4&&dg.run))); }   /* … nor when only the machine's power button helps, nor once the rinse is started: the lever does the rest */
 static int sys_pic(void){ return xsel==X_CLEAN||(xsel==X_DESC&&dg.st); }   /* a picture leads the view; its buttons are in the action dock, as on HOME */
-static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live())||(dg_view()&&(dg.st==3||dg.st==DG_DONE||dg.run==1)); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
+static int dg_rest(void){ return dg_view()&&dg.st==2&&dsc.step&&!dg.run; }   /* stopped before 400 g: START is the only button, the soak comes after the whole 400 g */
+static int sys_one(void){ return sys_locked()||(xsel==X_CLEAN&&clean_live())||(dg_view()&&(dg.st==3||dg.st==DG_DONE||dg.run==1||dg_rest())); }   /* ONE centred button: a locked view (BACK), the cleaning view while armed / running (CANCEL / STOP) */
 static void boot_poll(ms_t now){ boot_refresh(); bs.t=now; x_pending=restart_pending(); }
 static int sw_ota_pill(void);
 static void wf_enter(void);
@@ -6779,11 +6778,11 @@ static void dg_right(ms_t now){                                /* GUIDE · UNDER
     if(clean_reg()) clean_disarm(now);                         /* the lock off: now the lever brews */
     dg.run=1; dg.t0=dg.t_st=now; static_dirty=1;
 }
-static void dg_left(ms_t now){                                 /* BACK · CANCEL · SOAK · END SOAK · LATER · CLOSE */
+static void dg_left(ms_t now){                                 /* BACK · CANCEL · START (the rest) · END SOAK · LATER · CLOSE */
     if(!dg.st) sys_close(now);
     else if(dg.st==3) dg_end_soak(now);
     else if(dg.run){ dg.run=0; dg.t_st=now; static_dirty=1; }
-    else if(dg.st==2&&dsc.step) dg_soak_start(now);
+    else if(dg_rest()) dg_right(now);
     else if(dg.st==4) sys_close(now);                          /* HOME keeps the lock and warns */
     else if(dg.st==DG_DONE){ dg_go(0,now); sys_close(now); }
     else dg_go(dg.st==2?1:dg.st==1?DG_WARN:0,now);
@@ -11287,7 +11286,7 @@ static void sys_text(SysT*t){
             const short*g=G[clampi(dg.st,1,DG_DONE)-1]; int run=dg.run; t->sub="";
             t->hero=TR(dg_pf()&&(now_ms_ui-dg.t_st)%DG_CYC_MS<DG_CYC_MS/2?TX_DS_2P:g[0]); t->status=TR(g[1]); t->c_status=C_TXT2; t->note=TR(g[2]); t->c_note=C_TXT2; t->ok=TR(dg.st==DG_WARN?TX_DS_B_WARN:dg.st==1?TX_DS_B_NEXT:TX_CL_B_START);
             if(dg.st==4) t->title=TR(TX_DS_RINSING);
-            t->l1=TR(dg.st==DG_WARN?TX_DS_WF:TX_DS_FSAFE); if(dg.st==DG_WARN) t->c_l1=C_ERR;
+            t->l1=""; if(dg.st==DG_WARN){ t->l1=TR(TX_DS_WF); t->c_l1=C_ERR; }
             if(dg.st==3){ if(reg[1]!=1) t->status=TR(TX_DS_3W); t->cancel=TR(TX_DS_B_END); }
             if(dg.st==DG_DONE){ snprintf(st,sizeof st,TR(TX_DS_5S),dg.got/10); t->status=st; t->l1=TR(TX_DS_5F); t->cancel=TR(TX_CL_B_CLOSE); }
             if(dg.st>=5||dg.st==3) return;
@@ -11305,7 +11304,7 @@ static void sys_text(SysT*t){
             }
             if(dg.steam){ t->hero=TR(TX_DS_BOTH); t->status=TR(TX_DS_WB); t->c_status=C_ERR; t->note=TR(TX_DS_WN); t->c_note=C_ERR; t->l1=""; return; }
             if(run) return;
-            if(dg.st==2&&dsc.step){ snprintf(st,sizeof st,TR(TX_DS_3P),dg.got/10); t->status=st; t->c_status=C_WARN; t->note=TR(TX_DS_3Q); t->cancel=TR(TX_DS_B_SOAK); }
+            if(dg.st==2&&dsc.step){ snprintf(st,sizeof st,TR(TX_DS_3P),dg.got/10); t->status=st; t->c_status=C_WARN; t->note=TR(TX_DS_3Q); t->cancel=TR(TX_CL_B_START); }
             if(dg.st==4){ t->cancel=TR(TX_DS_B_LATER); if(dg.ask) t->status=TR(TX_DS_4A);
                 if(dg.got){ snprintf(nt,sizeof nt,TR(TX_DS_4F),dg.got/10); t->note=nt; } }
             if(clean_lever()){ t->status=TR(TX_CL_G_LEVER); t->c_status=C_WARN; }
@@ -11707,9 +11706,9 @@ static void draw_sys(ms_t now){
     if(sys_pic()){                                  /* the cleaning view, the descaling guide: the buttons in the action dock, as on HOME (STOP is HOME's red one) */
         const char*f1=t.l1, *f2=t.l2; uint32_t c1=t.c_l1, c2=C_TXT3; if(xsel==X_DESC){ f1=t.note; c1=t.c_note; f2=t.l1; c2=t.c_l1; }   /* the guide's third line and its footer */
         Rect rc=stop_pill(one?1:2,0), ro=stop_pill(2,1);
-        if(!dg_nobtn()&&W_begin(W_CANCEL,R(rc.x0-6,rc.y0-6,rc.x1-rc.x0+12,rc.y1-rc.y0+12),hi(hi(hi(hi(hs(H0,t.cancel),pca),one),stop+2*(dg_view()&&dg.st==DG_DONE)),ui_lang))){
+        if(!dg_nobtn()&&W_begin(W_CANCEL,R(rc.x0-6,rc.y0-6,rc.x1-rc.x0+12,rc.y1-rc.y0+12),hi(hi(hi(hi(hs(H0,t.cancel),pca),one),stop+2*((dg_view()&&dg.st==DG_DONE)||dg_rest())),ui_lang))){
             if(stop) draw_pill_btn(rc,t.cancel,stop_font(1),C_STOP_T,C_STOP_B,C_STOP_FG,pca);
-            else if(dg_view()&&dg.st==DG_DONE) draw_pill_btn(rc,t.cancel,F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pca);   /* finished: CLOSE */
+            else if((dg_view()&&dg.st==DG_DONE)||dg_rest()) draw_pill_btn(rc,t.cancel,F_S,rgb(250,204,140),rgb(232,174,100),C_ACCD,pca);   /* finished: CLOSE; the rest: START */
             else draw_pill_btn(rc,t.cancel,F_XS,C_SURF2,C_SURF,C_TXT,pca);
             W_end();
         }
@@ -16882,8 +16881,8 @@ static void st_descale(const char*dir){
       a=a&&snd.n[SE_PREVIEW]==nb;
       st_check("guide: the lever's water: DESCALING with its weight (from the tare), DO NOT USE THE STEAM LEVER in red, no button, no way out but the lever; step=1 is on flash",a);
       reg[33]=0x5327; sim_run(100); sys_text(&x); a=x.hero==TR(TX_DS_BOTH)&&x.c_status==C_ERR&&snd.n[SE_PREVIEW]==nb+1; sim_run(2*DG_TONE_MS); a=a&&snd.n[SE_PREVIEW]==nb+3; reg[33]=0x1307; sim_run(DG_TONE_MS); sys_text(&x); a=a&&x.hero==TR(TX_DS_BOTH)&&snd.n[SE_PREVIEW]==nb+4;
-      LEVER(0,0x4121); sim_run(300); a=a&&dg.run==2; reg[44]=0x000D; LEVER(0,0x0101); sim_run(300); a=a&&dg.run==2; reg[44]=0x000C; LEVER(0,0x0101); sim_run(300); sys_text(&x); a=a&&dg.st==2&&!dg.run&&!dg.steam&&dg.got==2100&&x.note==TR(TX_DS_3Q)&&x.cancel==TR(TX_DS_B_SOAK); nb=snd.n[SE_PREVIEW];
-      st_check("guide: the steam lever moved: MOVE BOTH LEVERS BACK and a tone every 2.5 s until both are back; stopped at 210 g the count stays",a&&wq.n==1&&wq.q[0].sub==20);
+      LEVER(0,0x4121); sim_run(300); a=a&&dg.run==2; reg[44]=0x000D; LEVER(0,0x0101); sim_run(300); a=a&&dg.run==2; reg[44]=0x000C; LEVER(0,0x0101); sim_run(300); sys_text(&x); a=a&&dg.st==2&&!dg.run&&!dg.steam&&dg.got==2100&&x.note==TR(TX_DS_3Q)&&x.cancel==TR(TX_CL_B_START)&&sys_one()&&hit_test(CX,DOCK_TY,sim_now)==T_CANCEL; nb=snd.n[SE_PREVIEW];
+      st_check("guide: the steam lever moved: MOVE BOTH LEVERS BACK and a tone every 2.5 s until both are back; stopped at 210 g the count stays and START is the only button",a&&wq.n==1&&wq.q[0].sub==20);
       wq.n=0; reg[20]=1; sim_run(100); tap(310,DOCK_TY); wq.n=0; reg[20]=0; sim_run(600); reg[39]=0; LEVER(1,0x1307); sim_run(3500); reg[36]=1; sim_run(300); sys_text(&x); a=dg.back==DB_TANK&&x.hero==TR(TX_CL_S_BACK)&&x.status==TR(TX_DS_LOW)&&x.note==TR(TX_DS_REFILL)&&snd.n[SE_PREVIEW]==nb+1; sim_run(DG_TONE_MS); a=a&&snd.n[SE_PREVIEW]==nb+2;
       reg[36]=0x8000; sim_run(100); sys_text(&x); a=a&&x.status==TR(TX_ER_E3_TANK); reg[36]=0; dg_pour(100); sim_run(1500); a=a&&dg.back==DB_NONE; sim_run(DG_DRY_MS); sys_text(&x); a=a&&dg.back==DB_DRY&&x.hero==TR(TX_CL_S_BACK)&&x.status==TR(TX_DS_DRY);
       LEVER(0,0x0101); reg[36]=1; sim_run(300); wq.n=0; tap(310,DOCK_TY); a=a&&dg.st==2&&!dg.run&&dg.got==2200&&!strcmp(toast.msg,TR(TX_DS_LOW)); reg[36]=0; wq.n=0; dg.got=2100; sim_run(300); nb=snd.n[SE_PREVIEW];
@@ -16891,7 +16890,7 @@ static void st_descale(const char*dir){
       wq.n=0; reg[20]=1; sim_run(100); tap(310,DOCK_TY); wq.n=0; reg[20]=0; sim_run(600); reg[39]=0; LEVER(1,0x1307); sim_run(3500); dg_pour(1880); sim_run(1500); a=!dg.back; dg_pour(1950); sim_run(1500); sys_text(&x); a=a&&dg.back==DB_FULL&&snd.n[SE_PREVIEW]==nb+1&&x.hero==TR(TX_CL_S_BACK);
       reg[39]=(uint16_t)-300; sim_run(1000); wq.n=0; LEVER(0,0x0101); sim_run(300); DSC_READ(); a=a&&dg.st==3&&Q1(1,1)&&frame_trig_audit(&wq.q[0],I_SOAK)&&strstr(rb,"soak=")&&sres.n_shot==n0;
       st_check("guide: the rest up to 400 g: the tone, MOVE THE LEVER BACK (the jug may go first); then the soak: word 1 = 1, its start on flash; no shot was counted",a);
-      wq.n=0; reg[1]=1; reg[33]=0x0001; sim_run(40000); proto_keepawake(sim_now,0); sys_text(&x); a=wq.n==0&&dg.st==3&&sys_one()&&x.hero==TR(TX_DS_3H)&&x.status==TR(TX_DS_3S)&&dg_soak_left(sim_now)<DG_SOAK_MS-39000&&dg_soak_left(sim_now)>DG_SOAK_MS-45000;
+      wq.n=0; reg[1]=1; reg[33]=0x0001; sim_run(40000); proto_keepawake(sim_now,0); sys_text(&x); a=wq.n==0&&dg.st==3&&sys_one()&&x.hero==TR(TX_DS_3H)&&x.status==TR(TX_DS_3S)&&!x.l1[0]&&dg_soak_left(sim_now)<DG_SOAK_MS-39000&&dg_soak_left(sim_now)>DG_SOAK_MS-45000;
       reg[1]=0; sim_run(100); sys_text(&x); a=a&&x.status==TR(TX_DS_3W)&&Q1(1,1); wq.n=0; reg[1]=1; idle_t0=sim_now-40*60000; sched_step(sim_now); a=a&&pw.state==PW_ON&&sim_now-idle_t0<1000;
       tap(CX,DOCK_TY); st_settle(); a=a&&dg.st==3&&dg_view()&&!strcmp(toast.msg,TR(TX_DS_T_END)); sim_run(5000); tap(CX,DOCK_TY); a=a&&dg.st==3; sim_run(300);
       nb=snd.n[SE_PREVIEW]; dg.t_end=sim_now+500; sim_run(1000); proto_keepawake(sim_now,0); sys_text(&x); DSC_READ(); a=a&&dg.st==DG_OFF&&snd.n[SE_PREVIEW]==nb+1&&x.hero==TR(TX_DS_OH)&&hit_test(240,DOCK_TY,sim_now)==T_NONE&&strstr(rb,"step=2\n")&&!strstr(rb,"soak"); sim_run(40000); proto_keepawake(sim_now,0); a=a&&wq.n==0&&dg.st==DG_OFF;

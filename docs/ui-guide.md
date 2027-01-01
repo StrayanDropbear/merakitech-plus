@@ -811,7 +811,7 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   The count takes the jug's weight out: its zero is the scale when the lever is moved, and it moves along with every jump of 5 g or more from one reading to the next
   and the second after it (water gives about 0.6 g), so the jug may be set down, lifted or swapped at any time. This is arithmetic in the display: the
   controller's own tare (word 9) is also its start word. If the water stops early, the count
-  stays and *START* runs the rest; *SOAK* goes on without it. It is not a shot: no result, no dial-in, no stop by time.
+  stays and *START*, then the only button, runs the rest; the soak comes after the whole 400 g. It is not a shot: no result, no dial-in, no stop by time.
 - **The steam boiler is locked** between the runs: word 20 = 1, the back-flush arm frame, makes the controller hold steam, hot water and
   the boiler refill ([protocol.md §5.3](protocol.md)). The steam boiler fills from the same tank, and only its refill could take
   descaler there. The lock goes on only with the machine at rest and no refill running (work_sta bits 4 + 9), off at *START*. It is also on while

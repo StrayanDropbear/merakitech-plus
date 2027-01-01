@@ -591,7 +591,7 @@ Everything is additive. Background: [docs/protocol.md §5.3](../docs/protocol.md
   `MERAKIPLUS_CLEANFILE` overrides the record file (default `<sandbox>/new_customer/merakiplus/clean`).
 * **The descaling reminder:** state `descale` has `remind` (months, 0 = off), `due`, `age`, `last` and `since`, as above.
   `clean_hint` is also HOME's *TIME TO DESCALE* pill; MAINTENANCE rows `descale` and `descale_reset` (section `sec_maintenance`, also with `clean`; ctrl `page` `section` takes `row` = rows to scroll down); `shown.x` = `descale` is its view (`save` = GUIDE / GOT IT / NEXT / START,
-  `cancel` = DONE / BACK / SOAK, `back` = the single CANCEL / END SOAK; none while the lever's water runs or the power button is asked for). The guide: `step` (1 = descaler inside,
+  `cancel` = DONE / BACK / LATER, `back` = the single CANCEL / END SOAK / START after a run that stopped early; none while the lever's water runs or the power button is asked for). The guide: `step` (1 = descaler inside,
   2 = it has soaked), `guide` (0 = closed, 5 = the steam warning, 1–4, 6 = switch off and on, between 3 and 4, 7 = finished),
   `got` (0.1 g run in this step), `run` (1 = waiting for the lever, 2 = its water runs), `w` (0.1 g of this run), `back` (the lever has to go
   back: 1 = 400 g, 2 = tank low / missing, 3 = no more water), `steam` (1 = the steam lever was moved), `lock` (word 20 = 1 is the guide's) and `soak` (seconds left).
