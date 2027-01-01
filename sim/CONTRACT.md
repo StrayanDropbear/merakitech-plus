@@ -576,7 +576,8 @@ Everything is additive. Background: [docs/protocol.md §5.3](../docs/protocol.md
 * **`layout`:** SYSTEM row `clean`; in the view `cancel` + `save` (BACK / CLOSE + START / AGAIN), and a single centred
   button while armed (`cancel`) or running (`stop`). **ctrl `page`:** `{"cmd":"page","name":"clean"}` opens the view.
 * **`mcu_sim.py`:** word 20 ≠ 0 holds the start triggers (words 16 / 19 are cleared, log `clean_blocked`) and the wand
-  flush. Events `{"type":"lever","on":true|false}` (also `lever_on` / `lever_off`) set word 45 and log `lever`. With
+  flush. Events `{"type":"lever","on":true|false}` (also `lever_on` / `lever_off`) set word 45 and log `lever`. `{"type":"jug","g":600}` sets a jug on the brew scale
+  (0: lifted off), and a lever brew's water counts on top of it. With
   word 20 ≠ 0 and the lever on: seconds 0–2, 6–8, 12–14, 18–20 work_sta `0x1307`, between them `0x1101`, 21–28 `0x0101`
   with word 20 still 1, at 29 word 20 = 0. Lever back, or word 20 = 0 from the display, ends it. Log kinds `clean_start`,
   `clean_pump` (`on`, `n`), `clean_rest`, `clean_stop` (`reason`: `done | lever back | word20=0`). A status reply is

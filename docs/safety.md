@@ -31,7 +31,7 @@ before it reaches the serial link; a rejected write is not sent and is counted u
 | Start hot water by weight | Only when the controller reports a firmware version above 5.1.2 ([water-dosing-compat.md](water-dosing-compat.md)). |
 | Write settings | Only inside the stock UI's range for that setting. |
 | Switch the machine on and off | Off only from the power button or the optional auto off. |
-| Arm the back-flush cleaning cycle | Only from the START / AGAIN button of *SYSTEM → MAINTENANCE → CLEANING* — the same single word the stock UI writes on its "pull the lever" step. Arming does not run the pump: the **extraction lever** starts the controller's own 29-second program, and moving it back stops it ([protocol.md §5.3](protocol.md)). Meraki+ disarms again after 15 seconds without the lever, when you leave the view, and whenever the controller reports the cycle armed while that view is not showing it. The descaling guide sends the same word for another reason: to hold the steam boiler (steam and refill) between its steps. It takes it off before it asks for the lever, and when the guide is left. |
+| Arm the back-flush cleaning cycle | Only from the START / AGAIN button of *SYSTEM → MAINTENANCE → CLEANING* — the same single word the stock UI writes on its "pull the lever" step. Arming does not run the pump: the **extraction lever** starts the controller's own 29-second program, and moving it back stops it ([protocol.md §5.3](protocol.md)). Meraki+ disarms again after 15 seconds without the lever, when you leave the view, and whenever the controller reports the cycle armed while that view is not showing it. The descaling guide sends the same word for another reason: to hold the steam boiler (steam and refill) between its steps. It takes it off before it asks for the lever, and when the guide is left; HOME holds it too until the rinse is finished. |
 | Put the controller in standby (both boilers off) | Only for the 30-minute soak of the descaling guide (word 1 = 1, a one-word frame with its own intent). The controller does not come back from it by itself, so the guide then asks you to switch the machine off and on. The drain valves (words 28 and 29) are never opened. |
 | Hand the controller a wake time (pre-heat) | The same alarm frame the stock UI sends ([time-scheduling.md](time-scheduling.md)). |
 
@@ -75,7 +75,8 @@ pressure in the machine is safe.
 - **The descaling guide (*SYSTEM → MAINTENANCE → DESCALING*): earlier versions were tried on a Gen 2 (V5.1.4), this one has
   not run on a machine yet.** Try it with plain water first and stay at the machine: while the lever's water runs, only the lever stops it,
   and the pump runs on when the tank is empty. **Do not move the steam lever while descaler is in the machine:** the steam boiler then
-  refills from the tank, and the guide can't rinse it. The steam lever is locked between the runs, not during them, nor on HOME after *CLOSE*.
+  refills from the tank, and the guide can't rinse it. The steam lever is locked on HOME and in the steps before *START*. It is not locked while
+  the lever's water runs, between the rinse's jugs, or on the other pages.
 - **Releases are not always checked on a machine before they are published.** Every release passes the
   automated tests (the UI self-test and the simulator). Whether a given build has also run on the reference machine is
   stated per version in [bin/README.md](../bin/README.md) and [CHANGELOG.md](../CHANGELOG.md) — read it

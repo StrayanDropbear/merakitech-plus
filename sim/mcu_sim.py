@@ -155,6 +155,7 @@ class McuSim:
             self.regs[w] = v
         # ---- phase machine ----
         self.t = 0.0
+        self.jug = 0                  # event "jug": what stands on the brew scale besides the water (0.1 g)
         self.dry = False              # event "dry": no more water in the tank, not reported
         self.drained = False          # standby (word 1 = 1) was entered: only a reboot brings the controller back
         self.mode = "idle"            # idle|grind|brew|water|steam|sleep|off
@@ -1044,7 +1045,7 @@ class McuSim:
                         w = int(w0 + b * x + ac * x * x)
                     else:
                         w = int(x * a["rate"])
-                    r[39] = (w if a.get("lever") else min(a["stop_w"], w)) & 0xFFFF
+                    r[39] = (w + self.jug - a["jug0"] if a.get("lever") else min(a["stop_w"], w)) & 0xFFFF
                     r[55] = self.wraw_base[55] + w // 45
                     if r[39] >= a["stop_w"] and not a.get("lever"):
                         self._stop_activity("weight target (predictive)")
@@ -2120,6 +2121,13 @@ class McuSim:
                     r[w] = int(ev[key]) & 0xFFFF
                     self.alog.log(self.t, "fault_set", word=w, value=r[w], dur=dur)
             return True
+        if typ == "jug":
+            # {"type": "jug", "g": 600}: set down on (0: lifted off) the brew scale; a lever brew's water counts on top
+            g = int(round(float(ev.get("g", 0)) * 10))
+            r[39] = (r[39] + g - self.jug) & 0xFFFF
+            self.jug = g
+            self.alog.log(self.t, "jug", g=g / 10)
+            return True
         if typ == "dry":
             # {"type": "dry", "on": true|false}: a lever brew goes on without water
             self.dry = bool(ev.get("on", True))
@@ -2208,7 +2216,7 @@ class McuSim:
             if (on and r[20] == 0 and self.awake() and self.act is None
                     and not (r[34] or r[35] or r[36])):
                 self._start_activity("brew")
-                self.act.update(lever=True, rate=float(ev.get("rate", 63.0)), drip_t=self.act["pre"] + 1.0)
+                self.act.update(lever=True, jug0=self.jug, rate=float(ev.get("rate", 63.0)), drip_t=self.act["pre"] + 1.0)
             return True
         if typ == "power_key":
             # Simulated power button (PC.8 / k62091). value=1 down,

@@ -794,12 +794,12 @@ suggests quarterly as a starting point for filtered water, and more often for ha
 | Step | The owner | Meraki+ |
 |---|---|---|
 | *GUIDE* | has plain water in the tank | refuses while the tank is low or missing (*TANK TOO LOW · FILL IT FIRST*), a boiler heats or fills up, or anything runs, so both boilers are full before descaler goes in |
-| *DON'T TOUCH THE STEAM LEVER* | reads the warning, *GOT IT* | a red warning sign: steam pulls descaler into the steam boiler, and this guide can't rinse it out of there. Switches pre-infusion off |
+| *DO NOT USE THE STEAM LEVER* | reads the warning, *GOT IT* | a red warning sign: steam pulls descaler into the steam boiler, and this guide can't rinse it out of there. Switches pre-infusion off |
 | 1 *ADD DESCALER* | empties the tank, 1 L water with descaler for espresso machines | locks the steam boiler (*STEAM IS LOCKED*), waits for *NEXT* |
 | 2 *PLACE A JUG* | 500 ml or more under the group head, no portafilter; *START*, then moves the extraction lever, and back at 400 g | *MOVE THE LEVER*, then *DESCALING* with the weight up to 400 g, *MOVE THE LEVER BACK* and a tone every 2.5 s until it is |
 | 3 *SOAKING* | cleans the tank meanwhile, 2 L of fresh water | both boilers off, 30:00 counting down. *END SOAK* (two taps) ends it early |
 | *SWITCH THE MACHINE OFF AND ON* | does that with the machine's power button | a tone; waits; then the rinse opens by itself |
-| 4 *RINSE* | empties the jug every 400 g, *START* again, about five times | *HEATING* until the boiler is hot; *START*: the lever as before, under the title *RINSING*; the weight and the rim count to 2000 g over all jugs, with the tone at each 400 g. *CLOSE* leaves for HOME |
+| 4 *RINSE* | *START* once, then the lever; empties the jug every 400 g, about five times | *HEATING* until the boiler is hot; *CLOSE* (for HOME) and *START*. After *START* there is no button: the lever as before, under the title *RINSING*, and *EMPTY THE JUG* in between, until the rinse is finished or the machine is switched off. The weight and the rim count to 2000 g over all jugs, with the tone at each 400 g |
 | *DESCALING FINISHED* | *CLOSE* | at 2000 g, or when the tank is empty from 1500 g on: a tone, a tick; the day is already saved |
 
 - **Each step is led by a picture,** laid out as in the cleaning view (step number in a ring, step dots, buttons in the dock): the
@@ -807,13 +807,17 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   weight; a tap filling the tank, beside the time left; the machine going dark and on again. The tank is drawn after a product photo (long, round ends, clear with ridges, a flat dark lid).
 - **The water is the machine's own lever brew,** through the group head. Meraki+ sends no start for it. A brew from the display ends at
   99 g or 60 s; the lever's runs with word 22 = 0 and ends when the lever goes back (the weight: confirmed by an owner; the time limit:
-  read from the firmware). So Meraki+ cannot stop it either, and shows no button while it runs. If the water stops early, the count
+  read from the firmware). So Meraki+ cannot stop it either, and shows no button while it runs.
+  The count takes the jug's weight out: its zero is the scale when the lever is moved, and it moves along with every jump of 5 g or more from one reading to the next
+  and the second after it (water gives about 0.6 g), so the jug may be set down, lifted or swapped at any time. This is arithmetic in the display: the
+  controller's own tare (word 9) is also its start word. If the water stops early, the count
   stays and *START* runs the rest; *SOAK* goes on without it. It is not a shot: no result, no dial-in, no stop by time.
 - **The steam boiler is locked** between the runs: word 20 = 1, the back-flush arm frame, makes the controller hold steam, hot water and
   the boiler refill ([protocol.md §5.3](protocol.md)). The steam boiler fills from the same tank, and only its refill could take
-  descaler there. The lock goes on only with the machine at rest and no refill running (work_sta bits 4 + 9), off at *START* and
-  whenever the guide is not on the screen. While the lever's water runs the lock cannot be on; the controller holds the refill during a
-  brew, but the steam lever works. Hence the warning before the first step, *DON'T TOUCH THE STEAM LEVER* in red under every run, and, if it is
+  descaler there. The lock goes on only with the machine at rest and no refill running (work_sta bits 4 + 9), off at *START*. It is also on while
+  HOME is shown with descaler inside (after *CLOSE*), not on the other pages. It is off between the rinse's jugs: with it on, the extraction lever would run the back-flush program,
+  which is also what it does on HOME then. While the lever's water runs the lock cannot be on; the controller holds the refill during a
+  brew, but the steam lever works. Hence the warning before the first step, *DO NOT USE THE STEAM LEVER* in red under every run, and, if it is
   moved, the warning sign, *MOVE BOTH LEVERS BACK* and the repeating tone until both are back.
 - **Pre-infusion is off** while the guide is open: the controller reads words 112/113 for a lever brew too. The stock UI's own frame (sub112
   len2) with the switch at 0; *START* waits until the controller reports it. The settings are not changed, and go back to the
@@ -822,8 +826,8 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   or less than 1 g more reaches the scale within 6 s, the guide says *MOVE THE LEVER BACK*, why, and repeats the tone. The count stays;
   *START* is refused until there is water.
 - **Nothing but its own buttons leaves the guide:** no chevron, no swipe. *BACK* works until descaler runs; then only the rinse's
-  *CLOSE* does (HOME then says *RINSE THE MACHINE*, a tap goes on with the count). The steam lock ends with the view, so *CLOSE* says *DON'T TOUCH THE STEAM
-  LEVER*. While descaler is inside, the guide opens by itself whenever the machine is switched on.
+  *CLOSE* does, before its *START*. HOME then says *DO NOT USE THE STEAM LEVER* in red where the brew temperature was (under an error's hint if there is one) and *RINSE THE
+  MACHINE* (a tap opens the rinse), until the rinse is finished. While descaler is inside, the guide opens by itself whenever the machine is switched on.
 - **The rinse is 2 l,** a full tank: the top of the 1 to 2 l in the video, and about six times the 350 ml brew boiler. A tank gives a little less,
   so an empty tank from 1.5 l on ends it too; before that, *TANK TOO LOW · FILL IT FIRST*, and the count goes on. The count is not saved: after a switch-off the
   rinse starts at 0.
@@ -834,7 +838,7 @@ suggests quarterly as a starting point for filtered water, and more often for ha
   are left; once it has soaked (`step=2`), always with the rinse.
   Without a set clock it asks for the 30 minutes instead (*ONLY AFTER 30 MIN OF SOAKING*).
 - **`step=1` is written once descaler runs** and removed when the rinse is finished. Until then HOME's pill says *RINSE THE MACHINE*, before a cleaning
-  that is due, and brew, hot water and steam starts from Meraki+ are refused (*DESCALER INSIDE · RINSE FIRST*). The stock UI knows nothing of it.
+  that is due, and every start from Meraki+ is refused (*DESCALER INSIDE · RINSE FIRST*). The stock UI knows nothing of it.
 - **The steam boiler is not descaled.** The manufacturer's deep method empties it through plugs under the machine.
 - **On a machine:** earlier versions were tried on a Gen 2 (V5.1.4); this one has not run on a machine yet. Not known:
   whether the controller reports a low tank during a lever brew.
